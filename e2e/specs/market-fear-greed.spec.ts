@@ -1,6 +1,5 @@
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
-import { clickHeaderNavRegion } from '../support/headerNav';
 
 const PAGE_TITLE = '오늘 미국 증시 심리, 공포 탐욕 지수로 확인';
 
@@ -119,16 +118,23 @@ test.describe('market fear & greed', () => {
         expect(score as number).toBeLessThanOrEqual(100);
     });
 
-    test('헤더 "공포 탐욕 지수 > 미국" 링크 클릭으로 /fear-greed에 도달한다', async ({
+    test('푸터 "미국 공포 탐욕 지수" 링크 클릭으로 /fear-greed에 도달한다', async ({
         page,
     }) => {
-        // 헤더 nav 링크는 lg(1024px) 이상에서만 표시된다 — 그 아래는 햄버거다.
         await page.setViewportSize({ width: 1280, height: 800 });
         await page.goto('/');
 
-        // 2026-08 동선 재편: 헤더가 버티컬 드롭다운이 되면서 지역 라벨이 짧아졌다
-        // (`미국 공포 탐욕 지수` → `공포 탐욕 지수` 패널 안의 `미국`).
-        await clickHeaderNavRegion(page, '공포 탐욕 지수', '미국');
+        // 헤더에는 드롭다운이 없다. 전 페이지의 지역별 앵커는 푸터 사이트맵이 맡는다.
+        await page
+            .getByRole('contentinfo')
+            .getByRole('navigation', {
+                name: koMessage('widgets.layout.Footer.40df0a'),
+            })
+            .getByRole('link', {
+                name: koMessage('shared.config.nav.full.fear-greed.us'),
+                exact: true,
+            })
+            .click();
 
         await page.waitForURL('**/fear-greed');
 

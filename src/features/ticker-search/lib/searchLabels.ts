@@ -20,10 +20,7 @@
  * 빠져, 하이드레이션 후 화면에 원시 키 문자열이 뜬다 — 전 로케일에서, ko 포함.
  */
 
-/** 아이콘 전용 트리거의 접근 이름. 보이는 텍스트가 없을 때만 쓴다. */
-export const SEARCH_TRIGGER_LABEL_KEY = 'search.triggerLabel';
-
-/** 입력 placeholder이자 홈 히어로 트리거의 **보이는** 문구. */
+/** 입력 placeholder이자 헤더·홈 히어로 트리거의 **보이는** 문구(곧 트리거의 접근 이름). */
 export const SEARCH_PLACEHOLDER_KEY = 'search.placeholder';
 
 /**

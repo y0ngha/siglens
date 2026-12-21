@@ -1,7 +1,21 @@
 /**
- * 내비 항목의 "현재 경로" 판정. 헤더 드롭다운·모바일 드로어·가이드 링크가 같은 규칙을 쓴다.
+ * 내비 항목의 "현재 경로" 판정. 헤더 링크와 모바일 드로어가 같은 규칙을 쓴다.
  */
-import type { NavVerticalNode } from './headerNavTree';
+import { NAV_VERTICALS } from '@/shared/config/assetClassNav';
+
+/**
+ * 헤더 "시장" 항목이 켜지는 구역의 뿌리(`/market`·`/fear-greed`·`/news`·`/economy`).
+ *
+ * 버티컬 뼈대(`assetClassNav`)에서 읽는다. 시장 구역 안의 이동은 시장 화면 위의 구역 줄이 맡고 헤더는 그
+ * 구역 전체를 "시장" 하나로 켜므로, 같은 목록을 여기 또 적으면 한쪽만 갱신된다. 시황·주요 이슈·시장 기대·신호별
+ * 종목은 모두 `/market` 아래라 따로 적지 않아도 함께 켜진다.
+ */
+const MARKET_SECTION_ROOTS: readonly string[] = NAV_VERTICALS.map(
+    vertical => vertical.rootHref
+);
+
+/** "내 종목" 한 화면의 두 탭(관심 `/watchlist`, 보유 `/portfolio`). 둘 중 어디에 있어도 내 종목이 켜진다. */
+const MY_STOCKS_ROOTS: readonly string[] = ['/watchlist', '/portfolio'];
 
 /**
  * 경로가 `root` 자신이거나 그 하위(`root/…`)인지.
@@ -14,58 +28,12 @@ export function isPathWithin(root: string, pathname: string | null): boolean {
     return pathname === root || pathname.startsWith(`${root}/`);
 }
 
-/**
- * 링크 하나가 현재 경로인지.
- *
- * **접두사 매칭을 쓰지 않는다.** `/market`은 `/market/kr`의 접두사라, 접두사 규칙을
- * 쓰면 한국 페이지에서 미국 항목도 같이 활성이 된다 — 지역을 나눈 목적이 화면에서
- * 사라진다. 내비의 지역·카테고리 링크는 전부 최종 목적지이므로 정확 일치로 충분하다.
- */
-export function isHrefActive(href: string, pathname: string | null): boolean {
-    return pathname === href;
+/** 현재 경로가 시장 구역(시장·시황·이슈·뉴스·경제·공포 탐욕) 안인지. 헤더의 "시장" 활성 판정이다. */
+export function isMarketSectionPath(pathname: string | null): boolean {
+    return MARKET_SECTION_ROOTS.some(root => isPathWithin(root, pathname));
 }
 
-/** 내비 링크 하나의 활성 판정에 필요한 최소 모양. */
-interface ActiveCheckLink {
-    readonly href: string;
-    /** `true`면 하위 경로(`/market/daily/us/…`)까지 활성이다. 상세 페이지가 딸린 허브 링크용. */
-    readonly matchSubpaths?: boolean;
-    /** 있으면 다른 오리진 링크라 현재 경로가 될 수 없다. */
-    readonly external?: object;
-}
-
-/** 링크 하나가 현재 경로인지 — 외부 링크는 늘 아니고, `matchSubpaths`면 접두사, 아니면 정확 일치(`isHrefActive`). */
-export function isLinkActive(
-    link: ActiveCheckLink,
-    pathname: string | null
-): boolean {
-    if (link.external !== undefined) return false;
-    return link.matchSubpaths
-        ? isPathWithin(link.href, pathname)
-        : isHrefActive(link.href, pathname);
-}
-
-/**
- * 버티컬(1단 메뉴)이 현재 경로를 포함하는지.
- *
- * 지역·자식 링크 중 하나와 정확히 일치하거나, 버티컬 루트의 하위 경로일 때 활성이다.
- * 후자는 트리에 없는 자식 라우트를 위한 것이다 — 지역 허브(`/news`)나 앞으로 추가될
- * 카테고리에서도 `뉴스` 메뉴가 활성으로 보여야 한다.
- */
-export function isVerticalActive(
-    vertical: NavVerticalNode,
-    pathname: string | null
-): boolean {
-    const hit = vertical.regions.some(
-        region =>
-            isLinkActive(region, pathname) ||
-            region.children.some(leaf => isHrefActive(leaf.href, pathname))
-    );
-    // 다른 그룹이 가져간 경로(`/market/daily`)는 루트 접두사로 다시 잡지 않는다 — 두 메뉴가 함께 켜진다.
-    const claimedElsewhere = (vertical.excludedRoots ?? []).some(root =>
-        isPathWithin(root, pathname)
-    );
-    return (
-        hit || (isPathWithin(vertical.rootHref, pathname) && !claimedElsewhere)
-    );
+/** 현재 경로가 내 종목(관심·보유 탭) 화면인지. */
+export function isMyStocksPath(pathname: string | null): boolean {
+    return MY_STOCKS_ROOTS.some(root => isPathWithin(root, pathname));
 }

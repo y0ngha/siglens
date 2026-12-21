@@ -1,26 +1,42 @@
 'use client';
 
 import { use, useCallback } from 'react';
-import { BELOW_XL_MEDIA_QUERY } from '@/shared/config/viewport';
+import { BELOW_LG_MEDIA_QUERY } from '@/shared/config/viewport';
 import {
     HEADER_SEARCH_INPUT_ID,
     SearchOverlayTriggerContext,
 } from '@/shared/model/SearchOverlayTriggerContext';
 
 /**
- * 페이지 안의 "종목 검색" 버튼이 부르는 함수. 헤더 검색과 같은 경계(`xl`)로 나눈다 — 그 아래는
- * 헤더에 입력이 없고 아이콘 트리거만 있으므로 전체화면 오버레이를 열고, 그 이상은 헤더의
- * 인라인 검색 입력에 포커스를 보낸다. 오버레이 프로바이더가 없는 트리(테스트 등)에서는 입력
- * 포커스만 시도한다.
+ * 헤더 검색 입력이 지금 화면에 그려져 있는지. 홈에서는 히어로 검색이 주인공이라 CSS가 헤더 검색을 통째로
+ * 숨긴다(`globals.css`의 `[data-header-search]`) — 그때 숨은 입력에 포커스를 보내면 아무 일도 일어나지 않는다.
+ *
+ * `checkVisibility`가 없는 브라우저(Safari 17.4 미만)는 보인다고 보고 입력에 포커스를 보낸다.
+ */
+function isHeaderInputShown(input: HTMLElement | null): boolean {
+    if (input === null) return false;
+    return input.checkVisibility?.() ?? true;
+}
+
+/**
+ * 페이지 안의 "종목 검색" 버튼이 부르는 함수. 헤더 검색과 같은 경계(`lg`)로 나눈다 — 그 아래는
+ * 헤더에 입력이 없고 입력창 모양의 트리거만 있으므로 전체화면 오버레이를 열고, 그 이상은 헤더의
+ * 인라인 검색 입력에 포커스를 보낸다. 헤더 입력이 숨은 화면(홈)에서도 오버레이를 연다. 오버레이
+ * 프로바이더가 없는 트리(테스트 등)에서는 입력 포커스만 시도한다.
  */
 export function useOpenTickerSearch(): () => void {
     const overlay = use(SearchOverlayTriggerContext);
     return useCallback(() => {
-        if (overlay && window.matchMedia(BELOW_XL_MEDIA_QUERY).matches) {
+        const input = document.getElementById(HEADER_SEARCH_INPUT_ID);
+        if (
+            overlay &&
+            (window.matchMedia(BELOW_LG_MEDIA_QUERY).matches ||
+                !isHeaderInputShown(input))
+        ) {
             overlay.open();
             return;
         }
-        document.getElementById(HEADER_SEARCH_INPUT_ID)?.focus();
+        input?.focus();
     }, [overlay]);
 }
 

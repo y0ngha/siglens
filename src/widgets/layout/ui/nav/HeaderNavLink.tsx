@@ -1,25 +1,22 @@
-'use client';
-
-import { useTranslations } from 'next-intl';
 import { cn } from '@/shared/lib/cn';
-import { GUIDE_PATH } from '@/shared/lib/guidePaths';
 import { LocaleLink } from '@/shared/ui/LocaleLink';
 
-interface GuideNavLinkProps {
+interface HeaderNavLinkProps {
+    readonly href: string;
+    readonly label: string;
     readonly active: boolean;
 }
 
 /**
- * 헤더의 가이드 직접 링크. 목적지가 하나라 드롭다운이 아니다.
+ * 데스크톱 헤더의 1단 링크 하나(시장, 신호 종목, 가이드). 현재 위치는 아래 선과 `aria-current`로 알린다.
  *
- * 전 페이지 헤더에 실리므로 가이드 허브로 가는 크롤 가능한 전역 앵커이기도 하다. 허브에 차트 용어와
- * 시장 용어 해설이 함께 있어 라벨은 헤더·푸터·드로어 모두 "가이드"다.
+ * 전 페이지 헤더에 실리는 전역 앵커라 `prefetch`를 끈다 — 진입 페이지마다 다른 `_rsc` 해시가 CDN 캐시를
+ * 파편화시킨다. 영어 라벨은 폭이 모자라면 링크 안에서 줄바꿈돼 56px 행 밖으로 삐져나가므로 `whitespace-nowrap`이다.
  */
-export function GuideNavLink({ active }: GuideNavLinkProps) {
-    const t = useTranslations('widgets.layout');
+export function HeaderNavLink({ href, label, active }: HeaderNavLinkProps) {
     return (
         <LocaleLink
-            href={GUIDE_PATH}
+            href={href}
             prefetch={false}
             aria-current={active ? 'page' : undefined}
             className={cn(
@@ -29,7 +26,7 @@ export function GuideNavLink({ active }: GuideNavLinkProps) {
                     : 'border-transparent text-secondary-400 hover:text-secondary-100'
             )}
         >
-            {t('HeaderNav.guideLink')}
+            {label}
         </LocaleLink>
     );
 }

@@ -18,6 +18,11 @@ vi.mock('next/link', () => ({
 vi.mock('next/navigation', () => ({
     usePathname: vi.fn(() => '/market'),
 }));
+// 비회원 드로어의 언어 줄(`PreferencesSection` → `useLocaleSwitch`)이 로케일 라우터를 쓴다.
+vi.mock('@/shared/i18n/navigation', () => ({
+    usePathname: () => '/market',
+    useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+}));
 vi.mock('@/shared/lib/cn', () => ({
     cn: (...args: unknown[]) =>
         args
@@ -37,14 +42,6 @@ import { BELOW_LG_MEDIA_QUERY } from '@/shared/config/viewport';
 import { localePath } from '@/shared/i18n/locales';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { HeaderMobileMenu } from '../HeaderMobileMenu';
-import { NAV_TREE } from '../utils/headerNavTree';
-
-/** 같은 라벨(`미국`)이 버티컬마다 반복되므로 href 집합으로 확인한다. */
-function hrefsOf(label: string): string[] {
-    return screen
-        .getAllByRole('link', { name: label })
-        .map(link => link.getAttribute('href') ?? '');
-}
 
 function linkByHref(href: string): HTMLElement {
     const found = screen
@@ -63,7 +60,7 @@ function expectDrawerClosed() {
 
 describe('HeaderMobileMenu', () => {
     it('renders the hamburger button with correct aria-label', () => {
-        render(<HeaderMobileMenu items={NAV_TREE} />);
+        render(<HeaderMobileMenu />);
 
         const button = screen.getByRole('button', {
             name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
@@ -72,7 +69,7 @@ describe('HeaderMobileMenu', () => {
     });
 
     it('hamburger button has aria-expanded="false" when closed', () => {
-        render(<HeaderMobileMenu items={NAV_TREE} />);
+        render(<HeaderMobileMenu />);
 
         const button = screen.getByRole('button', {
             name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
@@ -81,7 +78,7 @@ describe('HeaderMobileMenu', () => {
     });
 
     it('drawer is rendered but inert initially', () => {
-        render(<HeaderMobileMenu items={NAV_TREE} />);
+        render(<HeaderMobileMenu />);
 
         expect(
             document.getElementById('mobile-nav-drawer')
@@ -95,7 +92,7 @@ describe('HeaderMobileMenu', () => {
          * the drawer's direct parent must be document.body, not the component's
          * wrapper div.
          */
-        render(<HeaderMobileMenu items={NAV_TREE} />);
+        render(<HeaderMobileMenu />);
 
         const drawer = document.getElementById('mobile-nav-drawer')!;
         expect(drawer).toBeInTheDocument();
@@ -103,7 +100,7 @@ describe('HeaderMobileMenu', () => {
     });
 
     it('backdrop is portaled into document.body when open', () => {
-        render(<HeaderMobileMenu items={NAV_TREE} />);
+        render(<HeaderMobileMenu />);
 
         fireEvent.click(
             screen.getByRole('button', {
@@ -117,45 +114,90 @@ describe('HeaderMobileMenu', () => {
 
     it('nav links are accessible via document when drawer is closed', () => {
         /*
-         * After the portal refactor the drawer is client-rendered. The desktop
-         * HeaderNav already renders the same NAV_TREE server-side
-         * for crawlers. Here we just confirm the links exist in the document (via portal)
-         * so testing-library can find them even when the drawer is closed.
+         * 드로어는 하이드레이션 뒤 body로 포털된다. 닫힌 드로어는 inert라 `hidden: true`로 찾는다.
+         * 드로어는 시장, 신호 종목, 가이드, 내 종목, 그리고 바닥의 AI에게 묻기를 건다. 지역별 링크 묶음은 두지
+         * 않는다 — 시장 구역 안의 이동은 시장 화면 위의 구역 줄이, 지역별 전역 앵커는 푸터가 맡는다.
          */
-        render(<HeaderMobileMenu items={NAV_TREE} />);
+        render(<HeaderMobileMenu />);
 
-        // Links exist in document.body (via portal) — hidden: true needed because
-        // the closed drawer is inert.
         const hrefs = screen
             .getAllByRole('link', { hidden: true })
             .map(l => l.getAttribute('href'));
-        // 설정에 선언된 모든 지역 목적지가 드로어에 있어야 한다. 개수를 하드코딩하면 지역을
-        // 하나 열 때마다 이 테스트만 고치게 되고, 정작 "빠진 링크"는 못 잡는다. 지역 아래 뉴스
-        // 분류(`children`)는 드로어에 그리지 않는다 — 지역 페이지의 탭이 맡는다.
-        const expected = NAV_TREE.flatMap(v => [
-            // 버티컬 자체가 지역과 별개의 상위 페이지를 가지면(뉴스 허브) 그것도 건다.
-            ...(v.overview ? [v.overview.href] : []),
-            ...v.regions.map(r => r.href),
+        expect(hrefs).toEqual([
+            '/market',
+            '/market#signals',
+            '/guide',
+            '/watchlist',
+            `${AI_SITE_URL}${localePath('ko', '/')}`,
         ]);
-        expect(
-            NAV_TREE.some(v => v.regions.some(r => r.children.length > 0))
-        ).toBe(true);
-        // 차트 가이드 → SIGLENS AI 진입점 순서로 내비 목록 바로 다음, showAuthCta보다 앞이다.
-        expected.push('/guide');
-        expected.push(`${AI_SITE_URL}${localePath('ko', '/')}`);
-        expect(hrefs).toEqual(expected);
     });
 
-    it('renders the SIGLENS AI entry point below the nav list', () => {
-        render(<HeaderMobileMenu items={NAV_TREE} />);
+    /** `Header`의 내 종목 버튼과 같은 조건이다 — 비회원 관심종목은 출처별 localStorage라 ai 호스트에서는 비어 보인다. */
+    it('ai 호스트(authNext 있음)에서는 내 종목 링크를 두지 않고, 나머지 링크는 그대로 둔다', () => {
+        render(
+            <HeaderMobileMenu authNext="/api/auth/handoff?to=ai&next=%2F" />
+        );
+
+        const hrefs = screen
+            .getAllByRole('link', { hidden: true })
+            .map(l => l.getAttribute('href'));
+        expect(hrefs).not.toContain('/watchlist');
+        expect(
+            screen.queryByRole('link', {
+                name: koMessage('widgets.layout.HeaderNav.myStocks'),
+                hidden: true,
+            })
+        ).toBeNull();
+        expect(hrefs).toEqual(
+            expect.arrayContaining(['/market', '/market#signals', '/guide'])
+        );
+    });
+
+    it('labels the drawer links with the same keys as the desktop header', () => {
+        render(<HeaderMobileMenu />);
 
         expect(
-            screen.getByRole('link', { name: '시그렌즈 AI Beta', hidden: true })
-        ).toBeInTheDocument();
+            screen
+                .getAllByRole('link', { hidden: true })
+                .map(l => l.textContent)
+        ).toEqual([
+            koMessage('widgets.layout.HeaderNav.market'),
+            koMessage('widgets.layout.HeaderNav.signals'),
+            koMessage('widgets.layout.HeaderNav.guideLink'),
+            koMessage('widgets.layout.HeaderNav.myStocks'),
+            koMessage('widgets.layout.HeaderNav.askAi'),
+        ]);
+    });
+
+    it('renders the AI에게 묻기 entry point below the nav list', () => {
+        render(<HeaderMobileMenu />);
+
+        const ask = screen.getByRole('link', {
+            name: koMessage('widgets.layout.HeaderNav.askAi'),
+            hidden: true,
+        });
+        expect(ask).toHaveAttribute(
+            'href',
+            `${AI_SITE_URL}${localePath('ko', '/')}`
+        );
+        expect(ask.closest('nav')).toBeNull();
+    });
+
+    it('drawer has no region groups (the market section rail owns them)', () => {
+        render(<HeaderMobileMenu />);
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
+            })
+        );
+
+        expect(screen.queryAllByRole('group')).toHaveLength(0);
+        expect(screen.queryByRole('link', { name: /^한국$/ })).toBeNull();
     });
 
     it('opens the drawer when hamburger is clicked', () => {
-        render(<HeaderMobileMenu items={NAV_TREE} />);
+        render(<HeaderMobileMenu />);
 
         fireEvent.click(
             screen.getByRole('button', {
@@ -167,7 +209,7 @@ describe('HeaderMobileMenu', () => {
     });
 
     it('hamburger button aria-expanded becomes true when drawer opens', () => {
-        const { container } = render(<HeaderMobileMenu items={NAV_TREE} />);
+        const { container } = render(<HeaderMobileMenu />);
 
         fireEvent.click(
             screen.getByRole('button', {
@@ -181,10 +223,17 @@ describe('HeaderMobileMenu', () => {
         expect(hamburger).toHaveAttribute('aria-expanded', 'true');
     });
 
-    it('renders every vertical as a section heading with its region links', () => {
-        // 데스크톱은 드롭다운이지만 드로어는 펼친 채로 둔다 — 좁은 화면에서 2단
-        // 접힘 메뉴는 목적지 하나에 탭 두 번을 요구한다.
-        render(<HeaderMobileMenu items={NAV_TREE} />);
+    it.each([
+        ['/market/kr', '/market'],
+        ['/news/crypto', '/market'],
+        ['/economy', '/market'],
+        ['/fear-greed/kr', '/market'],
+        ['/guide/indicators/rsi', '/guide'],
+        ['/watchlist', '/watchlist'],
+        ['/portfolio', '/watchlist'],
+    ])('marks only the owning link active on %s', (path, activeHref) => {
+        vi.mocked(usePathname).mockReturnValue(path);
+        render(<HeaderMobileMenu />);
 
         fireEvent.click(
             screen.getByRole('button', {
@@ -192,18 +241,16 @@ describe('HeaderMobileMenu', () => {
             })
         );
 
-        for (const vertical of NAV_TREE) {
-            expect(
-                screen.getByText(koMessage(vertical.labelKey))
-            ).toBeInTheDocument();
-        }
-        expect(hrefsOf('미국')).toContain('/market');
-        expect(hrefsOf('한국')).toContain('/market/kr');
-        expect(hrefsOf('암호화폐')).toContain('/news/crypto');
+        const current = screen
+            .getAllByRole('link')
+            .filter(l => l.getAttribute('aria-current') === 'page')
+            .map(l => l.getAttribute('href'));
+        expect(current).toEqual([activeHref]);
     });
 
-    it('does not render the second-level news categories (the region page tabs own them)', () => {
-        render(<HeaderMobileMenu items={NAV_TREE} />);
+    it('marks nothing active outside the listed sections', () => {
+        vi.mocked(usePathname).mockReturnValue('/AAPL');
+        render(<HeaderMobileMenu />);
 
         fireEvent.click(
             screen.getByRole('button', {
@@ -213,119 +260,14 @@ describe('HeaderMobileMenu', () => {
 
         expect(
             screen
-                .queryAllByRole('link')
-                .some(link => link.getAttribute('href') === '/news/stock')
-        ).toBe(false);
-        expect(linkByHref('/news/us')).toBeInTheDocument();
-    });
-
-    it('applies aria-current="page" only to the exact active link', () => {
-        vi.mocked(usePathname).mockReturnValue('/market');
-        render(<HeaderMobileMenu items={NAV_TREE} />);
-
-        fireEvent.click(
-            screen.getByRole('button', {
-                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
-            })
-        );
-
-        expect(linkByHref('/market')).toHaveAttribute('aria-current', 'page');
-        // `/market`은 `/market/kr`의 접두사다 — 접두사 매칭이면 둘 다 활성이 된다.
-        expect(linkByHref('/market/kr')).not.toHaveAttribute('aria-current');
-    });
-
-    it('lists the market-content links right after the market section', () => {
-        render(<HeaderMobileMenu items={NAV_TREE} />);
-
-        fireEvent.click(
-            screen.getByRole('button', {
-                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
-            })
-        );
-
-        const groups = screen
-            .getAllByRole('group')
-            .map(g => g.getAttribute('aria-labelledby'));
-        expect(groups.slice(0, 3)).toEqual([
-            'mobile-nav-group-market',
-            'mobile-nav-group-briefing',
-            'mobile-nav-group-fear-greed',
-        ]);
-        expect(
-            screen.getByRole('link', {
-                name: koMessage('shared.config.nav.content.daily'),
-            })
-        ).toHaveAttribute('href', '/market/daily');
-        expect(
-            screen.getByRole('link', {
-                name: koMessage('shared.config.nav.content.issues'),
-            })
-        ).toHaveAttribute('href', '/market/issues');
-        expect(
-            screen.getByRole('link', {
-                name: koMessage('shared.config.nav.content.expectations'),
-            })
-        ).toHaveAttribute('href', '/market/expectations');
-    });
-
-    it('labels the guide entry with the short "가이드" key (it also holds the macro glossary)', () => {
-        render(<HeaderMobileMenu items={NAV_TREE} />);
-
-        expect(
-            screen.getByRole('link', {
-                name: koMessage('widgets.layout.HeaderMobileMenu.guideLink'),
-                hidden: true,
-            })
-        ).toHaveAttribute('href', '/guide');
-        expect(koMessage('widgets.layout.HeaderMobileMenu.guideLink')).toBe(
-            koMessage('widgets.layout.HeaderNav.guideLink')
-        );
-    });
-
-    it.each([
-        ['/market/daily', '/market/daily'],
-        ['/market/daily/us/2026-12-11', '/market/daily'],
-        ['/market/issues/some-slug', '/market/issues'],
-        ['/market/expectations', '/market/expectations'],
-    ])(
-        'marks only the briefing link active on %s (not the market vertical)',
-        (path, activeHref) => {
-            vi.mocked(usePathname).mockReturnValue(path);
-            render(<HeaderMobileMenu items={NAV_TREE} />);
-
-            fireEvent.click(
-                screen.getByRole('button', {
-                    name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
-                })
-            );
-
-            const current = screen
                 .getAllByRole('link')
                 .filter(l => l.getAttribute('aria-current') === 'page')
-                .map(l => l.getAttribute('href'));
-            expect(current).toEqual([activeHref]);
-        }
-    );
-
-    it('applies aria-current="page" when on a news category path', () => {
-        vi.mocked(usePathname).mockReturnValue('/news/crypto');
-        render(<HeaderMobileMenu items={NAV_TREE} />);
-
-        fireEvent.click(
-            screen.getByRole('button', {
-                name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
-            })
-        );
-
-        expect(linkByHref('/news/crypto')).toHaveAttribute(
-            'aria-current',
-            'page'
-        );
+        ).toHaveLength(0);
         expect(linkByHref('/market')).not.toHaveAttribute('aria-current');
     });
 
     it('Escape 키로 열린 드로어를 닫고 포커스를 햄버거로 돌려준다', () => {
-        render(<HeaderMobileMenu items={NAV_TREE} />);
+        render(<HeaderMobileMenu />);
         const hamburger = screen.getByRole('button', {
             name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
         });
@@ -346,7 +288,7 @@ describe('HeaderMobileMenu', () => {
 
     describe('닫힌 드로어는', () => {
         it('inert라 내용물이 탭 순서와 보조 기술에서 빠진다', () => {
-            render(<HeaderMobileMenu items={NAV_TREE} />);
+            render(<HeaderMobileMenu />);
 
             expect(
                 document.getElementById('mobile-nav-drawer')
@@ -354,7 +296,7 @@ describe('HeaderMobileMenu', () => {
         });
 
         it('링크·버튼에 개별 tabindex를 달지 않는다', () => {
-            render(<HeaderMobileMenu items={NAV_TREE} showAuthCta />);
+            render(<HeaderMobileMenu showAuthCta />);
 
             const drawer = document.getElementById('mobile-nav-drawer')!;
             // 라디오는 뺀다 — 폰 폭 비회원의 테마 그룹은 APG 라디오그룹이라 선택 항목만 탭 스톱인
@@ -369,7 +311,7 @@ describe('HeaderMobileMenu', () => {
         });
 
         it('열리면 inert가 풀린다', () => {
-            render(<HeaderMobileMenu items={NAV_TREE} />);
+            render(<HeaderMobileMenu />);
 
             fireEvent.click(
                 screen.getByRole('button', {
@@ -414,7 +356,7 @@ describe('HeaderMobileMenu', () => {
             });
 
         it('열린 드로어와 백드롭이 닫히고 스크롤 잠금이 풀린다', () => {
-            render(<HeaderMobileMenu items={NAV_TREE} />);
+            render(<HeaderMobileMenu />);
             fireEvent.click(
                 screen.getByRole('button', {
                     name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
@@ -432,7 +374,7 @@ describe('HeaderMobileMenu', () => {
         });
 
         it('숨겨지는 햄버거로 포커스를 되돌리지 않는다', () => {
-            render(<HeaderMobileMenu items={NAV_TREE} />);
+            render(<HeaderMobileMenu />);
             fireEvent.click(
                 screen.getByRole('button', {
                     name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
@@ -449,7 +391,7 @@ describe('HeaderMobileMenu', () => {
         });
 
         it('여전히 lg 미만이면 열린 채 유지된다', () => {
-            render(<HeaderMobileMenu items={NAV_TREE} />);
+            render(<HeaderMobileMenu />);
             fireEvent.click(
                 screen.getByRole('button', {
                     name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
@@ -465,7 +407,7 @@ describe('HeaderMobileMenu', () => {
         });
 
         it('백드롭과 드로어 자체에도 lg:hidden이 걸려 있다', () => {
-            render(<HeaderMobileMenu items={NAV_TREE} />);
+            render(<HeaderMobileMenu />);
             fireEvent.click(
                 screen.getByRole('button', {
                     name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
@@ -480,7 +422,7 @@ describe('HeaderMobileMenu', () => {
     });
 
     it('closes the drawer when the close button inside is clicked', () => {
-        render(<HeaderMobileMenu items={NAV_TREE} />);
+        render(<HeaderMobileMenu />);
 
         fireEvent.click(
             screen.getByRole('button', {
@@ -498,7 +440,7 @@ describe('HeaderMobileMenu', () => {
     });
 
     it('page (<html>) scroll is locked while drawer is open and restored on close', () => {
-        render(<HeaderMobileMenu items={NAV_TREE} />);
+        render(<HeaderMobileMenu />);
 
         // Initially no overflow lock
         expect(document.documentElement.style.overflow).not.toBe('hidden');
@@ -520,7 +462,7 @@ describe('HeaderMobileMenu', () => {
     });
 
     it('closes the drawer when the backdrop is clicked', () => {
-        render(<HeaderMobileMenu items={NAV_TREE} />);
+        render(<HeaderMobileMenu />);
 
         fireEvent.click(
             screen.getByRole('button', {
@@ -535,7 +477,7 @@ describe('HeaderMobileMenu', () => {
     });
 
     it('drawer has aria-modal="true"', () => {
-        render(<HeaderMobileMenu items={NAV_TREE} />);
+        render(<HeaderMobileMenu />);
 
         fireEvent.click(
             screen.getByRole('button', {
@@ -550,7 +492,7 @@ describe('HeaderMobileMenu', () => {
     });
 
     it('hamburger button has aria-controls pointing to drawer id', () => {
-        render(<HeaderMobileMenu items={NAV_TREE} />);
+        render(<HeaderMobileMenu />);
 
         const button = screen.getByRole('button', {
             name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
@@ -559,7 +501,7 @@ describe('HeaderMobileMenu', () => {
     });
 
     it('clicking the hamburger while open CLOSES the drawer (toggle behaviour)', () => {
-        render(<HeaderMobileMenu items={NAV_TREE} />);
+        render(<HeaderMobileMenu />);
 
         // Open the drawer first
         fireEvent.click(
@@ -589,7 +531,7 @@ describe('HeaderMobileMenu', () => {
 
     it('pathname이 변경되면 열린 드로어를 자동으로 닫는다', () => {
         vi.mocked(usePathname).mockReturnValue('/');
-        const { rerender } = render(<HeaderMobileMenu items={NAV_TREE} />);
+        const { rerender } = render(<HeaderMobileMenu />);
 
         fireEvent.click(
             screen.getByRole('button', {
@@ -603,27 +545,31 @@ describe('HeaderMobileMenu', () => {
         // The isOpen guard in closeOnNav lets the effect fire because the drawer IS
         // open at this point (no spurious no-op on mount concern here).
         vi.mocked(usePathname).mockReturnValue('/news');
-        rerender(<HeaderMobileMenu items={NAV_TREE} />);
+        rerender(<HeaderMobileMenu />);
 
         expectDrawerClosed();
     });
 
     describe('auth CTA + authNext', () => {
-        it('without authNext the drawer login/signup hrefs are plain', () => {
-            render(<HeaderMobileMenu items={NAV_TREE} showAuthCta />);
+        it('without authNext (main host) the drawer login/signup hrefs return to the current page', () => {
+            vi.mocked(usePathname).mockReturnValue('/economy/kr');
+            render(<HeaderMobileMenu showAuthCta />);
             fireEvent.click(
                 screen.getByRole('button', {
                     name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
                 })
             );
-            expect(linkByHref('/login')).toBeInTheDocument();
-            expect(linkByHref('/signup')).toBeInTheDocument();
+            expect(
+                linkByHref('/login?next=%2Feconomy%2Fkr')
+            ).toBeInTheDocument();
+            expect(
+                linkByHref('/signup?next=%2Feconomy%2Fkr')
+            ).toBeInTheDocument();
         });
 
         it('with authNext both drawer auth links carry the encoded ?next=', () => {
             render(
                 <HeaderMobileMenu
-                    items={NAV_TREE}
                     showAuthCta
                     authNext="/api/auth/handoff?to=ai&next=%2F"
                 />

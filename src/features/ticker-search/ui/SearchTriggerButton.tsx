@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { cn } from '@/shared/lib/cn';
 import { SearchIcon } from '@/shared/ui/StrokeIcons';
-import { SEARCH_TRIGGER_LABEL_KEY } from '../lib/searchLabels';
+import { SEARCH_PLACEHOLDER_KEY } from '../lib/searchLabels';
 
 interface SearchTriggerButtonProps {
     onClick: () => void;
@@ -11,16 +11,14 @@ interface SearchTriggerButtonProps {
 }
 
 /**
- * 헤더의 아이콘 검색 진입점(`xl` 미만 — 모바일과 좁은 데스크톱). 누르면 전체화면 오버레이가 열린다.
+ * 헤더의 검색 진입점(`lg` 미만). **입력창 모양의 버튼**이고, 누르면 전체화면 오버레이가 열린다.
  *
- * 인라인 입력을 아이콘으로 줄이는 이유는 폭이다 — 390px 헤더에서 로고·입력·검색버튼·
- * 회원가입·햄버거가 경쟁해 입력이 104px(한글 6자)까지 눌렸다. 아이콘 하나로 줄이면
- * 그 폭이 오버레이 전폭으로 옮겨 간다.
+ * 아이콘만 두면 검색이 메뉴 아이콘들 사이에 묻혀 "여기서 종목을 찾는다"가 보이지 않는다. 남는 폭을 전부
+ * 받아(`w-full`, 래퍼가 `flex-1`) 입력창처럼 보이게 하되 실제 `<input>`은 쓰지 않는다 — 타이핑을 받지 못하는
+ * 입력이 포커스만 먹고 키보드를 올리면 "먹통"으로 읽힌다(홈 히어로 트리거와 같은 이유).
  *
- * `ml-auto`가 이 버튼에 붙는 것은 **레이아웃 계약**이다. 원래 헤더에서 유저메뉴와
- * 햄버거를 오른쪽 끝으로 미는 것은 검색 래퍼의 `ml-auto` 하나뿐이었는데, 그 래퍼가
- * 모바일에서 `display:none`이 되면 `ml-auto`도 함께 사라져 CTA와 햄버거가 로고 쪽으로
- * 붕괴한다. 그래서 모바일에서 보이는 이 버튼이 그 역할을 이어받는다.
+ * `aria-label`을 두지 않는다. 보이는 문구가 곧 접근 이름이어야 한다(WCAG 2.5.3 Label in Name). 폭이 좁으면 문구가
+ * `truncate`로 잘리지만 이름은 전체 문구다.
  *
  * 아이콘은 `shared/ui/StrokeIcons`의 **인라인 SVG**다. 이 버튼은 root layout의 `SearchOverlayProvider`와 헤더의
  * `HeaderSearch`(둘 다 클라이언트 컴포넌트)를 통해 33개 전 라우트의 first-load 청크에
@@ -36,16 +34,18 @@ export function SearchTriggerButton({
         <button
             type="button"
             onClick={onClick}
-            aria-label={t(SEARCH_TRIGGER_LABEL_KEY)}
             className={cn(
-                // 44×44 — WCAG 2.5.8 최소 타깃.
-                'flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center rounded-lg',
-                'text-secondary-300 transition-colors hover:bg-secondary-800 hover:text-secondary-100',
+                // 높이 44px — WCAG 2.5.8 최소 타깃.
+                'flex h-11 w-full min-w-0 touch-manipulation items-center gap-2 rounded-lg border border-border-control bg-secondary-800 px-3',
+                'text-left text-sm text-secondary-400 transition-colors hover:border-primary-500',
                 'focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none',
                 className
             )}
         >
-            <SearchIcon className="size-5" />
+            <SearchIcon className="size-4 shrink-0" />
+            <span className="min-w-0 flex-1 truncate">
+                {t(SEARCH_PLACEHOLDER_KEY)}
+            </span>
         </button>
     );
 }

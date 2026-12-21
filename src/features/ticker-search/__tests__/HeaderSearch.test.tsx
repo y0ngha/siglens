@@ -6,7 +6,7 @@ vi.mock('next/navigation', () => ({
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { SEARCH_TRIGGER_LABEL_KEY } from '@/features/ticker-search/lib/searchLabels';
+import { SEARCH_PLACEHOLDER_KEY } from '@/features/ticker-search/lib/searchLabels';
 import { SearchOverlayProvider } from '@/features/ticker-search/model/SearchOverlayContext';
 import { HeaderSearch } from '@/features/ticker-search/ui/HeaderSearch';
 import { HEADER_SEARCH_INPUT_ID } from '@/shared/model/SearchOverlayTriggerContext';
@@ -17,13 +17,12 @@ import { catalogTranslator } from '@/shared/test-utils/catalogTranslator';
 const SEARCH_TRIGGER_LABEL = catalogTranslator(
     'features.ticker-search',
     'ko'
-)(SEARCH_TRIGGER_LABEL_KEY);
+)(SEARCH_PLACEHOLDER_KEY);
 
 /**
- * `ml-auto`는 레이아웃 **계약**이다. 헤더에서 유저메뉴·햄버거를 오른쪽 끝으로 미는
- * 장치가 원래 검색 래퍼의 `ml-auto` 하나뿐이었다. 두 표면 중 그 시점에 보이는 쪽이
- * 반드시 이어받아야 CTA가 로고 쪽으로 붕괴하지 않는다 — 눈으로만 확인하고 넘어가면
- * 나중에 조용히 깨진다.
+ * 검색은 로고 바로 뒤에 서고 어느 폭에서나 입력창 모양이다. 오른쪽 묶음을 미는 `ml-auto`는
+ * `Header`의 오른쪽 묶음이 갖는다 — 홈에서 이 표면을 통째로 숨겨도(`data-header-search`) 묶음이 무너지지 않게.
+ * 여기서는 표면이 남는 폭을 받고(`flex-1 min-w-0`) 두 얼굴이 같은 `lg` 경계를 쓰는지를 본다.
  */
 describe('HeaderSearch', () => {
     function renderWithProvider(withOverlayProvider = true) {
@@ -51,16 +50,20 @@ describe('HeaderSearch', () => {
         );
     });
 
-    it('모바일 트리거가 ml-auto를 갖는다', () => {
+    it('모바일 트리거는 입력창 모양이고, 보이는 문구가 곧 이름이며, lg 미만에서만 보인다', () => {
         renderWithProvider();
         const trigger = screen.getByRole('button', {
             name: SEARCH_TRIGGER_LABEL,
         });
-        expect(trigger.className).toContain('ml-auto');
-        expect(trigger.className).toContain('xl:hidden');
+        // aria-label로 덮지 않는다 — 보이는 문구와 이름이 같아야 한다(WCAG 2.5.3).
+        expect(trigger).not.toHaveAttribute('aria-label');
+        expect(trigger).toHaveTextContent(SEARCH_TRIGGER_LABEL);
+        expect(trigger.className).toContain('border-border-control');
+        expect(trigger.className).toContain('w-full');
+        expect(trigger.className).toContain('lg:hidden');
     });
 
-    it('데스크톱 자동완성 래퍼도 ml-auto를 갖고 xl에서만 보인다', () => {
+    it('데스크톱 자동완성 래퍼는 lg에서만 보인다', () => {
         renderWithProvider();
         // 위치가 아니라 **내용**으로 찾는다 — `container.querySelector('div.hidden')`은
         // 트리에서 첫 번째로 `hidden`을 가진 div를 집으므로, 관계없는 요소가 앞에
@@ -68,8 +71,23 @@ describe('HeaderSearch', () => {
         const wrapper = screen
             .getByRole('combobox', { name: '종목 티커 검색' })
             .closest('div.hidden');
-        expect(wrapper?.className).toContain('ml-auto');
-        expect(wrapper?.className).toContain('xl:flex');
+        expect(wrapper?.className).toContain('lg:flex');
+        expect(wrapper?.className).not.toContain('xl:flex');
+    });
+
+    it('두 표면을 감싼 래퍼가 홈 숨김 표식을 달고 남는 폭을 받는다', () => {
+        renderWithProvider();
+        const root = screen
+            .getByRole('combobox', { name: '종목 티커 검색' })
+            .closest('[data-header-search]');
+        expect(root).not.toBeNull();
+        expect(root).toContainElement(
+            screen.getByRole('button', { name: SEARCH_TRIGGER_LABEL })
+        );
+        expect(root?.className).toContain('flex-1');
+        expect(root?.className).toContain('min-w-0');
+        // ml-auto는 Header의 오른쪽 묶음 몫이다 — 검색이 숨으면 그 역할도 함께 사라지면 안 된다.
+        expect(root?.className).not.toContain('ml-auto');
     });
 
     it('데스크톱 검색은 압축형이다 — 별도 검색 버튼 없이 짧은 예시를 쓴다', () => {

@@ -1,8 +1,13 @@
 import {
+    CATEGORY_CONFIG,
+    categoriesInRegion,
+} from '@/entities/market-news/lib/categoryConfig';
+import {
     hasRegionForRoot,
     NAV_CONTENT_GROUPS,
     NAV_VERTICALS,
     type NavContentGroup,
+    type NavRegionId,
     type NavVertical,
 } from '@/shared/config/assetClassNav';
 
@@ -32,11 +37,31 @@ export type NavTranslator = (
 ) => string;
 
 /**
+ * 뉴스 지역 하나의 카테고리 링크(`/news/<slug>`). 카테고리가 여럿인 지역(지금은 미국)만 돌려준다 — 하나뿐인 지역
+ * (한국·암호화폐)의 카테고리 페이지는 지역 링크와 같은 주소라 같은 줄이 두 번 나온다.
+ *
+ * 전 페이지에서 이 카테고리 페이지들로 가는 앵커는 푸터의 이 줄들뿐이라(헤더에는 드롭다운이 없다), 빼면 카테고리
+ * 페이지가 지역 허브(`/news/us`) 한 곳에서만 링크되는 얕은 고아가 된다. 라벨은 그 페이지의 표시 이름
+ * (`CATEGORY_CONFIG.labelKey`, `미국 주식` 등)이라 홀로 읽혀도 뜻이 통한다.
+ */
+function newsCategoryLinks(
+    region: NavRegionId,
+    tNav: NavTranslator
+): readonly FooterLink[] {
+    const categories = categoriesInRegion(region);
+    if (categories.length < 2) return [];
+    return categories.map(category => ({
+        href: `/news/${CATEGORY_CONFIG[category].slug}`,
+        label: tNav(CATEGORY_CONFIG[category].labelKey),
+    }));
+}
+
+/**
  * 버티컬 1개를 푸터 열로 만든다.
  *
  * 지역에 속하지 않는 상위 허브(현재 `/news`)는 자기 열의 **첫 항목**으로 넣는다. 판정은
  * `assetClassNav`의 `hasRegionForRoot`가 소유한다 — 같은 식을 여기 또 적으면 두 표면이 각자
- * 판정하다 한쪽만 갱신된다.
+ * 판정하다 한쪽만 갱신된다. 뉴스 열은 지역 링크 바로 뒤에 그 지역의 카테고리 링크를 잇는다.
  */
 export function columnOf(
     vertical: NavVertical,
@@ -56,10 +81,12 @@ export function columnOf(
         label,
         links: [
             ...overview,
-            ...vertical.regions.map(region => ({
-                href: region.href,
-                label: tNav(region.fullLabelKey),
-            })),
+            ...vertical.regions.flatMap(region => [
+                { href: region.href, label: tNav(region.fullLabelKey) },
+                ...(vertical.id === 'news'
+                    ? newsCategoryLinks(region.region, tNav)
+                    : []),
+            ]),
         ],
     };
 }

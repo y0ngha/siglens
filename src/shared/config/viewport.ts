@@ -15,16 +15,10 @@ export const MOBILE_VIEWPORT_MEDIA_QUERY = '(max-width: 767px)';
  * Tailwind `lg`(1024px) 미만. 데스크톱 레일을 `lg:block`으로, 모바일 바·서랍을
  * `lg:hidden`으로 가르는 화면(ai 채팅 셸)과 그 크롬을 숨기는 훅이 같은 경계를 써야
  * CSS와 JS 판정이 어긋나지 않는다. `MOBILE_VIEWPORT_MEDIA_QUERY`(md)와는 다른 경계다.
+ * 헤더 검색이 인라인 입력 대신 입력창 모양의 트리거(전체화면 오버레이)를 쓰는 경계도 이것이다 —
+ * `HeaderSearch`의 `lg:hidden`/`lg:flex`와 "종목 검색" 버튼(`useOpenTickerSearch`)이 같은 값을 쓴다.
  */
 export const BELOW_LG_MEDIA_QUERY = '(max-width: 1023.98px)';
-
-/**
- * Tailwind `xl`(1280px) 미만. 헤더 검색이 인라인 입력 대신 아이콘 트리거(전체화면 오버레이)를 쓰는
- * 경계다 — `lg`~`xl` 구간은 데스크톱 내비가 한 줄을 거의 다 써서 인라인 입력이 돋보기만 남을 만큼
- * 눌린다(1024px 실측 32px). `HeaderSearch`의 `xl:hidden`/`xl:flex`와 "종목 검색" 버튼
- * (`useOpenTickerSearch`)이 같은 경계를 써야 숨은 입력에 포커스를 보내는 일이 없다.
- */
-export const BELOW_XL_MEDIA_QUERY = '(max-width: 1279.98px)';
 
 /**
  * 주 입력 장치가 손가락인 기기(휴대폰·태블릿). Tailwind `pointer-coarse:` 변형과 같은 조건이라

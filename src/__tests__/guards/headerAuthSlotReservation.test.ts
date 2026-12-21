@@ -24,8 +24,12 @@ const CSS = readFileSync(
 ).replace(/\/\*[\s\S]*?\*\//g, '');
 
 const REM_PX = 16;
-/** `sm` 브레이크포인트(40rem) 이상에서만 예약한다 — 그 아래는 CTA가 숨는다. */
-const SM_MEDIA = '@media (width >= 40rem)';
+/**
+ * 게스트 예약은 `lg`(64rem) 이상에서만 건다 — 그 아래는 게스트 묶음(文A·◐ + CTA)이 통째로 숨고 드로어가 같은 일을 한다.
+ * 예약 경계가 묶음이 보이는 경계(`HeaderUserMenu`의 `lg:flex`)와 같아야 숨은 묶음 자리에 빈 폭이 남지 않는다.
+ */
+const LG_MEDIA = '@media (width >= 64rem)';
+const MEMBER_RULE = ":root[data-auth-hint='member'] [data-header-auth-slot]";
 
 /** `[data-header-auth-slot]`을 선택자에 가진 규칙의 본문들. */
 function slotRuleBodies(css: string): string[] {
@@ -64,14 +68,27 @@ describe('[data-header-auth-slot] CSS', () => {
         }
     });
 
-    it('모든 규칙이 sm 이상 미디어 쿼리 하나 안에 있다', () => {
+    it('게스트 규칙(기본·언어별·로그인/가입 화면)은 lg 이상 미디어 쿼리 하나 안에 있다', () => {
         const firstSlot = CSS.indexOf('[data-header-auth-slot]');
-        const lastSlot = CSS.lastIndexOf('[data-header-auth-slot]');
-        const mediaStart = CSS.lastIndexOf(SM_MEDIA, firstSlot);
+        const lastGuestSlot = CSS.lastIndexOf(
+            '[data-header-auth-slot]',
+            CSS.indexOf(MEMBER_RULE) - 1
+        );
+        const mediaStart = CSS.lastIndexOf(LG_MEDIA, firstSlot);
         expect(mediaStart).toBeGreaterThan(-1);
-        // 미디어 블록이 첫 규칙 전에 닫히지 않고, 마지막 규칙 뒤에서 닫힌다.
+        // 미디어 블록이 첫 규칙 전에 닫히지 않고, 마지막 게스트 규칙 뒤에서 닫힌다.
         expect(CSS.slice(mediaStart, firstSlot)).not.toContain('\n}\n');
-        expect(lastSlot).toBeLessThan(CSS.indexOf('\n}\n', mediaStart));
+        expect(lastGuestSlot).toBeLessThan(CSS.indexOf('\n}\n', mediaStart));
+    });
+
+    /** 아바타는 폰 헤더에도 선다 — 빈 게스트 자리에서 아바타로 바뀔 때 검색 버튼·내 종목이 밀리지 않게 모든 폭에 건다. */
+    it('회원 추정 규칙은 미디어 쿼리 밖(모든 폭)에, 게스트 블록 뒤에 있다', () => {
+        const member = CSS.indexOf(MEMBER_RULE);
+        const mediaStart = CSS.lastIndexOf(LG_MEDIA, member);
+        expect(member).toBeGreaterThan(-1);
+        expect(mediaStart).toBeGreaterThan(-1);
+        expect(CSS.indexOf('\n}\n', mediaStart)).toBeLessThan(member);
+        expect(CSS.slice(0, member).trimEnd().endsWith('}')).toBe(true);
     });
 
     it('회원 추정 폭은 아바타·스켈레톤(size-10 = 2.5rem)과 같고, 언어 규칙보다 뒤에 있다', () => {
@@ -81,11 +98,9 @@ describe('[data-header-auth-slot] CSS', () => {
         expect(member).not.toBeNull();
         expect(minWidthRem(member?.[1] ?? '')).toBe(2.5);
         // 언어 규칙과 명시도가 같아(:root + 의사 클래스/속성 + 속성) 뒤에 와야 이긴다.
-        expect(
-            CSS.indexOf(
-                ":root[data-auth-hint='member'] [data-header-auth-slot]"
-            )
-        ).toBeGreaterThan(CSS.lastIndexOf(':root:lang('));
+        expect(CSS.indexOf(MEMBER_RULE)).toBeGreaterThan(
+            CSS.lastIndexOf(':root:lang(')
+        );
     });
 
     it('회원 추정이면 게스트 묶음을 첫 페인트부터 숨긴다', () => {

@@ -8,7 +8,6 @@ import { ThemeRadioGroup } from '@/shared/ui/ThemeRadioGroup';
 import { useLocaleSwitch } from './hooks/useLocaleSwitch';
 import { LocaleRadioGroup } from './ui/locale/LocaleRadioGroup';
 import { PreferencePopover } from './ui/preferences/PreferencePopover';
-import { HIDE_BELOW_PHONE_BAR } from './utils/phoneBarBreakpoint';
 
 /**
  * 비회원의 언어·테마 진입점 — 文A(언어)와 ◐(테마) 아이콘 버튼 두 개, 각자의 팝오버.
@@ -21,9 +20,8 @@ import { HIDE_BELOW_PHONE_BAR } from './utils/phoneBarBreakpoint';
  * 언어를 고르면 패널을 닫는다(페이지가 그 언어로 다시 열린다). 테마는 고른 결과가 바로 칠해져
  * 비교할 수 있게 열어 둔다.
  *
- * 폰 폭(30rem 미만)에서는 ◐를 헤더 줄에서 빼고 드로어로 옮긴다(`HeaderMobileMenu`) — 두 버튼을
- * 모두 세우면 맨 끝의 햄버거가 화면 밖으로 밀린다(`Header`의 "폭 예산"). 언어(文A)는 처음 온
- * 방문자가 찾아야 하는 쪽이라 남긴다.
+ * `lg` 미만에서는 감싼 게스트 묶음(`HeaderUserMenu`)째 숨고, 같은 두 설정이 드로어(`HeaderMobileMenu`)에
+ * 온다 — 그 폭의 헤더 한 줄은 로고, 검색, 내 종목, 메뉴뿐이다(`Header`의 "폭 예산").
  */
 export function HeaderPreferencesMenu() {
     const t = useTranslations('widgets.layout');
@@ -51,19 +49,15 @@ export function HeaderPreferencesMenu() {
                     />
                 )}
             </PreferencePopover>
-            <div className={HIDE_BELOW_PHONE_BAR}>
-                <PreferencePopover
-                    icon={<ContrastIcon className="size-5 shrink-0" />}
-                    label={t('preferences.themeCurrent', {
-                        v0: tOption(preference),
-                    })}
-                    heading={t('preferences.theme')}
-                >
-                    {({ headingId }) => (
-                        <ThemeRadioGroup labelledBy={headingId} />
-                    )}
-                </PreferencePopover>
-            </div>
+            <PreferencePopover
+                icon={<ContrastIcon className="size-5 shrink-0" />}
+                label={t('preferences.themeCurrent', {
+                    v0: tOption(preference),
+                })}
+                heading={t('preferences.theme')}
+            >
+                {({ headingId }) => <ThemeRadioGroup labelledBy={headingId} />}
+            </PreferencePopover>
         </div>
     );
 }

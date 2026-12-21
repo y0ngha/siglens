@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
-import { clickHeaderNavRegion } from '../support/headerNav';
 
 /**
  * 3자산군(미국·한국·암호화폐) 동선 — Playwright E2E.
@@ -14,9 +13,9 @@ import { clickHeaderNavRegion } from '../support/headerNav';
  *   - **시장 구역 줄의 지역 전환(`MarketSectionNav`)이 서버 렌더된다.** 활성 지역은 `<span aria-current="page">`,
  *     나머지는 `<a>`다 — 현재 페이지로 가는 링크는 죽은 앵커라 만들지 않는다.
  *
- *   - **헤더 드롭다운 패널이 닫힌 상태에서도 DOM에 있다.** 전 페이지에 렌더되는
- *     이 앵커들이 신규 지역 페이지로 가는 사실상 유일한 전역 링크다. 조건부 렌더로
- *     감추면 크롤러가 영영 못 본다.
+ *   - **모든 지역 페이지로 가는 전역 앵커가 전 페이지 HTML에 있다.** 헤더는
+ *     드롭다운 없이 시장·신호 종목·가이드만 걸고, 지역별 앵커는 푸터 사이트맵이 전 페이지에 싣는다.
+ *     조건부 렌더로 감추면 크롤러가 신규 지역 페이지를 영영 못 본다.
  *
  *   - **미국 페이지에 한국 데이터가 새지 않는다.** scope 배선이 이 스펙의 핵심 대상이다.
  *
@@ -153,11 +152,11 @@ test.describe('지역 탭', () => {
     });
 });
 
-test.describe('헤더 지역 드롭다운', () => {
-    test('닫힌 상태에서도 모든 지역 링크가 DOM에 있어요 (happy)', async ({
+test.describe('헤더 내비와 전역 지역 링크', () => {
+    test('모든 지역 링크가 전 페이지 HTML에 있어요 (happy)', async ({
         page,
     }) => {
-        // 크롤러가 보는 것이 이 마크업이다 — 조건부 렌더면 신규 페이지가 고아가 된다.
+        // 크롤러가 보는 것이 이 마크업이다 — 헤더에는 드롭다운이 없어 푸터 사이트맵이 이 앵커를 싣는다.
         await page.goto('/');
 
         for (const href of [
@@ -167,6 +166,9 @@ test.describe('헤더 지역 드롭다운', () => {
             '/news/kr',
             '/news/crypto',
             '/economy/kr',
+            // 미국 뉴스 카테고리 — 헤더 드롭다운 대신 푸터 뉴스 열이 싣는다.
+            '/news/stock',
+            '/news/forex',
         ]) {
             await expect(page.locator(`a[href="${href}"]`).first()).toHaveCount(
                 1
@@ -174,67 +176,43 @@ test.describe('헤더 지역 드롭다운', () => {
         }
     });
 
-    /**
-     * 마우스 동선: 트리거에 **올려두면** 열리고, 패널 안 링크를 누르면 이동한다.
-     *
-     * 트리거를 `click()`하지 않는 이유는 `support/headerNav.ts` 주석 참조 —
-     * 올려두면 이미 열려 있으므로 실제 마우스 사용자도 트리거를 누를 이유가 없다.
-     */
-    test('트리거에 올리면 패널이 열려요 (happy)', async ({ page }) => {
-        await page.goto('/');
-        await page.mouse.move(0, 0);
+    test('헤더 "시장" 링크로 시장 화면에 가요 (happy)', async ({ page }) => {
+        await page.goto('/methodology');
 
-        const trigger = page
+        await page
             .getByRole('banner')
             .getByRole('navigation', {
                 name: koMessage('widgets.layout.HeaderNav.5281d7'),
             })
-            .getByRole('button', { name: /시장 분석/ })
-            .first();
-        await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-        await trigger.hover();
-        await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-
-        await clickHeaderNavRegion(page, '시장 분석', '한국');
-        await expect(page).toHaveURL(/\/market\/kr$/);
-    });
-
-    test('Escape로 닫히고 포커스가 트리거로 돌아와요 (edge)', async ({
-        page,
-    }) => {
-        await page.goto('/');
-
-        await page.mouse.move(0, 0);
-        const trigger = page
-            .getByRole('banner')
-            .getByRole('navigation', {
-                name: koMessage('widgets.layout.HeaderNav.5281d7'),
+            .getByRole('link', {
+                name: koMessage('widgets.layout.HeaderNav.market'),
+                exact: true,
             })
-            .getByRole('button', { name: /뉴스/ })
-            .first();
-        // 키보드 사용자 동선: 포커스 후 Enter. 포인터가 관여하지 않으므로
-        // hover-open과 클릭 토글이 겹치지 않는다.
-        await trigger.focus();
-        await page.keyboard.press('Enter');
-        await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-
-        await page.keyboard.press('Escape');
-        await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-        await expect(trigger).toBeFocused();
+            .click();
+        await expect(page).toHaveURL(/\/market$/);
     });
 
-    test('뉴스는 미국 카테고리까지 한 번에 펼쳐요 (happy)', async ({
+    test('헤더 "신호 종목"은 시장 화면의 신호 구역을 가리키고, 시장 구역에서는 "시장"이 켜져요 (happy)', async ({
         page,
     }) => {
-        // 지역 허브를 한 번 더 거치지 않고 헤더에서 곧장 카테고리로 가는 것이
-        // 이 메뉴의 존재 이유다.
-        await page.goto('/');
-        await expect(page.locator('a[href="/news/stock"]').first()).toHaveCount(
-            1
-        );
-        await expect(page.locator('a[href="/news/forex"]').first()).toHaveCount(
-            1
-        );
+        await page.goto('/market/kr');
+
+        const nav = page.getByRole('banner').getByRole('navigation', {
+            name: koMessage('widgets.layout.HeaderNav.5281d7'),
+        });
+        await expect(
+            nav.getByRole('link', {
+                name: koMessage('widgets.layout.HeaderNav.signals'),
+            })
+        ).toHaveAttribute('href', '/market#signals');
+        await expect(
+            nav.getByRole('link', {
+                name: koMessage('widgets.layout.HeaderNav.market'),
+                exact: true,
+            })
+        ).toHaveAttribute('aria-current', 'page');
+        // 드롭다운 트리거(버튼)는 없다.
+        await expect(nav.getByRole('button')).toHaveCount(0);
     });
 });
 

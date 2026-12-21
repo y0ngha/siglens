@@ -92,7 +92,7 @@ async function resetAaplHolding(page: Page): Promise<void> {
     await expect(
         page.getByRole('heading', {
             level: 1,
-            name: koMessage('app.portfolio.page.title'),
+            name: koMessage('widgets.my-stocks.title'),
         })
     ).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
 
@@ -180,7 +180,7 @@ test.describe('portfolio holdings CRUD (authed storageState)', () => {
         await expect(
             page.getByRole('heading', {
                 level: 1,
-                name: koMessage('app.portfolio.page.title'),
+                name: koMessage('widgets.my-stocks.title'),
             })
         ).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
         const rowToEdit = aaplRow(page);
@@ -209,7 +209,7 @@ test.describe('portfolio holdings CRUD (authed storageState)', () => {
         await expect(
             page.getByRole('heading', {
                 level: 1,
-                name: koMessage('app.portfolio.page.title'),
+                name: koMessage('widgets.my-stocks.title'),
             })
         ).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
         const rowAfterReload = aaplRow(page);

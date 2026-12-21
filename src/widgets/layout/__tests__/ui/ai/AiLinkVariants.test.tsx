@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import {
-    AiPillLink,
+    AiAskLink,
     AiTextLink,
     AiWordmarkLink,
 } from '../../../ui/ai/AiLinkVariants';
@@ -26,17 +26,26 @@ describe('AI 진입 링크 변형', () => {
         expect(link.textContent).toContain('AI');
     });
 
-    it('pill의 이름은 보이는 제품명과 Beta를 포함한다', () => {
-        render(<AiPillLink {...base} onAiHost={false} />);
+    /** 모든 화면에 나오는 자리라 채움이 아니라 테두리 버튼이다(UX.md#UX-2). */
+    it('ask는 보이는 행동 문구가 이름이고 테두리 버튼 모양이다', () => {
+        render(<AiAskLink {...base} label="AI에게 묻기" onAiHost={false} />);
 
-        const link = screen.getByRole('link', { name: '시그렌즈 AI Beta' });
-        expect(link.textContent).toContain('시그렌즈 AI');
+        const link = screen.getByRole('link', { name: 'AI에게 묻기' });
+        expect(link).not.toHaveAttribute('aria-label');
+        expect(link).not.toHaveAttribute('translate');
+        expect(link).toHaveClass('border', 'border-border-control');
+        expect(link).not.toHaveClass('bg-primary-600');
     });
 
     it.each([
         ['text', AiTextLink],
         ['wordmark', AiWordmarkLink],
-        ['pill', AiPillLink],
+        [
+            'ask',
+            (props: React.ComponentProps<typeof AiTextLink>) => (
+                <AiAskLink {...props} label="AI에게 묻기" />
+            ),
+        ],
     ])('%s는 ai 호스트에서만 aria-current="page"', (_name, Variant) => {
         const { rerender } = render(<Variant {...base} onAiHost />);
         expect(screen.getByRole('link')).toHaveAttribute(

@@ -131,11 +131,12 @@
             "widgets.layout.HeaderMobileMenu.195da6",
             "widgets.layout.HeaderMobileMenu.923b26",
             "widgets.layout.HeaderMobileMenu.d28d27",
-            "widgets.layout.HeaderMobileMenu.guideLink",
             "widgets.layout.HeaderNav.5281d7",
+            "widgets.layout.HeaderNav.askAi",
             "widgets.layout.HeaderNav.guideLink",
-            "widgets.layout.HeaderNavMenu.newTab",
-            "widgets.layout.HeaderNavMenu.shortcutLabel",
+            "widgets.layout.HeaderNav.market",
+            "widgets.layout.HeaderNav.myStocks",
+            "widgets.layout.HeaderNav.signals",
             "widgets.layout.HeaderUserMenu.3a7424",
             "widgets.layout.HeaderUserMenu.411c76",
             "widgets.layout.HeaderUserMenu.622fae",
@@ -145,7 +146,6 @@
             "widgets.layout.HeaderUserMenu.e225a6",
             "widgets.layout.HeaderUserMenu.ecb4cc",
             "widgets.layout.HeaderUserMenu.menuLabel",
-            "widgets.layout.HeaderUserMenu.myPortfolio",
             "widgets.layout.preferences.language",
             "widgets.layout.preferences.languageCurrent",
             "widgets.layout.preferences.theme",
@@ -170,8 +170,7 @@
             "shared.config.nav.region",
             "shared.lib.byokGate",
             "shared.lib.skillStats.count",
-            "shared.ui.themeOption",
-            "widgets.layout"
+            "shared.ui.themeOption"
         ]
     },
     "routes": {
@@ -399,11 +398,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -413,7 +413,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -441,8 +440,7 @@
                 "shared.skillName",
                 "shared.skillSummary",
                 "shared.ui.themeOption",
-                "widgets.home",
-                "widgets.layout"
+                "widgets.home"
             ]
         },
         "[symbol]": {
@@ -702,11 +700,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -716,7 +715,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -764,8 +762,7 @@
                 "shared.lib.byokGate",
                 "shared.lib.fearGreed",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "[symbol]/(page)": {
@@ -1160,11 +1157,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -1174,7 +1172,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -1222,8 +1219,7 @@
                 "widgets.analysis.signalStrength",
                 "widgets.analysis.viewToggle",
                 "widgets.chart",
-                "widgets.chart.indicatorCategory",
-                "widgets.layout"
+                "widgets.chart.indicatorCategory"
             ]
         },
         "[symbol]/congress": {
@@ -1466,11 +1462,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -1480,7 +1477,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -1509,8 +1505,7 @@
                 "shared.lib.skillStats.count",
                 "shared.symbolTab",
                 "shared.ui.themeOption",
-                "widgets.analysis.viewToggle",
-                "widgets.layout"
+                "widgets.analysis.viewToggle"
             ]
         },
         "[symbol]/fear-greed": {
@@ -1783,11 +1778,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -1797,7 +1793,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -1827,8 +1822,7 @@
                 "shared.lib.skillStats.count",
                 "shared.ui.period",
                 "shared.ui.themeOption",
-                "widgets.fear-greed.gauge",
-                "widgets.layout"
+                "widgets.fear-greed.gauge"
             ]
         },
         "[symbol]/financials": {
@@ -2072,11 +2066,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -2086,7 +2081,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -2118,8 +2112,7 @@
                 "widgets.analysis.viewToggle",
                 "widgets.financials",
                 "widgets.financials.periodToggle",
-                "widgets.financials.section",
-                "widgets.layout"
+                "widgets.financials.section"
             ]
         },
         "[symbol]/flows": {
@@ -2372,11 +2365,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -2386,7 +2380,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -2419,8 +2412,7 @@
                 "widgets.investor-flows.label",
                 "widgets.investor-flows.split",
                 "widgets.investor-flows.squeeze.component",
-                "widgets.investor-flows.tooltip",
-                "widgets.layout"
+                "widgets.investor-flows.tooltip"
             ]
         },
         "[symbol]/fundamental": {
@@ -2657,11 +2649,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -2671,7 +2664,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -2700,8 +2692,7 @@
                 "shared.lib.skillStats.count",
                 "shared.symbolTab",
                 "shared.ui.themeOption",
-                "widgets.analysis.viewToggle",
-                "widgets.layout"
+                "widgets.analysis.viewToggle"
             ]
         },
         "[symbol]/news": {
@@ -2927,11 +2918,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -2941,7 +2933,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -3020,7 +3011,6 @@
                 "shared.lib.skillStats.count",
                 "shared.ui.themeOption",
                 "widgets.analysis.viewToggle",
-                "widgets.layout",
                 "widgets.news.CompanyFilings",
                 "widgets.news.surprise"
             ]
@@ -3253,11 +3243,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -3267,7 +3258,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -3362,7 +3352,6 @@
                 "shared.ui",
                 "shared.ui.themeOption",
                 "widgets.analysis.viewToggle",
-                "widgets.layout",
                 "widgets.options",
                 "widgets.options.dst"
             ]
@@ -3547,11 +3536,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -3561,7 +3551,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -3629,7 +3618,6 @@
                 "shared.symbolTab",
                 "shared.ui.themeOption",
                 "widgets.analysis.viewToggle",
-                "widgets.layout",
                 "widgets.overall.ctaSubtitle"
             ]
         },
@@ -3766,11 +3754,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -3780,7 +3769,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -3823,7 +3811,6 @@
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
                 "shared.ui.themeOption",
-                "widgets.layout",
                 "widgets.portfolio-position.positionNote"
             ]
         },
@@ -3959,11 +3946,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -3973,7 +3961,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -3998,8 +3985,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "account": {
@@ -4206,11 +4192,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -4220,7 +4207,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -4247,8 +4233,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "account/delete": {
@@ -4393,11 +4378,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -4407,7 +4393,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -4433,8 +4418,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "backtesting": {
@@ -4573,11 +4557,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -4587,7 +4572,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -4616,8 +4600,7 @@
                 "widgets.backtesting.exitPath",
                 "widgets.backtesting.tradeRow",
                 "widgets.backtesting.tradeRow.entryType",
-                "widgets.backtesting.tradeRow.legReason",
-                "widgets.layout"
+                "widgets.backtesting.tradeRow.legReason"
             ]
         },
         "benchmark": {
@@ -4789,11 +4772,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -4803,7 +4787,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -4828,8 +4811,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "developers": {
@@ -4968,11 +4950,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -4982,7 +4965,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -5007,8 +4989,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "economy": {
@@ -5200,11 +5181,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -5214,7 +5196,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -5242,8 +5223,7 @@
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
                 "shared.ui.themeOption",
-                "widgets.economy",
-                "widgets.layout"
+                "widgets.economy"
             ]
         },
         "economy/kr": {
@@ -5391,11 +5371,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -5405,7 +5386,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -5433,8 +5413,7 @@
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
                 "shared.ui.themeOption",
-                "widgets.economy",
-                "widgets.layout"
+                "widgets.economy"
             ]
         },
         "email-report": {
@@ -5644,11 +5623,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -5658,7 +5638,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -5683,8 +5662,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "email-report/alerts": {
@@ -5858,11 +5836,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -5872,7 +5851,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -5897,8 +5875,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "email-report/sample": {
@@ -6033,11 +6010,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -6047,7 +6025,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -6072,8 +6049,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "email-report/unsubscribe": {
@@ -6218,11 +6194,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -6232,7 +6209,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -6257,8 +6233,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "fear-greed": {
@@ -6479,11 +6454,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -6493,7 +6469,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -6518,8 +6493,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "fear-greed/crypto": {
@@ -6735,11 +6709,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -6749,7 +6724,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -6774,8 +6748,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "fear-greed/kr": {
@@ -6991,11 +6964,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -7005,7 +6979,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -7030,8 +7003,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "forgot-password": {
@@ -7172,11 +7144,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -7186,7 +7159,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -7212,8 +7184,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "guide": {
@@ -7361,11 +7332,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -7375,7 +7347,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -7400,8 +7371,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "guide/[category]": {
@@ -7549,11 +7519,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -7563,7 +7534,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -7588,8 +7558,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "guide/[category]/[slug]": {
@@ -7725,11 +7694,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -7739,7 +7709,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -7764,8 +7733,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "login": {
@@ -7913,11 +7881,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -7927,7 +7896,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -7953,8 +7921,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "market": {
@@ -8158,11 +8125,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -8172,7 +8140,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -8201,8 +8168,7 @@
                 "shared.lib.priceMove",
                 "shared.lib.skillStats.count",
                 "shared.ui.themeOption",
-                "widgets.dashboard",
-                "widgets.layout"
+                "widgets.dashboard"
             ]
         },
         "market/daily": {
@@ -8415,11 +8381,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -8429,7 +8396,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -8454,8 +8420,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "market/daily/kr": {
@@ -8668,11 +8633,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -8682,7 +8648,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -8707,8 +8672,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "market/daily/kr/[date]": {
@@ -8844,11 +8808,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -8858,7 +8823,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -8883,8 +8847,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "market/daily/kr/[date]/[month]": {
@@ -9019,11 +8982,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -9033,7 +8997,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -9058,8 +9021,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "market/daily/kr/[date]/preopen": {
@@ -9195,11 +9157,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -9209,7 +9172,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -9234,8 +9196,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "market/daily/us": {
@@ -9448,11 +9409,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -9462,7 +9424,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -9487,8 +9448,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "market/daily/us/[date]": {
@@ -9702,11 +9662,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -9716,7 +9677,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -9741,8 +9701,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "market/daily/us/[date]/[month]": {
@@ -9877,11 +9836,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -9891,7 +9851,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -9916,8 +9875,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "market/daily/us/[date]/preopen": {
@@ -10131,11 +10089,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -10145,7 +10104,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -10170,8 +10128,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "market/expectations": {
@@ -10308,11 +10265,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -10322,7 +10280,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -10347,8 +10304,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "market/issues": {
@@ -10483,11 +10439,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -10497,7 +10454,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -10522,8 +10478,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "market/issues/[slug]": {
@@ -10738,11 +10693,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -10752,7 +10708,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -10777,8 +10732,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "market/issues/[slug]/[month]": {
@@ -10913,11 +10867,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -10927,7 +10882,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -10952,8 +10906,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "market/issues/kr": {
@@ -11088,11 +11041,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -11102,7 +11056,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -11127,8 +11080,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "market/kr": {
@@ -11327,11 +11279,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -11341,7 +11294,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -11370,8 +11322,7 @@
                 "shared.lib.priceMove",
                 "shared.lib.skillStats.count",
                 "shared.ui.themeOption",
-                "widgets.dashboard",
-                "widgets.layout"
+                "widgets.dashboard"
             ]
         },
         "market/signals/[signal]": {
@@ -11584,11 +11535,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -11598,7 +11550,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -11623,8 +11574,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "methodology": {
@@ -11759,11 +11709,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -11773,7 +11724,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -11798,8 +11748,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "news": {
@@ -11939,11 +11888,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -11953,7 +11903,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -11978,8 +11927,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "news/[category]": {
@@ -12150,11 +12098,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -12164,7 +12113,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -12206,8 +12154,7 @@
                 "shared.enumLabel",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "news/us": {
@@ -12342,11 +12289,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -12356,7 +12304,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -12381,8 +12328,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "portfolio": {
@@ -12556,11 +12502,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -12570,7 +12517,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -12605,7 +12551,6 @@
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
                 "shared.ui.themeOption",
-                "widgets.layout",
                 "widgets.portfolio-position.positionNote"
             ]
         },
@@ -12741,11 +12686,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -12755,7 +12701,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -12780,8 +12725,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "reset-password": {
@@ -12930,11 +12874,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -12944,7 +12889,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -12971,8 +12915,7 @@
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
                 "shared.ui.passwordRule",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "share/[id]": {
@@ -13287,11 +13230,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -13301,7 +13245,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -13377,8 +13320,7 @@
                 "widgets.analysis.sectionLabel",
                 "widgets.analysis.signalStrength",
                 "widgets.analysis.viewToggle",
-                "widgets.fear-greed.gauge",
-                "widgets.layout"
+                "widgets.fear-greed.gauge"
             ]
         },
         "signup": {
@@ -13557,11 +13499,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -13571,7 +13514,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -13598,8 +13540,7 @@
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
                 "shared.ui.passwordRule",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "signup/oauth/consent": {
@@ -13752,11 +13693,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -13766,7 +13708,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -13792,8 +13733,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "symbols": {
@@ -13928,11 +13868,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -13942,7 +13883,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -13967,8 +13907,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "terms": {
@@ -14103,11 +14042,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -14117,7 +14057,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -14142,8 +14081,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         },
         "watchlist": {
@@ -14309,11 +14247,12 @@
                 "widgets.layout.HeaderMobileMenu.195da6",
                 "widgets.layout.HeaderMobileMenu.923b26",
                 "widgets.layout.HeaderMobileMenu.d28d27",
-                "widgets.layout.HeaderMobileMenu.guideLink",
                 "widgets.layout.HeaderNav.5281d7",
+                "widgets.layout.HeaderNav.askAi",
                 "widgets.layout.HeaderNav.guideLink",
-                "widgets.layout.HeaderNavMenu.newTab",
-                "widgets.layout.HeaderNavMenu.shortcutLabel",
+                "widgets.layout.HeaderNav.market",
+                "widgets.layout.HeaderNav.myStocks",
+                "widgets.layout.HeaderNav.signals",
                 "widgets.layout.HeaderUserMenu.3a7424",
                 "widgets.layout.HeaderUserMenu.411c76",
                 "widgets.layout.HeaderUserMenu.622fae",
@@ -14323,7 +14262,6 @@
                 "widgets.layout.HeaderUserMenu.e225a6",
                 "widgets.layout.HeaderUserMenu.ecb4cc",
                 "widgets.layout.HeaderUserMenu.menuLabel",
-                "widgets.layout.HeaderUserMenu.myPortfolio",
                 "widgets.layout.preferences.language",
                 "widgets.layout.preferences.languageCurrent",
                 "widgets.layout.preferences.theme",
@@ -14349,8 +14287,7 @@
                 "shared.config.nav.region",
                 "shared.lib.byokGate",
                 "shared.lib.skillStats.count",
-                "shared.ui.themeOption",
-                "widgets.layout"
+                "shared.ui.themeOption"
             ]
         }
     }

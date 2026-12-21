@@ -1,4 +1,8 @@
 import {
+    CATEGORY_CONFIG,
+    categoriesInRegion,
+} from '@/entities/market-news/lib/categoryConfig';
+import {
     NAV_CONTENT_GROUPS,
     NAV_VERTICALS,
 } from '@/shared/config/assetClassNav';
@@ -42,6 +46,38 @@ describe('columnOf', () => {
             href: '/news',
             label: `shared.config.nav.overviewAll(${news.labelKey})`,
         });
+    });
+
+    /**
+     * 헤더에는 드롭다운이 없어 미국 뉴스 카테고리 페이지로 가는 전역 앵커는 푸터뿐이다. 카테고리가 하나인
+     * 지역(한국·암호화폐)은 카테고리 주소가 지역 주소와 같아 따로 넣지 않는다.
+     */
+    it('뉴스 열은 미국 지역 링크 바로 뒤에 미국 카테고리 링크를 잇고, 주소가 겹치지 않는다', () => {
+        const column = columnOf(news, tNav);
+        const usCategories = categoriesInRegion('us');
+        expect(usCategories.length).toBeGreaterThan(1);
+
+        const hrefs = column.links.map(link => link.href);
+        const usIndex = hrefs.indexOf('/news/us');
+        expect(
+            column.links.slice(usIndex + 1, usIndex + 1 + usCategories.length)
+        ).toEqual(
+            usCategories.map(category => ({
+                href: `/news/${CATEGORY_CONFIG[category].slug}`,
+                label: CATEGORY_CONFIG[category].labelKey,
+            }))
+        );
+        expect(new Set(hrefs).size).toBe(hrefs.length);
+        expect(hrefs).toContain('/news/kr');
+        expect(hrefs).toContain('/news/crypto');
+    });
+
+    it('뉴스가 아닌 열에는 카테고리 링크를 붙이지 않는다', () => {
+        for (const vertical of NAV_VERTICALS.filter(v => v.id !== 'news')) {
+            expect(
+                columnOf(vertical, tNav).links.map(l => l.href)
+            ).not.toContain('/news/stock');
+        }
     });
 
     it('허브가 지역 목록에 이미 있으면 따로 넣지 않는다', () => {

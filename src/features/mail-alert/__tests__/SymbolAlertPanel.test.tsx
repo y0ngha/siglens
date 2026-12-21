@@ -106,7 +106,7 @@ beforeEach(() => {
 });
 
 describe('SymbolAlertPanel 코드 없이 켜고 끌 수 있을 때(ready)', () => {
-    it('종목 이름이 든 제목, 범주 다섯과 공포 탐욕 스위치, 받는 주소, 회원의 메일 설정 링크를 보인다', async () => {
+    it('종목 이름이 든 제목, 범주 다섯과 공포 탐욕 스위치, 받는 주소, 회원의 메일과 알림 링크를 보인다', async () => {
         open(ready({ signals: true, categories: ['trend', 'bullish'] }));
 
         expect(
@@ -122,10 +122,9 @@ describe('SymbolAlertPanel 코드 없이 켜고 끌 수 있을 때(ready)', () =
                 '장마다 한 통씩 보내 드려요. 받는 주소: m***@example.com'
             )
         ).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: /메일 설정/ })).toHaveAttribute(
-            'href',
-            '/email-report'
-        );
+        expect(
+            screen.getByRole('link', { name: /메일과 알림/ })
+        ).toHaveAttribute('href', '/email-report');
         expect(actions.state).toHaveBeenCalledWith('AAPL');
         // 보유·관심종목 함께 받기는 이 패널에 없다(메일 설정에만 있다).
         expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
@@ -168,10 +167,9 @@ describe('SymbolAlertPanel 코드 없이 켜고 끌 수 있을 때(ready)', () =
         open(ready({ owner: 'guest', maskedEmail: 'g***@example.com' }));
 
         await switchOf(TREND);
-        expect(screen.getByRole('link', { name: /메일 설정/ })).toHaveAttribute(
-            'href',
-            '/email-report/alerts'
-        );
+        expect(
+            screen.getByRole('link', { name: /메일과 알림/ })
+        ).toHaveAttribute('href', '/email-report/alerts');
     });
 
     it('열리는 동안에는 상태 줄이 불러오는 중을 알린다', async () => {

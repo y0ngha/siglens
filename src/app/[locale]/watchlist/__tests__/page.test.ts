@@ -7,11 +7,11 @@ vi.mock('@/views/watchlist/WatchlistPageContent', () => ({
 import { generateMetadata } from '@/app/[locale]/watchlist/page';
 
 describe('Watchlist page', () => {
-    it('제목은 관심종목이고 색인하지 않는다', async () => {
+    it('제목은 내 종목이고 색인하지 않는다', async () => {
         const metadata = await generateMetadata({
             params: Promise.resolve({ locale: 'ko' }),
         });
-        expect(metadata.title).toBe('관심종목');
+        expect(metadata.title).toBe('내 종목');
         expect(metadata.robots).toEqual(
             expect.objectContaining({ index: false, follow: false })
         );

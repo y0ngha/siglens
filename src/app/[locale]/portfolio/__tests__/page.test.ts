@@ -10,11 +10,12 @@ vi.mock('@/shared/lib/seo', () => ({
 import { generateMetadata } from '@/app/[locale]/portfolio/page';
 
 describe('Portfolio page', () => {
-    it('exports metadata with the portfolio title', async () => {
+    // 관심·보유가 한 화면("내 종목")의 두 탭이라 탭 제목도 같다.
+    it('exports metadata with the 내 종목 title', async () => {
         const metadata = await generateMetadata({
             params: Promise.resolve({ locale: 'ko' }),
         });
-        expect(metadata.title).toBe('내 포트폴리오');
+        expect(metadata.title).toBe('내 종목');
     });
 
     it('sets robots to noindex, nofollow', async () => {

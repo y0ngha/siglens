@@ -18,7 +18,9 @@ import { test, expect } from '../support/fixtures';
  * banner is covered by pwa-install.spec.ts.
  */
 test.describe('home page', () => {
-    test('renders the hero and the header ticker search', async ({ page }) => {
+    // 홈에서는 히어로 검색이 주인공이라 헤더 검색을 CSS로 숨긴다(`globals.css`의 `[data-header-search]`).
+    // 그래서 홈의 검색은 히어로(`#search`)에서 찾는다.
+    test('renders the hero and the hero ticker search', async ({ page }) => {
         await page.goto('/');
 
         await expect(
@@ -29,7 +31,7 @@ test.describe('home page', () => {
         ).toBeVisible();
 
         await expect(
-            page.getByRole('banner').getByRole('combobox', {
+            page.locator('#search').getByRole('combobox', {
                 name: koMessage(
                     'features.ticker-search.TickerAutocomplete.30cf1e'
                 ),
@@ -37,12 +39,46 @@ test.describe('home page', () => {
         ).toBeVisible();
     });
 
+    /**
+     * 히어로 검색 래퍼가 `data-home-hero-search`를 달면 헤더 검색은 숨고, 오른쪽 묶음(내비·계정)은 오른쪽 끝에
+     * 남는다. 표식은 홈 히어로 쪽 변경(S4)이 단다 — 그 변경이 아직 없는 빌드에서는 이 단언을 건너뛴다.
+     */
+    test('hides the header search on home and keeps the right-hand group', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto('/');
+        // 임시 skip: 이 단언은 홈 히어로 검색 래퍼의 `data-home-hero-search` 표식에 기댄다. 표식은 홈 히어로 변경(S4)이
+        // 달고, 그 변경은 이 헤더 변경(S6a)보다 뒤에 병합된다. 표식이 없는 빌드에서는 헤더 검색이 홈에서도 보이는 것이
+        // 맞으므로 건너뛴다. 홈 히어로가 표식을 싣고 나면 이 skip을 지워 늘 단언하게 한다.
+        test.skip(
+            (await page.locator('[data-home-hero-search]').count()) === 0,
+            'data-home-hero-search 표식이 아직 없는 빌드(홈 히어로 S4 병합 뒤 이 skip을 지운다)'
+        );
+
+        const banner = page.getByRole('banner');
+        await expect(
+            banner.getByRole('combobox', {
+                name: koMessage(
+                    'features.ticker-search.TickerAutocomplete.30cf1e'
+                ),
+            })
+        ).toBeHidden();
+        const nav = banner.getByRole('navigation', {
+            name: koMessage('widgets.layout.HeaderNav.5281d7'),
+        });
+        await expect(nav).toBeVisible();
+        // 검색이 사라져도 내비는 로고 쪽으로 무너지지 않는다(오른쪽 묶음의 `ml-auto`).
+        const box = await nav.boundingBox();
+        expect(box?.x ?? 0).toBeGreaterThan(1440 / 2);
+    });
+
     test('searching a symbol navigates to its rendered symbol page', async ({
         page,
     }) => {
         await page.goto('/');
 
-        const search = page.getByRole('banner').getByRole('combobox', {
+        const search = page.locator('#search').getByRole('combobox', {
             name: koMessage('features.ticker-search.TickerAutocomplete.30cf1e'),
         });
         await search.fill('aapl');

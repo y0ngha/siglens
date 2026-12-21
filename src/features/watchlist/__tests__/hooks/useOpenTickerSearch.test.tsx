@@ -9,7 +9,7 @@ import {
     SearchOverlayTriggerContext,
 } from '@/shared/model/SearchOverlayTriggerContext';
 
-function setBelowXl(matches: boolean) {
+function setBelowLg(matches: boolean) {
     window.matchMedia = vi.fn().mockImplementation((query: string) => ({
         matches,
         media: query,
@@ -37,8 +37,8 @@ describe('useOpenTickerSearch', () => {
     });
     afterEach(() => input.remove());
 
-    it('xl 미만이면 검색 오버레이를 연다', () => {
-        setBelowXl(true);
+    it('lg 미만이면 검색 오버레이를 연다', () => {
+        setBelowLg(true);
         const open = vi.fn();
         const { result } = renderHook(() => useOpenTickerSearch(), {
             wrapper: withOverlay(open),
@@ -48,8 +48,8 @@ describe('useOpenTickerSearch', () => {
         expect(input).not.toHaveFocus();
     });
 
-    it('xl 이상이면 오버레이 대신 헤더 검색 입력에 포커스를 보낸다', () => {
-        setBelowXl(false);
+    it('lg 이상이면 오버레이 대신 헤더 검색 입력에 포커스를 보낸다', () => {
+        setBelowLg(false);
         const open = vi.fn();
         const { result } = renderHook(() => useOpenTickerSearch(), {
             wrapper: withOverlay(open),
@@ -59,8 +59,36 @@ describe('useOpenTickerSearch', () => {
         expect(input).toHaveFocus();
     });
 
+    it('경계 질의는 lg(1023.98px)다 — 헤더 검색의 lg:hidden/lg:flex와 같은 값', () => {
+        setBelowLg(false);
+        const { result } = renderHook(() => useOpenTickerSearch(), {
+            wrapper: withOverlay(vi.fn()),
+        });
+        result.current();
+        expect(window.matchMedia).toHaveBeenCalledWith(
+            '(max-width: 1023.98px)'
+        );
+    });
+
+    /** 홈은 히어로 검색이 주인공이라 CSS가 헤더 검색을 통째로 숨긴다 — 숨은 입력에 포커스를 보내면 아무 일도 없다. */
+    it('lg 이상이어도 헤더 검색 입력이 숨어 있으면(홈) 오버레이를 연다', () => {
+        setBelowLg(false);
+        const wrapper = document.createElement('div');
+        wrapper.style.display = 'none';
+        wrapper.append(input);
+        document.body.append(wrapper);
+        const open = vi.fn();
+        const { result } = renderHook(() => useOpenTickerSearch(), {
+            wrapper: withOverlay(open),
+        });
+        result.current();
+        expect(open).toHaveBeenCalledTimes(1);
+        expect(input).not.toHaveFocus();
+        wrapper.remove();
+    });
+
     it('오버레이 프로바이더가 없으면 뷰포트와 무관하게 입력 포커스만 시도한다', () => {
-        setBelowXl(true);
+        setBelowLg(true);
         const { result } = renderHook(() => useOpenTickerSearch());
         result.current();
         expect(input).toHaveFocus();
@@ -69,7 +97,7 @@ describe('useOpenTickerSearch', () => {
 
 describe('useOpenWatchlistAdd', () => {
     it('뷰포트와 무관하게 오버레이를 담기 모드로 연다', () => {
-        setBelowXl(false);
+        setBelowLg(false);
         const open = vi.fn();
         const openWatchlistAdd = vi.fn();
         const { result } = renderHook(() => useOpenWatchlistAdd(), {

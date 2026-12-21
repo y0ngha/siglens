@@ -9,10 +9,11 @@ import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { AiNavLink } from './AiNavLink';
 
 /**
- * Logo lockup: `[icon] SIGLENS` + `AI`. Two anchors because they are two
- * destinations on both hosts — `SIGLENS` is the site home (siglens.io, via
- * `LocaleLink`'s link base on the ai host), `AI` is the AI product — and
- * visually one wordmark, so the gap is tighter than the header row's.
+ * Logo lockup: `[icon] SIGLENS`, plus `AI` on the ai host. There they are two
+ * anchors because they are two destinations — `SIGLENS` is the site home
+ * (siglens.io, via `LocaleLink`'s link base), `AI` is the AI product — and
+ * visually one wordmark, so the gap is tighter than the header row's. The
+ * main host shows the logo alone; its AI entry is the header's "AI에게 묻기".
  *
  * A client island because it reads the link base: on ai.siglens.io the
  * wordmark stays visible on phones so the lockup still reads "SIGLENS AI".
@@ -78,11 +79,17 @@ export function LogoLockup() {
                     {SITE_NAME}
                 </span>
             </Link>
-            <span
-                aria-hidden="true"
-                className="h-4 w-px shrink-0 bg-secondary-600"
-            />
-            <AiNavLink variant="wordmark" />
+            {/* "AI" 반쪽은 ai 호스트에서만 둔다 — 거기서는 락업이 "SIGLENS AI"로 읽혀야 지금 어느 제품인지 안다.
+                메인 호스트의 AI 입구는 헤더 오른쪽의 "AI에게 묻기" 버튼(서랍에도 같은 버튼)이다. */}
+            {onAiHost && (
+                <>
+                    <span
+                        aria-hidden="true"
+                        className="h-4 w-px shrink-0 bg-secondary-600"
+                    />
+                    <AiNavLink variant="wordmark" />
+                </>
+            )}
         </div>
     );
 }

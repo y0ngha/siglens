@@ -589,7 +589,7 @@ describe('buildMailAlertEmail', () => {
         expect(message.html).toContain(
             `href="${escapeHtml(input().unsubscribePageUrl)}"`
         );
-        expect(message.text).toContain(`알림 메일 설정: ${input().manageUrl}`);
+        expect(message.text).toContain(`메일과 알림: ${input().manageUrl}`);
         expect(message.text).toContain(
             `수신 거부: ${input().unsubscribePageUrl}`
         );

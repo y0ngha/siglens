@@ -67,7 +67,6 @@
     "src/widgets/layout/ui/locale/LocaleRadioGroup.tsx",
     "src/widgets/layout/ui/mobile-menu/MobileDrawerPanel.tsx",
     "src/widgets/layout/ui/mobile-menu/MobileMenuTrigger.tsx",
-    "src/widgets/layout/ui/nav/NavMenuTrigger.tsx",
     "src/widgets/layout/ui/preferences/PreferencePopover.tsx",
     "src/widgets/layout/ui/preferences/PreferenceRowItem.tsx",
     "src/widgets/layout/ui/user-menu/UserAvatarButton.tsx",

@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
-import { clickHeaderNavRegion } from '../support/headerNav';
 
 /**
  * T3 degrade 시나리오 분류: Tier 3 env-seam 패턴.
@@ -180,28 +179,29 @@ test.describe('economy overview', () => {
     });
 
     /**
-     * E2 — 헤더 nav에서 /economy 진입: 홈(/)에서 헤더의 '미국 경제' 링크를
-     * 클릭해 /economy로 이동하고 경제 페이지 h1이 표시되는지 검증한다.
+     * E2 — 전역 크롬의 링크로 /economy 진입: 홈(/)에서 푸터 사이트맵의 '미국 경제' 링크를 클릭해 /economy로
+     * 이동하고 경제 페이지 h1이 표시되는지 검증한다.
      *
-     * HeaderNav(client island)는 `aria-label="주요 네비게이션"` 아래
-     * `href="/economy"` 링크를 렌더한다.
-     * 기존 economy 스펙은 모두 `page.goto('/economy')` 직접 이동만 사용하므로,
-     * 이 테스트가 헤더 nav 클릭 경로를 처음으로 검증한다.
-     *
-     * 헤더 nav 링크는 lg(1024px) 이상에서만 표시되므로 데스크톱 뷰포트를 명시한다.
-     * playwright.config.ts 기본 프로젝트(Desktop Chrome)는 이미 데스크톱 크기지만,
-     * 테스트 격리를 위해 뷰포트를 명시적으로 지정한다.
+     * 헤더에는 버티컬 드롭다운이 없다. 시장 구역 안의 이동은 시장 화면 위의 구역 줄이, 전 페이지의 지역별 앵커는
+     * 푸터 사이트맵이 맡는다. 기존 economy 스펙은 모두
+     * `page.goto('/economy')` 직접 이동만 쓰므로, 이 테스트가 전역 링크 클릭 경로를 검증한다.
      */
-    test('헤더 "경제 > 미국"으로 /economy에 도달하고 h1이 표시된다 (E2)', async ({
+    test('푸터 "미국 경제"로 /economy에 도달하고 h1이 표시된다 (E2)', async ({
         page,
     }) => {
-        // 데스크톱 뷰포트 보장 — 헤더 nav는 lg(1024px) 이상에서만 표시된다.
         await page.setViewportSize({ width: 1280, height: 800 });
         await page.goto('/');
 
-        // 2026-08 동선 재편: 헤더가 버티컬 드롭다운이 되면서 링크 라벨이
-        // `미국 경제` 단일 항목에서 `경제` 트리거 + 패널 안 `미국`으로 갈렸다.
-        await clickHeaderNavRegion(page, '경제', '미국');
+        await page
+            .getByRole('contentinfo')
+            .getByRole('navigation', {
+                name: koMessage('widgets.layout.Footer.40df0a'),
+            })
+            .getByRole('link', {
+                name: koMessage('shared.config.nav.full.economy.us'),
+                exact: true,
+            })
+            .click();
 
         await page.waitForURL('**/economy');
 
