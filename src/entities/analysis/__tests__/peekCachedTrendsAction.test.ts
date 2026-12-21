@@ -207,6 +207,16 @@ describe('peekCachedTrendsAction', () => {
         expect(peek).not.toHaveBeenCalled();
     });
 
+    it('목록이 배열이 아니어도 예외 경로(오류 로그)를 타지 않고 조용히 빈 결과다', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+            await peekCachedTrendsAction('AAPL' as unknown as string[], 'ko');
+            expect(error).not.toHaveBeenCalled();
+        } finally {
+            error.mockRestore();
+        }
+    });
+
     it('알 수 없는 로케일은 기본 로케일로 읽는다', async () => {
         peekReturns({});
 

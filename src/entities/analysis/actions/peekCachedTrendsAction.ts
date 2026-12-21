@@ -123,6 +123,8 @@ export async function peekCachedTrendsAction(
                 ? locale
                 : DEFAULT_LOCALE;
         const settled = await withConcurrencyLimit(list, CONCURRENCY, symbol =>
+            // 늦은 종목은 로그 없이 비운다. 흐름 한 단어는 선택 보강이고, 캐시 읽기가 느린 날 종목마다 경고가 쌓이면
+            // 실제 실패(아래 rejected) 로그가 묻힌다.
             withTimeout(
                 peekTrend(symbol, resolvedLocale),
                 PEEK_TIMEOUT_MS,

@@ -93,6 +93,8 @@ describe('HomeAnalysisSample', () => {
         expect(container.querySelector('time')).toBeNull();
         expect(screen.queryByText('내림세가 이어지고 있어요.')).toBeNull();
         expect(screen.getByRole('link')).toHaveAttribute('href', '/MSFT');
+        // 요약이 없으면 빈 문단도 두지 않는다(판정 한 줄만 남는다).
+        expect(container.querySelectorAll('p')).toHaveLength(1);
     });
 });
 

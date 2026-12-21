@@ -138,9 +138,9 @@ test.describe('share: /share/[id] not-found → real 404', () => {
         await page.getByRole('link', { name: /홈으로 돌아가기/ }).click();
         await page.waitForURL('**/');
 
-        // Landing page renders the ticker search combobox
+        // 홈은 헤더 검색을 감추고 히어로 검색이 주 행동이다.
         await expect(
-            page.getByRole('banner').getByRole('combobox', {
+            page.locator('#search').getByRole('combobox', {
                 name: koMessage(
                     'features.ticker-search.TickerAutocomplete.30cf1e'
                 ),

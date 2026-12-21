@@ -104,10 +104,10 @@ export async function loadHomeAnalysisSample(
     const results = await Promise.all(
         SAMPLE_SYMBOLS.map(symbol => peekSample(symbol, locale))
     );
-    for (const [index, symbol] of SAMPLE_SYMBOLS.entries()) {
+    const samples = SAMPLE_SYMBOLS.flatMap((symbol, index) => {
         const cached = results[index];
         const sample = cached ? toSample(symbol, cached) : null;
-        if (sample !== null) return sample;
-    }
-    return null;
+        return sample === null ? [] : [sample];
+    });
+    return samples[0] ?? null;
 }

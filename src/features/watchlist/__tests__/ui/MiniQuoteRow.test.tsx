@@ -94,5 +94,9 @@ describe('MiniQuoteRow', () => {
         );
         expect(screen.queryByText('흐름 단어')).toBeNull();
         expect(screen.getByText('AAPL')).toBeInTheDocument();
+        // 흐름이 없으면 빈 자리 요소도 두지 않는다.
+        expect(screen.getByText('AAPL').parentElement?.children).toHaveLength(
+            1
+        );
     });
 });

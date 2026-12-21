@@ -68,9 +68,8 @@ export function HomeHero({ locale, copy, popular }: HomeHeroProps) {
                 {/* 홈 건너뛰기 링크(`page.tsx`의 `#search`)의 대상이다. `tabIndex={-1}`이 없으면 링크가 해시만 바꾸고 DOM 포커스는
                     body에 남는다. SC 2.4.1 자체는 랜드마크(main 1개 + 라벨된 nav)로 충족된다. `scroll-mt-24`는
                     점프한 검색창이 sticky 헤더 아래로 숨지 않게 한다(앵커 대상의 사이트 관례).
-                    `data-home-hero-search`는 표식만 단다. 이 표식을 읽어 홈에서 헤더 검색을 감추는 CSS(`body:has(...)`)는
-                    헤더 쪽 작업(S6a)의 `globals.css` 규칙이 맡는다 — 한 화면에 검색창이 둘이면 어느 쪽이 주 행동인지
-                    흐려진다. 표식이 서버 HTML에 있어야 그 규칙이 첫 페인트부터 맞는다. */}
+                    `data-home-hero-search`는 `globals.css`의 `body:has(...)` 규칙이 읽어 홈에서 헤더 검색을 감춘다. 한 화면에
+                    검색창이 둘이면 어느 쪽이 주 행동인지 흐려진다. 표식이 서버 HTML에 있어야 그 규칙이 첫 페인트부터 맞는다. */}
                 <div
                     id="search"
                     data-home-hero-search=""
