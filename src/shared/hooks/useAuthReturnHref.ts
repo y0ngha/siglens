@@ -42,8 +42,8 @@ function isReturnTarget(localeFreePath: string): boolean {
  *
  * 하이드레이션 전에는 `next` 없는 경로를 돌려준다. 서버가 그린 HTML에 `?next=`가 박히면
  * 종목 페이지 수만큼 서로 다른 가입 URL이 생겨 크롤러가 그것을 따로 수집한다. 홈(로케일 홈
- * 포함)과 인증 화면은 돌아갈 곳으로 치지 않는다 — 가입 직후 기본 목적지 정책
- * (`resolvePostSignupDestination`)이 그대로 적용되게 한다.
+ * 포함)과 인증 화면은 돌아갈 곳으로 치지 않는다 — 그때는 `next` 없이 가입 직후 기본 목적지(로케일
+ * 홈)로 간다.
  */
 export function useAuthReturnHref(path: AuthEntryPath): string {
     const pathname = usePathname();

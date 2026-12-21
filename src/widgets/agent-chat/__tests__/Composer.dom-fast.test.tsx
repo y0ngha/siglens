@@ -281,9 +281,14 @@ describe('Composer', () => {
             expect(screen.queryByText(guestLimit)).toBeNull();
         });
 
-        it('회원(한도를 주지 않음)에게는 횟수 줄이 없다', () => {
+        it('회원(한도를 주지 않음)에게는 횟수 줄이 없다(빈 칸도 그리지 않는다)', () => {
             renderComposer({ remainingTurns: null });
             expect(screen.queryByText(/물어볼 수 있어요/)).toBeNull();
+            // 빈 칸이 있으면 줄의 간격(gap)이 하나 더 생긴다 — 베타 안내만 남는다.
+            const beta = screen.getByText(
+                koMessage('widgets.agent-chat.Composer.betaNotice')
+            );
+            expect(beta.parentElement?.children).toHaveLength(1);
         });
     });
 

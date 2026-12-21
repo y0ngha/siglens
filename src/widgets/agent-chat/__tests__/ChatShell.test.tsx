@@ -1519,6 +1519,35 @@ describe('ChatShell — 빈 대화 첫 화면', () => {
         }
     });
 
+    it('메인 사이트에서 방금 눌러 왔어도 이미 메시지가 있는 대화로 열리면 보내지 않는다', () => {
+        stubMainSiteArrival();
+        try {
+            wrap(
+                landing({
+                    initialDraft: 'NVDA 지금 어때?',
+                    initialMessages: [
+                        {
+                            id: 'm1',
+                            seq: 1,
+                            role: 'user',
+                            content: '앞 질문',
+                            toolCalls: null,
+                            toolName: null,
+                            status: 'complete',
+                            createdAt: '2026-12-20T00:00:00.000Z',
+                        },
+                    ],
+                })
+            );
+            expect(mockStream.send).not.toHaveBeenCalled();
+            expect(captured.options).toMatchObject({
+                freshGuestConversation: false,
+            });
+        } finally {
+            vi.restoreAllMocks();
+        }
+    });
+
     it('ask=1이라도 메인 사이트에서 온 것이 아니면 입력창에 채우기만 하고, 지난 비회원 대화는 그대로 되살린다', () => {
         window.history.replaceState(null, '', '/?q=hi&ask=1');
         wrap(landing({ initialDraft: 'NVDA 지금 어때?' }));

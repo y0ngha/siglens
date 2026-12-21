@@ -42,8 +42,29 @@ describe('EmptyStateCards', () => {
             name: koMessage('widgets.agent-chat.EmptyState.suggestionsLabel'),
         });
         expect(list.querySelectorAll('li')).toHaveLength(2);
-        fireEvent.click(screen.getByRole('button', { name: /NVDA 뉴스 요약/ }));
+        const card = screen.getByRole('button', { name: /NVDA 뉴스 요약/ });
+        // AI 추천 질문에는 일의 이름이 없다 — 이름 칸을 비워 두지도 않는다(빈 칸은 카드 높이를 바꾼다).
+        expect(card.firstElementChild?.children).toHaveLength(1);
+        fireEvent.click(card);
         expect(onPick).toHaveBeenCalledWith('NVDA 뉴스 요약');
+    });
+
+    it('falls back to the capability cards when generation yields an empty list', async () => {
+        await act(async () => {
+            wrap(
+                <EmptyStateCards
+                    {...cardProps}
+                    suggestions={Promise.resolve([])}
+                />
+            );
+        });
+        const list = await screen.findByRole('list', {
+            name: koMessage('widgets.agent-chat.EmptyState.suggestionsLabel'),
+        });
+        expect(list.querySelectorAll('li')).toHaveLength(6);
+        const card = screen.getByRole('button', { name: /^종목 상황/ });
+        // 기본 카드는 이름과 예시 질문 두 칸이다.
+        expect(card.firstElementChild?.children).toHaveLength(2);
     });
 
     /**

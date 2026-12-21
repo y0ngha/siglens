@@ -13,7 +13,7 @@ import { getEmailDebug } from './emailHelper';
  * there is no collision across runs/workers.
  *
  * The default post-signup redirect target is a product policy that can change
- * (resolvePostSignupDestination owns it). Rather than assert
+ * (the signup actions own it). Rather than assert
  * authentication on whatever page signup happens to redirect to, this helper
  * navigates to /account (auth-guarded, renders the site header) so the auth
  * assertion is decoupled from the post-signup route and won't regress again
@@ -57,7 +57,7 @@ export async function signupThrowawayUser(
     await page.getByRole('button', { name: '회원가입' }).click();
 
     // Registered + authenticated. The default signup redirect target is a policy
-    // (resolvePostSignupDestination owns it); navigate to a stable authed
+    // (the signup actions own it); navigate to a stable authed
     // page so this helper's auth assertion is decoupled from the post-signup route.
     await page.waitForURL(url => !url.pathname.startsWith('/signup'));
     await page.goto('/account');

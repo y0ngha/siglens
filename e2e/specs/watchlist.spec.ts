@@ -145,7 +145,7 @@ test.describe('watchlist (anonymous → signup merge)', () => {
             .getByRole('button', { name: koMessage('shared.seo.signup.title') })
             .click();
 
-        // `next` 없는 가입의 기본 랜딩은 홈(resolvePostSignupDestination). 병합 토스트는 사이트 크롬
+        // `next` 없는 가입의 기본 랜딩은 홈이다(가입 액션이 `next` 기본값 `/`로 보낸다). 병합 토스트는 사이트 크롬
         // (`WatchlistMergeHost`)이 띄우므로 여기서 뜬다.
         await page.waitForURL(url => url.pathname === '/', {
             timeout: SETTLE_TIMEOUT_MS,

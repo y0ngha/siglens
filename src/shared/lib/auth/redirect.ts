@@ -1,9 +1,4 @@
-import { localePath, splitLocalePath } from '@/shared/i18n/locales';
-
 export const DEFAULT_REDIRECT_PATH = '/';
-
-/** Post-signup landing page when there is nowhere to return to (home) — see `resolvePostSignupDestination` below. */
-const POST_SIGNUP_PATH = '/';
 
 const PATH_PREFIX = '/';
 const PROTOCOL_RELATIVE_PREFIX = '//';
@@ -102,22 +97,6 @@ export function toSameOriginPath(next: string): string {
     } catch {
         return DEFAULT_REDIRECT_PATH;
     }
-}
-
-/**
- * 가입 뒤 목적지 정책: 특정 화면(예: /AAPL)에서 가입했으면 그 화면으로 돌아가 하던 일을 잇는다. 돌아갈 곳이
- * 없으면 로케일 홈으로 보낸다 — 포트폴리오로 보내면 종목 화면에서 가입한 사람이 빈 보유종목 폼에 떨어진다.
- * 호출부는 이미 정리한(sanitized) next를 넘긴다.
- *
- * ⚠️ **로케일 접두사를 벗기고 비교한다.** 비-ko 사용자의 "돌아갈 곳 없음"은 `/`가
- * 아니라 `/en`·`/ja`·`/zh`다. 반환값도 같은 로케일로 다시 붙인다 — 목적지만 한국어가
- * 되면 안 된다.
- */
-export function resolvePostSignupDestination(next: string): string {
-    const { locale, path } = splitLocalePath(next);
-    return path === DEFAULT_REDIRECT_PATH
-        ? localePath(locale, POST_SIGNUP_PATH)
-        : next;
 }
 
 /**
