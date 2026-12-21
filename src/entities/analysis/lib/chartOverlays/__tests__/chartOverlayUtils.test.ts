@@ -327,7 +327,8 @@ describe('buildOverlayLineSpecs — barTimeline', () => {
     const opts = {
         hiddenKeys: new Set<string>(),
         highlightedKey: null,
-        barTimes: new Set([...TIMELINE, 300]),
+        // 50·300은 차트에 있지만 분석 타임라인에는 없는 시각
+        barTimes: new Set([50, ...TIMELINE, 300]),
         lastBarTime: 300,
         rsiPaneIndex: 2,
         colorFor: () => '#000',
@@ -398,6 +399,7 @@ describe('buildOverlayLineSpecs — barTimeline', () => {
         expect(pathOf(100, 210, [5, 5])).toBeUndefined();
         expect(pathOf(105, 200)).toBeUndefined();
         expect(pathOf(105, 300)).toBeUndefined();
+        expect(pathOf(50, 205)).toBeUndefined();
         expect(
             segmentSpec({ time: 100, price: 1 }, { time: 205, price: 2 }, {})
                 ?.path
