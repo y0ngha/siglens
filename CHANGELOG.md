@@ -1,5 +1,19 @@
 # Changelog
 
+# [0.137.0](https://github.com/y0ngha/siglens/compare/v0.136.2...v0.137.0) (2026-12-21)
+
+### Features
+
+* 모바일 헤더에 시그렌즈 AI로 한 번에 가는 아이콘을 둔다 ([#1672](https://github.com/y0ngha/siglens/issues/1672)) ([c1048c5](https://github.com/y0ngha/siglens/commit/c1048c585a1e1b1e39983e4b6b96ea9b32cfc4a7))
+* 분석 결과 노출과 화면 이동을 재고, 끊긴 길 네 곳을 고친다 (처리방침 v19) ([#1664](https://github.com/y0ngha/siglens/issues/1664)) ([2d7bdef](https://github.com/y0ngha/siglens/commit/2d7bdefc1e6beb43356b15bcfe2fec02e76396af))
+* 분석 카드에 지난 분석 이후 달라진 점, 가격대 알림, 이어서 물어볼 질문을 둔다 ([#1671](https://github.com/y0ngha/siglens/issues/1671)) ([1e26acb](https://github.com/y0ngha/siglens/commit/1e26acb933b175750f49a55a1c50153a9f3f24cf))
+* 시그렌즈 AI 첫 화면을 할 수 있는 일로 정리하고, 누른 질문은 바로 보낸다 ([#1665](https://github.com/y0ngha/siglens/issues/1665)) ([326af2a](https://github.com/y0ngha/siglens/commit/326af2a9f410eb0a8c1ae9753b27745d22cfa9eb))
+* 시장 화면을 하나의 구역 줄로 잇고 이름과 브레드크럼을 맞춘다 ([#1668](https://github.com/y0ngha/siglens/issues/1668)) ([d0f18b6](https://github.com/y0ngha/siglens/commit/d0f18b6d7f66f65f4ddff40e193f78934ab584d5))
+* 종목 탭을 여섯 묶음으로 줄이고, 탭 화면에 차트 분석 결론 띠를 둔다 ([#1667](https://github.com/y0ngha/siglens/issues/1667)) ([000c8c3](https://github.com/y0ngha/siglens/commit/000c8c3e74dec8665d90ec73a74d7ecc9d71732f))
+* 종목 화면 첫 화면에 판정과 가격 3개를 기다림 없이 보인다 ([#1669](https://github.com/y0ngha/siglens/issues/1669)) ([fca011f](https://github.com/y0ngha/siglens/commit/fca011ffafbf72b8c10cc32d3c3a88950d6ffab0))
+* 헤더를 하려는 일 다섯 갈래로 줄이고 내 종목, 메일과 알림을 한 이름으로 모은다 ([#1670](https://github.com/y0ngha/siglens/issues/1670)) ([742e80a](https://github.com/y0ngha/siglens/commit/742e80ab1ec5f38840fe4963a7a2c53635838ac4))
+* 홈을 다시 온 사람의 화면으로 바꾸고, 첫 화면에 인기 종목과 실제 분석을 둔다 ([#1666](https://github.com/y0ngha/siglens/issues/1666)) ([32dfc1f](https://github.com/y0ngha/siglens/commit/32dfc1f495a9d24d3cd0732877bc57355332c773))
+
 ## [0.136.2](https://github.com/y0ngha/siglens/compare/v0.136.1...v0.136.2) (2026-12-20)
 
 ### Bug Fixes
