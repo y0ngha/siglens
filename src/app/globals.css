@@ -493,6 +493,14 @@
     --symbol-chart-h: calc(
         100dvh - var(--header-h, 3.5rem) - var(--symbol-chrome-h, 7.75rem)
     );
+
+    /*
+     * 모바일 차트 탭 첫 화면의 판정 띠(`ConclusionStrip`: 추세 한 줄 + 가격 세 줄) 높이. 띠는 이 값으로 높이를
+     * 고정하고(모든 상태에서 같다), 페이지 wrapper(`[symbol]/page.tsx`)는 차트 높이에 이 값을 더한 높이를 든다 —
+     * 띠가 차트를 줄이지 않고 그만큼 아래로 내린다(UX.md#UX-10). 데스크톱(md+)에서는 띠가 숨고 wrapper도 높이를
+     * 놓으므로 이 값을 쓰지 않는다.
+     */
+    --symbol-glance-h: 8rem;
 }
 
 body {

@@ -137,7 +137,7 @@
                 },
                 "priceAlertAbove": "We will email you when the {symbol} close is at or above {level}.",
                 "priceAlertBasisEntry": "The level comes from the entry zone in the {date} AI analysis.",
-                "priceAlertBasisInvalidation": "The level comes from the invalidation level in the {date} AI analysis.",
+                "priceAlertBasisInvalidation": "This is the invalidation price from the {date} AI analysis.",
                 "priceAlertBasisPrice": "The price was named in the chat.",
                 "priceAlertBelow": "We will email you when the {symbol} close is at or below {level}.",
                 "priceAlertCreated": "Created on {date}, when the price was {price}",
@@ -239,11 +239,11 @@
             "jsonLd": {
                 "faq": {
                     "q0": {
-                        "answer": "{v0} is a web service that lays out the support and resistance to watch on US stock, Korean stock (KOSPI, KOSDAQ) and crypto charts, along with the invalidation level where the current read breaks. For a US stock, enter a ticker and it lays out the chart (indicators and candlestick patterns), earnings and valuation, financial statements, recent news flow, options market data, congressional trade disclosures, and short-term buying mood (the Fear & Greed Index), then an overall analysis that ties them together. For KOSPI and KOSDAQ listings it covers chart, earnings, financial statements, news, Fear & Greed and the overall analysis (Korea has no congressional disclosure regime and no single-stock options market, so those two are omitted). For crypto such as Bitcoin and Ethereum it covers chart, news, Fear & Greed and the overall analysis. No sign-up needed.",
+                        "answer": "{v0} is a web service that organizes and displays Support and Resistance, and invalidation prices to watch on charts for US stocks, Korean stocks (KOSPI, KOSDAQ), and cryptocurrencies. For US stocks, entering a ticker provides charts (indicators and Candlestick Pattern), Earnings and valuations, Financial Statements, recent news flow, options market data, Congressional Trades, and short-term market sentiment (Fear & Greed Index), along with an Overall Analysis combining them. For KOSPI and KOSDAQ listed stocks, you can view charts, Earnings, Financial Statements, news, the Fear & Greed Index, and an Overall Analysis (Congressional Trades and individual stock options are excluded as they do not exist domestically). For cryptocurrencies like Bitcoin and Ethereum, you can view charts, news, the Fear & Greed Index, and an Overall Analysis. It can be used immediately without registration.",
                         "question": "What is {v0}?"
                     },
                     "q10": {
-                        "answer": "Basic analysis is free with no sign-up. Detailed prices such as support, resistance and invalidation levels are visible to guests on up to {v3} {v3, plural, one {symbol} other {symbols}} a day, and to members on every symbol. Members can also use stronger AI models and reasoning options.",
+                        "answer": "Basic analysis is free with no sign-up. Detailed prices such as support, resistance and invalidation prices are visible to guests on up to {v3} {v3, plural, one {symbol} other {symbols}} a day, and to members on every symbol. Members can also use stronger AI models and reasoning options.",
                         "question": "Is there a fee to use the service?"
                     },
                     "q11": {
@@ -280,7 +280,7 @@
                 "historyTitle": "Track record",
                 "invalidationBody": "Every analysis lists the price where its read breaks. Guests can see this for up to {count, plural, one {# symbol} other {# symbols}} a day.",
                 "invalidationLink": "Read the guides",
-                "invalidationTitle": "Invalidation level",
+                "invalidationTitle": "Invalidation Price",
                 "levelsBody": "We pick the support and resistance worth watching now from indicators and chart patterns.",
                 "levelsLink": "See the method",
                 "levelsTitle": "Support and resistance"
@@ -899,7 +899,7 @@
                 "changePlanAbove": "On {v0}, it closed above the entry zone, {v1} to {v2}. (Closing price {v3})",
                 "changePlanBelow": "On {v0}, it closed below the entry zone, {v1} to {v2}. (Closing price {v3})",
                 "changePlanInZone": "On {v0}, it closed inside the entry zone, {v1} to {v2}. (Closing price {v3})",
-                "changePlanStopped": "On {v0}, it closed at or below the invalidation level, {v1}. (Closing price {v2})",
+                "changePlanStopped": "Closed below the invalidation price of {v1} on {v0}. (Close: {v2})",
                 "changeResistanceDown": "On {v0}, it closed below the resistance at {v1}. (Closing price {v2})",
                 "changeResistanceUp": "On {v0}, it closed at or above the resistance at {v1}. (Closing price {v2})",
                 "changeSupportDown": "On {v0}, it closed at or below the support at {v1}. (Closing price {v2})",
@@ -945,7 +945,7 @@
                 "marketWrapTableOnly": "Only the table today.",
                 "moreRows": "and {v0} more",
                 "priceAlertBasisEntry": "Based on: the entry zone in the {v0} AI analysis",
-                "priceAlertBasisInvalidation": "Based on: the invalidation level in the {v0} AI analysis",
+                "priceAlertBasisInvalidation": "Basis: Invalidation price from {v0} AI analysis",
                 "priceAlertBasisPrice": "Based on: the price you named in the chat",
                 "priceAlertCloseAbove": "The {v1} close for {v0} was at or above your alert price, {v3}. (Closing price {v2})",
                 "priceAlertCloseBelow": "The {v1} close for {v0} was at or below your alert price, {v3}. (Closing price {v2})",
@@ -1693,7 +1693,7 @@
             "starToastAction": "Get by email",
             "categoryTrend": "The trend changes",
             "categoryLevel": "The price crosses a support or resistance line",
-            "categoryPlan": "The price reaches an entry zone or an invalidation level",
+            "categoryPlan": "When hitting entry zones or the invalidation price",
             "categoryBullish": "A buy signal appears",
             "categoryBearish": "A sell signal appears",
             "hintBullish": "Golden cross, 52-week high, RSI oversold",
@@ -2481,7 +2481,7 @@
                 "title": "Reset Password"
             },
             "root": {
-                "description": "Support and resistance to watch on US and Korean stocks and crypto, plus the invalidation level where the read breaks. News, earnings and the Fear & Greed Index sit alongside.",
+                "description": "Organizes Support and Resistance, and invalidation prices to watch on charts for US, Korean stocks, and cryptocurrencies. View news, Earnings, and the Fear & Greed Index on a single screen.",
                 "headline": "AI chart analysis that maps price levels for US and Korean stocks and crypto",
                 "ogImageAlt": "{v0}: chart, fundamentals, news, options, Fear & Greed Index and an overall analysis",
                 "title": "{v0}: US & Korean Stocks and Crypto AI Analysis"
@@ -3567,6 +3567,9 @@
             "chartPageHeading": {
                 "heading": "<name>{v0}</name> <nowrap>Chart Analysis</nowrap>"
             },
+            "chartQuote": {
+                "srLabel": "Current price {price}, change from previous day {change}"
+            },
             "fearGreedFacts": {
                 "anchorPoint": "{v0} at {v1} ({v2})",
                 "clauseDownFinal": "{v1} points below {v0}",
@@ -4494,8 +4497,8 @@
                 "entryAnchor": "The zone to watch is {v0}.",
                 "entryZone": "- Reference entry zone: {v0}",
                 "evidenceHeading": "Technical evidence:",
-                "invalidation": "- Invalidation level: {v0}",
-                "invalidationNote": "The key invalidation level is {v0}.",
+                "invalidation": "- Invalidation Price: {v0}",
+                "invalidationNote": "The invalidation price is {v0}.",
                 "keyLevelsHeading": "Key price levels:",
                 "levelConvergence": ", {v0} converging reasons",
                 "levelsResistance": "- Resistance: {v0}",
@@ -4795,12 +4798,15 @@
                 "label": "Meaning"
             },
             "conclusion": {
+                "refreshed": "Just re-analyzed",
+                "refreshing": "Fetching the latest analysis",
+                "stripEmpty": "No AI analysis for this stock yet",
                 "title": "At a glance",
                 "resistance": "Resistance",
                 "support": "Support",
-                "invalidation": "Invalidation level",
-                "invalidationHelpLabel": "About the invalidation level",
-                "invalidationHelp": "The stop loss level of the AI's buy plan. If the price falls below it, the plan is considered broken.",
+                "invalidation": "Invalidation Price",
+                "invalidationHelpLabel": "Invalidation price description",
+                "invalidationHelp": "The price considered to invalidate the AI buy plan. If the closing price falls below this, review the plan.",
                 "locked": "Members only",
                 "none": "None",
                 "planVoid": "Broken",
@@ -4847,9 +4853,7 @@
                 "entry": "See how past analyses turned out"
             },
             "peekBar": {
-                "open": "See full analysis",
-                "resistance": "Resistance",
-                "support": "Support"
+                "open": "See full analysis"
             }
         },
         "backtesting": {
@@ -5893,8 +5897,8 @@
                 "tickerListLabel": "{v0} ticker list"
             },
             "HeroIllustration": {
-                "alt": "Illustration of a candlestick chart with a support zone, a resistance line and a dashed invalidation line",
-                "invalidation": "Invalidation level",
+                "alt": "Illustration depicting Support zones, Resistance, and a dashed line for the invalidation price on a candlestick chart",
+                "invalidation": "Invalidation Price",
                 "resistance": "Resistance",
                 "support": "Support zone"
             },
@@ -7086,11 +7090,8 @@
                 "99a89d": "Overall Summary"
             },
             "OverallTriggerCta": {
-                "51480a": "Get overall analysis",
                 "5f4a34": "Available once the news analysis finishes.",
-                "8b7ae7": "AI Overall Analysis",
-                "ff9889": "Analyzing news…",
-                "waitHint": "Takes about {v0} seconds."
+                "8b7ae7": "AI Overall Analysis"
             },
             "ReanalyzeButton": {
                 "1d02c7": "Analyze again",
@@ -7111,11 +7112,6 @@
                 "6d957a": "Technical Analysis Items"
             },
             "axisFailed": " ({v0} analysis failed)",
-            "ctaSubtitle": {
-                "crypto": "Get AI conclusions integrating charts, news, and market sentiment.",
-                "equity": "Get AI conclusions integrating charts, options, fundamentals, news, and market sentiment.",
-                "equityNoOptions": "Get AI conclusions integrating charts, fundamentals, news, and market sentiment."
-            },
             "loading": {
                 "checking": "Looking for a saved overall analysis.",
                 "generating": "Building the overall analysis. It takes about {v0} seconds."
@@ -7344,7 +7340,7 @@
                 "above": "We'll email you when {name} closes at or above {level}.",
                 "alreadyMet": "The price reached the level in the meantime, so no alert was created.",
                 "basisEntry": "This is the entry zone from the {date} AI analysis.",
-                "basisInvalidation": "This is the invalidation level from the {date} AI analysis.",
+                "basisInvalidation": "This is the invalidation price from the {date} AI analysis.",
                 "basisPrice": "This price came up in this conversation.",
                 "below": "We'll email you when {name} closes at or below {level}.",
                 "create": "Create alert",
@@ -7449,8 +7445,8 @@
                 "planInZone": "Closed inside the entry zone {low} to {high} from that analysis ({date})",
                 "planAbove": "Closed above the entry zone {low} to {high} from that analysis ({date})",
                 "planBelow": "Closed below the entry zone {low} to {high} from that analysis ({date})",
-                "planStopped": "Closed at or below the invalidation level {stop} from that analysis ({date})",
-                "planStopRecovered": "Closed at or below the invalidation level {stop} from that analysis ({date}, close {close}), then came back above it",
+                "planStopped": "Closed below the invalidation price of {stop} from that analysis ({date})",
+                "planStopRecovered": "Closed below the invalidation price of {stop} from that analysis ({date}, close {close}) and is now back above it",
                 "planNoSetup": "The entry plan from that analysis no longer holds on the {date} close",
                 "partialTrend": "The trend could not be compared because of too little data",
                 "partialDays": "{count, plural, one {# trading day} other {# trading days}} could not be checked for signals or closes",

@@ -73,7 +73,7 @@ describe('AnalysisConclusionCard', () => {
                 within(row('지지선')).getByText('95.00')
             ).toBeInTheDocument();
             expect(
-                within(row('무효화 기준')).getByText('88.00')
+                within(row('흐름이 깨지는 가격')).getByText('88.00')
             ).toBeInTheDocument();
         });
 
@@ -91,9 +91,9 @@ describe('AnalysisConclusionCard', () => {
             expect(within(row('지지선')).getByText('95.00')).toHaveClass(
                 'text-ui-success-text'
             );
-            expect(within(row('무효화 기준')).getByText('88.00')).toHaveClass(
-                'text-secondary-100'
-            );
+            expect(
+                within(row('흐름이 깨지는 가격')).getByText('88.00')
+            ).toHaveClass('text-secondary-100');
         });
 
         it.each([
@@ -188,7 +188,7 @@ describe('AnalysisConclusionCard', () => {
                 within(row('저항선')).getByText('80,500')
             ).toBeInTheDocument();
             expect(
-                within(row('무효화 기준')).getByText('70,000')
+                within(row('흐름이 깨지는 가격')).getByText('70,000')
             ).toBeInTheDocument();
         });
 
@@ -281,16 +281,16 @@ describe('AnalysisConclusionCard', () => {
     });
 
     describe('행 상태', () => {
-        it('손절이 없으면 무효화 기준은 없음이다', () => {
+        it('손절이 없으면 흐름이 깨지는 가격은 없음이다', () => {
             render(
                 <AnalysisConclusionCard
                     {...BASE}
                     analysis={analysisOf('bullish')}
                 />
             );
-            expect(within(row('무효화 기준')).getByText('없음')).toHaveClass(
-                'text-secondary-400'
-            );
+            expect(
+                within(row('흐름이 깨지는 가격')).getByText('없음')
+            ).toHaveClass('text-secondary-400');
             expect(within(row('저항선')).queryByText('없음')).toBeNull();
         });
 
@@ -334,7 +334,7 @@ describe('AnalysisConclusionCard', () => {
         });
 
         // 무효화 기준 값은 매수 계획의 손절이다 — 약세 판단의 무효화로 읽히면 헤드라인과 모순된다.
-        it('약세 추세면 무효화 기준 행을 그리지 않는다(손절이 있어도, 잠겨 있어도)', () => {
+        it('약세 추세면 흐름이 깨지는 가격 행을 그리지 않는다(손절이 있어도, 잠겨 있어도)', () => {
             const { rerender } = render(
                 <AnalysisConclusionCard
                     {...BASE}
@@ -344,7 +344,7 @@ describe('AnalysisConclusionCard', () => {
                     })}
                 />
             );
-            expect(screen.queryByText('무효화 기준')).toBeNull();
+            expect(screen.queryByText('흐름이 깨지는 가격')).toBeNull();
             expect(screen.queryByText('88.00')).toBeNull();
             expect(screen.queryByText('이탈')).toBeNull();
             expect(
@@ -365,14 +365,14 @@ describe('AnalysisConclusionCard', () => {
                     analysis={analysisOf('bearish', { stopLoss: 88 })}
                 />
             );
-            expect(screen.queryByText('무효화 기준')).toBeNull();
+            expect(screen.queryByText('흐름이 깨지는 가격')).toBeNull();
         });
 
         it.each([
             ['bullish', '88.00'],
             ['neutral', '88.00'],
         ])(
-            '%s 추세면 무효화 기준 행이 보이고 툴팁은 매수 계획의 손절이라고 말한다',
+            '%s 추세면 흐름이 깨지는 가격 행이 보이고 툴팁은 매수 계획의 손절이라고 말한다',
             (trend, price) => {
                 render(
                     <AnalysisConclusionCard
@@ -381,7 +381,7 @@ describe('AnalysisConclusionCard', () => {
                     />
                 );
                 expect(
-                    within(row('무효화 기준')).getByText(price)
+                    within(row('흐름이 깨지는 가격')).getByText(price)
                 ).toBeInTheDocument();
                 fireEvent.click(
                     screen.getByRole('button', {
@@ -416,7 +416,7 @@ describe('AnalysisConclusionCard', () => {
             expect(screen.queryByText('88.00')).toBeNull();
         });
 
-        it('매매 전략만 잠기면 무효화 기준 행만 회원 전용이다', () => {
+        it('매매 전략만 잠기면 흐름이 깨지는 가격 행만 회원 전용이다', () => {
             render(
                 <AnalysisConclusionCard
                     {...BASE}
@@ -425,7 +425,7 @@ describe('AnalysisConclusionCard', () => {
                 />
             );
             expect(
-                within(row('무효화 기준')).getByText(
+                within(row('흐름이 깨지는 가격')).getByText(
                     koMessage('widgets.analysis.conclusion.locked')
                 )
             ).toBeInTheDocument();
@@ -474,7 +474,7 @@ describe('AnalysisConclusionCard', () => {
                     })}
                 />
             );
-            const invalidation = row('무효화 기준');
+            const invalidation = row('흐름이 깨지는 가격');
             expect(within(invalidation).getByText('88.00')).toBeInTheDocument();
             // 화면에는 짧은 배지, 스크린 리더에는 전체 뜻(분석 시점 종가 기준)을 읽는다.
             expect(within(invalidation).getByText('이탈')).toHaveAttribute(
@@ -528,9 +528,10 @@ describe('AnalysisConclusionCard', () => {
                     ),
                 })
             );
-            expect(
-                screen.getByRole('tooltip', { hidden: true })
-            ).not.toHaveTextContent('종가가 이미');
+            const tooltip = screen.getByRole('tooltip', { hidden: true });
+            expect(tooltip).not.toHaveTextContent('종가가 이미');
+            // 빈 문단도 남기지 않는다 — 기본 설명 한 문단뿐이다.
+            expect(tooltip.querySelectorAll('p')).toHaveLength(1);
         });
 
         it.each([
@@ -565,7 +566,7 @@ describe('AnalysisConclusionCard', () => {
                     })}
                 />
             );
-            const invalidation = row('무효화 기준');
+            const invalidation = row('흐름이 깨지는 가격');
             expect(
                 within(invalidation).getByText('1,235,000')
             ).toBeInTheDocument();
@@ -587,7 +588,7 @@ describe('AnalysisConclusionCard', () => {
                     })}
                 />
             );
-            const invalidation = row('무효화 기준');
+            const invalidation = row('흐름이 깨지는 가격');
             expect(
                 within(invalidation).getByRole('button', {
                     name: koMessage(
@@ -595,7 +596,7 @@ describe('AnalysisConclusionCard', () => {
                     ),
                 })
             ).toHaveClass('shrink-0');
-            const label = within(invalidation).getByText('무효화 기준');
+            const label = within(invalidation).getByText('흐름이 깨지는 가격');
             expect(label).toHaveClass('min-w-0', 'truncate');
             expect(label.className).not.toMatch(/min-w-\[/);
             expect(label.parentElement).toHaveClass('min-w-0');
@@ -628,7 +629,7 @@ describe('AnalysisConclusionCard', () => {
 
             expect(screen.getByText('저항선')).toBeInTheDocument();
             expect(screen.getByText('지지선')).toBeInTheDocument();
-            expect(screen.getByText('무효화 기준')).toBeInTheDocument();
+            expect(screen.getByText('흐름이 깨지는 가격')).toBeInTheDocument();
             expect(screen.getByText(/예측이 아니에요/)).toBeInTheDocument();
             expect(
                 screen.getByText(
@@ -798,6 +799,190 @@ describe('AnalysisConclusionCard', () => {
             );
             expect(notice(container)).toBeNull();
         });
+
+        // 사용자가 누르지 않았는데 결과와 함께 나오는 안내라 채움을 쓰지 않는다(UX-3).
+        it('가입 링크는 테두리 모양이다', () => {
+            render(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    lockedInfoDepth={LOCKED}
+                    analysis={analysisOf('bullish')}
+                />
+            );
+            const link = screen.getByRole('link', {
+                name: koMessage('widgets.analysis.conclusion.lockedCta'),
+            });
+            expect(link.className).toContain('border-border-control');
+            expect(link.className).not.toContain('bg-primary-600');
+        });
+    });
+
+    /**
+     * 서버가 그린 캐시 seed를 뒤에서 갱신하는 동안(`lockedPending`) seed는 늘 무료 등급이라 회원 결과나 오늘의 무료
+     * 공개가 오면 잠긴 값이 열린다. "회원 전용"이 떴다가 값으로 바뀌지 않게 잠긴 줄만 자리표시로 둔다.
+     */
+    describe('캐시 seed 갱신 중(lockedPending)', () => {
+        const LOCKED = ['partial_detail', 'stoploss'] as const;
+        const skeletonIn = (el: HTMLElement) =>
+            el.querySelector('span[aria-hidden].animate-pulse');
+
+        it('잠긴 줄은 "회원 전용" 대신 자리표시이고 추세는 seed 그대로 보인다', () => {
+            render(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    lockedPending
+                    lockedInfoDepth={LOCKED}
+                    analysis={analysisOf('bullish')}
+                />
+            );
+
+            expect(screen.getByText('강세')).toBeInTheDocument();
+            expect(
+                screen.queryByText(
+                    koMessage('widgets.analysis.conclusion.locked')
+                )
+            ).toBeNull();
+            expect(skeletonIn(row('저항선'))).not.toBeNull();
+            expect(skeletonIn(row('흐름이 깨지는 가격'))).not.toBeNull();
+        });
+
+        it('열린 줄은 자리표시가 아니라 값이다', () => {
+            render(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    lockedPending
+                    lockedInfoDepth={['stoploss']}
+                    analysis={analysisOf('bullish')}
+                />
+            );
+
+            expect(
+                within(row('저항선')).getByText('105.00')
+            ).toBeInTheDocument();
+            expect(skeletonIn(row('흐름이 깨지는 가격'))).not.toBeNull();
+        });
+
+        it('잠금 안내도 같은 높이의 자리표시로 두고 가입 링크를 그리지 않는다', () => {
+            const { container } = render(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    lockedPending
+                    lockedInfoDepth={LOCKED}
+                    analysis={analysisOf('bullish')}
+                />
+            );
+
+            expect(
+                container.querySelector('[data-conclusion-locked-pending]')
+            ).not.toBeNull();
+            expect(
+                container.querySelector('[data-conclusion-locked]')
+            ).toBeNull();
+            expect(screen.queryByRole('link')).toBeNull();
+        });
+
+        it('갱신이 끝나면(lockedPending=false) 잠긴 줄과 안내가 그대로 보인다', () => {
+            const { container } = render(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    lockedInfoDepth={LOCKED}
+                    analysis={analysisOf('bullish')}
+                />
+            );
+
+            expect(
+                within(row('저항선')).getByText(
+                    koMessage('widgets.analysis.conclusion.locked')
+                )
+            ).toBeInTheDocument();
+            expect(
+                container.querySelector('[data-conclusion-locked]')
+            ).not.toBeNull();
+            expect(
+                container.querySelector('[data-conclusion-locked-pending]')
+            ).toBeNull();
+        });
+
+        it('잠긴 줄이 없으면 갱신 중이어도 안내 자리표시를 두지 않는다', () => {
+            const { container } = render(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    lockedPending
+                    analysis={analysisOf('bullish')}
+                />
+            );
+
+            expect(
+                container.querySelector('[data-conclusion-locked-pending]')
+            ).toBeNull();
+        });
+
+        it('결과가 있고 잠긴 줄이 없으면 비회원 자리 잡기(reserveLockedNotice)도 자리표시를 두지 않는다', () => {
+            const { container } = render(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    reserveLockedNotice
+                    analysis={analysisOf('bullish')}
+                />
+            );
+
+            expect(
+                container.querySelector('[data-conclusion-locked-pending]')
+            ).toBeNull();
+        });
+    });
+
+    describe('조용한 갱신의 한 줄 알림(refreshNotice)', () => {
+        const ANALYZED = {
+            ...analysisOf('bullish'),
+            analyzedAt: '2026-11-20T01:30:00.000Z',
+        } as AnalysisResponse;
+
+        it('받는 중이면 분석 시각 자리에 그 한 줄을 알림 영역으로 보인다', () => {
+            render(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    analysis={ANALYZED}
+                    refreshNotice="receiving"
+                />
+            );
+
+            const line = screen.getByText(
+                koMessage('widgets.analysis.conclusion.refreshing')
+            );
+            expect(line).toHaveAttribute('aria-live', 'polite');
+            expect(screen.queryByText('2026-11-20 10:30')).toBeNull();
+            expect(line.parentElement).toContainElement(
+                screen.getByRole('heading', { level: 2 })
+            );
+        });
+
+        it('바꿨으면 방금 새로 분석했다고 보인다', () => {
+            render(
+                <AnalysisConclusionCard
+                    {...BASE}
+                    analysis={ANALYZED}
+                    refreshNotice="replaced"
+                />
+            );
+
+            expect(
+                screen.getByText(
+                    koMessage('widgets.analysis.conclusion.refreshed')
+                )
+            ).toBeInTheDocument();
+        });
+
+        it('알림이 없으면 분석 시각을 보이고 빈 알림 영역은 남겨 둔다', () => {
+            const { container } = render(
+                <AnalysisConclusionCard {...BASE} analysis={ANALYZED} />
+            );
+
+            expect(screen.getByText('2026-11-20 10:30')).toBeInTheDocument();
+            expect(
+                container.querySelector('[aria-live="polite"]')
+            ).toBeEmptyDOMElement();
+        });
     });
 
     describe('접근성과 구조', () => {
@@ -867,7 +1052,7 @@ describe('AnalysisConclusionCard', () => {
             ).toHaveAttribute('aria-busy', 'true');
         });
 
-        it('잠긴 행 아래 가입 링크와 무효화 기준 설명 버튼 말고는 링크도 버튼도 없다', () => {
+        it('잠긴 행 아래 가입 링크와 흐름이 깨지는 가격 설명 버튼 말고는 링크도 버튼도 없다', () => {
             render(
                 <AnalysisConclusionCard
                     {...BASE}

@@ -49,4 +49,54 @@ describe('AiAnalysisAwaitingSection', () => {
         ).toBeTruthy();
         expect(button.className).toContain('min-h-11');
     });
+
+    describe('시작할 수 없는 이유(disabledReason)', () => {
+        it('이유를 주면 버튼을 끄고 설명 줄 자리에 이유를 보인다', () => {
+            const onStart = vi.fn();
+            render(
+                <AiAnalysisAwaitingSection
+                    heading="AI 종합 분석"
+                    idPrefix="overall"
+                    onStart={onStart}
+                    disabledReason="뉴스를 기다리는 중"
+                />
+            );
+            const button = screen.getByRole('button', {
+                name: koMessage('shared.ui.AiAnalysisAwaitingSection.05d860'),
+            });
+            expect(button).toBeDisabled();
+            expect(screen.getByText('뉴스를 기다리는 중')).toHaveAttribute(
+                'aria-live',
+                'polite'
+            );
+            expect(
+                screen.queryByText(
+                    koMessage('shared.ui.AiAnalysisAwaitingSection.3e7fd8')
+                )
+            ).toBeNull();
+        });
+
+        it('이유가 없으면 버튼이 켜져 있고 설명 줄을 보인다', () => {
+            render(
+                <AiAnalysisAwaitingSection
+                    heading="AI 종합 분석"
+                    idPrefix="overall"
+                    onStart={vi.fn()}
+                    disabledReason={null}
+                />
+            );
+            expect(
+                screen.getByRole('button', {
+                    name: koMessage(
+                        'shared.ui.AiAnalysisAwaitingSection.05d860'
+                    ),
+                })
+            ).toBeEnabled();
+            expect(
+                screen.getByText(
+                    koMessage('shared.ui.AiAnalysisAwaitingSection.3e7fd8')
+                )
+            ).toBeInTheDocument();
+        });
+    });
 });

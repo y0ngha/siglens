@@ -7,9 +7,9 @@ import type {
     Timeframe,
 } from '@y0ngha/siglens-core';
 /**
- * '원본' 보기의 상세 섹션 묶음 — 미터 띠, 매매 전략, 주요 레벨, 추세선, 시나리오,
- * 보조지표, 패턴, 전략, 잠금 업셀 카드를 순서대로 배치한다. 각 섹션은 데이터가
- * 없으면 스스로 숨는다.
+ * '원본' 보기의 상세 섹션 묶음 — 미터 띠, 주요 가격대, 매매 전략, 추세선, 시나리오,
+ * 보조지표, 패턴, 전략, 잠금 업셀 카드를 순서대로 배치한다. 카드가 보여 준 가격(저항·지지·흐름이 깨지는 가격)을
+ * 넓혀 보는 두 구역이 먼저 온다. 각 섹션은 데이터가 없으면 스스로 숨는다.
  */
 import type { Ref } from 'react';
 import type { MeterState } from '@/shared/lib/funnel/funnelEvents';
@@ -69,6 +69,14 @@ export function AnalysisDetailSections({
                 <MeterRevealedNotice meterRef={meterRef} />
             )}
 
+            {/* 카드("한눈에 보기")가 보여 준 가격을 넓혀 보는 구역이 먼저 온다 — 주요 가격대, 그다음 매매 전략. */}
+            <KeyLevelsSection
+                keyLevels={keyLevels}
+                symbol={symbol}
+                krxTickTable={krxTickTable}
+                timeframe={timeframe}
+            />
+
             {!locked.hasLockedActionDetail && analysis.actionRecommendation && (
                 <ActionRecommendationSection
                     rec={analysis.actionRecommendation}
@@ -87,13 +95,6 @@ export function AnalysisDetailSections({
                     }
                 />
             )}
-
-            <KeyLevelsSection
-                keyLevels={keyLevels}
-                symbol={symbol}
-                krxTickTable={krxTickTable}
-                timeframe={timeframe}
-            />
 
             <TrendlinesSection
                 trendlines={analysis.trendlines ?? []}

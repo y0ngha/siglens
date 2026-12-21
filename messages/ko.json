@@ -112,7 +112,7 @@
                 },
                 "priceAlertAbove": "{symbol} 종가가 {level} 이상으로 올라가면 메일로 알려 드려요.",
                 "priceAlertBasisEntry": "{date} AI 분석의 진입 구간이에요.",
-                "priceAlertBasisInvalidation": "{date} AI 분석의 무효화 기준이에요.",
+                "priceAlertBasisInvalidation": "{date} AI 분석에서 흐름이 깨지는 가격이에요.",
                 "priceAlertBasisPrice": "대화에서 정한 가격이에요.",
                 "priceAlertBelow": "{symbol} 종가가 {level} 이하로 내려가면 메일로 알려 드려요.",
                 "priceAlertCreated": "만든 날 {date}, 그때 가격 {price}",
@@ -239,11 +239,11 @@
             "jsonLd": {
                 "faq": {
                     "q0": {
-                        "answer": "{v0}는 미국 주식, 한국 주식(코스피, 코스닥), 암호화폐 차트에서 지켜볼 지지선과 저항선, 그리고 지금 흐름이 깨졌다고 볼 무효화 기준을 정리해 보여 주는 웹 서비스예요. 미국 주식은 티커를 입력하면 차트(보조지표와 캔들 패턴), 실적과 밸류에이션, 재무제표, 최근 뉴스 흐름, 옵션 시장 데이터, 공직자 매매 공시, 그리고 단기 매수 분위기(공포 탐욕 지수)를 각각 정리하고 이를 묶은 종합 분석까지 보여 줘요. 코스피, 코스닥 국내 상장 종목은 차트, 실적, 재무제표, 뉴스, 공포 탐욕 지수, 종합 분석을 볼 수 있어요(국내에는 공직자 매매 공시 제도와 개별 종목 옵션 시장이 없어 그 두 축은 빠져요). 비트코인, 이더리움 같은 암호화폐는 차트, 뉴스, 공포 탐욕 지수, 종합 분석을 볼 수 있어요. 회원가입 없이 바로 쓸 수 있어요.",
+                        "answer": "{v0}는 미국 주식, 한국 주식(코스피, 코스닥), 암호화폐 차트에서 지켜볼 지지선과 저항선, 그리고 흐름이 깨지는 가격을 정리해 보여 주는 웹 서비스예요. 미국 주식은 티커를 입력하면 차트(보조지표와 캔들 패턴), 실적과 밸류에이션, 재무제표, 최근 뉴스 흐름, 옵션 시장 데이터, 공직자 매매 공시, 그리고 단기 매수 분위기(공포 탐욕 지수)를 각각 정리하고 이를 묶은 종합 분석까지 보여 줘요. 코스피, 코스닥 국내 상장 종목은 차트, 실적, 재무제표, 뉴스, 공포 탐욕 지수, 종합 분석을 볼 수 있어요(국내에는 공직자 매매 공시 제도와 개별 종목 옵션 시장이 없어 그 두 축은 빠져요). 비트코인, 이더리움 같은 암호화폐는 차트, 뉴스, 공포 탐욕 지수, 종합 분석을 볼 수 있어요. 회원가입 없이 바로 쓸 수 있어요.",
                         "question": "{v0}는 어떤 서비스인가요?"
                     },
                     "q10": {
-                        "answer": "기본 분석은 가입 없이 무료로 쓸 수 있어요. 지지선과 저항선, 무효화 기준 같은 세부 가격은 비회원도 하루 {v3}종목까지 볼 수 있고, 회원이 되면 모든 종목에서 볼 수 있어요. 회원은 더 강한 AI 모델과 추론 기능도 쓸 수 있어요.",
+                        "answer": "기본 분석은 가입 없이 무료로 쓸 수 있어요. 지지선과 저항선, 흐름이 깨지는 가격 같은 세부 가격은 비회원도 하루 {v3}종목까지 볼 수 있고, 회원이 되면 모든 종목에서 볼 수 있어요. 회원은 더 강한 AI 모델과 추론 기능도 쓸 수 있어요.",
                         "question": "서비스 이용 요금이 있나요?"
                     },
                     "q11": {
@@ -280,7 +280,7 @@
                 "historyTitle": "지난 기록",
                 "invalidationBody": "분석마다 그 판단이 깨졌다고 볼 가격을 함께 적어 둬요. 비회원도 하루 {count}종목까지 볼 수 있어요.",
                 "invalidationLink": "가이드 보기",
-                "invalidationTitle": "무효화 기준",
+                "invalidationTitle": "흐름이 깨지는 가격",
                 "levelsBody": "보조지표와 차트 패턴으로 지금 지켜볼 지지선과 저항선을 골라요.",
                 "levelsLink": "분석 방법 보기",
                 "levelsTitle": "지지선과 저항선"
@@ -809,7 +809,7 @@
                 "changePlanAbove": "{v0}에 진입 구간 {v1}~{v2} 위에서 마감했어요. (종가 {v3})",
                 "changePlanBelow": "{v0}에 진입 구간 {v1}~{v2} 아래에서 마감했어요. (종가 {v3})",
                 "changePlanInZone": "{v0}에 진입 구간 {v1}~{v2} 안에서 마감했어요. (종가 {v3})",
-                "changePlanStopped": "{v0}에 무효화 기준 {v1} 이하에서 마감했어요. (종가 {v2})",
+                "changePlanStopped": "{v0}에 흐름이 깨지는 가격 {v1} 이하에서 마감했어요. (종가 {v2})",
                 "changeResistanceDown": "{v0}에 저항선 {v1} 아래로 내려와 마감했어요. (종가 {v2})",
                 "changeResistanceUp": "{v0}에 저항선 {v1} 이상으로 올라와 마감했어요. (종가 {v2})",
                 "changeSupportDown": "{v0}에 지지선 {v1} 이하로 내려와 마감했어요. (종가 {v2})",
@@ -855,7 +855,7 @@
                 "marketWrapTableOnly": "오늘은 표만 실었어요.",
                 "moreRows": "외 {v0}종목",
                 "priceAlertBasisEntry": "기준: {v0} AI 분석의 진입 구간",
-                "priceAlertBasisInvalidation": "기준: {v0} AI 분석의 무효화 기준",
+                "priceAlertBasisInvalidation": "기준: {v0} AI 분석에서 흐름이 깨지는 가격",
                 "priceAlertBasisPrice": "기준: 대화에서 정한 가격",
                 "priceAlertCloseAbove": "{v0}의 {v1} 종가가 알림 가격 {v3} 이상으로 올라갔어요. (종가 {v2})",
                 "priceAlertCloseBelow": "{v0}의 {v1} 종가가 알림 가격 {v3} 이하로 내려갔어요. (종가 {v2})",
@@ -1310,7 +1310,7 @@
             "categoryBearish": "매도 신호가 나올 때",
             "categoryBullish": "매수 신호가 나올 때",
             "categoryLevel": "지지선이나 저항선을 넘을 때",
-            "categoryPlan": "진입 구간이나 무효화 기준에 닿을 때",
+            "categoryPlan": "진입 구간이나 흐름이 깨지는 가격에 닿을 때",
             "categoryTrend": "추세가 바뀔 때",
             "changeEmail": "이메일 바꾸기",
             "close": "닫기",
@@ -2481,7 +2481,7 @@
                 "title": "비밀번호 재설정"
             },
             "root": {
-                "description": "미국, 한국 주식과 암호화폐 차트에서 지켜볼 지지선과 저항선, 흐름이 깨졌다고 볼 무효화 기준을 정리합니다. 뉴스와 실적, 공포 탐욕 지수도 한 화면에서 봅니다.",
+                "description": "미국, 한국 주식과 암호화폐 차트에서 지켜볼 지지선과 저항선, 흐름이 깨지는 가격을 정리합니다. 뉴스와 실적, 공포 탐욕 지수도 한 화면에서 봅니다.",
                 "headline": "미국, 한국 주식과 암호화폐의 가격대를 정리하는 AI 차트 분석",
                 "ogImageAlt": "{v0}: 차트, 펀더멘털, 뉴스, 옵션, 공포 탐욕 지수, 종합 분석",
                 "title": "{v0}: 미국, 한국 주식과 코인 AI 분석"
@@ -4280,6 +4280,9 @@
             "chartPageHeading": {
                 "heading": "<name>{v0}</name> <nowrap>차트 분석</nowrap>"
             },
+            "chartQuote": {
+                "srLabel": "현재가 {price}, 전일 대비 {change}"
+            },
             "fearGreedFacts": {
                 "anchorPoint": "{v0} {v1}점({v2})",
                 "clauseDownFinal": "{v0} 대비 {v1}점 낮아요",
@@ -4520,7 +4523,7 @@
                 "above": "{name} 종가가 {level} 이상으로 올라가면 메일로 알려 드려요.",
                 "alreadyMet": "그 사이 가격이 조건에 이미 닿아 알림을 만들지 않았어요.",
                 "basisEntry": "{date} AI 분석의 진입 구간이에요.",
-                "basisInvalidation": "{date} AI 분석의 무효화 기준이에요.",
+                "basisInvalidation": "{date} AI 분석에서 흐름이 깨지는 가격이에요.",
                 "basisPrice": "이 대화에서 나온 가격이에요.",
                 "below": "{name} 종가가 {level} 이하로 내려가면 메일로 알려 드려요.",
                 "create": "알림 만들기",
@@ -4623,8 +4626,8 @@
                 "planBelow": "그 분석의 진입 구간 {low}~{high} 아래에서 마감했어요 ({date})",
                 "planInZone": "그 분석의 진입 구간 {low}~{high} 안에서 마감했어요 ({date})",
                 "planNoSetup": "그 분석의 진입 계획은 {date} 종가 기준으로 더는 성립하지 않아요",
-                "planStopRecovered": "그 분석의 무효화 기준 {stop} 이하에서 마감했다가 ({date}, 종가 {close}) 지금은 다시 위에 있어요",
-                "planStopped": "그 분석의 무효화 기준 {stop} 이하에서 마감했어요 ({date})",
+                "planStopRecovered": "그 분석에서 흐름이 깨지는 가격 {stop} 이하에서 마감했다가 ({date}, 종가 {close}) 지금은 다시 위에 있어요",
+                "planStopped": "그 분석에서 흐름이 깨지는 가격 {stop} 이하에서 마감했어요 ({date})",
                 "price": "{date} 종가 {now}, 분석일 종가 {base}, 변화 {pct}",
                 "resistanceBroken": "그 분석의 저항선 {price} 위에서 마감했어요 ({date}, 종가 {close})",
                 "resistanceLost": "그 분석의 저항선 {price} 아래로 다시 내려와 마감했어요 ({date}, 종가 {close})",
@@ -4731,9 +4734,9 @@
                 "htfOpposed": "{v0} 추세는 {v1} 흐름이고, 이 차트와 반대 방향이에요.",
                 "htfTrend": "{v0} 추세는 {v1} 흐름이에요.",
                 "htfUnknown": "{v0} 추세는 아직 판단할 수 없어요.",
-                "invalidation": "무효화 기준",
-                "invalidationHelp": "AI 매수 계획의 손절 기준이에요. 이 가격 아래로 내려가면 계획이 깨졌다고 봐요.",
-                "invalidationHelpLabel": "무효화 기준 설명",
+                "invalidation": "흐름이 깨지는 가격",
+                "invalidationHelp": "AI 매수 계획이 깨졌다고 보는 가격이에요. 종가가 이 아래로 내려가면 계획을 다시 봐요.",
+                "invalidationHelpLabel": "흐름이 깨지는 가격 설명",
                 "kindDaily": "일봉",
                 "kindMonthly": "월봉",
                 "kindWeekly": "주봉",
@@ -4750,7 +4753,10 @@
                 "progressDaily": "분석 시점에 마지막 일봉이 아직 진행 중이어서 위 내용은 바뀔 수 있어요.",
                 "progressMonthly": "분석 시점에 마지막 월봉이 아직 진행 중이어서 위 내용은 바뀔 수 있어요.",
                 "progressWeekly": "분석 시점에 마지막 주봉이 아직 진행 중이어서 위 내용은 바뀔 수 있어요.",
+                "refreshed": "방금 새로 분석했어요",
+                "refreshing": "최신 분석을 받는 중이에요",
                 "resistance": "저항선",
+                "stripEmpty": "아직 이 종목의 AI 분석이 없어요",
                 "support": "지지선",
                 "title": "한눈에 보기",
                 "trendHeadline": "<prefix>현재 추세</prefix> <value>{v0}</value>",
@@ -4773,8 +4779,8 @@
                 "entryAnchor": "관심 구간은 {v0}입니다.",
                 "entryZone": "- 진입 참고 구간: {v0}",
                 "evidenceHeading": "기술적 근거:",
-                "invalidation": "- 무효화 기준: {v0}",
-                "invalidationNote": "핵심 무효화 기준은 {v0}입니다.",
+                "invalidation": "- 흐름이 깨지는 가격: {v0}",
+                "invalidationNote": "흐름이 깨지는 가격은 {v0}입니다.",
                 "keyLevelsHeading": "주요 가격 구간:",
                 "levelConvergence": ", {v0}개 근거 수렴",
                 "levelsResistance": "- 저항: {v0}",
@@ -4824,9 +4830,7 @@
                 "signupSkillUpsell": "회원가입하면 {v0}개 분석 기법을 모두 적용한 상세 분석을 받아볼 수 있어요."
             },
             "peekBar": {
-                "open": "분석 전체 보기",
-                "resistance": "저항",
-                "support": "지지"
+                "open": "분석 전체 보기"
             },
             "planCheck": {
                 "aboveEntryZone": "현재가가 권장 진입 구간보다 {v0}% 높아요. 이 계획은 눌림을 기다리는 것을 전제로 해요.",
@@ -6127,8 +6131,8 @@
                 "tickerListLabel": "{v0} 종목 목록"
             },
             "HeroIllustration": {
-                "alt": "캔들 차트 위에 지지 구간, 저항선, 점선으로 표시한 무효화 기준을 그린 일러스트",
-                "invalidation": "무효화 기준",
+                "alt": "캔들 차트 위에 지지 구간, 저항선, 점선으로 표시한 흐름이 깨지는 가격을 그린 일러스트",
+                "invalidation": "흐름이 깨지는 가격",
                 "resistance": "저항선",
                 "support": "지지 구간"
             },
@@ -7320,11 +7324,8 @@
                 "99a89d": "종합 요약"
             },
             "OverallTriggerCta": {
-                "51480a": "종합 분석 받기",
                 "5f4a34": "뉴스 분석이 끝나면 받을 수 있어요.",
-                "8b7ae7": "AI 종합 분석",
-                "ff9889": "뉴스 분석 중…",
-                "waitHint": "{v0}초쯤 걸려요."
+                "8b7ae7": "AI 종합 분석"
             },
             "ReanalyzeButton": {
                 "1d02c7": "다시 분석하기",
@@ -7345,11 +7346,6 @@
                 "6d957a": "기술적 분석 항목"
             },
             "axisFailed": " ({v0} 분석 실패)",
-            "ctaSubtitle": {
-                "crypto": "차트, 뉴스, 시장 분위기를 통합한 AI 결론을 받아보세요.",
-                "equity": "차트, 옵션, 펀더멘털, 뉴스, 시장 분위기를 통합한 AI 결론을 받아보세요.",
-                "equityNoOptions": "차트, 펀더멘털, 뉴스, 시장 분위기를 통합한 AI 결론을 받아보세요."
-            },
             "errorCard": {
                 "signup": "가입하고 계속 분석하기"
             },

@@ -172,7 +172,9 @@ describe('OverallContent 사용자 분석 플로우 (userEvent)', () => {
             })
         ).not.toBeInTheDocument();
         expect(
-            screen.queryByRole('button', { name: /종합 분석 받기/ })
+            screen.queryByRole('button', {
+                name: koMessage('shared.ui.AiAnalysisAwaitingSection.05d860'),
+            })
         ).not.toBeInTheDocument();
         expect(
             screen.getByRole('button', {
@@ -199,7 +201,9 @@ describe('OverallContent 사용자 분석 플로우 (userEvent)', () => {
 
         renderOverall();
         await user.click(
-            await screen.findByRole('button', { name: /종합 분석 받기/ })
+            await screen.findByRole('button', {
+                name: koMessage('shared.ui.AiAnalysisAwaitingSection.05d860'),
+            })
         );
         await screen.findByText('AAPL 종합 분석 헤드라인');
 
@@ -225,7 +229,7 @@ describe('OverallContent 사용자 분석 플로우 (userEvent)', () => {
         renderOverall();
 
         const cta = await screen.findByRole('button', {
-            name: /종합 분석 받기/,
+            name: koMessage('shared.ui.AiAnalysisAwaitingSection.05d860'),
         });
         await user.click(cta);
 
@@ -268,7 +272,9 @@ describe('OverallContent 사용자 분석 플로우 (userEvent)', () => {
         renderOverall();
 
         await user.click(
-            await screen.findByRole('button', { name: /종합 분석 받기/ })
+            await screen.findByRole('button', {
+                name: koMessage('shared.ui.AiAnalysisAwaitingSection.05d860'),
+            })
         );
 
         expect(await screen.findByText(/차트 분석 실패/)).toBeInTheDocument();
@@ -301,7 +307,9 @@ describe('OverallContent 사용자 분석 플로우 (userEvent)', () => {
 
         renderOverall();
         await user.click(
-            await screen.findByRole('button', { name: /종합 분석 받기/ })
+            await screen.findByRole('button', {
+                name: koMessage('shared.ui.AiAnalysisAwaitingSection.05d860'),
+            })
         );
         await screen.findByText('AAPL 종합 분석 헤드라인');
 

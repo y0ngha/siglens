@@ -25,14 +25,14 @@ interface UseConclusionLockedNoticeInput {
 }
 
 /**
- * "한눈에 보기" 카드(`AnalysisConclusionCard`)가 잠금 안내와 채움 버튼 "가입하고 가격대 보기"를 보이는가.
+ * "한눈에 보기" 카드(`AnalysisConclusionCard`)가 잠금 안내와 테두리 링크 "가입하고 가격대 보기"를 보이는가.
  *
  * 카드와 같은 모델(`buildConclusionModel` + `hasLockedRow`)로 판단한다. 비회원이라도 오늘의 무료 공개로 가격이
  * 열린 결과면 잠긴 행이 없어 `false`다. 결과가 이미 있으면(서버가 그린 분석 포함) 그 결과로 바로 정해져 첫
  * 페인트부터 맞다. 다시 `pending`이 되면 마지막 판단을 유지하고, 결과를 본 적이 없으면 카드가 잠금 안내 자리를
  * 잡는 조건(`assumeWhilePending`)을 따른다.
  *
- * 같은 화면의 다른 가입 유도·주 버튼이 이 값을 읽어 한 화면에 채움 버튼이 둘이 되지 않게 한다.
+ * 같은 화면의 다른 가입 유도(쉽게보기의 가입 링크)가 이 값을 읽어 같은 안내를 두 번 두지 않는다.
  */
 export function useConclusionLockedNotice({
     pending,

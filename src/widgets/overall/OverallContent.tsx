@@ -64,8 +64,8 @@ interface OverallContentProps {
  * `useOverallAnalysis`에 넘기고, 반환된 상태 유니온을 카드 하나로 옮긴다.
  *
  * 사용자가 기대하는 것은 결론이다. 그래서 마운트하면 저장된 분석부터 캐시로 찾고(`checking`),
- * 있으면 요약 카드와 함께 바로 보여 준다(다시 분석하기는 테두리 버튼). 없을 때만 채움 버튼
- * "종합 분석 받기"가 나온다. 분석 생성은 CTA 클릭(`trigger`)이나 재분석 클릭(`reanalyze`)으로만 시작된다.
+ * 있으면 요약 카드와 함께 바로 보여 준다(다시 분석하기는 테두리 버튼). 없을 때만 다른 탭과 같은 시작 카드의 채움
+ * 버튼 "AI 분석 시작"이 나온다. 분석 생성은 CTA 클릭(`trigger`)이나 재분석 클릭(`reanalyze`)으로만 시작된다.
  */
 export function OverallContent({
     symbol,
@@ -139,12 +139,7 @@ export function OverallContent({
         // /news와 동일 게이트 — 새 뉴스 fetch+분석을 백그라운드에서 끝낸 뒤 submit이 일어나야
         // submitNewsAnalysis cache key가 /news와 일치(axis hit)한다.
         return (
-            <OverallTriggerCta
-                onTrigger={trigger}
-                disabled={!isCardsReady}
-                assetClass={assetClass}
-                hasOptions={hasOptions}
-            />
+            <OverallTriggerCta onTrigger={trigger} disabled={!isCardsReady} />
         );
     }
 

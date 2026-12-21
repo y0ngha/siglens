@@ -2,12 +2,11 @@
 
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import { BUTTON_OUTLINE, BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
+import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { trackPathClick } from '@/shared/lib/funnel/usageEvents';
 import { FunnelPathArea } from '@/shared/ui/FunnelPathArea';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
-import { useChartSignupCtaShown } from './chartSignupCtaContext';
 
 interface ChartAnalysisNextActionsProps {
     /** 종합 탭 경로(`/AAPL/overall`). 종합 탭이 없는 자산이면 `null` — 채움 링크를 그리지 않는다. */
@@ -17,8 +16,9 @@ interface ChartAnalysisNextActionsProps {
 }
 
 /**
- * 차트 분석을 다 읽은 뒤의 다음 행동 — "종합 분석 보기"(위쪽 카드에 채움 가입 버튼이 있으면 테두리, 없으면 채움)와
- * 테두리 "AI에게 묻기".
+ * 차트 분석을 다 읽은 뒤의 다음 행동 — 채움 "종합 분석 보기"와 테두리 "AI에게 묻기".
+ * 위쪽 카드의 가입 링크는 사용자가 누르지 않았는데 나오는 안내라 테두리이고(`UX.md#UX-3`), 이 화면의 채움 버튼은
+ * 늘 "종합 분석 보기" 하나다(`DESIGN.md#DS-20`).
  *
  * 차트 분석을 끝까지 본 사람이 이어서 기대하는 것은 뉴스·수급까지 합친 결론이라 종합 탭이 주 행동이다.
  * 시그렌즈 AI는 새 탭으로 나가는 보조 행동이라 테두리로 둔다. "다시 분석하기"는 이 아래 글자 버튼이다
@@ -31,9 +31,6 @@ export function ChartAnalysisNextActions({
     askAiLink,
 }: ChartAnalysisNextActionsProps) {
     const t = useTranslations('views.symbol');
-    // 위쪽 카드가 잠금 안내와 채움 가입 버튼을 보이는 동안에는 테두리다. 비회원이라도 오늘의 무료 공개로 가격이
-    // 열린 결과면 카드에 가입 버튼이 없으므로 채움으로 남는다.
-    const primary = !useChartSignupCtaShown();
     return (
         <div data-chart-next-actions className="flex flex-col gap-2">
             {overallHref !== null && (
@@ -44,7 +41,7 @@ export function ChartAnalysisNextActions({
                     prefetch={false}
                     onClick={event => trackPathClick('chart_overall', event)}
                     className={cn(
-                        primary ? BUTTON_PRIMARY : BUTTON_OUTLINE,
+                        BUTTON_PRIMARY,
                         'min-h-11 w-full px-4 text-sm'
                     )}
                 >

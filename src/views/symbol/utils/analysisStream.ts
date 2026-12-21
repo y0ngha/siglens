@@ -69,6 +69,12 @@ export interface AnalyzeMutationVariables {
      * 마운트 재시도에서만 쓴다(`useAnalysis`의 `autoRunAllowed` 옵션 참고).
      */
     cacheOnly?: boolean;
+    /**
+     * 조용한 제출. 서버가 캐시 seed를 이미 그린 마운트의 재시도에서만 쓴다(`useAnalysis`의 `hasCachedSeed`).
+     * 화면에 있는 seed를 비우지 않고 "분석 중"으로도 세지 않으며, 결과가 오면 그대로 갈아 끼운다.
+     * 서버로는 보내지 않는다 — 요청은 일반 제출과 같다.
+     */
+    background?: boolean;
 }
 
 /**

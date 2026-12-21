@@ -70,6 +70,7 @@ vi.mock('next/link', () => ({
 }));
 
 import { render } from '@testing-library/react';
+import { createTranslator } from 'next-intl';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { collectJsonLdData } from '@/__tests__/utils/collectJsonLdData';
@@ -88,6 +89,7 @@ import {
 } from '@/shared/lib/seo';
 import { SEO_TITLE_MAX_WIDTH, seoTitleWidth } from '@/shared/lib/seoClamp';
 import { defined } from '@/shared/test-utils/defined';
+import { MESSAGE_CATALOGS } from '@/shared/test-utils/messageCatalogs';
 import { resolveMeterDailySymbols } from '@/widgets/analysis/utils/meterDailySymbols';
 import koMessages from '../../../../messages/ko.json';
 
@@ -305,7 +307,7 @@ describe('홈 FAQ', () => {
             faqPage?.mainEntity[0]?.acceptedAnswer.text.split('. ')[0] ?? '';
 
         expect(firstSentence).toContain('지지선과 저항선');
-        expect(firstSentence).toContain('무효화 기준');
+        expect(firstSentence).toContain('흐름이 깨지는 가격');
         expect(firstSentence).not.toContain('무료');
     });
 
@@ -406,4 +408,25 @@ describe('홈 Organization 노드', () => {
             expect(faq[0]?.question).toBe('faq.q0.question|SIGLENS');
         }
     );
+
+    // 카탈로그 문구를 다시 쓸 때 ICU 복수형이 빠지면 "up to 1 symbols"가 된다 — 실제 next-intl로 렌더해 확인한다.
+    it('en q10 답변은 하루 한도 종목 수를 단수와 복수에 맞춰 쓴다', () => {
+        const t = createTranslator({
+            locale: 'en',
+            messages: MESSAGE_CATALOGS.en,
+            namespace: 'app.home.jsonLd',
+        } as never) as unknown as (
+            key: string,
+            values?: Record<string, string | number>
+        ) => string;
+        const count = resolveMeterDailySymbols();
+        const q10 = buildHomeFaq((key, values) => t(key, values), 'en').find(
+            item => item.answer.includes('guests')
+        );
+
+        expect(q10?.answer).toContain(
+            `up to ${count} ${count === 1 ? 'symbol' : 'symbols'} a day`
+        );
+        expect(q10?.answer).not.toContain('{v3');
+    });
 });

@@ -357,7 +357,9 @@ describe('OverallContent non-done branches', () => {
             />
         );
         expect(
-            screen.getByRole('button', { name: /종합 분석 받기/ })
+            screen.getByRole('button', {
+                name: koMessage('shared.ui.AiAnalysisAwaitingSection.05d860'),
+            })
         ).toBeInTheDocument();
     });
 
@@ -948,7 +950,9 @@ describe('OverallContent SSR seed', () => {
             screen.getByText(koMessage('widgets.overall.loading.checking'))
         ).toBeInTheDocument();
         expect(
-            screen.queryByRole('button', { name: /종합 분석 받기/ })
+            screen.queryByRole('button', {
+                name: koMessage('shared.ui.AiAnalysisAwaitingSection.05d860'),
+            })
         ).not.toBeInTheDocument();
     });
 });
@@ -1028,7 +1032,9 @@ describe('OverallContent — /news와 동일 순차 게이트 (useNewsAnalysisTr
                 marketProfile="us-equity"
             />
         );
-        const btn = screen.getByRole('button', { name: /뉴스 분석 중/ });
+        const btn = screen.getByRole('button', {
+            name: koMessage('shared.ui.AiAnalysisAwaitingSection.05d860'),
+        });
         expect(btn).toBeDisabled();
         // 왜 잠겼는지를 알린다 (회귀 가드)
         expect(
@@ -1048,7 +1054,9 @@ describe('OverallContent — /news와 동일 순차 게이트 (useNewsAnalysisTr
                 marketProfile="us-equity"
             />
         );
-        const btn = screen.getByRole('button', { name: /종합 분석 받기/ });
+        const btn = screen.getByRole('button', {
+            name: koMessage('shared.ui.AiAnalysisAwaitingSection.05d860'),
+        });
         expect(btn).not.toBeDisabled();
     });
 
@@ -1068,7 +1076,9 @@ describe('OverallContent — /news와 동일 순차 게이트 (useNewsAnalysisTr
                 marketProfile="us-equity"
             />
         );
-        const btn = screen.getByRole('button', { name: /뉴스 분석 중/ });
+        const btn = screen.getByRole('button', {
+            name: koMessage('shared.ui.AiAnalysisAwaitingSection.05d860'),
+        });
         fireEvent.click(btn);
         // HTML disabled — 브라우저가 click event를 dispatch 안 함
         expect(trigger).not.toHaveBeenCalled();
@@ -1185,7 +1195,9 @@ describe('OverallContent — pollError는 idle CTA만 막는다', () => {
             '뉴스 카드 분석 준비 중 오류가 발생했어요'
         );
         expect(
-            screen.queryByRole('button', { name: /종합 분석 받기/ })
+            screen.queryByRole('button', {
+                name: koMessage('shared.ui.AiAnalysisAwaitingSection.05d860'),
+            })
         ).not.toBeInTheDocument();
     });
 
@@ -1254,25 +1266,8 @@ describe('OverallContent — idle CTA 부제', () => {
         });
     });
 
-    it('hasOptions=false이면 옵션을 뺀 부제를 쓴다', () => {
-        render(
-            <OverallContent
-                symbol="005930"
-                companyName="삼성전자"
-                hasEnrichedNews={true}
-                hasOptions={false}
-                marketProfile="us-equity"
-            />
-        );
-
-        expect(
-            screen.getByText(
-                koMessage('widgets.overall.ctaSubtitle.equityNoOptions')
-            )
-        ).toBeInTheDocument();
-    });
-
-    it('hasOptions=true이면 옵션을 포함한 부제를 쓴다', () => {
+    // 시작 카드는 다른 탭과 같은 모양이라 자산군별 부제 대신 같은 설명 줄을 쓴다.
+    it('뉴스 분석이 끝났으면 다른 탭과 같은 설명 줄을 보인다', () => {
         render(
             <OverallContent
                 symbol="AAPL"
@@ -1284,7 +1279,9 @@ describe('OverallContent — idle CTA 부제', () => {
         );
 
         expect(
-            screen.getByText(koMessage('widgets.overall.ctaSubtitle.equity'))
+            screen.getByText(
+                koMessage('shared.ui.AiAnalysisAwaitingSection.3e7fd8')
+            )
         ).toBeInTheDocument();
     });
 });

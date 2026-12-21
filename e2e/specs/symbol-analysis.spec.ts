@@ -98,7 +98,7 @@ test.describe('symbol analysis: cached-fixture short-circuit renders', () => {
         await expect(card.getByText('현재 추세 보합')).toBeVisible();
         await expect(card.getByText('저항선')).toBeVisible();
         await expect(card.getByText('지지선')).toBeVisible();
-        // 픽스처 추세가 약세가 아니어서(보합) 무효화 기준 행이 있다 — 약세면 카드가 이 행을 그리지 않는다.
+        // 픽스처 추세가 약세가 아니어서(보합) 흐름이 깨지는 가격 행이 있다 — 약세면 카드가 이 행을 그리지 않는다.
         await expect(
             card.getByText(
                 koMessage('widgets.analysis.conclusion.invalidation')

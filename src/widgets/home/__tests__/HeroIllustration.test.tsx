@@ -89,13 +89,13 @@ describe('HeroIllustration', () => {
             labels().find(el => el.dataset.heroLabel === kind) as HTMLElement;
         const home = koMessages.widgets.home.HeroIllustration;
 
-        it('저항선·지지 구간·무효화 기준 세 개를 번역된 글자로 그린다', () => {
+        it('저항선·지지 구간·흐름이 깨지는 가격 세 개를 번역된 글자로 그린다', () => {
             render(<HeroIllustration />);
 
             expect(labels().map(el => el.textContent)).toEqual([
                 '저항선',
                 '지지 구간',
-                '무효화 기준',
+                '흐름이 깨지는 가격',
             ]);
             expect(byKind('resistance')).toHaveTextContent(home.resistance);
             expect(byKind('support')).toHaveTextContent(home.support);
@@ -186,14 +186,14 @@ describe('HeroIllustration', () => {
         });
     });
 
-    it('대체 텍스트가 지지 구간·저항선·무효화 기준을 말한다', () => {
+    it('대체 텍스트가 지지 구간·저항선·흐름이 깨지는 가격을 말한다', () => {
         render(<HeroIllustration />);
 
         const alt = koMessages.widgets.home.HeroIllustration.alt;
         expect(screen.getByRole('img')).toHaveAttribute('aria-label', alt);
         expect(alt).toContain('지지');
         expect(alt).toContain('저항선');
-        expect(alt).toContain('무효화 기준');
+        expect(alt).toContain('흐름이 깨지는 가격');
     });
 
     describe('public/hero-levels-v3.svg', () => {

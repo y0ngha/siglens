@@ -444,7 +444,9 @@ describe('SymbolAlertPanel 코드 없이 켜고 끌 수 있을 때(ready)', () =
         );
 
         await user.click(await switchOf(LEVEL));
-        await user.click(await switchOf('진입 구간이나 무효화 기준에 닿을 때'));
+        await user.click(
+            await switchOf('진입 구간이나 흐름이 깨지는 가격에 닿을 때')
+        );
         levelSave.resolve({ status: 'saved' });
         await waitFor(async () =>
             expect(await switchOf(LEVEL)).not.toHaveAttribute('aria-busy')
@@ -452,7 +454,7 @@ describe('SymbolAlertPanel 코드 없이 켜고 끌 수 있을 때(ready)', () =
 
         expect(actions.state.mock.calls.length).toBe(readsBefore);
         expect(
-            await switchOf('진입 구간이나 무효화 기준에 닿을 때')
+            await switchOf('진입 구간이나 흐름이 깨지는 가격에 닿을 때')
         ).toBeChecked();
 
         actions.state.mockResolvedValue(
@@ -465,7 +467,7 @@ describe('SymbolAlertPanel 코드 없이 켜고 끌 수 있을 때(ready)', () =
         );
         expect(await switchOf(LEVEL)).toBeChecked();
         expect(
-            await switchOf('진입 구간이나 무효화 기준에 닿을 때')
+            await switchOf('진입 구간이나 흐름이 깨지는 가격에 닿을 때')
         ).toBeChecked();
     });
 
