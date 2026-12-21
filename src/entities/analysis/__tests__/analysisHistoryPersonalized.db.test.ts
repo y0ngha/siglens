@@ -243,6 +243,47 @@ describe.skipIf(!URL)(
             });
         });
 
+        describe('findLatestBefore', () => {
+            const queryBefore = (symbol: string, before: Date) =>
+                repo.findLatestBefore({ symbol, before });
+
+            it('before보다 앞선 행 중 가장 최근 것을 읽고, 그 시각 행과 뒤의 행은 제외한다(세션 경계)', async () => {
+                await save('AAPL', at(5), false);
+                await save('AAPL', at(3), false);
+                await save('AAPL', at(1), false);
+                const found = await queryBefore('AAPL', at(3));
+                expect(found?.generatedAt.getTime()).toBe(at(5).getTime());
+                const later = await queryBefore('AAPL', at(2));
+                expect(later?.generatedAt.getTime()).toBe(at(3).getTime());
+            });
+
+            it('경계 1ms 앞 행은 읽고 정확히 같은 시각 행은 읽지 않는다', async () => {
+                const boundary = at(2);
+                await save('AAPL', new Date(boundary.getTime() - 1), false);
+                await save('AAPL', boundary, false);
+                const found = await queryBefore('AAPL', boundary);
+                expect(found?.generatedAt.getTime()).toBe(
+                    boundary.getTime() - 1
+                );
+            });
+
+            it('앞선 행이 없으면 null', async () => {
+                await save('AAPL', at(1), false);
+                expect(await queryBefore('AAPL', at(2))).toBeNull();
+                expect(await queryBefore('MSFT', at(0))).toBeNull();
+            });
+
+            it('맞춤 행, 옛 행(NULL), 다른 timeframe·tab은 읽지 않는다', async () => {
+                await save('AAPL', at(6), true);
+                await seedLegacy('AAPL', at(5), 'free');
+                await client`INSERT INTO analysis_history
+                    (symbol, timeframe, tab, model_id, tier, personalized, locale, result, generated_at)
+                    VALUES ('AAPL', '1Hour', 'technical', 'm', 'free', false, 'ko', ${RESULT_JSON}::jsonb, ${at(4).toISOString()}::timestamptz),
+                           ('AAPL', '1Day', 'overall', 'm', 'free', false, 'ko', ${RESULT_JSON}::jsonb, ${at(4).toISOString()}::timestamptz)`;
+                expect(await queryBefore('AAPL', at(0))).toBeNull();
+            });
+        });
+
         describe('findShareableAt', () => {
             const queryAt = (symbol: string, generatedAt: Date) =>
                 repo.findShareableAt({

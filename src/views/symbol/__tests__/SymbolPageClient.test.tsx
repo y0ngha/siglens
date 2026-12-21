@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AnalysisResponse, Timeframe } from '@y0ngha/siglens-core';
@@ -15,7 +16,9 @@ import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { SNAP_FULL, SNAP_PEEK } from '@/views/symbol/constants/mobileSheet';
 import { useMobileSheet } from '@/views/symbol/hooks/useMobileSheet';
+import { useTimeframeChange } from '@/views/symbol/hooks/useTimeframeChange';
 import { SymbolPageClient } from '@/views/symbol/SymbolPageClient';
+import { ChartAlertLevelsProvider } from '@/views/symbol/ui/chart/ChartAlertLevelsContext';
 
 // Mock MobileAnalysisSheet so the dynamic() factory's import resolves cheaply.
 vi.mock('@/views/symbol/MobileAnalysisSheet', () => ({
@@ -319,6 +322,67 @@ describe('SymbolPageClient', () => {
                 'href',
                 aiAskUrl('/', question, { sendOnArrival: true })
             );
+        });
+
+        describe('"이 가격대 알림 받기" 버튼', () => {
+            const SEEN = [{ kind: 'support', price: 170 }] as const;
+
+            function renderWith(
+                timeframe: Timeframe,
+                marketProfile: 'us-equity' | 'kr-equity' | 'crypto'
+            ) {
+                vi.mocked(useTimeframeChange).mockReturnValue({
+                    timeframe,
+                    displayTimeframe: timeframe,
+                    isTimeframeSwitching: false,
+                    timeframeChangeCount: 0,
+                    handleTimeframeChange: vi.fn(),
+                });
+                // 카드가 보인 가격대는 ChartContent가 공급한다 — 여기선 값만 끼운다.
+                return renderWithIntl(
+                    <QueryClientProvider client={new QueryClient()}>
+                        <ChartAlertLevelsProvider value={SEEN}>
+                            <SymbolPageClient
+                                {...defaultProps}
+                                marketProfile={marketProfile}
+                            />
+                        </ChartAlertLevelsProvider>
+                    </QueryClientProvider>
+                );
+            }
+
+            const cta = () =>
+                screen.queryByRole('button', {
+                    name: koMessage('features.mail-alert.chartAlertCta'),
+                });
+
+            afterEach(() => {
+                vi.mocked(useTimeframeChange).mockReturnValue({
+                    timeframe: '1Day',
+                    displayTimeframe: '1Day',
+                    isTimeframeSwitching: false,
+                    timeframeChangeCount: 0,
+                    handleTimeframeChange: vi.fn(),
+                });
+            });
+
+            it('일봉 주식에서 카드가 보인 가격대가 있으면 나온다', () => {
+                renderWith('1Day', 'us-equity');
+
+                expect(cta()).not.toBeNull();
+            });
+
+            it('일봉이 아니면 가격대가 있어도 없다(서버가 일봉 분석을 읽는다)', () => {
+                renderWith('1Hour', 'us-equity');
+
+                expect(cta()).toBeNull();
+            });
+
+            it('코인에는 없다', () => {
+                renderWith('1Day', 'crypto');
+
+                expect(cta()).toBeNull();
+            });
         });
 
         it('채움 링크 "종합 분석 보기"가 AI 링크보다 먼저 오고 종합 탭으로 간다', () => {

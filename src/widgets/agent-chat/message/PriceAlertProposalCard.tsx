@@ -9,18 +9,15 @@ import dynamic from 'next/dynamic';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import type { ChatPriceAlertProposalBlock } from '@/entities/chat-conversation/types';
 import { PRICE_ALERT_MAX_ACTIVE } from '@/entities/mail-alert/lib/priceAlertConstants';
-import type {
-    PriceAlertOwnerKind,
-    PriceAlertStoredTerms,
-    PriceAlertConfirmState,
-    PriceAlertCreateResult,
-    PriceAlertProposalState,
-} from '@/entities/mail-alert/model';
 import {
     useCreatePriceAlert,
     usePriceAlertCodeFlow,
     usePriceAlertProposalState,
 } from '@/features/mail-alert/hooks/usePriceAlertProposal';
+import {
+    priceAlertOutcomeOf as outcomeOf,
+    type PriceAlertOutcome as Outcome,
+} from '@/features/mail-alert/lib/priceAlertOutcome';
 import { BUTTON_GHOST, BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
@@ -37,57 +34,6 @@ const PriceAlertGuestForm = dynamic(
 
 const LINK_CLASS =
     'text-primary-400 underline underline-offset-2 hover:text-primary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none';
-
-/** 카드가 끝난 상태로 보여 주는 결과. 이 상태에서는 버튼이 사라지고 문장만 남는다. */
-type Outcome =
-    | {
-          readonly kind: 'created';
-          readonly maskedEmail: string;
-          readonly owner: PriceAlertOwnerKind;
-          readonly stored: PriceAlertStoredTerms;
-      }
-    | {
-          readonly kind:
-              | 'exists'
-              | 'already_met'
-              | 'limit_reached'
-              | 'proposal_expired'
-              | 'unavailable';
-      };
-
-/** 서버가 돌려준 상태·결과를 카드의 끝난 상태로 옮긴다. 아직 만들 수 있거나 코드 확인이 남았으면 `null`. */
-function outcomeOf(
-    result:
-        | PriceAlertProposalState
-        | PriceAlertCreateResult
-        | PriceAlertConfirmState
-        | undefined
-): Outcome | null {
-    if (result === undefined) return null;
-    switch (result.status) {
-        case 'created':
-            return {
-                kind: 'created',
-                maskedEmail: result.maskedEmail,
-                owner: result.owner,
-                stored: result.stored,
-            };
-        case 'exists':
-        case 'already_met':
-        case 'limit_reached':
-        case 'proposal_expired':
-        case 'unavailable':
-            return { kind: result.status };
-        // 제안 뒤 세션이 마감됐는데 시세를 다시 읽지 못했다 — 다시 요청하면 풀리므로 만료와 같은 안내다.
-        case 'proposal_stale':
-            return { kind: 'proposal_expired' };
-        // 서명이 틀리거나 다른 사람의 제안이라 이 카드로는 누구도 만들 수 없다. 에이전트에게 다시 부탁하면 지금 브라우저에 묶인 새 제안이 나오므로 만료와 같은 안내가 맞다.
-        case 'invalid':
-            return { kind: 'proposal_expired' };
-        default:
-            return null;
-    }
-}
 
 interface PriceAlertProposalCardProps {
     readonly block: ChatPriceAlertProposalBlock;
@@ -122,7 +68,7 @@ export function PriceAlertProposalCard({
                 // 회원은 알림 메일 설정 화면이 알아본다. 비회원의 쿠키는 ai 호스트에만 있어 메일 속 링크로 관리한다.
                 return outcome.owner === 'member' ? (
                     <>
-                        {t('PriceAlertCard.created', {
+                        {tMail('priceAlertCreated', {
                             email: outcome.maskedEmail,
                         })}{' '}
                         <a
@@ -135,22 +81,22 @@ export function PriceAlertProposalCard({
                         </a>
                     </>
                 ) : (
-                    t('PriceAlertCard.createdGuest', {
+                    tMail('priceAlertCreatedGuest', {
                         email: outcome.maskedEmail,
                     })
                 );
             case 'already_met':
-                return t('PriceAlertCard.alreadyMet');
+                return tMail('priceAlertAlreadyMet');
             case 'exists':
-                return t('PriceAlertCard.exists');
+                return tMail('priceAlertExists');
             case 'limit_reached':
-                return t('PriceAlertCard.limit', {
+                return tMail('priceAlertLimit', {
                     max: PRICE_ALERT_MAX_ACTIVE,
                 });
             case 'proposal_expired':
-                return t('PriceAlertCard.expired');
+                return tMail('priceAlertExpired');
             case 'unavailable':
-                return t('PriceAlertCard.unavailable');
+                return tMail('priceAlertUnavailable');
         }
     };
 

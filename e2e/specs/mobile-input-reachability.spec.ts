@@ -237,14 +237,38 @@ test.describe('모바일 차트 페이지 입력 도달성 (authed, 시트 마�
         expect(headerAriaHidden).toBeNull();
     });
 
-    test('초기 스냅에서 캔들·거래량 차트가 시트에 가려지지 않는다', async ({
+    /**
+     * 첫 화면은 차트 위에 결론 띠(판정과 가격 세 줄)를 두고, 차트 높이는 줄이지 않는다. 그래서 첫 화면이 띠 높이만큼
+     * 길어진다. 초기 스냅에서는 띠 전체와 캔들 차트의 시작이 시트 위에 보이고, 띠 높이만큼 내리면 캔들과 거래량
+     * 차트가 모두 시트 위에 온다.
+     */
+    test('초기 스냅에서 결론 띠가 보이고, 띠 높이만큼 내리면 캔들·거래량 차트가 시트에 가려지지 않는다', async ({
         page,
     }) => {
         const sheet = page.locator('[data-vaul-drawer]');
+        const strip = page.locator('[data-conclusion-strip]');
         const candles = page.getByRole('img', { name: /캔들 차트/ });
         const volume = page.getByRole('img', { name: /거래량 차트/ });
 
         // vaul의 스냅 애니메이션이 끝날 때까지 재시도한다.
+        await expect(async () => {
+            const sheetBox = await sheet.boundingBox();
+            const stripBox = await strip.boundingBox();
+            const candleBox = await candles.boundingBox();
+            expect(sheetBox).not.toBeNull();
+            expect(stripBox).not.toBeNull();
+            expect(candleBox).not.toBeNull();
+            if (sheetBox === null || stripBox === null || candleBox === null)
+                return;
+            expect(stripBox.y + stripBox.height).toBeLessThanOrEqual(
+                sheetBox.y
+            );
+            expect(candleBox.y).toBeLessThan(sheetBox.y);
+        }).toPass({ timeout: 15_000 });
+
+        const stripHeight = (await strip.boundingBox())?.height ?? 0;
+        await page.evaluate(dy => window.scrollBy(0, dy), stripHeight);
+
         await expect(async () => {
             const sheetBox = await sheet.boundingBox();
             expect(sheetBox).not.toBeNull();

@@ -1634,6 +1634,11 @@
             "cardMarketWrap": "Get last night's US market close summary by email every morning",
             "cardSignalHub": "Get newly detected {hubName} stocks by email after the market closes",
             "changeEmail": "Change email",
+            "chartAlertCta": "Get alerts at this price range",
+            "chartAlertInvalidation": "If it closes below invalidation price {price}",
+            "chartAlertResistance": "If it closes above Resistance {price}",
+            "chartAlertSupport": "If it closes below Support {price}",
+            "chartAlertTitle": "At which price points would you like to be notified?",
             "close": "Close",
             "codeLabel": "Verification code",
             "codePrompt": "Enter the {length}-digit code we sent to {email}",
@@ -1714,7 +1719,30 @@
             "optionsSummary": "Choose your alerts",
             "panelTitleFearGreedUsKr": "US and Korea Fear & Greed Index alerts",
             "panelTitleFearGreedMarket": "{market} Fear & Greed Index alerts",
-            "panelIntroFearGreedMarket": "Once you sign up, we email you when the index enters extreme fear or extreme greed. You can change the zones afterwards."
+            "panelIntroFearGreedMarket": "Once you sign up, we email you when the index enters extreme fear or extreme greed. You can change the zones afterwards.",
+            "priceAlertAlreadyMet": "The price reached the level in the meantime, so no alert was created.",
+            "priceAlertCreated": "Created. We'll email {email}.",
+            "priceAlertCreatedGuest": "Created. We'll email {email}. To delete it, use the settings link in the email.",
+            "priceAlertExists": "You already have this alert.",
+            "priceAlertExpired": "This alert can't be created anymore. Please ask again.",
+            "priceAlertLimit": "You can create up to {max} price alerts. Please manage them in Mail & Alerts.",
+            "priceAlertRuleDays": "We check each day's close. If the close meets the condition, we email you the next morning between {from} and {to} AM Korea time. You get one email, and checks end {days} days after you create the alert.",
+            "priceAlertRuleDaysKr": "We check each day's close. If the close meets the condition, we email you that day between {from}:00 and {to}:00 Korea time. You get one email, and checks end {days} days after you create the alert.",
+            "priceAlertUnavailable": "Can't create it right now. Please try again shortly."
+        },
+        "analysis-changes": {
+            "planAbove": "Closed above the entry zone {low} to {high} from that analysis ({date})",
+            "planBelow": "Closed below the entry zone {low} to {high} from that analysis ({date})",
+            "planInZone": "Closed inside the entry zone {low} to {high} from that analysis ({date})",
+            "planNoSetup": "The entry plan from that analysis no longer holds on the {date} close",
+            "planStopRecovered": "Closed below the invalidation price of {stop} from that analysis ({date}, close {close}) and is now back above it",
+            "planStopped": "Closed below the invalidation price of {stop} from that analysis ({date})",
+            "resistanceBroken": "Closed above the resistance at {price} from that analysis ({date}, close {close})",
+            "resistanceLost": "Closed back below the resistance at {price} from that analysis ({date}, close {close})",
+            "signalLine": "New signal: {signal} ({date} daily bar)",
+            "supportBroken": "Closed below the support at {price} from that analysis ({date}, close {close})",
+            "supportRegained": "Closed back above the support at {price} from that analysis ({date}, close {close})",
+            "trend": "The trend changed from “{from}” to “{to}” ({date} close)"
         }
     },
     "shared": {
@@ -4804,6 +4832,7 @@
             "conclusion": {
                 "refreshed": "Just re-analyzed",
                 "refreshing": "Fetching the latest analysis",
+                "sinceLastTitle": "Changes since last analysis ({date})",
                 "stripEmpty": "No AI analysis for this stock yet",
                 "title": "At a glance",
                 "resistance": "Resistance",
@@ -5226,7 +5255,11 @@
                 "flows": "How has money been flowing in {name} lately?",
                 "options": "What is the options market mood on {name}?",
                 "fearGreed": "Where does the {name} Fear & Greed Index stand right now?"
-            }
+            },
+            "chipGroupLabel": "Follow-up questions",
+            "chipNews": "Did recent news for {name} impact current momentum?",
+            "chipPeers": "Compare recent performance of {name} with its peers",
+            "chipSupportBreak": "What is the next price target if Support breaks for {name}?"
         },
         "congress": {
             "CongressTradesEmpty": {
@@ -7342,26 +7375,17 @@
             },
             "PriceAlertCard": {
                 "above": "We'll email you when {name} closes at or above {level}.",
-                "alreadyMet": "The price reached the level in the meantime, so no alert was created.",
                 "basisEntry": "This is the entry zone from the {date} AI analysis.",
                 "basisInvalidation": "This is the invalidation price from the {date} AI analysis.",
                 "basisPrice": "This price came up in this conversation.",
                 "below": "We'll email you when {name} closes at or below {level}.",
                 "create": "Create alert",
-                "created": "Created. We'll email {email}.",
-                "createdGuest": "Created. We'll email {email}. To delete it, use the settings link in the email.",
                 "dismiss": "Not now",
                 "dismissed": "No alert was created.",
-                "exists": "You already have this alert.",
-                "expired": "This alert can't be created anymore. Please ask again.",
                 "lastClose": "Close on {date}: {price}",
-                "limit": "You can create up to {max} price alerts. Please manage them in Mail & Alerts.",
                 "rule": "We check each day's close. If the close meets the condition, we email you the next morning between {from} and {to} AM Korea time. You get one email, and checks end after the {expiresOn} close.",
-                "ruleDays": "We check each day's close. If the close meets the condition, we email you the next morning between {from} and {to} AM Korea time. You get one email, and checks end {days} days after you create the alert.",
-                "ruleDaysKr": "We check each day's close. If the close meets the condition, we email you that day between {from}:00 and {to}:00 Korea time. You get one email, and checks end {days} days after you create the alert.",
                 "ruleKr": "We check each day's close. If the close meets the condition, we email you that day between {from}:00 and {to}:00 Korea time. You get one email, and checks end after the {expiresOn} close.",
                 "title": "Price alert",
-                "unavailable": "Can't create it right now. Please try again shortly.",
                 "zoneFromAbove": "We'll email you when {name} closes in the {low} to {high} zone or below it.",
                 "zoneFromBelow": "We'll email you when {name} closes in the {low} to {high} zone or above it."
             },
@@ -7437,21 +7461,7 @@
             "sinceEarlier": {
                 "title": "{name}: changes since the {date} analysis",
                 "price": "Close on {date} {now}, close on the analysis day {base}, change {pct}",
-                "trend": "The trend changed from “{from}” to “{to}” ({date} close)",
                 "trendBasis": "The trend is read from the slope of the {period}-day exponential moving average (EMA) and where the close sits",
-                "signal": {
-                    "line": "New signal: {signal} ({date} daily bar)"
-                },
-                "supportBroken": "Closed below the support at {price} from that analysis ({date}, close {close})",
-                "supportRegained": "Closed back above the support at {price} from that analysis ({date}, close {close})",
-                "resistanceBroken": "Closed above the resistance at {price} from that analysis ({date}, close {close})",
-                "resistanceLost": "Closed back below the resistance at {price} from that analysis ({date}, close {close})",
-                "planInZone": "Closed inside the entry zone {low} to {high} from that analysis ({date})",
-                "planAbove": "Closed above the entry zone {low} to {high} from that analysis ({date})",
-                "planBelow": "Closed below the entry zone {low} to {high} from that analysis ({date})",
-                "planStopped": "Closed below the invalidation price of {stop} from that analysis ({date})",
-                "planStopRecovered": "Closed below the invalidation price of {stop} from that analysis ({date}, close {close}) and is now back above it",
-                "planNoSetup": "The entry plan from that analysis no longer holds on the {date} close",
                 "partialTrend": "The trend could not be compared because of too little data",
                 "partialDays": "{count, plural, one {# trading day} other {# trading days}} could not be checked for signals or closes",
                 "noneWithLevels": "Since then, no change in the trend, no new signals and no crossings of the analysis's price levels ({date} close)",

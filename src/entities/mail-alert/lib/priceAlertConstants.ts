@@ -20,6 +20,12 @@ export const PRICE_ALERT_PROPOSAL_TTL_SECONDS = SECONDS_PER_DAY;
 export const PRICE_ALERT_RATE_LIMIT = {
     /** IP(해시)당 알림 만들기. */
     createPerIp: { limit: 20, windowSeconds: SECONDS_PER_HOUR },
+    /**
+     * IP(해시)당 분석 카드 패널의 옵션 읽기. 패널을 여는 것마다 한 번 쓰므로 만들기보다 훨씬 자주 불린다 — 한 사람이 종목을 옮겨
+     * 가며 열어도, 회사·학교처럼 한 IP를 여럿이 써도 막히지 않게 만들기 한도(20)의 6배로 둔다. 읽기는 아무것도 저장하지 않아
+     * 남용의 값은 시세 조회뿐이고, 만들기는 따로 만들기 한도가 막는다.
+     */
+    optionsPerIp: { limit: 120, windowSeconds: SECONDS_PER_HOUR },
 } as const;
 
 /** 직접 말한 가격이 시세의 ×0.5~×2 밖이면 오타·오해로 보고 거절한다. */

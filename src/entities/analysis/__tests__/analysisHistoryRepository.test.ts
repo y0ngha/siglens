@@ -901,6 +901,83 @@ describe('DrizzleAnalysisHistoryRepository.findShareableAt', () => {
     });
 });
 
+describe('DrizzleAnalysisHistoryRepository.findLatestBefore', () => {
+    const before = new Date('2026-11-25T20:00:00.000Z');
+
+    function makeDb(rows: Promise<unknown[]>) {
+        const conditions: SQL[] = [];
+        const limit = vi.fn(() => rows);
+        const orderBy = vi.fn(() => ({ limit }));
+        const where = vi.fn((condition: SQL) => {
+            conditions.push(condition);
+            return { orderBy };
+        });
+        const from = vi.fn(() => ({ where }));
+        const select = vi.fn(() => ({ from }));
+        return {
+            db: { select } as unknown as SiglensDatabase,
+            conditions,
+            limit,
+        };
+    }
+
+    it('맞춤이 아닌 일봉 기술 분석 중 before보다 엄격히 앞선 가장 최근 한 행을 읽는다', async () => {
+        const row = {
+            symbol: 'AAPL',
+            generatedAt: new Date('2026-11-24T15:00:00.000Z'),
+            tier: 'free',
+            result: { trend: 'bullish' },
+        };
+        const { db, conditions, limit } = makeDb(Promise.resolve([row]));
+
+        const found = await new DrizzleAnalysisHistoryRepository(
+            db
+        ).findLatestBefore({ symbol: 'AAPL', before });
+
+        expect(found).toEqual(row);
+        expect(limit).toHaveBeenCalledWith(1);
+        const rendered = new PgDialect().sqlToQuery(defined(conditions[0]));
+        expect(rendered.sql).toBe(
+            '("analysis_history"."symbol" = $1 and "analysis_history"."timeframe" = $2 and "analysis_history"."tab" = $3 and "analysis_history"."personalized" = $4 and "analysis_history"."generated_at" < $5)'
+        );
+        expect(rendered.params).toEqual([
+            'AAPL',
+            '1Day',
+            'technical',
+            false,
+            before.toISOString(),
+        ]);
+    });
+
+    it('행이 없으면 null', async () => {
+        const { db } = makeDb(Promise.resolve([]));
+        expect(
+            await new DrizzleAnalysisHistoryRepository(db).findLatestBefore({
+                symbol: 'AAPL',
+                before,
+            })
+        ).toBeNull();
+    });
+
+    it('조회가 실패하면 null을 돌려주고 가린 오류를 남긴다', async () => {
+        const { db } = makeDb(Promise.reject(new Error('select failed')));
+        const consoleError = vi
+            .spyOn(console, 'error')
+            .mockImplementation(() => {});
+
+        const found = await new DrizzleAnalysisHistoryRepository(
+            db
+        ).findLatestBefore({ symbol: 'AAPL', before });
+
+        expect(found).toBeNull();
+        expect(consoleError).toHaveBeenCalledWith(
+            '[analysisHistoryRepository] findLatestBefore failed:',
+            expect.any(Error)
+        );
+        consoleError.mockRestore();
+    });
+});
+
 /**
  * Chainable `select().from().where().limit()` / `delete().where().returning()` /
  * `update().set().where().returning()` stub covering every shape

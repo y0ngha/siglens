@@ -6,11 +6,25 @@ import zh from '../../../../messages/zh.json';
 
 type Catalog = Record<string, unknown>;
 
+// 카드 문구는 두 곳에 있다: 카드 자신의 문구(`widgets.agent-chat.sinceEarlier`)와, 분석 카드와 나누는 항목 문장
+// (`features.analysis-changes`). 한 묶음으로 합쳐 같은 규칙을 적용한다.
 const CATALOGS: Record<string, Catalog> = {
-    ko: ko.widgets['agent-chat'].sinceEarlier,
-    en: en.widgets['agent-chat'].sinceEarlier,
-    ja: ja.widgets['agent-chat'].sinceEarlier,
-    zh: zh.widgets['agent-chat'].sinceEarlier,
+    ko: {
+        ...ko.widgets['agent-chat'].sinceEarlier,
+        ...ko.features['analysis-changes'],
+    },
+    en: {
+        ...en.widgets['agent-chat'].sinceEarlier,
+        ...en.features['analysis-changes'],
+    },
+    ja: {
+        ...ja.widgets['agent-chat'].sinceEarlier,
+        ...ja.features['analysis-changes'],
+    },
+    zh: {
+        ...zh.widgets['agent-chat'].sinceEarlier,
+        ...zh.features['analysis-changes'],
+    },
 };
 
 function flat(object: Catalog, prefix = ''): [string, string][] {
@@ -52,8 +66,6 @@ describe('"달라진 점" 카드 문구', () => {
     it('권유·판단 어휘(매수, 매도, 손절, 추천, 기회, 사세요)를 쓰지 않는다 (기술적 사실만 말한다)', () => {
         const banned = /매수|매도|손절|추천|기회|사세요|파세요/;
         for (const [key, value] of koEntries) {
-            // 신호 이름은 기존 카탈로그의 공개 용어라 제외한다.
-            if (key.startsWith('signal.')) continue;
             expect(value, key).not.toMatch(banned);
         }
     });
@@ -68,7 +80,9 @@ describe('"달라진 점" 카드 문구', () => {
     it('추세·신호 이름은 공용 카탈로그를 쓰고 이 카드가 따로 두지 않는다', () => {
         for (const catalog of Object.values(CATALOGS)) {
             expect(Object.keys(catalog)).not.toContain('trendBullish');
-            expect(Object.keys(catalog.signal as Catalog)).toEqual(['line']);
+            // 3단계 키(`signal.line`)는 추출기가 따로 적어 종목 화면 번역 묶음에서 빠졌다 — 한 단계 키로 둔다.
+            expect(Object.keys(catalog)).not.toContain('signal');
+            expect(Object.keys(catalog)).toContain('signalLine');
         }
     });
 
@@ -98,7 +112,7 @@ describe('"달라진 점" 카드 문구', () => {
     it('날짜가 있는 줄은 날짜(기준일)를 자리표시자로 싣는다 (CS-18)', () => {
         for (const key of [
             'trend',
-            'signal.line',
+            'signalLine',
             'supportBroken',
             'supportRegained',
             'resistanceBroken',

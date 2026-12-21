@@ -1634,6 +1634,11 @@
             "cardMarketWrap": "每天早晨通过邮件发送昨夜美股收盘摘要",
             "cardSignalHub": "收盘后通过邮件接收新出现的{hubName}个股",
             "changeEmail": "更换邮箱",
+            "chartAlertCta": "接收此价格区间提醒",
+            "chartAlertInvalidation": "若收盘价跌破走势失效价 {price}",
+            "chartAlertResistance": "若收盘价突破阻力位 {price}",
+            "chartAlertSupport": "若收盘价跌破支撑位 {price}",
+            "chartAlertTitle": "您希望在哪个价格区间收到提醒？",
             "close": "关闭",
             "codeLabel": "验证码",
             "codePrompt": "请输入发送到{email}的{length}位验证码",
@@ -1714,7 +1719,30 @@
             "optionsSummary": "选择要接收的提醒",
             "panelTitleFearGreedUsKr": "美国和韩国恐惧与贪婪指数提醒",
             "panelTitleFearGreedMarket": "{market}恐惧与贪婪指数提醒",
-            "panelIntroFearGreedMarket": "订阅后，我们会在指数进入极度恐惧或极度贪婪时通知您，接收的区间可在订阅后更改。"
+            "panelIntroFearGreedMarket": "订阅后，我们会在指数进入极度恐惧或极度贪婪时通知您，接收的区间可在订阅后更改。",
+            "priceAlertAlreadyMet": "在此期间价格已到达该条件，因此未创建提醒。",
+            "priceAlertCreated": "已创建，会发送到{email}。",
+            "priceAlertCreatedGuest": "已创建，会发送到{email}。删除时请使用邮件中的设置链接。",
+            "priceAlertExists": "已有相同的提醒。",
+            "priceAlertExpired": "此提醒已无法创建，请再问一次。",
+            "priceAlertLimit": "价格提醒最多可创建 {max} 个。请在邮件与通知中进行整理。",
+            "priceAlertRuleDays": "我们每天查看收盘价，符合条件时会在次日韩国时间上午{from}点至{to}点之间发邮件。只提醒一次，从创建当天起查看{days}天内的收盘价。",
+            "priceAlertRuleDaysKr": "我们每天查看收盘价，符合条件时会在当天韩国时间{from}点至{to}点之间发邮件。只提醒一次，从创建当天起查看{days}天内的收盘价。",
+            "priceAlertUnavailable": "目前无法创建，请稍后再试。"
+        },
+        "analysis-changes": {
+            "planAbove": "收盘高于该分析的入场区间 {low}~{high}（{date}）",
+            "planBelow": "收盘低于该分析的入场区间 {low}~{high}（{date}）",
+            "planInZone": "收盘位于该分析的入场区间 {low}~{high} 内（{date}）",
+            "planNoSetup": "按{date}收盘价，该分析的入场计划已不再成立",
+            "planStopRecovered": "曾在该分析的趋势失效价 {stop} 以下收盘（{date}，收盘价 {close}），目前已回升至其上方",
+            "planStopped": "在该分析的趋势失效价 {stop} 以下收盘（{date}）",
+            "resistanceBroken": "收盘突破该分析的阻力位 {price}（{date}，收盘价 {close}）",
+            "resistanceLost": "收盘回落到该分析的阻力位 {price} 之下（{date}，收盘价 {close}）",
+            "signalLine": "新信号 {signal}（{date}日线）",
+            "supportBroken": "收盘跌破该分析的支撑位 {price}（{date}，收盘价 {close}）",
+            "supportRegained": "收盘重新站上该分析的支撑位 {price}（{date}，收盘价 {close}）",
+            "trend": "趋势已从{from}变为{to}（{date}收盘）"
         }
     },
     "shared": {
@@ -4804,6 +4832,7 @@
             "conclusion": {
                 "refreshed": "刚刚已重新分析",
                 "refreshing": "正在获取最新分析",
+                "sinceLastTitle": "自上次分析（{date}）以来的变化",
                 "stripEmpty": "暂无该股票的AI分析",
                 "title": "一览",
                 "resistance": "阻力位",
@@ -5226,7 +5255,11 @@
                 "flows": "说说{name}近期的资金流向",
                 "options": "说说{name}期权市场的氛围",
                 "fearGreed": "说说{name}恐惧与贪婪指数现在处于什么状态"
-            }
+            },
+            "chipGroupLabel": "继续追问",
+            "chipNews": "{name}的近期新闻对当前走势有影响吗？",
+            "chipPeers": "请对比{name}与同类股票的近期走势",
+            "chipSupportBreak": "{name}如果跌破支撑位，下一个价格目标在哪里？"
         },
         "congress": {
             "CongressTradesEmpty": {
@@ -7342,26 +7375,17 @@
             },
             "PriceAlertCard": {
                 "above": "{name}的收盘价等于或高于{level}时，会通过邮件通知您。",
-                "alreadyMet": "在此期间价格已到达该条件，因此未创建提醒。",
                 "basisEntry": "该区间是{date} AI 分析的入场区间。",
                 "basisInvalidation": "{date} AI 分析中的趋势失效价。",
                 "basisPrice": "该价格来自本次对话。",
                 "below": "{name}的收盘价等于或低于{level}时，会通过邮件通知您。",
                 "create": "创建提醒",
-                "created": "已创建，会发送到{email}。",
-                "createdGuest": "已创建，会发送到{email}。删除时请使用邮件中的设置链接。",
                 "dismiss": "暂不创建",
                 "dismissed": "未创建提醒。",
-                "exists": "已有相同的提醒。",
-                "expired": "此提醒已无法创建，请再问一次。",
                 "lastClose": "{date}收盘价 {price}",
-                "limit": "价格提醒最多可创建 {max} 个。请在邮件与通知中进行整理。",
                 "rule": "我们每天查看收盘价，符合条件时会在次日韩国时间上午{from}点至{to}点之间发邮件。只提醒一次，查看到{expiresOn}的收盘价为止。",
-                "ruleDays": "我们每天查看收盘价，符合条件时会在次日韩国时间上午{from}点至{to}点之间发邮件。只提醒一次，从创建当天起查看{days}天内的收盘价。",
-                "ruleDaysKr": "我们每天查看收盘价，符合条件时会在当天韩国时间{from}点至{to}点之间发邮件。只提醒一次，从创建当天起查看{days}天内的收盘价。",
                 "ruleKr": "我们每天查看收盘价，符合条件时会在当天韩国时间{from}点至{to}点之间发邮件。只提醒一次，查看到{expiresOn}的收盘价为止。",
                 "title": "价格提醒",
-                "unavailable": "目前无法创建，请稍后再试。",
                 "zoneFromAbove": "{name}的收盘价进入{low}~{high}区间或跌破该区间时，会通过邮件通知您。",
                 "zoneFromBelow": "{name}的收盘价进入{low}~{high}区间或升破该区间时，会通过邮件通知您。"
             },
@@ -7437,21 +7461,7 @@
             "sinceEarlier": {
                 "title": "{name} {date}分析以来的变化",
                 "price": "{date}收盘价 {now}，分析日收盘价 {base}，变化 {pct}",
-                "trend": "趋势已从{from}变为{to}（{date}收盘）",
                 "trendBasis": "趋势依据{period}日指数移动平均线(EMA)的斜率与收盘价所处位置判断",
-                "signal": {
-                    "line": "新信号 {signal}（{date}日线）"
-                },
-                "supportBroken": "收盘跌破该分析的支撑位 {price}（{date}，收盘价 {close}）",
-                "supportRegained": "收盘重新站上该分析的支撑位 {price}（{date}，收盘价 {close}）",
-                "resistanceBroken": "收盘突破该分析的阻力位 {price}（{date}，收盘价 {close}）",
-                "resistanceLost": "收盘回落到该分析的阻力位 {price} 之下（{date}，收盘价 {close}）",
-                "planInZone": "收盘位于该分析的入场区间 {low}~{high} 内（{date}）",
-                "planAbove": "收盘高于该分析的入场区间 {low}~{high}（{date}）",
-                "planBelow": "收盘低于该分析的入场区间 {low}~{high}（{date}）",
-                "planStopped": "在该分析的趋势失效价 {stop} 以下收盘（{date}）",
-                "planStopRecovered": "曾在该分析的趋势失效价 {stop} 以下收盘（{date}，收盘价 {close}），目前已回升至其上方",
-                "planNoSetup": "按{date}收盘价，该分析的入场计划已不再成立",
                 "partialTrend": "数据不足，无法比较趋势",
                 "partialDays": "有 {count} 个交易日无法确认信号或收盘价",
                 "noneWithLevels": "此后，趋势、新信号和分析价位均无变化（{date}收盘）",

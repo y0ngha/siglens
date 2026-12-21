@@ -8,12 +8,15 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useEffectEvent, useId, useState } from 'react';
 import type {
     ChatChangeItem,
-    ChatChangeSignalType,
-    ChatChangeTrend,
     ChatSymbolChanges,
     ChatSymbolChangesResult,
 } from '@/entities/chat-conversation/types';
 import { distinctSymbolName } from '@/entities/ticker/lib/ticker';
+import { useChangeItemText } from '@/features/analysis-changes/hooks/useChangeItemText';
+import {
+    formatChangeSinceThen,
+    formatTradingDate,
+} from '@/features/analysis-changes/lib/sinceEarlierFormat';
 import { useResolvedLocale } from '@/shared/i18n/useResolvedLocale';
 import { cn } from '@/shared/lib/cn';
 import { displayTicker } from '@/shared/lib/displayTicker';
@@ -21,11 +24,6 @@ import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import { ArrowUpRightIcon } from '@/shared/ui/StrokeIcons';
 import { AI_RAISED_CONTROL } from '../aiSurfaceStyles';
 import { useConversationChanges } from '../hooks/useConversationChanges';
-import {
-    formatChangeSinceThen,
-    formatMarketPrice,
-    formatTradingDate,
-} from '../utils/sinceEarlierFormat';
 
 interface SinceEarlierCardProps {
     readonly conversationId: string;
@@ -202,99 +200,7 @@ function ChangesBody({
     readonly now: Date;
 }) {
     const t = useTranslations('widgets.agent-chat');
-    // 추세·신호 이름은 사이트 어디서나 같은 공용 이름을 쓴다.
-    const tTrend = useTranslations('shared.enumLabel.trend');
-    const tSignal = useTranslations('shared.enumLabel.signalType');
-    const locale = useResolvedLocale();
-    const date = (value: string): string =>
-        formatTradingDate(value, locale, now);
-    const money = (value: number): string =>
-        formatMarketPrice(value, result.marketProfile);
-
-    const trendLabel = (trend: ChatChangeTrend): string => {
-        switch (trend) {
-            case 'bullish':
-                return tTrend('bullish');
-            case 'bearish':
-                return tTrend('bearish');
-            case 'neutral':
-                return tTrend('neutral');
-        }
-    };
-    const signalName = (type: ChatChangeSignalType): string => {
-        switch (type) {
-            case 'golden_cross':
-                return tSignal('golden_cross');
-            case 'death_cross':
-                return tSignal('death_cross');
-            case 'new_52w_high':
-                return tSignal('new_52w_high');
-            case 'new_52w_low':
-                return tSignal('new_52w_low');
-            case 'rsi_oversold':
-                return tSignal('rsi_oversold');
-            case 'rsi_overbought':
-                return tSignal('rsi_overbought');
-            case 'macd_bullish_cross':
-                return tSignal('macd_bullish_cross');
-            case 'macd_bearish_cross':
-                return tSignal('macd_bearish_cross');
-        }
-    };
-    const lineFor = (item: ChatChangeItem): string => {
-        switch (item.kind) {
-            case 'trend':
-                return t('sinceEarlier.trend', {
-                    from: trendLabel(item.from),
-                    to: trendLabel(item.to),
-                    date: date(item.date),
-                });
-            case 'signal':
-                return t('sinceEarlier.signal.line', {
-                    signal: signalName(item.type),
-                    date: date(item.date),
-                });
-            case 'level': {
-                const args = {
-                    price: money(item.price),
-                    close: money(item.close),
-                    date: date(item.date),
-                };
-                if (item.side === 'support')
-                    return item.direction === 'down'
-                        ? t('sinceEarlier.supportBroken', args)
-                        : t('sinceEarlier.supportRegained', args);
-                return item.direction === 'up'
-                    ? t('sinceEarlier.resistanceBroken', args)
-                    : t('sinceEarlier.resistanceLost', args);
-            }
-            case 'plan': {
-                const args = {
-                    low: money(item.zoneLow),
-                    high: money(item.zoneHigh),
-                    date: date(item.date),
-                };
-                if (item.position === 'in_zone')
-                    return t('sinceEarlier.planInZone', args);
-                return item.position === 'above_zone'
-                    ? t('sinceEarlier.planAbove', args)
-                    : t('sinceEarlier.planBelow', args);
-            }
-            case 'plan_stopped':
-                return t('sinceEarlier.planStopped', {
-                    stop: money(item.stop),
-                    date: date(item.date),
-                });
-            case 'plan_stop_recovered':
-                return t('sinceEarlier.planStopRecovered', {
-                    stop: money(item.stop),
-                    close: money(item.close),
-                    date: date(item.date),
-                });
-            case 'plan_no_setup':
-                return t('sinceEarlier.planNoSetup', { date: date(item.date) });
-        }
-    };
+    const { date, money, lineFor } = useChangeItemText(result, now);
 
     const change = formatChangeSinceThen(result.closeNow, result.closeThen);
     const priceArgs = {

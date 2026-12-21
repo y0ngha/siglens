@@ -1,41 +1,37 @@
 import 'server-only';
 import {
     alertablePlanLevels,
-    priceLevelStart,
     type ActionRecommendation,
     type PriceLevelCondition,
-    type PriceLevelTarget,
 } from '@y0ngha/siglens-core';
 import { isChatPriceAlertProposalBlock } from '@/entities/chat-conversation/lib/chartBlock';
 import type { ChatPriceAlertProposalBlock } from '@/entities/chat-conversation/types';
 import { readEmailReportSecret } from '@/entities/email-report/emailReportSecret';
 import { DrizzlePriceAlertRepository } from '@/entities/mail-alert/api';
-import {
-    PRICE_ALERT_LEVEL_BAND,
-    PRICE_ALERT_MAX_ACTIVE,
-    PRICE_ALERT_PROPOSAL_TTL_SECONDS,
-} from '@/entities/mail-alert/lib/priceAlertConstants';
+import { alertMarketOf } from '@/entities/mail-alert/lib/chartPriceAlert';
+import { PRICE_ALERT_MAX_ACTIVE } from '@/entities/mail-alert/lib/priceAlertConstants';
 import {
     isPriceAlertLive,
     priceAlertAsOf,
-    priceAlertExpiresOn,
-    priceAlertStartsAfterSession,
 } from '@/entities/mail-alert/lib/priceAlertExpiry';
 import type {
     PriceAlertBasis,
     PriceAlertProposal,
 } from '@/entities/mail-alert/model';
 import {
+    bandedLevelTarget,
+    composePriceAlertProposal,
+    preparePriceAlert,
+    type PriceAlertTargetOutcome,
+} from '@/entities/mail-alert/server/priceAlertProposalRules';
+import {
     priceAlertSubject,
     signPriceAlertProposal,
 } from '@/entities/mail-alert/server/priceAlertProposalToken';
-import { readPriceAlertReference } from '@/entities/mail-alert/server/priceAlertReference';
-import { staleKrListingDate } from '@/entities/ticker/lib/freshness';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
 import { pickAssetName } from '@/entities/ticker/lib/ticker';
 import { resolveAssetInfoOrNull } from '@/entities/ticker/server/resolveAssetInfo';
 import type { ToolExecutor } from '@/features/agent-tools/model';
-import { MS_PER_SECOND } from '@/shared/config/time';
 import { getDatabaseClient } from '@/shared/db/client';
 import type { PriceAlertRecord } from '@/shared/db/types';
 import type { Locale } from '@/shared/i18n/locales';
@@ -68,13 +64,7 @@ const STORED_BASIS: Record<RequestedBasis, PriceAlertBasis> = {
     price_above: 'price_level',
 };
 
-type TargetOutcome =
-    | {
-          readonly ok: true;
-          readonly target: PriceLevelTarget;
-          readonly analysisAt: string | null;
-      }
-    | { readonly ok: false; readonly error: string };
+type TargetOutcome = PriceAlertTargetOutcome;
 
 /**
  * 분석 기준의 가격대를 `get_cached_analysis`와 **같은 peek**에서 읽는다. 숫자는 모델이 아니라 저장된 분석에서만
@@ -127,18 +117,12 @@ function priceTarget(
     price: number,
     currentPrice: number
 ): TargetOutcome {
-    const withinBand =
-        price >= currentPrice * PRICE_ALERT_LEVEL_BAND.min &&
-        price <= currentPrice * PRICE_ALERT_LEVEL_BAND.max;
-    if (!withinBand) return { ok: false, error: 'out_of_range' };
-    return {
-        ok: true,
-        target: {
-            kind: basis === 'price_below' ? 'below' : 'above',
-            level: price,
-        },
-        analysisAt: null,
-    };
+    return bandedLevelTarget(
+        basis === 'price_below' ? 'below' : 'above',
+        price,
+        currentPrice,
+        null
+    );
 }
 
 function sameLevels(
@@ -267,68 +251,49 @@ export const proposePriceAlertTool: ToolExecutor = async (
 
     const symbol = rawSymbol.toUpperCase();
     const profile = await resolveMarketProfile(symbol);
-    if (profile !== 'us-equity' && profile !== 'kr-equity') {
-        return { error: 'unsupported_symbol' };
-    }
-    const market = profile === 'us-equity' ? 'us' : 'kr';
+    const market = alertMarketOf(profile);
+    if (market === null) return { error: 'unsupported_symbol' };
     const asset = await resolveAssetInfoOrNull(symbol, TOOL);
     const now = new Date();
-    const startsAfterSession = priceAlertStartsAfterSession(market, now);
-    // 시세(지금 가격)와 판정 기준이 되는 마지막 마감 세션의 종가를 함께 읽는다 — 발송기의 분할 판정이 그 종가와 견준다.
-    const reference = await readPriceAlertReference({
+    const prepared = await preparePriceAlert({
         symbol,
-        quoteSymbol: asset?.fmpSymbol ?? symbol,
+        market,
         profile,
-        startsAfterSession,
+        quoteSymbol: asset?.fmpSymbol ?? symbol,
         now,
+        resolveTarget: async currentPrice =>
+            isPriceBasis
+                ? priceTarget(basis, price as number, currentPrice)
+                : await analysisTarget(
+                      basis,
+                      symbol,
+                      asset?.fmpSymbol,
+                      ctx,
+                      runtime
+                  ),
     });
-    const quoteMs =
-        reference?.quoteAt === null || reference === null
-            ? undefined
-            : Date.parse(reference.quoteAt);
-    // 죽은 한국 리스팅(잘못된 접미사 등)의 낡은 시세는 기준 가격이 아니다.
-    if (
-        reference === null ||
-        staleKrListingDate(profile, quoteMs, now.getTime()) !== null
-    ) {
-        return { error: 'quote_unavailable' };
+    if (!prepared.ok) {
+        // 가격대 숫자는 싣지 않는다(잠긴 계획과 같은 이유로, 사용자가 말한 가격만 되돌려도 충분하다).
+        return prepared.error === 'already_met'
+            ? {
+                  error: 'already_met',
+                  reason: prepared.reason,
+                  currentPrice: prepared.currentPrice,
+              }
+            : { error: prepared.error };
     }
-    // 지금 가격(시세)이 구간 밖 입력 검사와 이미 충족 판정의 기준이다.
-    const currentPrice = reference.price;
-
-    const target: TargetOutcome = isPriceBasis
-        ? priceTarget(basis, price as number, currentPrice)
-        : await analysisTarget(basis, symbol, asset?.fmpSymbol, ctx, runtime);
-    if (!target.ok) return { error: target.error };
-
-    const start = priceLevelStart(currentPrice, target.target);
-    if (!start.ok) {
-        // 이미 그 자리에 있거나 넘어선 가격이다. 가격대 숫자는 싣지 않는다(잠긴 계획과 같은 이유로, 사용자가 말한 가격만 되돌려도 충분하다).
-        return start.reason === 'invalid'
-            ? { error: 'no_level' }
-            : { error: 'already_met', reason: start.reason, currentPrice };
-    }
-    const { condition } = start;
+    const { condition, currentPrice } = prepared.prepared;
 
     const refusal = await softRefusal(ctx.userId, symbol, condition, now);
     if (refusal !== null) return { error: refusal };
 
-    const proposal: PriceAlertProposal = {
-        proposalId: crypto.randomUUID(),
-        subject: priceAlertSubject(secret, ctx.userId),
+    const proposal: PriceAlertProposal = composePriceAlertProposal({
+        prepared: prepared.prepared,
         symbol,
-        market,
-        condition,
+        subject: priceAlertSubject(secret, ctx.userId),
         basis: STORED_BASIS[basis],
-        analysisAt: target.analysisAt,
-        referenceClose: reference.referenceClose,
-        quoteAt: reference.quoteAt,
-        startsAfterSession,
-        expiresOn: priceAlertExpiresOn(market, now),
-        exp:
-            Math.floor(now.getTime() / MS_PER_SECOND) +
-            PRICE_ALERT_PROPOSAL_TTL_SECONDS,
-    };
+        now,
+    });
     const block: ChatPriceAlertProposalBlock = {
         version: 1,
         kind: 'price_alert_proposal',

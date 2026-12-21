@@ -4,6 +4,7 @@ import type {
     AnalysisResponse,
     ClusteredKeyLevels,
     KrxTickTable,
+    Timeframe,
     TierInfoDepth,
 } from '@y0ngha/siglens-core';
 import { useTranslations } from 'next-intl';
@@ -45,6 +46,9 @@ import { useTranslations } from 'next-intl';
  * seed 그대로다. 잠금 안내도 같은 높이의 자리표시라, 비회원 결과가 오면 높이 그대로 안내가 들어서고 회원 결과가 오면
  * 한 번 줄어든다(받아들이는 움직임). 갱신 중 한 줄 알림(`refreshNotice`)은 제목 줄의 분석 시각 자리를 쓴다.
  *
+ * "지난 분석 이후 달라진 점" 줄(`ChangesSinceLastAnalysis`)도 같은 예외다. 일봉에서 서버가 변화 항목이 있다고 답할 때만 카드 맨 아래(면책
+ * 문장 뒤)에 붙는다. 맨 아래라 도착해도 그 위 내용은 움직이지 않고, 카드만 줄 수만큼 길어진다.
+ *
  * 패널 카드(`AnalysisPanel`) 안이 아니라 형제로 놓인다 — 카드 면 위에 카드 면을 겹치지 않는다
  * (`DESIGN.md#DS-17`).
  */
@@ -75,6 +79,7 @@ import {
 import { resolveLockedSections } from '../utils/lockedSections';
 import { resolveMeterDailySymbols } from '../utils/meterDailySymbols';
 import { resolveTrendDisplay } from '../utils/trendUtils';
+import { ChangesSinceLastAnalysis } from './ChangesSinceLastAnalysis';
 import { TrendHeadline } from './TrendHeadline';
 
 interface AnalysisConclusionCardProps {
@@ -102,6 +107,11 @@ interface AnalysisConclusionCardProps {
      * 오늘의 무료 공개 종목이면 결과가 와서 행이 채워지는 커밋에서 한 번 줄어든다(받아들이는 움직임).
      */
     reserveLockedNotice?: boolean;
+    /**
+     * 보고 있는 봉 주기. `1Day`일 때만 맨 아래에 "지난 분석 이후 달라진 점" 줄을 읽어 붙인다(`ChangesSinceLastAnalysis`).
+     * 생략하면 그 줄을 읽지 않는다.
+     */
+    timeframe?: Timeframe;
 }
 
 /** 로딩 중에는 값이 쓰이지 않는다(자리표시줄이 대신 그려진다). */
@@ -427,6 +437,7 @@ export function AnalysisConclusionCard({
     reserveLockedNotice = false,
     lockedPending = false,
     refreshNotice = null,
+    timeframe,
 }: AnalysisConclusionCardProps) {
     const t = useTranslations('widgets.analysis.conclusion');
     const tLabel = useTranslations('shared.enumLabel');
@@ -536,6 +547,14 @@ export function AnalysisConclusionCard({
             <p className="mt-3 min-h-8 text-xs leading-4 text-secondary-400">
                 {t('caveat')}
             </p>
+            {/* 뒤늦게 도착하는 줄이라 맨 아래에 붙인다 — 위 내용은 밀리지 않는다. */}
+            {timeframe === '1Day' && !isPending && !!analysis.analyzedAt && (
+                <ChangesSinceLastAnalysis
+                    symbol={symbol}
+                    analyzedAt={analysis.analyzedAt}
+                    ready={!lockedPending}
+                />
+            )}
         </section>
     );
 }
