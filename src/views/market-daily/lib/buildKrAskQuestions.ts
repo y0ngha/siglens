@@ -5,7 +5,7 @@ import type {
 import { MAX_ASK_QUESTIONS } from './buildAskQuestions';
 
 /**
- * 한국 시장 글 아래 "시그렌즈 AI에게 물어보기" 질문의 종류. 문장은 카탈로그(`views.market-daily`)가 갖고 여기서는 화면의 데이터로
+ * 한국 시장 글 아래 "AI에게 묻기" 질문의 종류. 문장은 카탈로그(`views.market-daily`)가 갖고 여기서는 화면의 데이터로
  * 어떤 질문을 몇 개 고를지만 정한다(문장으로 옮기는 `switch`는 각 페이지가 갖는다, `buildAskQuestions.ts`와 같은 이유). 한국 글에는
  * 시장 기대 줄이 없어 FOMC 확률 질문은 없다.
  */

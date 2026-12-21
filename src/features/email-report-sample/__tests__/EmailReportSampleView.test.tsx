@@ -35,7 +35,7 @@ describe('EmailReportSampleView', () => {
         expect(tokens).not.toContain('allow-same-origin');
     });
 
-    it('가입 CTA와 기존 회원용 설정 링크를 보인다', () => {
+    it('가입 CTA(가입 뒤 이 화면으로 돌아온다)와 기존 회원용 설정 링크를 보인다', () => {
         render(<EmailReportSampleView srcDoc="" />);
 
         expect(
@@ -47,7 +47,10 @@ describe('EmailReportSampleView', () => {
             screen.getByRole('link', {
                 name: koMessage('features.email-report-sample.signup'),
             })
-        ).toHaveAttribute('href', '/signup');
+        ).toHaveAttribute(
+            'href',
+            `/signup?next=${encodeURIComponent('/email-report/sample')}`
+        );
         expect(
             screen.getByRole('link', {
                 name: koMessage('features.email-report-sample.settings'),

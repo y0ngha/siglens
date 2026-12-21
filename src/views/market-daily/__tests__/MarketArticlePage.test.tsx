@@ -25,7 +25,7 @@ import { MarketArticlePage } from '../MarketArticlePage';
  * 광고는 실물 `AdSlot`을 쓰고 환경(퍼블리셔·슬롯 ID)과 활성화 훅만 바꾼다 — 자리, 한 칸, 예약 높이, Pro 숨김을
  * 화면 맥락에서 본다(`AdSlot` 자체의 동작은 `features/ad-slot` 테스트가 맡는다).
  */
-/** 화면의 "시그렌즈 AI에게 물어보기" 질문 칩(ai.siglens.io 링크) 주소들. */
+/** 화면의 "AI에게 묻기" 질문 칩(ai.siglens.io 링크) 주소들. */
 function askHrefs(): string[] {
     return [...document.querySelectorAll('a')]
         .map(anchor => anchor.getAttribute('href') ?? '')
@@ -335,7 +335,7 @@ describe('MarketArticlePage - 내부 링크와 AI 버튼', () => {
         expect(hrefs).toContain('/market/daily/us');
     });
 
-    it('"시그렌즈 AI에게 물어보기"는 테두리 칩이고 그날 날짜가 든 질문이 채워진다', async () => {
+    it('"AI에게 묻기"는 테두리 칩이고 그날 날짜가 든 질문이 채워진다', async () => {
         await renderPage();
 
         const questions = askHrefs().map(questionOf);

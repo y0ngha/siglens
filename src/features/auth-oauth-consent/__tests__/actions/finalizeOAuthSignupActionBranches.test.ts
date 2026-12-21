@@ -71,9 +71,8 @@ vi.mock('next/headers', () => ({
 }));
 vi.mock('@/shared/lib/auth/redirect', () => ({
     sanitizeNextPath: vi.fn((p: unknown) => (typeof p === 'string' ? p : '/')),
-    resolvePostSignupDestination: vi.fn((next: string) =>
-        next === '/' ? '/portfolio' : next
-    ),
+    // 돌아갈 곳이 없으면 홈이라 실제 정책도 이 입력들에서는 받은 값을 그대로 돌려준다.
+    resolvePostSignupDestination: vi.fn((next: string) => next),
 }));
 vi.mock('next/navigation', () => ({
     redirect: vi.fn().mockImplementation((url: string) => {

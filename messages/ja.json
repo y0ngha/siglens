@@ -477,7 +477,7 @@
                 "9922a0": "すでにアカウントをお持ちですか？",
                 "e2d231": "ログイン →",
                 "f0c59b": "以下の情報でSIGLENSに登録されます",
-                "subtitleOptional": "会員登録は無料です。登録しなくても、今までどおりチャートとAI分析をご覧いただけます。"
+                "subtitleOptional": "登録は無料です。"
             }
         },
         "symbol": {
@@ -1146,12 +1146,14 @@
                 "stepEmail": "1/3 メールアドレスの確認"
             },
             "SignupBenefits": {
+                "agent": "SIGLENS AIの質問回数制限なし、会話の保存",
                 "detail": "全銘柄の「{feature}」",
                 "emailReport": "銘柄情報をメールで",
                 "heading": "会員特典",
                 "levels": "全銘柄のサポートラインとレジスタンスラインの価格",
                 "models": "AIモデル{count}個追加",
-                "timeframes": "{from}〜{to}のAI分析"
+                "timeframes": "{from}〜{to}のAI分析",
+                "watchlist": "ウォッチリスト{max}銘柄と保有銘柄の管理"
             }
         },
         "contact-form": {
@@ -2698,7 +2700,7 @@
                 "0c767c": "再試行"
             },
             "AskSiglensAiLink": {
-                "label": "SIGLENS AIに質問する",
+                "label": "AIに質問する",
                 "newTab": "（新しいタブ）"
             },
             "Breadcrumb": {
@@ -5186,10 +5188,9 @@
             }
         },
         "ask-ai-fab": {
-            "label": "SIGLENS AIに質問する",
+            "label": "AIに質問する",
             "newTab": "（新しいタブ）",
             "question": "{name}の今の状況を総合的に教えて",
-            "shortLabel": "AIに質問",
             "guideQuestion": "ガイド：{title}。チャートの例を交えて分かりやすく説明して",
             "chartQuestion": "{name}のチャート（{timeframe}足）で、今のトレンドとサポートライン、レジスタンスラインを教えて",
             "tabQuestion": {
@@ -7238,6 +7239,7 @@
                 "4077ce": "送信",
                 "d2e7e7": "中断",
                 "fdad68": "メッセージ入力",
+                "guestDailyTurns": "非会員は1日{n}回まで質問できます",
                 "tooLong": "{len} / {max}文字（長すぎます）",
                 "remainingTurns": "本日あと{n}回質問できます",
                 "charCount": "{len} / {max}",
@@ -7262,20 +7264,25 @@
                 "capQuotes": "最新株価",
                 "capWeb": "ウェブ検索",
                 "capabilitiesLabel": "SIGLENS AIが分析するデータ",
+                "cardAlertExample": "アップルがサポートラインを下回ったら通知して",
+                "cardAlertTitle": "価格アラート",
+                "cardChartPhotoHint": "チャートの写真をアップロードして質問できます",
+                "cardChartPhotoTitle": "チャート写真で質問",
+                "cardCompareExample": "エヌビディアとAMDの直近3ヶ月を比較して",
+                "cardCompareTitle": "複数銘柄の比較",
+                "cardMarketExample": "今日のKOSPIの雰囲気はどう？",
+                "cardMarketTitle": "市場の雰囲気",
+                "cardPortfolioExample": "保有銘柄の現状はどう？",
+                "cardPortfolioTitle": "保有銘柄",
+                "cardStockExample": "サムスン電子の現在の状況は？",
+                "cardStockTitle": "銘柄の状況",
                 "description": "SIGLENSが自ら算出し蓄積した株価、指標、ニュースのデータをもとに回答します。",
                 "examplesLabel": "このような質問に答えられます",
-                "guestNote": "ログインなしですぐに質問できます。保有銘柄の分析と会話の保存にはログインが必要です。",
+                "guestNote": "ログインすると質問回数に制限がなくなり、会話が保存されます。",
                 "headlineAccent": "株と仮想通貨のAI、SIGLENS AI",
                 "headlineLead": "気になる銘柄、AIに聞いてみよう",
-                "suggestionAapl": "アップル（AAPL）の今のトレンドとRSIは？",
-                "suggestionBtc": "ビットコインの最近の動きはどう？",
-                "suggestionNews": "今週の米国市場の重要ニュースだけ教えて",
-                "suggestionNvda": "エヌビディア（NVDA）のオプション市場の雰囲気は？",
-                "suggestionPortfolio": "今の保有銘柄の調子はどう？",
-                "suggestionSamsung": "サムスン電子の最新分析を要約して",
                 "suggestionsLabel": "こんな質問ができます",
                 "aboutLink": "SIGLENS AIの答え方を見る",
-                "suggestionKospi": "今日のKOSPIの雰囲気はどう？",
                 "benchmarkLink": "ベンチマーク結果を見る"
             },
             "MessageList": {

@@ -5,7 +5,7 @@ import type {
 } from '@/entities/market-article/model';
 
 /**
- * 시장 글 아래 "시그렌즈 AI에게 물어보기" 질문의 종류. 문장은 카탈로그(`views.market-daily`)가 갖고 여기서는 화면의 데이터로
+ * 시장 글 아래 "AI에게 묻기" 질문의 종류. 문장은 카탈로그(`views.market-daily`)가 갖고 여기서는 화면의 데이터로
  * 어떤 질문을 몇 개 고를지만 정한다(문장으로 옮기는 `switch`는 각 페이지가 갖는다: 카탈로그 키를 문자열 리터럴로 부르는 곳이어야
  * `i18n:extract`가 키를 쓰는 것으로 센다). 한 화면의 질문은 많아야 `MAX_ASK_QUESTIONS`개다.
  */

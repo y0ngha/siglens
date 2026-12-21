@@ -22,6 +22,7 @@ import { dropSentPayloads } from '../lib/dropSentPayloads';
 import type { AgentClientErrorCode } from '../lib/errorCodes';
 import { fromViews } from '../lib/fromViews';
 import {
+    clearGuestChat,
     readGuestChat,
     writeGuestChat,
     type GuestPendingQuestion,
@@ -56,6 +57,12 @@ export interface UseAgentStreamOptions {
      * last question instead of asking the server to rewrite stored rows.
      */
     guest?: boolean;
+    /**
+     * 비회원이 메인 사이트에서 방금 누른 질문을 이 화면이 바로 보낼 참이다(`?ask=1`). 이 브라우저의 지난 대화를
+     * 되살리지도 잇지도 않고 새 대화로 시작한다 — 되살리는 읽기보다 먼저 나간 첫 질문이 저장소의 지난 대화 키를
+     * 싣고 가, 화면에는 없는 어제 대화에 이어 붙었다. 마운트 때 한 번만 읽는다.
+     */
+    freshGuestConversation?: boolean;
 }
 
 /** The transcript, turn state and actions the chat shell renders and wires to its controls. */
@@ -195,6 +202,9 @@ export function useAgentStream(
     /** 방금 끝난 호출이 이어 받기로 넘어갔는가 — 그러면 비회원 저장소의 `pending`을 아직 지우지 않는다. */
     const resumingRef = useRef(false);
     const initialMessagesRef = useRef(options.initialMessages);
+    const freshGuestConversationRef = useRef(
+        options.freshGuestConversation === true
+    );
 
     const updateStatus = useCallback((next: AgentStreamStatus): void => {
         statusRef.current = next;
@@ -549,8 +559,14 @@ export function useAgentStream(
 
     // 비회원이 같은 브라우저로 돌아왔다 — 브라우저에 남긴 키로 마지막 대화를 불러오고, 답을 기다리던 질문이 있으면
     // 그 말풍선과 함께 기다림 상태로 시작한다. 그사이 새 질문을 보냈으면 덮지 않는다.
+    // 방금 누른 질문으로 새 대화를 시작하는 방문이면 지난 키를 지우고 되살리지 않는다 — 키를 남겨 두면 그 질문이
+    // 지난 대화에 이어 붙고, 새 대화의 키는 첫 턴의 `meta`가 다시 적는다.
     useEffect(() => {
         if (!guest) return;
+        if (freshGuestConversationRef.current) {
+            clearGuestChat();
+            return;
+        }
         const entry = readGuestChat(Date.now());
         if (entry === null) return;
         guestKeyRef.current = entry.key;

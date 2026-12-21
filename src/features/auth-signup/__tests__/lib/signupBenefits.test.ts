@@ -1,5 +1,10 @@
-import { TIER_CONFIG, type TierConfig } from '@y0ngha/siglens-core';
+import {
+    AGENT_LIMITS,
+    TIER_CONFIG,
+    type TierConfig,
+} from '@y0ngha/siglens-core';
 import { signupBenefits } from '@/features/auth-signup/lib/signupBenefits';
+import { WATCHLIST_MAX_MEMBER } from '@/shared/config/watchlist';
 import { MESSAGE_CATALOGS } from '@/shared/test-utils/messageCatalogs';
 
 /** 가입 회원 등급이 무료와 모든 면에서 같은 설정. 항목이 하나도 없어야 한다. */
@@ -24,34 +29,67 @@ const IDENTICAL: TierConfig = {
     featureFlags: { ...TIER_CONFIG.featureFlags, enableMeteredReveal: false },
 };
 
+/** 비회원과 회원의 시그렌즈 AI 한도가 같은 설정. AI 항목이 없어야 한다. */
+const AGENT_IDENTICAL = {
+    turnsPerDay: { free: Infinity, member: Infinity, pro: Infinity },
+    conversationsMax: { free: 100, member: 100, pro: 100 },
+};
+
 describe('signupBenefits', () => {
-    it('실제 등급 설정에서 다섯 항목을 화면 순서대로 돌려준다(가격대가 맨 앞)', () => {
+    it('실제 등급 설정에서 일곱 항목을 화면 순서대로 돌려준다(가격대가 맨 앞)', () => {
         expect(signupBenefits()).toEqual([
             { kind: 'levels' },
             { kind: 'timeframes', from: '5Min', to: '1Week' },
             { kind: 'detail' },
             { kind: 'models', count: 5 },
             { kind: 'emailReport' },
+            { kind: 'agent' },
+            { kind: 'watchlist', max: WATCHLIST_MAX_MEMBER },
         ]);
     });
 
-    it('어떤 항목도 하루 사용 한도를 약속하지 않는다(한도는 등급 간 차이가 없다)', () => {
-        // 항목 종류는 다섯 가지뿐이고, 그 어느 것도 사용량·한도 문구가 아니다.
-        const kinds = signupBenefits().map(benefit => benefit.kind);
-        expect(kinds).toEqual([
-            'levels',
-            'timeframes',
-            'detail',
-            'models',
-            'emailReport',
-        ]);
-        // 실제 카탈로그 문구에도 한도·무제한 표현이 없다.
-        const catalog = JSON.stringify(
-            MESSAGE_CATALOGS.ko.features['auth-signup'].SignupBenefits
-        );
+    /**
+     * 분석의 하루 사용 한도는 등급 간 차이가 없어 약속할 것이 없다. 시그렌즈 AI의 질문 횟수만 다르다
+     * (`AGENT_LIMITS.turnsPerDay`: 비회원은 하루 몇 번, 회원은 제한 없음) — 그래서 횟수 문구는 AI 항목
+     * 하나에만 있고, 나머지 항목과 "무제한" 같은 단정은 없다.
+     */
+    it('횟수 문구는 시그렌즈 AI 항목에만 있고, 다른 항목은 사용량·한도를 약속하지 않는다', () => {
+        expect(Number.isFinite(AGENT_LIMITS.turnsPerDay.free)).toBe(true);
+        expect(AGENT_LIMITS.turnsPerDay.member).toBe(Infinity);
+        const { agent, ...rest } =
+            MESSAGE_CATALOGS.ko.features['auth-signup'].SignupBenefits;
+        expect(agent).toContain('횟수');
+        const others = JSON.stringify(rest);
         ['한도', '무제한', '횟수', '하루'].forEach(word => {
-            expect(catalog).not.toContain(word);
+            expect(others).not.toContain(word);
         });
+        expect(agent).not.toContain('무제한');
+    });
+
+    it('시그렌즈 AI 한도가 비회원과 같으면 AI 항목이 없다', () => {
+        const kinds = signupBenefits(
+            TIER_CONFIG,
+            undefined,
+            undefined,
+            AGENT_IDENTICAL
+        ).map(b => b.kind);
+        expect(kinds).not.toContain('agent');
+    });
+
+    it('질문 횟수만 다르고 대화 저장이 같으면 AI 항목이 없다(문구가 둘을 함께 약속한다)', () => {
+        const kinds = signupBenefits(TIER_CONFIG, undefined, undefined, {
+            turnsPerDay: AGENT_LIMITS.turnsPerDay,
+            conversationsMax: AGENT_IDENTICAL.conversationsMax,
+        }).map(b => b.kind);
+        expect(kinds).not.toContain('agent');
+    });
+
+    it('대화 저장만 다르고 회원도 횟수 제한이 있으면 AI 항목이 없다', () => {
+        const kinds = signupBenefits(TIER_CONFIG, undefined, undefined, {
+            turnsPerDay: { free: 10, member: 30, pro: 30 },
+            conversationsMax: AGENT_LIMITS.conversationsMax,
+        }).map(b => b.kind);
+        expect(kinds).not.toContain('agent');
     });
 
     it('core가 회원 등급에 열어 둔 주기라도 siglens 화면 목록(TIMEFRAMES) 밖이면 범위에 넣지 않는다', () => {
@@ -147,7 +185,14 @@ describe('signupBenefits', () => {
         expect(kinds).toContain('timeframes');
     });
 
-    it('모든 항목이 같으면 빈 목록이다', () => {
-        expect(signupBenefits(IDENTICAL, ['free', 'member'])).toEqual([]);
+    it('등급 설정이 모두 같아도 회원만 쓰는 보유종목 관리 항목은 남는다', () => {
+        expect(
+            signupBenefits(
+                IDENTICAL,
+                ['free', 'member'],
+                undefined,
+                AGENT_IDENTICAL
+            )
+        ).toEqual([{ kind: 'watchlist', max: WATCHLIST_MAX_MEMBER }]);
     });
 });

@@ -1967,6 +1967,96 @@ describe('useAgentStream 비회원 이어 받기(방침 v18 시행 뒤)', () => 
         expect(result.current.guestConversationStored).toBe(true);
     });
 
+    describe('메인 사이트에서 방금 누른 질문으로 온 비회원(freshGuestConversation)', () => {
+        const OLD_KEY = 'oldOldOldOldOldOldOldQ';
+        const storeOldConversation = (): void => {
+            localStorage.setItem(
+                GUEST_CHAT_STORE_KEY,
+                JSON.stringify({
+                    key: OLD_KEY,
+                    updatedAt: Date.now() - 10_000,
+                    pending: {
+                        question: '어제 질문',
+                        since: Date.now() - 10_000,
+                    },
+                })
+            );
+            getGuestConversationAction.mockResolvedValue([
+                {
+                    ...view(0, 'user', '앞 질문'),
+                    createdAt: new Date(Date.now() - 30_000).toISOString(),
+                },
+                {
+                    ...view(1, 'assistant', '앞 답'),
+                    createdAt: new Date(Date.now() - 30_000).toISOString(),
+                },
+            ]);
+        };
+
+        it('지난 대화를 되살리지 않고 첫 질문에 지난 키를 싣지 않으며, 새 대화의 키를 적는다', async () => {
+            storeOldConversation();
+            const bodies: Array<Record<string, unknown>> = [];
+            vi.spyOn(globalThis, 'fetch').mockImplementation(
+                async (_url, init) => {
+                    bodies.push(JSON.parse(String(init?.body)));
+                    return sse([
+                        `event: meta\ndata: {"guestConversationKey":"${KEY}","startedAt":${Date.now()}}`,
+                        'event: text\ndata: {"delta":"답"}',
+                        'event: done\ndata: {}',
+                    ]);
+                }
+            );
+            const { result } = renderHook(() =>
+                useAgentStream({
+                    conversationId: null,
+                    initialMessages: [],
+                    guest: true,
+                    freshGuestConversation: true,
+                })
+            );
+            // 지난 키는 마운트 때 지워진다 — 보내기 전에 이미 없다.
+            expect(stored()).toBeNull();
+            act(() => {
+                void result.current.send('방금 누른 질문');
+            });
+            await waitFor(() => expect(result.current.status).toBe('idle'));
+
+            expect(getGuestConversationAction).not.toHaveBeenCalled();
+            expect(bodies).toHaveLength(1);
+            expect(defined(bodies[0])).not.toHaveProperty(
+                'guestConversationKey'
+            );
+            expect(result.current.messages.map(m => m.content)).toEqual([
+                '방금 누른 질문',
+                '답',
+            ]);
+            expect(stored()).toEqual({
+                key: KEY,
+                updatedAt: expect.any(Number),
+            });
+        });
+
+        it('그런 방문이 아니면(false) 지난 대화를 그대로 되살린다', async () => {
+            storeOldConversation();
+            const { result } = renderHook(() =>
+                useAgentStream({
+                    conversationId: null,
+                    initialMessages: [],
+                    guest: true,
+                    freshGuestConversation: false,
+                })
+            );
+            await waitFor(() => expect(result.current.status).toBe('resuming'));
+            expect(getGuestConversationAction).toHaveBeenCalledWith(OLD_KEY);
+            expect(result.current.messages.map(m => m.content)).toEqual([
+                '앞 질문',
+                '앞 답',
+                '어제 질문',
+                '',
+            ]);
+        });
+    });
+
     it('돌아왔을 때 대기 질문의 답이 이미 저장됐으면 대화만 그리고 대기를 지운다', async () => {
         localStorage.setItem(
             GUEST_CHAT_STORE_KEY,

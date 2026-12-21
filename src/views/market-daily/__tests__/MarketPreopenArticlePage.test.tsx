@@ -18,7 +18,7 @@ import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTr
 import ko from '../../../../messages/ko.json';
 import { MarketPreopenArticlePage } from '../MarketPreopenArticlePage';
 
-/** 화면의 "시그렌즈 AI에게 물어보기" 질문 칩(ai.siglens.io 링크) 주소들. */
+/** 화면의 "AI에게 묻기" 질문 칩(ai.siglens.io 링크) 주소들. */
 function askHrefs(): string[] {
     return [...document.querySelectorAll('a')]
         .map(anchor => anchor.getAttribute('href') ?? '')
@@ -404,7 +404,7 @@ describe('MarketPreopenArticlePage - 링크', () => {
         ).toContain('/market/daily/us');
     });
 
-    it('"시그렌즈 AI에게 물어보기"는 그날 날짜가 든 개장 질문과 다음 FOMC 질문이 채워진다', async () => {
+    it('"AI에게 묻기"는 그날 날짜가 든 개장 질문과 다음 FOMC 질문이 채워진다', async () => {
         await renderPage();
 
         expect(askHrefs().map(questionOf)).toEqual([

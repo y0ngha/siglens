@@ -25,13 +25,13 @@ test.describe('SIGLENS AI agent chat', () => {
         // before landing back on the ai host.
         await expect(page).toHaveURL(new RegExp(`^${AI}/(ko/)?$`));
         // Task S3: the ai host renders the shared main `Header` (not the old
-        // bespoke `AiHeader`) — its `SIGLENS AI` wordmark shows `aria-current`
+        // bespoke `AiHeader`) — its AI wordmark (ko name `시그렌즈 AI Beta`) shows `aria-current`
         // when `useHrefBase() !== ''`, and the language/theme settings ride
         // along with the rest of the shared chrome — for a member they live in
         // the avatar menu.
         const banner = page.getByRole('banner');
         await expect(
-            banner.getByRole('link', { name: 'SIGLENS AI Beta' })
+            banner.getByRole('link', { name: '시그렌즈 AI Beta' })
         ).toHaveAttribute('aria-current', 'page');
         await banner.getByRole('button', { name: /사용자 메뉴/ }).click();
         await banner.getByRole('button', { name: /^테마/ }).click();
@@ -348,7 +348,8 @@ test.describe('SIGLENS AI agent chat', () => {
             new RegExp(`<a[^>]+href="${AI}[^"]*"[^>]*>`)
         )?.[0];
         expect(anchor).toBeDefined();
-        expect(anchor).toContain('aria-label="SIGLENS AI Beta"');
+        // ko 화면의 제품명은 `시그렌즈 AI`다(로고 락업의 이름도 로케일을 따른다).
+        expect(anchor).toContain('aria-label="시그렌즈 AI Beta"');
         // The home hero's one-line AI teaser (ko `시그렌즈 AI`) also points at the ai host.
         expect(html).toMatch(
             new RegExp(
@@ -433,6 +434,37 @@ test.describe('SIGLENS AI agent chat', () => {
         ).toHaveValue('NVDA 지금 어때?');
         await expect(page.getByText(/\[E2E agent\]/)).toHaveCount(0);
         await expect(page).toHaveURL(/\?q=/);
+    });
+
+    test('ask=1 이 붙어도 메인 사이트에서 누른 것이 아니면(referrer 없음) 채우기만 하고 q·ask 를 지운다', async ({
+        page,
+    }) => {
+        await page.goto(
+            `${AI}/?q=${encodeURIComponent('NVDA 지금 어때?')}&ask=1`
+        );
+        await expect(
+            page.getByRole('textbox', { name: /메시지 입력/ })
+        ).toHaveValue('NVDA 지금 어때?');
+        await expect(page).not.toHaveURL(/[?&](q|ask)=/);
+        await expect(page.getByText(/\[E2E agent\]/)).toHaveCount(0);
+    });
+
+    test('메인 사이트에서 누른 ask=1 질문은 도착하자마자 한 번 보낸다', async ({
+        page,
+    }) => {
+        // 떠 있는 버튼·차트의 AI 링크·질문 칩을 누른 것과 같다 — referrer가 메인 사이트다.
+        await page.goto(
+            `${AI}/?q=${encodeURIComponent('AAPL 지금 얼마야')}&ask=1`,
+            { referer: `${MAIN}/AAPL` }
+        );
+        await expect(page.getByText(/\[E2E agent\]/)).toBeVisible();
+        await expect(
+            page.getByRole('textbox', { name: /메시지 입력/ })
+        ).toHaveValue('');
+        await expect(page).not.toHaveURL(/[?&](q|ask)=/);
+        // 새로고침은 다시 보내지 않는다(주소에 질문이 남지 않고, 이동 종류도 reload다).
+        await page.reload();
+        await expect(page.locator('article[data-role="user"]')).toHaveCount(1);
     });
 });
 

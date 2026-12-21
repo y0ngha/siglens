@@ -108,7 +108,7 @@ describe('AiNavLink', () => {
     describe('wordmark variant (logo lockup)', () => {
         it('shows "AI" + the Beta tag but keeps the full accessible name and the ai href', () => {
             render(<AiNavLink variant="wordmark" />);
-            const link = screen.getByRole('link', { name: 'SIGLENS AI Beta' });
+            const link = screen.getByRole('link', { name: '시그렌즈 AI Beta' });
             expect(link).toHaveTextContent(/^AI Beta$/);
             expect(link).toHaveAttribute('translate', 'no');
             expect(link).toHaveAttribute(
@@ -126,8 +126,19 @@ describe('AiNavLink', () => {
                 </LocaleProvider>
             );
             expect(
-                screen.getByRole('link', { name: 'SIGLENS AI Beta' })
+                screen.getByRole('link', { name: '시그렌즈 AI Beta' })
             ).toHaveAttribute('aria-current', 'page');
+        });
+
+        it('names the product in the locale: SIGLENS AI Beta outside ko', () => {
+            render(
+                <LocaleProvider locale="en">
+                    <AiNavLink variant="wordmark" />
+                </LocaleProvider>
+            );
+            expect(
+                screen.getByRole('link', { name: 'SIGLENS AI Beta' })
+            ).toHaveTextContent(/^AI Beta$/);
         });
     });
 });

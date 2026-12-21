@@ -15,10 +15,11 @@ describe('buildHandoffNext', () => {
             buildHandoffNext('ko', '/', {
                 gclid: 'G1',
                 q: 'a b',
+                ask: '1',
                 utm_source: 'google',
                 foo: 'x',
             })
-        ).toBe('/?q=a%20b&gclid=G1&utm_source=google');
+        ).toBe('/?q=a%20b&ask=1&gclid=G1&utm_source=google');
     });
 
     it('빈 값과 배열 값은 버린다', () => {

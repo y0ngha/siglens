@@ -48,7 +48,11 @@ test.describe('email report sample', () => {
             page.getByRole('link', {
                 name: koMessage('features.email-report-sample.signup'),
             })
-        ).toHaveAttribute('href', '/signup');
+        ).toHaveAttribute(
+            'href',
+            // 가입을 마치면 이 샘플 화면으로 돌아온다.
+            `/signup?next=${encodeURIComponent(SAMPLE_PATH)}`
+        );
     });
 
     for (const symbol of ['NVDA', 'AAPL']) {

@@ -1,5 +1,5 @@
 /**
- * 오른쪽 아래에 떠 있는 "시그렌즈 AI에게 물어보기" 링크(`/[symbol]/*`·차트 가이드 항목).
+ * 오른쪽 아래에 떠 있는 "AI에게 묻기" 링크(`/[symbol]/*`·차트 가이드 항목).
  *
  * 차트 탭에서는 `AskAiInlineLink`가 패널 본문에 있으므로 이 버튼은 숨겨진다
  * (`globals.css`의 `[data-ask-ai-inline]` 규칙).
@@ -57,17 +57,17 @@ const FAB_ICON_ONLY_MOBILE = 'max-sm:size-11 max-sm:justify-center max-sm:px-0';
 const LABEL_ICON_ONLY_MOBILE = 'max-sm:sr-only';
 
 /**
- * `ai.siglens.io`로 질문을 미리 채워 새 탭에서 여는 플로팅 링크.
+ * `ai.siglens.io`로 질문을 실어 새 탭에서 여는 플로팅 링크.
  *
- * 패널을 열지 않는다 — 질문은 입력창에 채워질 뿐 자동 전송되지 않는다(`aiAskUrl` 계약).
- * 질문 문장은 서버에서 번역해 넘기고, 지금 탭에 맞는 대상을 고르는 일만 클라이언트 조각(`AskAiFabLink`)이 한다.
+ * 패널을 열지 않는다. 사용자가 누를 때만 열리는 링크라 `ask=1`을 붙여, 도착한 AI 화면이 그 질문을 바로
+ * 보낸다(`aiAskUrl`의 `sendOnArrival`). 질문 문장은 서버에서 번역해 넘기고, 지금 탭에 맞는 대상을 고르는
+ * 일만 클라이언트 조각(`AskAiFabLink`)이 한다.
  *
- * 라벨은 1536px 미만에서 짧은 문구, 그 이상에서 긴 문구다. 가운데 열(`max-w-5xl`)이 좁은
- * 화면에서 긴 문구가 본문 오른쪽 끝과 겹치지 않게 하려는 것이다.
+ * 라벨은 모든 폭에서 짧은 "AI에게 묻기" 하나다(차트의 AI 링크, 질문 칩과 같은 이름). 가운데 열(`max-w-5xl`)이
+ * 좁은 화면에서도 본문 오른쪽 끝과 겹치지 않는다.
  *
- * 접근성 이름은 보이는 라벨 + 숨긴 "(새 탭)" 안내로 만든다. 짧은 라벨만 보일 때
- * `aria-label`로 긴 문구를 못박으면 보이는 글자가 이름에 들어가지 않아 음성 제어
- * ("AI에게 묻기 누르기")가 링크를 찾지 못한다.
+ * 접근성 이름은 보이는 라벨 + 숨긴 "(새 탭)" 안내로 만든다. `aria-label`로 다른 문구를 못박으면 보이는
+ * 글자가 이름에 들어가지 않아 음성 제어("AI에게 묻기 누르기")가 링크를 찾지 못한다.
  */
 export async function AskAiFab(props: AskAiFabProps) {
     const t = await getTranslations('widgets.ask-ai-fab');
@@ -75,7 +75,8 @@ export async function AskAiFab(props: AskAiFabProps) {
     // 종목 페이지(`name`)는 탭마다 묻는 것이 다르다 — 뉴스 탭이면 뉴스를, 재무제표 탭이면 재무를 묻는다.
     // 키를 리터럴로 적는다(extract.mjs가 정적으로 수집한다).
     const name = props.name;
-    const ask = (question: string) => aiAskUrl(props.localePrefix, question);
+    const ask = (question: string) =>
+        aiAskUrl(props.localePrefix, question, { sendOnArrival: true });
     const hrefByTab: Partial<Record<AskAiTab, string>> | undefined =
         name === undefined
             ? undefined
@@ -102,15 +103,13 @@ export async function AskAiFab(props: AskAiFabProps) {
                 <AiSparkIcon />
             </span>
             <span
-                className={cn(
-                    '2xl:hidden',
-                    props.iconOnlyOnMobile && LABEL_ICON_ONLY_MOBILE
-                )}
+                className={
+                    props.iconOnlyOnMobile ? LABEL_ICON_ONLY_MOBILE : undefined
+                }
             >
-                {t('shortLabel')}
+                {t('label')}
             </span>
-            <span className="hidden 2xl:inline">{t('label')}</span>
-            {/* 공백을 두어 이름이 "…물어보기 (새 탭)"으로 띄어 읽히게 한다(sr-only 조각은 붙어 이어진다). */}
+            {/* 공백을 두어 이름이 "…묻기 (새 탭)"으로 띄어 읽히게 한다(sr-only 조각은 붙어 이어진다). */}
             <span className="sr-only"> {t('newTab')}</span>
         </AskAiFabLink>
     );

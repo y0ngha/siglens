@@ -5,7 +5,8 @@ import { cn } from '@/shared/lib/cn';
 
 interface AskSiglensAiLinkProps {
     /**
-     * 입력창에 미리 채울 질문 1~3개(자동 전송되지 않는다 — `aiAskUrl` 계약). 질문마다 칩 하나다. 화면의 내용으로 만든
+     * AI에게 보낼 질문 1~3개. 칩은 누를 때만 열리므로 도착한 AI 화면이 그 질문을 바로 보낸다(`aiAskUrl`의
+     * `sendOnArrival`). 질문마다 칩 하나다. 화면의 내용으로 만든
      * 문장이라야 하고, 3개를 넘는 질문은 그리지 않는다(고르는 일이 화면의 한 가지를 흐린다).
      */
     readonly questions: readonly string[];
@@ -22,7 +23,7 @@ const LINK_CLASS_NAME = cn(
 );
 
 /**
- * 콘텐츠 화면 아래의 "시그렌즈 AI에게 물어보기" 질문 칩(시장 글, 이슈, 시장 기대). 이 화면들의 한 가지는 읽는 것이고
+ * 콘텐츠 화면 아래의 "AI에게 묻기" 질문 칩(시장 글, 이슈, 시장 기대). 이 화면들의 한 가지는 읽는 것이고
  * AI는 다른 서비스(`ai.siglens.io`)로 나가는 보조 출구라 채움이 아니라 테두리다(`UX.md#UX-1`, `UX-2`). 질문은 화면의
  * 내용에 맞춰 미리 채워지고, 눌러서 고르는 칩이라 빈 입력창에서 시작하지 않는다.
  *
@@ -48,7 +49,9 @@ export function AskSiglensAiLink({
                 {shown.map(question => (
                     <li key={question}>
                         <a
-                            href={aiAskUrl(localePrefix, question)}
+                            href={aiAskUrl(localePrefix, question, {
+                                sendOnArrival: true,
+                            })}
                             target="_blank"
                             rel="nofollow noopener"
                             className={LINK_CLASS_NAME}

@@ -156,7 +156,7 @@ describe('Header', () => {
     describe('SIGLENS AI logo lockup', () => {
         it('main host: the AI wordmark next to the logo links to the AI product; the logo goes home', () => {
             render(<Header currentUser={null} />);
-            const ai = screen.getByRole('link', { name: 'SIGLENS AI Beta' });
+            const ai = screen.getByRole('link', { name: '시그렌즈 AI Beta' });
             expect(ai).toHaveTextContent(/^AI Beta$/);
             expect(ai).toHaveAttribute('href', `${AI_SITE_URL}/`);
             expect(ai).not.toHaveAttribute('aria-current');
@@ -167,7 +167,7 @@ describe('Header', () => {
             expect(logo).toHaveAttribute('aria-label', 'SIGLENS 홈');
             // No duplicate entry in the desktop nav: the lockup is the entry point.
             expect(
-                screen.getAllByRole('link', { name: 'SIGLENS AI Beta' })
+                screen.getAllByRole('link', { name: '시그렌즈 AI Beta' })
             ).toHaveLength(1);
         });
 
@@ -178,7 +178,7 @@ describe('Header', () => {
                 </LocaleProvider>
             );
             expect(
-                screen.getByRole('link', { name: 'SIGLENS AI Beta' })
+                screen.getByRole('link', { name: '시그렌즈 AI Beta' })
             ).toHaveAttribute('aria-current', 'page');
             const logo = screen.getByTitle('홈으로');
             expect(
