@@ -79,7 +79,10 @@ describe('fetchFredApiSeries', () => {
         const result = await fetchFredApiSeries('T10YIE', '2026-12-15', KEY);
 
         expect(result.ok && result.data.latest.value).toBe(2.14);
-        const [url, init] = fetchSpy.mock.calls[0] ?? [];
+        const [url, init] =
+            fetchSpy.mock.calls.find(([input]) =>
+                String(input).startsWith('https://api.stlouisfed.org/')
+            ) ?? [];
         const requested = new URL(String(url));
         expect(requested.origin + requested.pathname).toBe(
             'https://api.stlouisfed.org/fred/series/observations'

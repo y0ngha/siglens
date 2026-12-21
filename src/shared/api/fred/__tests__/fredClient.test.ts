@@ -55,7 +55,9 @@ describe('fetchFredSeries', () => {
             expect(mocks.fetchFredCsvSeries).toHaveBeenCalledTimes(2);
             expect(mocks.fetchFredApiSeries).not.toHaveBeenCalled();
             expect(warn).toHaveBeenCalledTimes(1);
-            expect(warn.mock.calls[0]?.[0]).toContain('not set');
+            expect(warn).toHaveBeenCalledWith(
+                expect.stringContaining('not set')
+            );
         });
 
         it('형식이 틀린 키는 쓰지 않고, 경고에 키 값을 싣지 않는다', async () => {
@@ -67,8 +69,12 @@ describe('fetchFredSeries', () => {
 
             expect(mocks.fetchFredApiSeries).not.toHaveBeenCalled();
             expect(mocks.fetchFredCsvSeries).toHaveBeenCalledTimes(1);
-            expect(warn.mock.calls[0]?.[0]).toContain('malformed');
-            expect(warn.mock.calls[0]?.[0]).not.toContain(badKey);
+            expect(warn).toHaveBeenCalledWith(
+                expect.stringContaining('malformed')
+            );
+            expect(warn).not.toHaveBeenCalledWith(
+                expect.stringContaining(badKey)
+            );
         });
     });
 });
