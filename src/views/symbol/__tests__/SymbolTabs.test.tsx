@@ -151,6 +151,28 @@ describe('SymbolTabs', () => {
         expect(placeholder).not.toBeNull();
     });
 
+    it('종목 정보가 도착한 뒤에야 레일의 넘침 가장자리를 잰다', () => {
+        vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(
+            600
+        );
+        vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(
+            300
+        );
+        (useAssetInfo as ReturnType<typeof vi.fn>).mockReturnValue(undefined);
+        const { rerender } = render(<SymbolTabs symbol="aapl" />);
+        expect(document.querySelector('[data-overflow-end]')).toBeNull();
+
+        (useAssetInfo as ReturnType<typeof vi.fn>).mockReturnValue(
+            EQUITY_ASSET
+        );
+        rerender(<SymbolTabs symbol="aapl" />);
+
+        expect(screen.getByRole('navigation')).toHaveAttribute(
+            'data-overflow-end'
+        );
+        vi.restoreAllMocks();
+    });
+
     it('assetInfo가 null(미지 심볼)이면 us-equity 전체 탭 세트를 렌더한다 (로딩 placeholder 아님, 크립토 필터링 없음)', () => {
         // null = the query resolved but no matching asset found (unknown symbol).
         // SymbolTabs should fall back to DEFAULT_MARKET_PROFILE (us-equity)

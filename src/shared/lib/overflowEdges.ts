@@ -1,4 +1,4 @@
-export interface OverflowEdges {
+interface OverflowEdges {
     /** 왼쪽에 가려진 내용이 있다(이미 오른쪽으로 밀렸다). */
     readonly start: boolean;
     /** 오른쪽에 가려진 내용이 더 있다. */

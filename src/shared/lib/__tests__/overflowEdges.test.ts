@@ -41,4 +41,9 @@ describe('getOverflowEdges', () => {
         expect(getOverflowEdges(199.5, 500, 300).end).toBe(false);
         expect(getOverflowEdges(198.9, 500, 300).end).toBe(true);
     });
+
+    it('끝 허용치 경계(남은 폭이 정확히 1px)는 끝에 닿은 것이다', () => {
+        expect(getOverflowEdges(0, 301, 300).end).toBe(false);
+        expect(getOverflowEdges(0, 301.1, 300).end).toBe(true);
+    });
 });

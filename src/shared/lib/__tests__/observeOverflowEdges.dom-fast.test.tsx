@@ -1,13 +1,37 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { observeOverflowEdges } from '../observeOverflowEdges';
 
-const resizeCallbacks: Array<() => void> = [];
-const mutationCallbacks: Array<() => void> = [];
-const resizeDisconnect = vi.fn();
-const mutationDisconnect = vi.fn();
-const observed: Element[] = [];
+type Call = readonly [name: string, ...args: unknown[]];
 
+let resizeCalls: Call[] = [];
+let mutationCalls: Call[] = [];
+let resizeCallback: () => void = () => {};
+let mutationCallback: () => void = () => {};
 let scrollWidth = 500;
+
+class FakeResizeObserver {
+    constructor(cb: () => void) {
+        resizeCallback = cb;
+    }
+    observe(el: Element) {
+        resizeCalls.push(['observe', el]);
+    }
+    disconnect() {
+        resizeCalls.push(['disconnect']);
+    }
+}
+
+class FakeMutationObserver {
+    constructor(cb: () => void) {
+        mutationCallback = cb;
+    }
+    observe(el: Element, options: unknown) {
+        mutationCalls.push(['observe', el, options]);
+    }
+    disconnect() {
+        mutationCalls.push(['disconnect']);
+    }
+}
 
 function makeRail() {
     const rail = document.createElement('nav');
@@ -18,33 +42,10 @@ function makeRail() {
 describe('observeOverflowEdges', () => {
     beforeEach(() => {
         scrollWidth = 500;
-        resizeCallbacks.length = 0;
-        mutationCallbacks.length = 0;
-        observed.length = 0;
-        resizeDisconnect.mockClear();
-        mutationDisconnect.mockClear();
-        vi.stubGlobal(
-            'ResizeObserver',
-            class {
-                constructor(cb: () => void) {
-                    resizeCallbacks.push(cb);
-                }
-                observe(el: Element) {
-                    observed.push(el);
-                }
-                disconnect = resizeDisconnect;
-            }
-        );
-        vi.stubGlobal(
-            'MutationObserver',
-            class {
-                constructor(cb: () => void) {
-                    mutationCallbacks.push(cb);
-                }
-                observe() {}
-                disconnect = mutationDisconnect;
-            }
-        );
+        resizeCalls = [];
+        mutationCalls = [];
+        vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+        vi.stubGlobal('MutationObserver', FakeMutationObserver);
         vi.spyOn(
             HTMLElement.prototype,
             'scrollWidth',
@@ -60,40 +61,67 @@ describe('observeOverflowEdges', () => {
         vi.restoreAllMocks();
     });
 
+    it('줄과 각 자식의 크기를, 줄의 자식·글자 변화를 관찰한다', () => {
+        const rail = makeRail();
+        observeOverflowEdges(rail);
+
+        expect(resizeCalls).toEqual([
+            ['disconnect'],
+            ['observe', rail],
+            ['observe', rail.children[0]],
+            ['observe', rail.children[1]],
+        ]);
+        expect(mutationCalls).toEqual([
+            [
+                'observe',
+                rail,
+                { childList: true, characterData: true, subtree: true },
+            ],
+        ]);
+    });
+
     it('크기가 바뀌면 다시 재서 속성을 고친다', () => {
         const rail = makeRail();
         observeOverflowEdges(rail);
         expect(rail).toHaveAttribute('data-overflow-end');
 
         scrollWidth = 300;
-        resizeCallbacks[0]();
+        resizeCallback();
 
         expect(rail).not.toHaveAttribute('data-overflow-end');
     });
 
-    it('항목이 바뀌면 다시 재고 새 자식까지 관찰한다', () => {
+    it('항목이 바뀌면 관찰을 끊고 새 자식까지 다시 건 뒤 다시 잰다', () => {
         const rail = makeRail();
         observeOverflowEdges(rail);
+        resizeCalls = [];
         const added = document.createElement('a');
         rail.append(added);
         scrollWidth = 300;
 
-        mutationCallbacks[0]();
+        mutationCallback();
 
+        expect(resizeCalls).toEqual([
+            ['disconnect'],
+            ['observe', rail],
+            ['observe', rail.children[0]],
+            ['observe', rail.children[1]],
+            ['observe', added],
+        ]);
         expect(rail).not.toHaveAttribute('data-overflow-end');
-        expect(observed).toContain(added);
     });
 
-    it('정리하면 관찰을 끊고 스크롤해도 속성이 바뀌지 않는다', () => {
+    it('정리하면 두 관찰자를 끊고 스크롤해도 속성이 바뀌지 않는다', () => {
         const rail = makeRail();
         const cleanup = observeOverflowEdges(rail);
+        resizeCalls = [];
         cleanup();
 
         scrollWidth = 300;
         rail.dispatchEvent(new Event('scroll'));
 
-        expect(resizeDisconnect).toHaveBeenCalled();
-        expect(mutationDisconnect).toHaveBeenCalled();
+        expect(resizeCalls).toEqual([['disconnect']]);
+        expect(mutationCalls).toContainEqual(['disconnect']);
         expect(rail).toHaveAttribute('data-overflow-end');
     });
 });

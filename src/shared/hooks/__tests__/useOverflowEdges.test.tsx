@@ -50,4 +50,24 @@ describe('useOverflowEdges', () => {
 
         expect(getByTestId('rail')).toHaveAttribute('data-overflow-end');
     });
+
+    it('ref가 비어 있으면 던지지 않고 관찰하지 않는다', () => {
+        const observe = vi.fn();
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe = observe;
+                disconnect() {}
+            }
+        );
+        function Empty() {
+            const ref = useRef<HTMLDivElement>(null);
+            useOverflowEdges(ref);
+            return null;
+        }
+
+        expect(() => render(<Empty />)).not.toThrow();
+        expect(observe).not.toHaveBeenCalled();
+        vi.unstubAllGlobals();
+    });
 });

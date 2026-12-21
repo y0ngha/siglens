@@ -114,5 +114,14 @@ describe('KeepCurrentTabInView', () => {
             expect(rail).not.toHaveAttribute('data-overflow-end');
             expect(rail).not.toHaveAttribute('data-overflow-start');
         });
+
+        it('첫 자식이 요소가 아니면 던지지 않고 아무것도 달지 않는다', () => {
+            const { container } = render(
+                <KeepCurrentTabInView>글자만</KeepCurrentTabInView>
+            );
+
+            expect(container.firstElementChild?.children).toHaveLength(0);
+            expect(container.querySelector('[data-overflow-end]')).toBeNull();
+        });
     });
 });
