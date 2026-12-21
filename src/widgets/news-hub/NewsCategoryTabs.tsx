@@ -2,6 +2,7 @@
  * @file `/news/[category]` 페이지의 같은 지역 카테고리 탭 줄.
  */
 import { useTranslations } from 'next-intl';
+import { KeepCurrentTabInView } from '@/shared/ui/KeepCurrentTabInView';
 import { CategoryTab } from './ui/tabs/CategoryTab';
 import { buildCategoryTabs, type CategoryTabItem } from './utils/categoryTabs';
 
@@ -19,8 +20,8 @@ interface NewsCategoryTabsProps {
  * **같은 지역의 카테고리만 나열하고, 지역에 카테고리가 하나뿐이면(한국·암호화폐)
  * 아무것도 렌더하지 않는다** — 판정과 이유는 `buildCategoryTabs` 참조.
  *
- * Server component (the active tab is known from the route param), so it adds
- * no client JS — `usePathname` is unnecessary.
+ * Server component (the active tab is known from the route param); only the
+ * `KeepCurrentTabInView` wrapper is client (scrolls the active tab in, edge fade).
  */
 export function NewsCategoryTabs({ activeCategory }: NewsCategoryTabsProps) {
     const t = useTranslations('widgets.news-hub');
@@ -31,17 +32,19 @@ export function NewsCategoryTabs({ activeCategory }: NewsCategoryTabsProps) {
     if (tabs.length === 0) return null;
 
     return (
-        <nav
-            aria-label={t('NewsCategoryTabs.ab8544')}
-            className="flex overflow-x-auto border-b border-secondary-700"
-        >
-            {tabs.map(tab => (
-                <CategoryTab
-                    key={tab.category}
-                    tab={tab}
-                    label={tCat(tab.labelKey)}
-                />
-            ))}
-        </nav>
+        <KeepCurrentTabInView className="block">
+            <nav
+                aria-label={t('NewsCategoryTabs.ab8544')}
+                className="scroll-fade-x flex overflow-x-auto border-b border-secondary-700"
+            >
+                {tabs.map(tab => (
+                    <CategoryTab
+                        key={tab.category}
+                        tab={tab}
+                        label={tCat(tab.labelKey)}
+                    />
+                ))}
+            </nav>
+        </KeepCurrentTabInView>
     );
 }

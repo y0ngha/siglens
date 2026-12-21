@@ -6,6 +6,7 @@ import {
     DEFAULT_MARKET_PROFILE,
     marketProfileOf,
 } from '@/shared/config/marketProfile/registry';
+import { useOverflowEdges } from '@/shared/hooks/useOverflowEdges';
 import { useAppPathname } from '@/shared/i18n/useAppPathname';
 import { cn } from '@/shared/lib/cn';
 import { trackPathClick } from '@/shared/lib/funnel/usageEvents';
@@ -62,6 +63,8 @@ export function SymbolTabs({ symbol }: SymbolTabsProps) {
     const assetInfo = useAssetInfo(symbol);
     const pendingHref = usePendingSymbolTab();
     const { railRef, activeRef } = useKeepActiveTabInRail(pathname);
+    // 레일(`nav`)은 종목 정보가 도착한 뒤에야 그려진다.
+    useOverflowEdges(railRef, assetInfo !== undefined);
 
     const upper = symbol.toUpperCase();
 
@@ -91,7 +94,7 @@ export function SymbolTabs({ symbol }: SymbolTabsProps) {
             // 각 탭 링크의 -mb-px가 1px 세로 오버플로를 만들어 모바일에서 원치 않는
             // 세로 스크롤(바)이 생긴다. overflow-y-hidden으로 세로 스크롤을 차단하고
             // 가로 스크롤만 유지한다.
-            className="overflow-x-auto overflow-y-hidden border-b border-secondary-700"
+            className="scroll-fade-x overflow-x-auto overflow-y-hidden border-b border-secondary-700"
         >
             {/* 래퍼는 폭도 여백도 갖지 않는다. 좌우 여백은 **링크 자신의 여백**이
                 내므로(첫 칸 `pl-4`), 첫 탭 라벨이 뷰포트에서 16px에 놓여 브레드크럼·차트 제목 줄과

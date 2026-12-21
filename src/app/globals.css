@@ -662,6 +662,44 @@ body:lang(zh) {
     mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, black, transparent);
 }
 
+/*
+ * 가로로 밀리는 줄의 숨은 쪽 가장자리를 흐리게 한다(`KeepCurrentTabInView` 등이 `data-overflow-start/end`를 건다).
+ * 덧그린 그라데이션 대신 mask라 줄의 배경 카드와 글자가 함께 사라지고, 라이트·다크 표면색을 맞출 필요가 없다.
+ * mask는 폭이 0이어도 테두리 상자 밖(카드 그림자)을 잘라내므로, 속성이 있을 때만 건다. 속성이 없으면(서버 렌더, 다 보이는
+ * 넓은 화면) 마스크도 없다. `scroll-padding`은 키보드 포커스가 흐린 구간 밑에 놓이지 않게 같은 폭을 비워 둔다.
+ */
+.scroll-fade-x {
+    --fade-start: 0px;
+    --fade-end: 0px;
+    scroll-padding-inline: var(--fade-start) var(--fade-end);
+}
+
+.scroll-fade-x[data-overflow-start],
+.scroll-fade-x[data-overflow-end] {
+    -webkit-mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--fade-start),
+        #000 calc(100% - var(--fade-end)),
+        transparent
+    );
+    mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--fade-start),
+        #000 calc(100% - var(--fade-end)),
+        transparent
+    );
+}
+
+.scroll-fade-x[data-overflow-start] {
+    --fade-start: 1.75rem;
+}
+
+.scroll-fade-x[data-overflow-end] {
+    --fade-end: 1.75rem;
+}
+
 @keyframes fade-up {
     from {
         opacity: 0;
