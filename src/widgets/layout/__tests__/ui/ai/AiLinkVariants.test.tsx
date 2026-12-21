@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import {
     AiAskLink,
+    AiIconLink,
     AiTextLink,
     AiWordmarkLink,
 } from '../../../ui/ai/AiLinkVariants';
@@ -37,9 +38,25 @@ describe('AI 진입 링크 변형', () => {
         expect(link).not.toHaveClass('bg-primary-600');
     });
 
+    /** 모바일 헤더 줄의 고스트 아이콘 링크: 채움·테두리 없음, 이름은 aria-label. */
+    it('icon은 aria-label이 이름이고 채움·테두리 없는 고스트다', () => {
+        render(<AiIconLink {...base} label="AI에게 묻기" onAiHost={false} />);
+
+        const link = screen.getByRole('link', { name: 'AI에게 묻기' });
+        expect(link).toHaveAttribute('aria-label', 'AI에게 묻기');
+        expect(link).toHaveClass('size-10', 'rounded-lg');
+        expect(link).not.toHaveClass('border', 'bg-primary-600');
+    });
+
     it.each([
         ['text', AiTextLink],
         ['wordmark', AiWordmarkLink],
+        [
+            'icon',
+            (props: React.ComponentProps<typeof AiTextLink>) => (
+                <AiIconLink {...props} label="AI에게 묻기" />
+            ),
+        ],
         [
             'ask',
             (props: React.ComponentProps<typeof AiTextLink>) => (

@@ -7,8 +7,8 @@
 import { getTranslations } from 'next-intl/server';
 import { aiAskUrl } from '@/shared/config/aiHost';
 import { cn } from '@/shared/lib/cn';
+import { AiSparkIcon } from '@/shared/ui/AiSparkIcon';
 import { FunnelPathArea } from '@/shared/ui/FunnelPathArea';
-import { AiSparkIcon } from './ui/AiSparkIcon';
 import { AskAiFabLink } from './ui/AskAiFabLink';
 import {
     resolveAskAiPrefill,

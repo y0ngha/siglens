@@ -27,6 +27,9 @@ import { settlePwaBanner } from '../support/pwaBanner';
  * `inert` attribute so the check is independent of CSS geometry.
  */
 
+/** 헤더 줄 AI 링크의 이름(아이콘 쪽만 `aria-label`로 갖는다). */
+const AI_ASK_LABEL = koMessage('widgets.layout.HeaderNav.askAi');
+
 /** Raw locator for the drawer — works regardless of the inert state. */
 const drawerSelector = '[role="dialog"][aria-label="메뉴"]';
 
@@ -261,7 +264,7 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
      * 테스트들은 이걸 못 잡는다 — 버튼 상자가 뷰포트 안에 다 들어오는지, 문서에 가로 스크롤이
      * 없는지를 직접 잰다. 헤더에 아이콘을 더하면 이 테스트가 먼저 깨져야 한다(`Header.tsx` "폭 예산").
      *
-     * 한 줄은 로고, 입력창 모양의 검색 버튼, 내 종목, (회원 아바타), 메뉴다. 검색 버튼이
+     * 한 줄은 로고, 입력창 모양의 검색 버튼, AI(아이콘), 내 종목, (회원 아바타), 메뉴다. 검색 버튼이
      * `flex-1`이라 폭이 모자라면 그것이 먼저 줄어든다 — 가장 좁은 폭에서도 누를 수 있는 폭(44px 이상)이
      * 남는지 함께 잰다. 홈은 헤더 검색을 숨길 수 있어(히어로 검색이 주인공) 다른 화면에서 잰다.
      */
@@ -295,12 +298,46 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
             const searchBox = await search.boundingBox();
             expect(searchBox?.width ?? 0).toBeGreaterThanOrEqual(44);
 
+            // 비회원은 전 폭에서 아이콘만 있는 AI 링크가 서고(이름이 aria-label인 쪽이 아이콘이다),
+            // 그래도 검색 버튼이 80px 아래로 눌리지 않는다.
+            const aiIcon = page
+                .getByRole('banner')
+                .locator(`a[aria-label="${AI_ASK_LABEL}"]`);
+            await expect(aiIcon).toBeVisible();
+            const aiBox = await aiIcon.boundingBox();
+            expect(aiBox).not.toBeNull();
+            if (aiBox === null) return;
+            expect(aiBox.x).toBeGreaterThanOrEqual(0);
+            expect(aiBox.x + aiBox.width).toBeLessThanOrEqual(width);
+            expect(searchBox?.width ?? 0).toBeGreaterThanOrEqual(80);
+
             const scrollWidth = await page.evaluate(
                 () => document.documentElement.scrollWidth
             );
             expect(scrollWidth).toBeLessThanOrEqual(width);
         });
     }
+
+    test('@webkit lg 이상에서는 AI 아이콘 링크가 숨고 글자 버튼이 대신 선다', async ({
+        page,
+    }) => {
+        test.skip(
+            test.info().project.name !== 'webkit',
+            '모바일 햄버거 메뉴는 webkit(모바일) 프로젝트에서만 실행된다'
+        );
+
+        await page.setViewportSize({ width: 1024, height: 740 });
+        await page.goto('/methodology');
+        await settlePwaBanner(page);
+
+        const banner = page.getByRole('banner');
+        await expect(
+            banner.locator(`a[aria-label="${AI_ASK_LABEL}"]`)
+        ).toBeHidden();
+        await expect(
+            banner.getByRole('link', { name: AI_ASK_LABEL })
+        ).toBeVisible();
+    });
 
     /**
      * 8. 폰 폭 비회원: 언어와 테마는 드로어에서 닿는다.

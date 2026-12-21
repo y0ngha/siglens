@@ -29,7 +29,7 @@ import { AUTH_STORAGE_STATE } from './e2e/support/authUser';
  *              those specs from the anon projects. webkit keeps its @webkit
  *              grep and only runs the iPhone-tagged subset.
  *
- *   authed-mobile → mobile-input-reachability.spec.ts only. Mobile viewport
+ *   authed-mobile → mobile-input-reachability + header-mobile-ai-authed specs only. Mobile viewport
  *              (Pixel 7) + the seeded user's storageState — the ONE project
  *              that opens the chart route on a mobile viewport while logged
  *              in, which is what the member-only holding popover needs
@@ -63,7 +63,8 @@ const AGENT_CHAT_SPEC = /agent-chat\.spec\.ts/;
  * 전용이라 모바일에서 차트 라우트에 실제 입력을 시도하는 프로젝트가 아예 없었고,
  * 그 공백에서 "시트 밖 입력이 전부 막히는" P0 결함이 전 스위트를 통과했다.
  */
-const AUTHED_MOBILE_SPECS = /mobile-input-reachability\.spec\.ts/;
+const AUTHED_MOBILE_SPECS =
+    /(mobile-input-reachability|header-mobile-ai-authed)\.spec\.ts/;
 
 export default defineConfig({
     testDir: './e2e/specs',

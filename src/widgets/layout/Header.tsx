@@ -1,5 +1,6 @@
 import { HeaderSearch } from '@/features/ticker-search/ui/HeaderSearch';
 import { WatchlistQuickButton } from '@/features/watchlist/ui/WatchlistQuickButton';
+import { cn } from '@/shared/lib/cn';
 import { AiNavLink } from './AiNavLink';
 import { HeaderMobileMenu } from './HeaderMobileMenu';
 import { HeaderNav } from './HeaderNav';
@@ -41,9 +42,9 @@ interface HeaderProps {
  * (`globals.css`의 `body:has([data-home-hero-search]) [data-header-search]`), 그때도 묶음이 로고 쪽으로
  * 무너지지 않고 오른쪽 끝에 남는다.
  *
- * `lg` 미만 한 줄: 좌우 패딩(32) + 로고(아이콘만) + 입력창 모양의 검색 버튼 + 내 종목(40) + 계정 영역 +
+ * `lg` 미만 한 줄: 좌우 패딩(32) + 로고(아이콘만) + 입력창 모양의 검색 버튼 + AI(40, 메인 호스트) + 내 종목(40) + 계정 영역 +
  * 햄버거(44)와 그 사이 갭. 비회원의 계정 영역은 비어 있다 — 언어·테마·로그인·회원가입은 드로어에 있다. 회원은
- * 아바타(40) 하나다(메뉴 안에 언어·테마 두 줄). 320px에서 검색 버튼은 비회원 약 140px, 회원 약 100px이다.
+ * 아바타(40) 하나다(메뉴 안에 언어·테마 두 줄). 320px에서 검색 버튼은 메인 호스트에서 비회원 약 92px이다(AI 아이콘 링크가 40px+갭 8px을 가져간다). 회원은 아바타가 더 서서 360px 미만에서 AI 아이콘을 접는다(약 100px 유지). 계산값이라 e2e 폭 테스트가 실측한다.
  * 헤더에 아이콘을 더하면 이 예산을 다시 잰다(`e2e/specs/header-mobile-nav.spec.ts`의 폭별 테스트가 먼저 깨진다).
  */
 /**
@@ -82,6 +83,18 @@ export function Header({
                     <AiNavLink
                         variant="ask"
                         className="hidden lg:inline-flex"
+                    />
+                )}
+                {/* 모바일(`lg` 미만)은 "AI에게 묻기" 테두리 버튼이 없어 아이콘 링크가 한 번에 AI로 데려간다. */}
+                {onMainHost && (
+                    <AiNavLink
+                        variant="icon"
+                        // 회원은 아바타(40)가 한 줄에 더 서서 360px 미만(320)에서 검색 버튼이 아이콘 상자로 줄어든다.
+                        // 그 폭에서만 AI 아이콘을 접는다(드로어에 "AI에게 묻기"가 있다). 비회원은 전 폭에서 유지.
+                        className={cn(
+                            'lg:hidden',
+                            currentUser !== null && 'max-[359px]:hidden'
+                        )}
                     />
                 )}
                 {/* 내 종목 상시 진입점(관심 | 최근 본 미리보기, 전체는 `/watchlist`). */}

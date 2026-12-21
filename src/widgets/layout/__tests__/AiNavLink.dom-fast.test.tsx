@@ -69,6 +69,35 @@ describe('AiNavLink', () => {
         );
     });
 
+    describe('icon variant (mobile header row)', () => {
+        it('글자 없이 askAi 이름과 같은 ai 목적지를 가지고 아이콘은 aria-hidden이다', () => {
+            render(<AiNavLink variant="icon" />);
+            const link = screen.getByRole('link', { name: ASK });
+            expect(link).toHaveAttribute('aria-label', ASK);
+            expect(link).not.toHaveTextContent(/\S/);
+            expect(link).toHaveAttribute(
+                'href',
+                `${AI_SITE_URL}${localePath('ko', '/')}`
+            );
+            expect(link).not.toHaveAttribute('aria-current');
+            expect(link.querySelector('svg')).toHaveAttribute(
+                'aria-hidden',
+                'true'
+            );
+        });
+
+        it('ai 호스트에서는 aria-current="page"이고 className을 합친다', () => {
+            render(
+                <LocaleProvider locale="ko" hrefBase="https://siglens.io">
+                    <AiNavLink variant="icon" className="lg:hidden" />
+                </LocaleProvider>
+            );
+            const link = screen.getByRole('link', { name: ASK });
+            expect(link).toHaveAttribute('aria-current', 'page');
+            expect(link).toHaveClass('lg:hidden');
+        });
+    });
+
     describe('text variant (footer sitemap row)', () => {
         it('shows "시그렌즈 AI" in ko with no Beta badge and no aria-label override', () => {
             render(<AiNavLink variant="text" />);
