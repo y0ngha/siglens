@@ -7,6 +7,7 @@ import {
     isOverlayDrawn,
     overlayColorFor,
     overlayItemKey,
+    regularSessionPath,
 } from '../chartOverlayUtils';
 
 const overlay = (over: Partial<ChartOverlay>): ChartOverlay => ({
@@ -318,6 +319,88 @@ describe('buildOverlayLineSpecs', () => {
         expect(first.markers).toEqual([
             { time: 3, position: 'aboveBar', text: 'H', price: 12 },
         ]);
+    });
+});
+
+describe('regularSessionPath', () => {
+    // 정규장 봉 시각 — 100·105 사이와 105·200 사이에 시간외 봉이 끼어 있다고 본다(시각 간격이 다르다).
+    const TIMELINE = [100, 105, 200, 205, 210];
+    const INDEX = new Map(TIMELINE.map((t, i) => [t, i]));
+
+    it('기울어진 선분을 정규장 봉마다 펼치고, 값은 시각이 아니라 봉 인덱스에 비례한다', () => {
+        expect(
+            regularSessionPath(
+                { time: 100, value: 20 },
+                { time: 210, value: 12 },
+                TIMELINE,
+                INDEX
+            )
+        ).toEqual([
+            { time: 100, value: 20 },
+            { time: 105, value: 18 },
+            { time: 200, value: 16 },
+            { time: 205, value: 14 },
+            { time: 210, value: 12 },
+        ]);
+    });
+
+    it('끝점은 core 값 그대로다(누적 오차 없이)', () => {
+        const path = regularSessionPath(
+            { time: 100, value: 0.3 },
+            { time: 205, value: 0.1 },
+            TIMELINE,
+            INDEX
+        );
+        expect(path?.at(-1)).toEqual({ time: 205, value: 0.1 });
+    });
+
+    it('수평이거나, 사이에 봉이 없거나, 끝이 타임라인 밖이면 null', () => {
+        const at = (from: number, to: number, a = 1, b = 2) =>
+            regularSessionPath(
+                { time: from, value: a },
+                { time: to, value: b },
+                TIMELINE,
+                INDEX
+            );
+        expect(at(100, 210, 5, 5)).toBeNull();
+        expect(at(100, 105)).toBeNull();
+        expect(at(100, 999)).toBeNull();
+        expect(at(1, 210)).toBeNull();
+        expect(at(100, 200)).not.toBeNull();
+    });
+});
+
+describe('buildOverlayLineSpecs — barTimeline', () => {
+    const opts = {
+        hiddenKeys: new Set<string>(),
+        highlightedKey: null,
+        barTimes: BAR_TIMES,
+        lastBarTime: 5,
+        rsiPaneIndex: 2,
+        colorFor: () => '#000',
+        extendLevelsRight: false,
+    };
+
+    it('타임라인을 주면 기울어진 선분에만 path가 붙고, points(양 끝)는 그대로다', () => {
+        const [segment, level] = buildOverlayLineSpecs([overlay({})], {
+            ...opts,
+            barTimeline: [1, 2, 3, 4, 5],
+        });
+        expect(segment?.points).toEqual([
+            { time: 1, value: 10 },
+            { time: 3, value: 12 },
+        ]);
+        expect(segment?.path).toEqual([
+            { time: 1, value: 10 },
+            { time: 2, value: 11 },
+            { time: 3, value: 12 },
+        ]);
+        expect(level?.path).toBeUndefined();
+    });
+
+    it('타임라인이 없으면 path를 만들지 않는다(메일 이미지 등 두 점 소비자)', () => {
+        const specs = buildOverlayLineSpecs([overlay({})], opts);
+        expect(specs.every(s => s.path === undefined)).toBe(true);
     });
 });
 

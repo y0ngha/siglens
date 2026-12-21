@@ -3,6 +3,7 @@ import type { AnalysisResponse, Bar, Timeframe } from '@y0ngha/siglens-core';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useExtendedBars } from '@/entities/extended-bars/hooks/useExtendedBars';
 import type { MarketProfileId } from '@/shared/config/marketProfile/types';
+import { defined } from '@/shared/test-utils/defined';
 import { STORAGE_KEYS } from '@/widgets/chart/constants';
 import { ChartContent } from '../ChartContent';
 import type { UseAnalysisResult } from '../hooks/useAnalysis';
@@ -254,25 +255,40 @@ describe('ChartContent — 시간외 봉 배선', () => {
         expect(calls.at(-1)![1]).toBe(REGULAR);
     });
 
-    it('토글은 기본 켜짐이고 조회 훅에 그대로 전달된다', () => {
+    it('토글은 기본 꺼짐이고 조회 훅에 그대로 전달된다', () => {
         renderChart('5Min');
         expect(mockedExtended).toHaveBeenLastCalledWith(
             expect.objectContaining({
                 symbol: 'AAPL',
                 timeframe: '5Min',
                 marketProfile: 'us-equity',
-                toggledOn: true,
+                toggledOn: false,
             })
         );
-        expect(stockProps().extendedHours?.checked).toBe(true);
+        expect(stockProps().extendedHours?.checked).toBe(false);
         // 기본값은 저장하지 않는다(사용자 변경분만 기록)
         expect(
             window.localStorage.getItem(STORAGE_KEYS.extendedHours)
         ).toBeNull();
     });
 
-    it('토글을 끄면 localStorage에 영속하고, 훅에 꺼짐을 알린다', () => {
+    it('토글을 켜면 localStorage에 영속하고, 훅에 켜짐을 알린다', () => {
         renderChart('5Min');
+        act(() => defined(stockProps().extendedHours).onChange(true));
+
+        expect(window.localStorage.getItem(STORAGE_KEYS.extendedHours)).toBe(
+            'true'
+        );
+        expect(mockedExtended).toHaveBeenLastCalledWith(
+            expect.objectContaining({ toggledOn: true })
+        );
+        expect(stockProps().extendedHours?.checked).toBe(true);
+    });
+
+    it('켰던 토글을 다시 끄면 localStorage에 영속하고, 훅에 꺼짐을 알린다', () => {
+        window.localStorage.setItem(STORAGE_KEYS.extendedHours, 'true');
+        renderChart('5Min');
+        expect(stockProps().extendedHours?.checked).toBe(true);
         act(() => stockProps().extendedHours!.onChange(false));
 
         expect(window.localStorage.getItem(STORAGE_KEYS.extendedHours)).toBe(
@@ -284,12 +300,12 @@ describe('ChartContent — 시간외 봉 배선', () => {
         expect(stockProps().extendedHours?.checked).toBe(false);
     });
 
-    it('저장된 꺼짐 값은 다음 방문에도 유지된다', () => {
-        window.localStorage.setItem(STORAGE_KEYS.extendedHours, 'false');
+    it('저장된 켜짐 값은 기본값(꺼짐)이 바뀌어도 다음 방문에 유지된다', () => {
+        window.localStorage.setItem(STORAGE_KEYS.extendedHours, 'true');
         renderChart('5Min');
-        expect(stockProps().extendedHours?.checked).toBe(false);
+        expect(stockProps().extendedHours?.checked).toBe(true);
         expect(mockedExtended).toHaveBeenLastCalledWith(
-            expect.objectContaining({ toggledOn: false })
+            expect.objectContaining({ toggledOn: true })
         );
     });
 

@@ -31,7 +31,7 @@ interface OverlayMarker {
     price: number;
 }
 
-/** LineSeries 하나 = 선분 하나(2점) 또는 수평 레벨 하나. */
+/** LineSeries 하나 = 선분 하나(양 끝 2점, 그릴 땐 `path`) 또는 수평 레벨 하나. */
 export interface OverlayLineSpec {
     paneIndex: number;
     points: [OverlayLinePoint, OverlayLinePoint];
@@ -48,6 +48,11 @@ export interface OverlayLineSpec {
     markers: OverlayMarker[];
     /** 마지막 봉 ~ 가격축 앞까지 덧그릴지(수평 레벨만). */
     extendRight: boolean;
+    /**
+     * 차트에 실제로 찍을 점 — 기울어진 선분을 `barTimeline`의 봉마다 펼친 것. 없으면 `points`.
+     * `points`는 양 끝 그대로 두어 끝점을 읽는 소비자(라벨·연장·메일 이미지)는 바뀌지 않는다.
+     */
+    path?: OverlayLinePoint[];
 }
 
 export interface OverlayLineSpecOptions {
@@ -60,6 +65,17 @@ export interface OverlayLineSpecOptions {
      */
     highlightedKey: string | null;
     barTimes: ReadonlySet<number>;
+    /**
+     * 분석이 본 봉(정규장)의 시각, 오름차순. 주면 기울어진 선분을 이 봉마다 점으로 펼친다(`path`).
+     *
+     * core는 선의 기울기를 **정규장 봉 인덱스**로 잰다. 차트 시간축에는 프리·애프터마켓 봉이 끼어
+     * 있어서, 양 끝 두 점만 주면 lightweight-charts가 시간외 봉까지 포함한 축에서 직선을 긋는다.
+     * 그러면 양 끝은 맞아도 가운데 정규장 봉에서의 값이 core가 계산한 선과 달라진다(MU 5분봉
+     * 2026-12: 863→805 하락선이 다음 정규장 구간에서 core 선보다 한참 낮게 그려졌다). 정규장 봉마다
+     * 점을 찍으면 시간외 구간은 인접 정규장 두 점을 잇는 거의 평평한 선이 되고, 정규장 위의 값은
+     * core와 같다. 시간외 봉이 없으면 펼친 점이 한 직선 위에 있어 보이는 모습은 같다.
+     */
+    barTimeline?: readonly number[];
     lastBarTime: number;
     /** RSI 패인이 꺼져 있으면 null. */
     rsiPaneIndex: number | null;
@@ -189,10 +205,39 @@ function levelLabelPriority(
     return reached ? LABEL_PRIORITY.reached : LABEL_PRIORITY.level;
 }
 
+/**
+ * 기울어진 선분을 `timeline`(오름차순 봉 시각)의 봉마다 펼친다 — 봉 인덱스에 비례한 값.
+ * 양 끝 시각이 `timeline`에 없거나, 수평이거나, 사이에 봉이 없으면 `null`(두 점으로 충분).
+ */
+export function regularSessionPath(
+    from: OverlayLinePoint,
+    to: OverlayLinePoint,
+    timeline: readonly number[],
+    indexOfTime: ReadonlyMap<number, number>
+): OverlayLinePoint[] | null {
+    const i1 = indexOfTime.get(from.time);
+    const i2 = indexOfTime.get(to.time);
+    if (i1 === undefined || i2 === undefined || i2 - i1 < 2) return null;
+    if (from.value === to.value) return null;
+    const step = (to.value - from.value) / (i2 - i1);
+    return timeline.slice(i1, i2 + 1).map((time, k) => ({
+        time,
+        value: k === i2 - i1 ? to.value : from.value + step * k,
+    }));
+}
+
 export function buildOverlayLineSpecs(
     overlays: readonly ChartOverlay[],
     opts: OverlayLineSpecOptions
 ): OverlayLineSpec[] {
+    const timeline = opts.barTimeline;
+    const timelineIndex =
+        timeline === undefined
+            ? null
+            : {
+                  times: timeline,
+                  indexOf: new Map(timeline.map((time, i) => [time, i])),
+              };
     const activeHighlight =
         opts.highlightedKey !== null &&
         !opts.hiddenKeys.has(opts.highlightedKey)
@@ -222,13 +267,22 @@ export function buildOverlayLineSpecs(
                 const paneIndex =
                     s.pane === 'rsi' ? opts.rsiPaneIndex : PRICE_PANE_INDEX;
                 if (paneIndex === null) return [];
+                const from = { time: s.from.time, value: s.from.price };
+                const to = { time: s.to.time, value: s.to.price };
+                const path =
+                    timelineIndex === null
+                        ? null
+                        : regularSessionPath(
+                              from,
+                              to,
+                              timelineIndex.times,
+                              timelineIndex.indexOf
+                          );
                 return [
                     {
                         paneIndex,
-                        points: [
-                            { time: s.from.time, value: s.from.price },
-                            { time: s.to.time, value: s.to.price },
-                        ],
+                        points: [from, to],
+                        ...(path === null ? {} : { path }),
                         color: opts.colorFor(overlay, s.role),
                         dashed: s.style === 'dashed',
                         opacity,

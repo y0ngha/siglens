@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { renderHook } from '@testing-library/react';
 import type { OverlayLineSpec } from '@/entities/analysis/lib/chartOverlays/chartOverlayUtils';
+import { defined } from '@/shared/test-utils/defined';
 import { useChartOverlays } from '../../hooks/useChartOverlays';
 
 const mockRemoveSeries = vi.fn();
@@ -136,6 +137,21 @@ describe('useChartOverlays', () => {
             { time: 1, value: 10 },
             { time: 3, value: 12 },
         ]);
+    });
+
+    it('sets the expanded path instead of the two ends when a spec carries one', () => {
+        const path = [
+            { time: 1, value: 10 },
+            { time: 2, value: 11 },
+            { time: 3, value: 12 },
+        ];
+        renderHook(() =>
+            useChartOverlays({
+                chartRef: makeChartRef(makeChart()),
+                specs: [{ ...SPEC, path }],
+            })
+        );
+        expect(defined(createdSeries[0]).setData).toHaveBeenCalledWith(path);
     });
 
     it('creates a second transparent label series with markers when a spec carries labels', () => {

@@ -85,6 +85,21 @@ describe('overlayGeometryKeys', () => {
         expect(a).toBe(b);
     });
 
+    it('양 끝이 같아도 펼친 경로(path)가 다르면 key가 다르다', () => {
+        const [plain] = overlayGeometryKeys([SPEC]);
+        const [expanded] = overlayGeometryKeys([
+            {
+                ...SPEC,
+                path: [
+                    { time: 1, value: 10 },
+                    { time: 2, value: 11 },
+                    { time: 3, value: 12 },
+                ],
+            },
+        ]);
+        expect(expanded).not.toBe(plain);
+    });
+
     it('기하가 다르면 key가 다르다', () => {
         const [a, b] = overlayGeometryKeys([
             SPEC,

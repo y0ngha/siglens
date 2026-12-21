@@ -78,3 +78,14 @@ describe('useChartOverlaySpecs reference-only targets', () => {
         );
     });
 });
+
+describe('useChartOverlaySpecs regular-session path', () => {
+    it('expands a sloped segment over the analysed bars so it follows core between its ends', () => {
+        const segment = specsFor(new Set()).find(spec => spec.title === '');
+        expect(segment?.path).toEqual([
+            { time: 1, value: 100 },
+            { time: 2, value: 100.5 },
+            { time: 3, value: 101 },
+        ]);
+    });
+});

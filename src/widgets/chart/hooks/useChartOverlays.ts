@@ -197,7 +197,10 @@ function createOverlayEntry(
         spec.paneIndex
     );
     series.setData(
-        spec.points.map(p => ({ time: p.time as Time, value: p.value }))
+        (spec.path ?? spec.points).map(p => ({
+            time: p.time as Time,
+            value: p.value,
+        }))
     );
     const primitive = attachExtendPrimitive(series, spec, style);
     if (spec.markers.length === 0)
