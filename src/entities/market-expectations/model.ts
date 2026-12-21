@@ -124,6 +124,11 @@ export interface SourceStatus {
     readonly group: ExpectationSourceGroup;
     readonly ok: boolean;
     readonly detail: string | null;
+    /**
+     * 부분(FRED 시리즈)마다 건강을 재는 단위에서 이번에 빠진 부분. 있으면 나머지 부분은 정상으로 센다. 없으면 단위 전체의
+     * 성공 여부를 모든 부분에 쓴다(시간 초과·예외처럼 단위가 통째로 실패한 경우).
+     */
+    readonly failedParts?: readonly string[];
 }
 
 /** 연방기금 선물(ZQ) 월물 원본. 확률은 core가 나중에 계산하므로 가격 그대로 보관한다. */

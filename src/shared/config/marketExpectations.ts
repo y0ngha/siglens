@@ -379,14 +379,15 @@ export const FRED_SERIES: readonly FredSeriesConfig[] = [
 export const FRED_LOOKBACK_DAYS = 400;
 
 /**
- * FRED 시리즈를 동시에 부르는 수. 2026-12-19부터 7개를 한꺼번에 보내면 매시간 2~5개가 `http`로 떨어지고 나머지는
- * 받아지는 일이 하루 넘게 이어졌다(서버 IP에 대한 요청 제한으로 본다). 둘씩 나눠 보낸다.
+ * FRED 시리즈를 동시에 부르는 수. 키 없는 CSV는 7개를 한꺼번에 보내면 일부가 `http`로 떨어진다(서버 IP에 대한 제한으로
+ * 추정하며, 상태 코드는 `http:<status>` 로그로 확인한다). 키 API도 같은 수로 부른다 — 분당 120회 한도에 한참 못 미친다.
  */
 export const FRED_FETCH_CONCURRENCY = 2;
 
 /**
- * FRED가 429·5xx로 답하면 이만큼(ms) 기다렸다가 한 번만 다시 부른다. 최악은 4묶음 x (8초 + 1초 + 8초) = 약 68초로,
- * Kalshi(약 135초)와 나란히 돌아 시장 기대 단계 제한(150초) 안이다.
+ * FRED가 429·5xx로 답하면 이만큼(ms) 기다렸다가 한 번만 다시 부른다. 최악 시간은 묶음 수(시리즈 수 ÷
+ * `FRED_FETCH_CONCURRENCY`) x (요청 제한 x 2 + 이 대기)로, Kalshi와 나란히 돌아 시장 기대 단계 제한
+ * (`runExpectations.ts`의 `EXPECTATIONS_STEP_TIMEOUT_MS`) 안이어야 한다. 시리즈를 늘리면 다시 계산한다.
  */
 export const FRED_RETRY_BACKOFF_MS = 1_000;
 
@@ -450,7 +451,10 @@ export const OUTCOME_REACTION_INSTRUMENTS = [
 /** 발표 뒤 반응을 재는 창(분). */
 export const OUTCOME_REACTION_WINDOW_MINUTES = 60;
 
-/** FRED 매핑 결과 사본을 두는 시간(초). 일간 시리즈라 하루 한 번이면 되고, 다음 날 새 관측을 놓치지 않게 하루보다 조금 짧다. */
+/**
+ * FRED 시리즈별 매핑 결과 사본(`fred:<ID>`)을 두는 시간(초). 일간 시리즈라 하루 한 번이면 되고, 다음 날 새 관측을 놓치지
+ * 않게 하루보다 조금 짧다.
+ */
 export const FRED_CACHE_TTL_SECONDS = 20 * SECONDS_PER_HOUR;
 
 /** CFTC 매핑 결과 사본을 두는 시간(초). 주간 보고라 자주 받을 이유가 없고, 금요일 공개 직후를 6시간 안에 따라잡는다. */

@@ -2,7 +2,7 @@ vi.mock('server-only', () => ({}));
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FRED_RETRY_BACKOFF_MS } from '@/shared/config/marketExpectations';
-import { fetchFredSeries, parseFredCsv } from '../fredCsv';
+import { fetchFredCsvSeries, parseFredCsv } from '../fredCsv';
 import { EFFR_CSV, T10Y2Y_CSV } from './fixtures/fredgraph';
 
 /** Deny-by-default fetch: any request not stubbed by the test fails it. */
@@ -84,11 +84,11 @@ describe('parseFredCsv', () => {
     });
 });
 
-describe('fetchFredSeries', () => {
+describe('fetchFredCsvSeries', () => {
     it('시리즈 하나를 기준일 이후로 요청한다', async () => {
         fetchSpy.mockResolvedValueOnce(new Response(EFFR_CSV, { status: 200 }));
 
-        const result = await fetchFredSeries('EFFR', '2026-11-20');
+        const result = await fetchFredCsvSeries('EFFR', '2026-11-20');
 
         expect(result.ok && result.data.latest).toEqual({
             date: '2026-12-08',
@@ -105,7 +105,7 @@ describe('fetchFredSeries', () => {
             new Response('<html>Not Found</html>', { status: 404 })
         );
 
-        expect(await fetchFredSeries('BOGUS', '2026-11-20')).toEqual({
+        expect(await fetchFredCsvSeries('BOGUS', '2026-11-20')).toEqual({
             ok: false,
             reason: 'http',
             status: 404,
@@ -128,7 +128,7 @@ describe('fetchFredSeries', () => {
                 new Response(EFFR_CSV, { status: 200 })
             );
 
-            const pending = fetchFredSeries('EFFR', '2026-11-20');
+            const pending = fetchFredCsvSeries('EFFR', '2026-11-20');
             await vi.advanceTimersByTimeAsync(FRED_RETRY_BACKOFF_MS);
 
             expect((await pending).ok).toBe(true);
@@ -138,7 +138,7 @@ describe('fetchFredSeries', () => {
         it('다시 불러도 429면 세 번째는 없이 상태 코드를 실은 http로 끝난다', async () => {
             fetchSpy.mockResolvedValue(new Response('', { status: 429 }));
 
-            const pending = fetchFredSeries('EFFR', '2026-11-20');
+            const pending = fetchFredCsvSeries('EFFR', '2026-11-20');
             await vi.advanceTimersByTimeAsync(FRED_RETRY_BACKOFF_MS * 3);
 
             expect(await pending).toEqual({
@@ -151,11 +151,11 @@ describe('fetchFredSeries', () => {
     });
 
     it('ID·날짜 형식이 틀리면 요청 없이 parse다', async () => {
-        expect(await fetchFredSeries('EFFR,T10YIE', '2026-11-20')).toEqual({
+        expect(await fetchFredCsvSeries('EFFR,T10YIE', '2026-11-20')).toEqual({
             ok: false,
             reason: 'parse',
         });
-        expect(await fetchFredSeries('EFFR', '2026/11/20')).toEqual({
+        expect(await fetchFredCsvSeries('EFFR', '2026/11/20')).toEqual({
             ok: false,
             reason: 'parse',
         });

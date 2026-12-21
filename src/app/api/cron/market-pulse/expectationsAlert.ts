@@ -1,4 +1,7 @@
-import type { StaleSource } from '@/entities/market-expectations/lib/sourceHealth';
+import {
+    staleSourceKey,
+    type StaleSource,
+} from '@/entities/market-expectations/lib/sourceHealth';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { escapeHtml } from '@/shared/lib/escapeHtml';
 import type { ExpectationsDeps, OperatorNotifier } from './types';
@@ -19,9 +22,10 @@ function buildMail(
 ): Parameters<OperatorNotifier>[0] {
     const lines = [
         '시장 기대 수집에서 아래 소스가 정상 값을 받지 못한 채 기준 시간을 넘겼어요.',
+        // 부분마다 재는 소스(FRED)는 빠진 시리즈 이름과 그 시리즈의 시간만 적는다.
         ...stale.map(
-            ({ group, hours }) =>
-                `${SOURCE_LABEL[group]}: 마지막 정상 이후 ${Math.floor(hours)}시간째`
+            ({ group, part, hours }) =>
+                `${SOURCE_LABEL[group]}${part === undefined ? '' : ` ${part}`}: 마지막 정상 이후 ${Math.floor(hours)}시간째`
         ),
         '로그에서 [market-pulse]와 [market-expectations]를 찾아 보세요. 같은 문제로는 하루에 한 번만 알려요.',
     ];
@@ -57,7 +61,7 @@ export async function reportStaleSources({
         const sent = await notify(buildMail(stale)).catch(() => false);
         if (!sent) await slot.release(now);
         console.log(
-            `[market-pulse] alert expectations ${sent ? 'sent' : 'not sent'} (${stale.map(s => s.group).join(',')})`
+            `[market-pulse] alert expectations ${sent ? 'sent' : 'not sent'} (${stale.map(staleSourceKey).join(',')})`
         );
         return sent;
     } catch (error) {

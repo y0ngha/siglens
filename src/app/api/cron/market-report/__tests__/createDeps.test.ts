@@ -78,7 +78,7 @@ vi.mock('@/entities/market-summary/api/latestMarketBriefing', () => ({
 vi.mock('@/shared/api/treasury/treasuryGovClient', () => ({
     fetchTreasuryGovCurve: mocks.fetchTreasuryGovCurve,
 }));
-vi.mock('@/shared/api/fred/fredCsv', () => ({
+vi.mock('@/shared/api/fred/fredClient', () => ({
     fetchFredSeries: mocks.fetchFredSeries,
 }));
 vi.mock('@/app/api/cron/market-report/fedRemarkRows', () => ({

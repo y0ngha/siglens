@@ -35,7 +35,7 @@ import { readLatestMarketNewsDigest } from '@/entities/market-news/api/marketNew
 import { getMarketNewsList } from '@/entities/market-news/api/marketNewsRepository';
 import { CATEGORY_CONFIG } from '@/entities/market-news/lib/categoryConfig';
 import { readLatestMarketBriefing } from '@/entities/market-summary/api/latestMarketBriefing';
-import { fetchFredSeries } from '@/shared/api/fred/fredCsv';
+import { fetchFredSeries } from '@/shared/api/fred/fredClient';
 import { isIndexNowEnabled } from '@/shared/api/indexNow';
 import { enqueueIndexNow } from '@/shared/api/indexNowQueue';
 import { marketDataProviderFor } from '@/shared/api/market/getMarketDataProvider';

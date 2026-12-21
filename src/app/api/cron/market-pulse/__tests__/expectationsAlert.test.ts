@@ -73,6 +73,28 @@ describe('reportStaleSources', () => {
         );
     });
 
+    it('부분 소스는 빠진 시리즈 이름과 그 시리즈의 시간만 적는다', async () => {
+        const notify = okNotifier();
+
+        await reportStaleSources({
+            stale: [{ group: 'fred', part: 'T10YIE', hours: 45.2 }],
+            now: NOW,
+            slot: makeSlot(),
+            notify,
+        });
+
+        expect(notify).toHaveBeenCalledWith(
+            expect.objectContaining({
+                text: expect.stringContaining(
+                    'FRED T10YIE: 마지막 정상 이후 45시간째'
+                ),
+            })
+        );
+        expect(console.log).toHaveBeenCalledWith(
+            expect.stringContaining('(fred:T10YIE)')
+        );
+    });
+
     it('메일이 나가면 자리를 돌려주지 않는다(하루 한 통)', async () => {
         const slot = makeSlot();
 

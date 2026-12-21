@@ -32,6 +32,14 @@ describe('redisHealthStore', () => {
         expect(redis.get).toHaveBeenCalledWith('mx:health:v1:fred');
     });
 
+    it('부분 단위는 부분 이름까지 키에 붙인다', async () => {
+        redis.get.mockResolvedValue(null);
+
+        await redisHealthStore.read('fred:T10YIE');
+
+        expect(redis.get).toHaveBeenCalledWith('mx:health:v1:fred:T10YIE');
+    });
+
     it('기록이 없으면 빈 상태다', async () => {
         redis.get.mockResolvedValue(null);
 

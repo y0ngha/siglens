@@ -33,7 +33,8 @@ import {
     describeExternalFailure,
     type ExternalResult,
 } from '@/shared/api/externalResult';
-import { fetchFredSeries, type FredSeries } from '@/shared/api/fred/fredCsv';
+import { fetchFredSeries } from '@/shared/api/fred/fredClient';
+import type { FredSeries } from '@/shared/api/fred/fredCsv';
 import type { KalshiEvent } from '@/shared/api/kalshi/kalshi.types';
 import { fetchSeriesEvents } from '@/shared/api/kalshi/kalshiClient';
 import { fetchFundingRates } from '@/shared/api/perpFunding/fundingRates';
@@ -283,8 +284,8 @@ const fredSourceName = (id: string): string => `fred:${id}`;
 
 interface FredFetch {
     readonly items: readonly MarketExpectation[];
-    /** `EFFR:http:429`처럼 로그에 남길 실패 조각. 받았으면 `null`. */
-    readonly failure: string | null;
+    /** 받지 못했을 때 그 시리즈와 `EFFR:http:429`처럼 로그에 남길 사유. 받았으면 `null`. */
+    readonly failure: { readonly id: string; readonly reason: string } | null;
 }
 
 /** 시리즈 하나를 받아 매핑하고, 받았으면 그 자리에서 사본으로 둔다. */
@@ -298,7 +299,7 @@ async function fetchFredItem(
     if (!result.ok) {
         return {
             items: [],
-            failure: `${config.id}:${describeExternalFailure(result)}`,
+            failure: { id: config.id, reason: describeExternalFailure(result) },
         };
     }
     const items = [mapFredSeries(result.data, config)];
@@ -312,8 +313,8 @@ async function fetchFredItem(
 
 /**
  * FRED 시리즈를 사본이 없는 것만 `FRED_FETCH_CONCURRENCY`개씩 받는다. 받은 시리즈는 바로 사본으로 둔다 — 7개를 한
- * 묶음으로만 저장하면 하나만 떨어져도 매시간 7개를 다시 부르고(2026-12-19부터 하루 넘게 이어진 장애), 그 반복이 요청
- * 제한을 더 부른다. 상태는 시리즈가 하나라도 없으면 실패다(알림 기준은 그대로). 빠진 시리즈의 직전 값은 호출부
+ * 묶음으로만 저장하면 하나만 떨어져도 매시간 7개를 다시 부르고, 그 반복이 요청 제한을 더 부른다. 상태는 시리즈가 하나라도
+ * 없으면 실패고, 빠진 시리즈를 `failedParts`로 실어 건강·알림이 시리즈마다 센다. 빠진 시리즈의 직전 값은 호출부
  * (`market-pulse` 수집 단계)가 이어 붙인다.
  */
 async function loadFred(
@@ -336,7 +337,10 @@ async function loadFred(
             ? outcome.value
             : {
                   items: [],
-                  failure: `${missing[index]?.id ?? '?'}:throw:${redactedErrorMessage(outcome.reason)}`,
+                  failure: {
+                      id: missing[index]?.id ?? '?',
+                      reason: `throw:${redactedErrorMessage(outcome.reason)}`,
+                  },
               }
     );
     const fetchedById = new Map(
@@ -350,7 +354,16 @@ async function loadFred(
         items: FRED_SERIES.flatMap(
             (config, index) => cached[index] ?? fetchedById.get(config.id) ?? []
         ),
-        status: failures.length === 0 ? ok('fred') : failed('fred', failures),
+        status:
+            failures.length === 0
+                ? ok('fred')
+                : {
+                      ...failed(
+                          'fred',
+                          failures.map(({ id, reason }) => `${id}:${reason}`)
+                      ),
+                      failedParts: failures.map(({ id }) => id),
+                  },
     };
 }
 
