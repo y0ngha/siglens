@@ -32,7 +32,8 @@ import { TRANSPARENT_COLOR as TRANSPARENT } from '../constants';
  * 호출처 30여 곳의 빌더를 고치지 않으려고 **차트 API 앞단**에서 처리한다: 지표 훅에만 이 어댑터가 감싼
  * 차트를 주면(`createExtendedGapController().wrap`), 거기서 만든 선·영역 시리즈의 `setData`가 점별 색을
  * 입혀 실제 시리즈로 넘긴다. 추세선·작도 레벨(`useChartOverlays`)과 primitive가 쓰는 진짜 차트에는 영향이
- * 없어 2점짜리 선은 계속 이어진다.
+ * 없어 작도 선은 시간외 구간에서도 끊기지 않고 이어진다(기울어진 선분은 정규장 봉마다 찍은 `path`라 시간외
+ * 구간에서는 거의 평평하게 이어진다).
  */
 
 interface TimedPoint {

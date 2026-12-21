@@ -281,7 +281,8 @@ function removeOverlayEntry(chart: IChartApi, entry: OverlayEntry): void {
 
 /**
  * `chartOverlays[]`(패턴·추세선·다이버전스·피보나치·엘리어트)를 `LineSeries`로
- * 그린다. 하나의 스펙 = 선분 하나(2점) 또는 레벨 하나(수평선) = 시리즈 하나.
+ * 그린다. 하나의 스펙 = 선분 하나 또는 레벨 하나(수평선) = 시리즈 하나. 선분은 `path`(정규장 봉마다
+ * 펼친 점)가 있으면 그것을, 없으면 양 끝 두 점을 그린다.
  * 레벨 스펙(`extendRight`)은 primitive로 마지막 봉 ~ 가격축 앞까지 덧그린다.
  * 레벨 제목끼리 화면에서 겹치면 우선순위가 낮은 쪽을 숨긴다(`attachLabelCulling`).
  *
