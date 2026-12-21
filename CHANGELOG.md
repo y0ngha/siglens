@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.137.5](https://github.com/y0ngha/siglens/compare/v0.137.4...v0.137.5) (2026-12-21)
+
+### Bug Fixes
+
+* AI 작도를 정규장 봉 기준으로 그리고 시간외 봉은 기본으로 숨긴다 ([#1681](https://github.com/y0ngha/siglens/issues/1681)) ([ff1507d](https://github.com/y0ngha/siglens/commit/ff1507d0817715156902a346d0f0b59b0439e768))
+
 ## [0.137.4](https://github.com/y0ngha/siglens/compare/v0.137.3...v0.137.4) (2026-12-21)
 
 ## [0.137.3](https://github.com/y0ngha/siglens/compare/v0.137.2...v0.137.3) (2026-12-21)
