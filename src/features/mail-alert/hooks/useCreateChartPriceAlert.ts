@@ -7,6 +7,8 @@ import { createChartPriceAlertAction } from '@/features/mail-alert/actions/creat
 interface CreateChartPriceAlertVariables {
     readonly symbol: string;
     readonly kind: ChartPriceAlertKind;
+    /** 패널이 보인 가격 — 서버가 다시 점검해 다르면 만들지 않는다. */
+    readonly shownPrice: number;
 }
 
 /**
@@ -15,7 +17,11 @@ interface CreateChartPriceAlertVariables {
  */
 export function useCreateChartPriceAlert() {
     return useMutation({
-        mutationFn: ({ symbol, kind }: CreateChartPriceAlertVariables) =>
-            createChartPriceAlertAction(symbol, kind),
+        mutationFn: ({
+            symbol,
+            kind,
+            shownPrice,
+        }: CreateChartPriceAlertVariables) =>
+            createChartPriceAlertAction(symbol, kind, shownPrice),
     });
 }

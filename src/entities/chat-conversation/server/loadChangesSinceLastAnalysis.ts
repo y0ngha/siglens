@@ -8,7 +8,10 @@ import { marketProfileForAssetInfo } from '@/entities/ticker/lib/resolveMarketPr
 import { getAssetInfoStatic } from '@/entities/ticker/server/getAssetInfoStatic';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
 import { getDatabaseClient } from '@/shared/db/client';
-import { lastClosedSessionCloseUtc } from '@/shared/lib/marketSessionDate';
+import {
+    lastClosedSessionDate,
+    sessionCloseUtcOnDate,
+} from '@/shared/lib/marketSessionDate';
 
 /** 계산 전체의 시간 상한(ms). 넘기면 줄을 그리지 않는다 — 분석 카드를 늦추지 않는다. */
 export const CHANGES_SINCE_LAST_ANALYSIS_TIMEOUT_MS = 3_000;
@@ -39,7 +42,12 @@ export async function loadChangesSinceLastAnalysis({
     const marketProfile = marketProfileForAssetInfo(asset);
     const session = sessionSpecFor(marketProfile);
     // 버퍼 0: 분석이 기대는 일봉(`closedAnchorIndexOf`)과 같은 세션 정의라, 같은 세션의 분석이 기준으로 뽑히지 않는다.
-    const before = lastClosedSessionCloseUtc(session, new Date(analyzedAt), 0);
+    // `lastClosedSessionCloseUtc`는 24시간 시장에서 마감이 아니라 그 날 00:00Z(봉 시가)를 줘 어제 분석이 빠진다.
+    // 그래서 세션 날짜를 고른 뒤 `sessionCloseUtcOnDate`로 마감(24시간 시장은 다음 UTC 자정)을 구한다.
+    const before = sessionCloseUtcOnDate(
+        session,
+        lastClosedSessionDate(session, new Date(analyzedAt), 0)
+    );
     const earlier = await new DrizzleAnalysisHistoryRepository(
         getDatabaseClient().db
     ).findLatestBefore({ symbol, before });

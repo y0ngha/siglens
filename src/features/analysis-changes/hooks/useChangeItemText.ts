@@ -24,8 +24,8 @@ export interface ChangeItemText {
 
 /**
  * "달라진 점" 항목을 문장으로 옮기는 번역기. AI 대화의 다시 연 대화 카드(`SinceEarlierCard`)와 분석 카드의
- * "지난 분석 이후" 줄이 같은 문장을 쓰도록 한 곳에 둔다(위젯끼리는 import할 수 없다). 문구 키는 처음 쓴 카드의
- * 이름 공간(`widgets.agent-chat.sinceEarlier`)에 그대로 있다.
+ * "지난 분석 이후" 줄이 같은 문장을 쓰도록 한 곳에 둔다(위젯끼리는 import할 수 없다). 문구 키는 이 슬라이스의 이름 공간(`features.analysis-changes`)에 있고
+ * 두 화면이 같은 키를 읽는다.
  *
  * `now`는 "올해가 아니면 연도를 붙인다"의 기준이다 — 호출부가 한 번 고정해 넘긴다(렌더마다 바뀌지 않게).
  */
@@ -33,7 +33,7 @@ export function useChangeItemText(
     result: Pick<ChatSymbolChanges, 'marketProfile'>,
     now: Date
 ): ChangeItemText {
-    const t = useTranslations('widgets.agent-chat');
+    const t = useTranslations('features.analysis-changes');
     // 추세·신호 이름은 사이트 어디서나 같은 공용 이름을 쓴다.
     const tTrend = useTranslations('shared.enumLabel.trend');
     const tSignal = useTranslations('shared.enumLabel.signalType');
@@ -76,13 +76,13 @@ export function useChangeItemText(
     const lineFor = (item: ChatChangeItem): string => {
         switch (item.kind) {
             case 'trend':
-                return t('sinceEarlier.trend', {
+                return t('trend', {
                     from: trendLabel(item.from),
                     to: trendLabel(item.to),
                     date: date(item.date),
                 });
             case 'signal':
-                return t('sinceEarlier.signal.line', {
+                return t('signalLine', {
                     signal: signalName(item.type),
                     date: date(item.date),
                 });
@@ -94,11 +94,11 @@ export function useChangeItemText(
                 };
                 if (item.side === 'support')
                     return item.direction === 'down'
-                        ? t('sinceEarlier.supportBroken', args)
-                        : t('sinceEarlier.supportRegained', args);
+                        ? t('supportBroken', args)
+                        : t('supportRegained', args);
                 return item.direction === 'up'
-                    ? t('sinceEarlier.resistanceBroken', args)
-                    : t('sinceEarlier.resistanceLost', args);
+                    ? t('resistanceBroken', args)
+                    : t('resistanceLost', args);
             }
             case 'plan': {
                 const args = {
@@ -106,25 +106,24 @@ export function useChangeItemText(
                     high: money(item.zoneHigh),
                     date: date(item.date),
                 };
-                if (item.position === 'in_zone')
-                    return t('sinceEarlier.planInZone', args);
+                if (item.position === 'in_zone') return t('planInZone', args);
                 return item.position === 'above_zone'
-                    ? t('sinceEarlier.planAbove', args)
-                    : t('sinceEarlier.planBelow', args);
+                    ? t('planAbove', args)
+                    : t('planBelow', args);
             }
             case 'plan_stopped':
-                return t('sinceEarlier.planStopped', {
+                return t('planStopped', {
                     stop: money(item.stop),
                     date: date(item.date),
                 });
             case 'plan_stop_recovered':
-                return t('sinceEarlier.planStopRecovered', {
+                return t('planStopRecovered', {
                     stop: money(item.stop),
                     close: money(item.close),
                     date: date(item.date),
                 });
             case 'plan_no_setup':
-                return t('sinceEarlier.planNoSetup', { date: date(item.date) });
+                return t('planNoSetup', { date: date(item.date) });
         }
     };
     return { date, money, lineFor };

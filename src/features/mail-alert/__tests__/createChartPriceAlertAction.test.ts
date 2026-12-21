@@ -59,29 +59,34 @@ describe('createChartPriceAlertAction', () => {
         m.flow.mockResolvedValue(OUTCOME);
     });
 
-    it('종목과 종류만 받아 대문자 심볼로 흐름에 넘긴다', async () => {
-        expect(await createChartPriceAlertAction('aapl', 'support')).toBe(
+    it('종목·종류·보인 가격을 받아 대문자 심볼로 흐름에 넘긴다', async () => {
+        expect(await createChartPriceAlertAction('aapl', 'support', 171)).toBe(
             OUTCOME
         );
         expect(m.flow).toHaveBeenCalledWith(
             expect.anything(),
             'AAPL',
-            'support'
+            'support',
+            171
         );
     });
 
     it.each([
-        ['심볼이 문자열이 아님', 1, 'support'],
-        ['심볼이 너무 김', 'A'.repeat(17), 'support'],
-        ['심볼 형식이 틀림', '??', 'support'],
-        ['종류가 목록 밖', 'AAPL', 'price_below'],
-        ['종류가 문자열이 아님', 'AAPL', { price: 1 }],
+        ['심볼이 문자열이 아님', 1, 'support', 171],
+        ['심볼이 너무 김', 'A'.repeat(17), 'support', 171],
+        ['심볼 형식이 틀림', '??', 'support', 171],
+        ['종류가 목록 밖', 'AAPL', 'price_below', 171],
+        ['종류가 문자열이 아님', 'AAPL', { price: 1 }, 171],
+        ['보인 가격이 숫자가 아님', 'AAPL', 'support', '171'],
+        ['보인 가격이 NaN', 'AAPL', 'support', Number.NaN],
+        ['보인 가격이 무한대', 'AAPL', 'support', Infinity],
+        ['보인 가격이 0 이하', 'AAPL', 'support', 0],
     ])(
         '입력 검증: %s → 의존성도 만들지 않고 unavailable',
-        async (_n, symbol, kind) => {
-            expect(await createChartPriceAlertAction(symbol, kind)).toEqual(
-                UNAVAILABLE
-            );
+        async (_n, symbol, kind, shown) => {
+            expect(
+                await createChartPriceAlertAction(symbol, kind, shown)
+            ).toEqual(UNAVAILABLE);
             expect(m.deps).not.toHaveBeenCalled();
             expect(m.flow).not.toHaveBeenCalled();
         }
@@ -90,9 +95,9 @@ describe('createChartPriceAlertAction', () => {
     it('공개 전에는 아무것도 하지 않는다', async () => {
         m.launched.value = false;
 
-        expect(await createChartPriceAlertAction('AAPL', 'support')).toEqual(
-            UNAVAILABLE
-        );
+        expect(
+            await createChartPriceAlertAction('AAPL', 'support', 171)
+        ).toEqual(UNAVAILABLE);
         expect(m.deps).not.toHaveBeenCalled();
     });
 
@@ -102,9 +107,9 @@ describe('createChartPriceAlertAction', () => {
             .mockImplementation(() => {});
         m.flow.mockRejectedValue(new Error('db down'));
 
-        expect(await createChartPriceAlertAction('AAPL', 'support')).toEqual(
-            UNAVAILABLE
-        );
+        expect(
+            await createChartPriceAlertAction('AAPL', 'support', 171)
+        ).toEqual(UNAVAILABLE);
         expect(consoleError).toHaveBeenCalledWith(
             '[createChartPriceAlertAction] failed:',
             expect.anything()

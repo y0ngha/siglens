@@ -68,7 +68,7 @@ export function PriceAlertProposalCard({
                 // 회원은 알림 메일 설정 화면이 알아본다. 비회원의 쿠키는 ai 호스트에만 있어 메일 속 링크로 관리한다.
                 return outcome.owner === 'member' ? (
                     <>
-                        {t('PriceAlertCard.created', {
+                        {tMail('priceAlertCreated', {
                             email: outcome.maskedEmail,
                         })}{' '}
                         <a
@@ -81,22 +81,22 @@ export function PriceAlertProposalCard({
                         </a>
                     </>
                 ) : (
-                    t('PriceAlertCard.createdGuest', {
+                    tMail('priceAlertCreatedGuest', {
                         email: outcome.maskedEmail,
                     })
                 );
             case 'already_met':
-                return t('PriceAlertCard.alreadyMet');
+                return tMail('priceAlertAlreadyMet');
             case 'exists':
-                return t('PriceAlertCard.exists');
+                return tMail('priceAlertExists');
             case 'limit_reached':
-                return t('PriceAlertCard.limit', {
+                return tMail('priceAlertLimit', {
                     max: PRICE_ALERT_MAX_ACTIVE,
                 });
             case 'proposal_expired':
-                return t('PriceAlertCard.expired');
+                return tMail('priceAlertExpired');
             case 'unavailable':
-                return t('PriceAlertCard.unavailable');
+                return tMail('priceAlertUnavailable');
         }
     };
 

@@ -28,6 +28,14 @@ export function isChartPriceAlertKind(
  */
 export const CHART_PRICE_ALERT_ANALYSIS_MAX_AGE_DAYS = 7;
 
+/**
+ * 패널이 읽는 옵션의 결과. 읽기 한도에 걸린 것(`rate_limited`)은 "고를 것이 없음"(`ready`의 빈 목록)과 다른 안내가 필요해
+ * 따로 돌려준다.
+ */
+export type ChartAlertOptionsResult =
+    | { readonly status: 'ready'; readonly options: readonly ChartAlertLevel[] }
+    | { readonly status: 'rate_limited' };
+
 /** 카드가 지금 보여 주는 가격 한 줄 — 알림 패널이 고르게 할 항목이다. 가격은 표시용이고 서버는 이 값을 읽지 않는다. */
 export interface ChartAlertLevel {
     readonly kind: ChartPriceAlertKind;

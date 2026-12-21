@@ -54,7 +54,7 @@ describe('메일과 알림 이름', () => {
         'features.email-report-unsubscribe.UnsubscribeConfirm.036dda',
         'features.email-report-unsubscribe.UnsubscribeConfirm.83a2ba',
         'features.mail-alert.errLimit',
-        'widgets.agent-chat.PriceAlertCard.limit',
+        'features.mail-alert.priceAlertLimit',
     ])('%s 문장이 화면을 새 이름으로 부른다', key => {
         expect(koMessage(key)).toContain(name);
         expect(koMessage(key)).not.toContain('메일 설정');

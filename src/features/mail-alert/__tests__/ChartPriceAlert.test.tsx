@@ -50,6 +50,12 @@ const SERVER_OPTIONS: readonly ChartAlertLevel[] = [
     { kind: 'invalidation', price: 161 },
 ];
 
+/** 서버 액션의 정상 응답 모양. */
+const ready = (options: readonly ChartAlertLevel[]) => ({
+    status: 'ready',
+    options,
+});
+
 const cta = () =>
     screen.getByRole('button', {
         name: koMessage('features.mail-alert.chartAlertCta'),
@@ -58,7 +64,7 @@ const cta = () =>
 beforeEach(() => {
     vi.clearAllMocks();
     // 서버가 고른 옵션 — 카드가 보인 가격과 일부러 다른 값이라 패널이 어느 쪽을 보이는지 가른다.
-    actions.options.mockResolvedValue(SERVER_OPTIONS);
+    actions.options.mockResolvedValue(ready(SERVER_OPTIONS));
 });
 
 describe('ChartPriceAlert', () => {
@@ -78,10 +84,12 @@ describe('ChartPriceAlert', () => {
     });
 
     it('누르면 서버가 고른 옵션을 서버의 가격으로 보인다(카드 가격이 아니라)', async () => {
-        actions.options.mockResolvedValue([
-            { kind: 'support', price: 171 },
-            { kind: 'invalidation', price: 161 },
-        ]);
+        actions.options.mockResolvedValue(
+            ready([
+                { kind: 'support', price: 171 },
+                { kind: 'invalidation', price: 161 },
+            ])
+        );
         view();
         await userEvent.click(cta());
 
@@ -115,13 +123,13 @@ describe('ChartPriceAlert', () => {
     });
 
     it('서버가 줄 옵션이 없으면 기존 "지금은 신청할 수 없어요" 안내를 보인다', async () => {
-        actions.options.mockResolvedValue([]);
+        actions.options.mockResolvedValue(ready([]));
         view();
         await userEvent.click(cta());
 
         expect(
             await screen.findByText(
-                koMessage('widgets.agent-chat.PriceAlertCard.unavailable')
+                koMessage('features.mail-alert.priceAlertUnavailable')
             )
         ).toBeInTheDocument();
         expect(
@@ -135,7 +143,7 @@ describe('ChartPriceAlert', () => {
         expect(actions.options).not.toHaveBeenCalled();
     });
 
-    it('항목을 고르면 종목과 종류만 서버로 보낸다', async () => {
+    it('항목을 고르면 종목·종류·보인 가격을 서버로 보낸다', async () => {
         actions.create.mockResolvedValue({
             result: { status: 'unavailable' },
             token: null,
@@ -152,11 +160,15 @@ describe('ChartPriceAlert', () => {
         );
 
         await waitFor(() =>
-            expect(actions.create).toHaveBeenCalledWith('AAPL', 'invalidation')
+            expect(actions.create).toHaveBeenCalledWith(
+                'AAPL',
+                'invalidation',
+                161
+            )
         );
         expect(
             await screen.findByText(
-                koMessage('widgets.agent-chat.PriceAlertCard.unavailable')
+                koMessage('features.mail-alert.priceAlertUnavailable')
             )
         ).toBeInTheDocument();
     });
@@ -238,5 +250,123 @@ describe('ChartPriceAlert', () => {
                 koMessage('features.mail-alert.errRateLimited')
             )
         ).toBeInTheDocument();
+    });
+
+    it('만료(보인 가격과 서버 가격이 달라짐)면 문장을 남기고 옵션을 다시 읽어 다시 고르게 한다', async () => {
+        actions.create.mockResolvedValue({
+            result: { status: 'proposal_expired' },
+            token: null,
+            accountEmail: null,
+        });
+        // 첫 읽기는 기본 옵션, 만료 뒤 다시 읽을 때는 서버의 새 가격.
+        actions.options
+            .mockResolvedValueOnce(ready(SERVER_OPTIONS))
+            .mockResolvedValue(ready([{ kind: 'invalidation', price: 158 }]));
+        view();
+        await userEvent.click(cta());
+        await userEvent.click(
+            await screen.findByRole('button', {
+                name: new RegExp(
+                    formatAlertPrice(161, 'us').replace('$', '\\$')
+                ),
+            })
+        );
+
+        expect(
+            await screen.findByText(
+                koMessage('features.mail-alert.priceAlertExpired')
+            )
+        ).toBeInTheDocument();
+        // 다시 읽은 옵션(서버의 새 가격)이 다시 보인다.
+        expect(
+            await screen.findByRole('button', {
+                name: new RegExp(
+                    formatAlertPrice(158, 'us').replace('$', '\\$')
+                ),
+            })
+        ).toBeInTheDocument();
+        expect(actions.options).toHaveBeenCalledTimes(2);
+    });
+
+    it('끝난 결과(만들었음)에서는 옵션을 다시 내놓지 않는다', async () => {
+        actions.create.mockResolvedValue({
+            result: {
+                status: 'created',
+                maskedEmail: 'm***@example.com',
+                owner: 'member',
+                stored: {
+                    condition: { kind: 'close_below', level: 171 },
+                    expiresOn: '2026-12-28',
+                },
+            },
+            token: null,
+            accountEmail: null,
+        });
+        view();
+        await userEvent.click(cta());
+        await userEvent.click(
+            (
+                await screen.findAllByRole('button', { name: /\$/ })
+            )[0] as HTMLElement
+        );
+
+        await screen.findByText(/m\*\*\*@example\.com/);
+        expect(
+            document.querySelectorAll('[data-chart-price-alert] ul button')
+        ).toHaveLength(0);
+    });
+
+    it('닫았다 다시 열면 이전 결과는 비워지고 옵션은 짧은 캐시로 다시 쓴다(읽기 한도를 또 쓰지 않는다)', async () => {
+        actions.create.mockResolvedValue({
+            result: { status: 'unavailable' },
+            token: null,
+            accountEmail: null,
+        });
+        view();
+        await userEvent.click(cta());
+        await userEvent.click(
+            (
+                await screen.findAllByRole('button', { name: /\$/ })
+            )[0] as HTMLElement
+        );
+        await screen.findByText(
+            koMessage('features.mail-alert.priceAlertUnavailable')
+        );
+        const readsAfterOutcome = actions.options.mock.calls.length;
+
+        await userEvent.click(cta());
+        expect(document.querySelector('[data-chart-price-alert]')).toBeNull();
+        await userEvent.click(cta());
+
+        // 만들기 결과 문장은 사라지고, 옵션은 캐시에서 바로 나온다.
+        expect(
+            await screen.findAllByRole('button', { name: /\$/ })
+        ).toHaveLength(SERVER_OPTIONS.length);
+        expect(
+            screen.queryByText(
+                koMessage('features.mail-alert.priceAlertUnavailable')
+            )
+        ).toBeNull();
+        expect(actions.options).toHaveBeenCalledTimes(readsAfterOutcome);
+    });
+
+    it('읽기 한도에 걸리면 "신청할 수 없어요"가 아니라 잠시 뒤 다시 시도하라고 안내한다', async () => {
+        actions.options.mockResolvedValue({ status: 'rate_limited' });
+        view();
+        await userEvent.click(cta());
+
+        expect(
+            await screen.findByText(
+                koMessage('features.mail-alert.errRateLimited')
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                koMessage('features.mail-alert.priceAlertUnavailable')
+            )
+        ).toBeNull();
+        expect(
+            document.querySelectorAll('[data-chart-price-alert] ul button')
+        ).toHaveLength(0);
     });
 });

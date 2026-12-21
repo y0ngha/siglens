@@ -112,6 +112,48 @@ describe('loadChangesSinceLastAnalysis', () => {
         });
     });
 
+    it('24시간 시장(크립토): 어제 12:00Z 분석이 기준 후보가 되도록 경계는 오늘 00:00Z다', async () => {
+        getAssetInfoStatic.mockResolvedValue({
+            symbol: 'BTCUSD',
+            name: 'Bitcoin',
+            marketProfile: 'crypto',
+        });
+        loadClosedDailyBars.mockResolvedValue({
+            bars: bars(FALLING),
+            session: sessionSpecFor('crypto'),
+        });
+
+        await loadChangesSinceLastAnalysis({
+            symbol: 'BTCUSD',
+            analyzedAt: '2026-12-21T10:00:00.000Z',
+            tier: 'member',
+        });
+
+        const { before } = findLatestBefore.mock.lastCall?.[0] ?? {};
+        // 12-20 12:00Z 분석은 경계보다 앞이라 읽히고, 같은 날(12-21) 분석은 뒤라 읽히지 않는다.
+        expect(before).toEqual(new Date('2026-12-21T00:00:00.000Z'));
+        expect(new Date('2026-12-20T12:00:00.000Z') < before).toBe(true);
+        expect(new Date('2026-12-21T01:00:00.000Z') < before).toBe(false);
+    });
+
+    it('24시간 시장: 같은 날 분석을 보는 중이면 그 날 분석은 기준이 되지 않는다', async () => {
+        getAssetInfoStatic.mockResolvedValue({
+            symbol: 'BTCUSD',
+            name: 'Bitcoin',
+            marketProfile: 'crypto',
+        });
+
+        await loadChangesSinceLastAnalysis({
+            symbol: 'BTCUSD',
+            analyzedAt: '2026-12-20T12:00:00.000Z',
+            tier: 'member',
+        });
+
+        expect(findLatestBefore.mock.lastCall?.[0]).toMatchObject({
+            before: new Date('2026-12-20T00:00:00.000Z'),
+        });
+    });
+
     it('호출자 등급이 가격대를 못 보면 그 가격대는 비교에 쓰지 않는다(추세·신호 항목만 남는다)', async () => {
         const result = await loadChangesSinceLastAnalysis({
             symbol: 'AAPL',

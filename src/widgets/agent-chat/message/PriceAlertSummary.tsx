@@ -33,6 +33,7 @@ interface PriceAlertSummaryProps {
  */
 export function PriceAlertSummary({ block, stored }: PriceAlertSummaryProps) {
     const t = useTranslations('widgets.agent-chat');
+    const tMail = useTranslations('features.mail-alert');
     const format = useFormatter();
     const { proposal } = block;
     const condition = stored?.condition ?? proposal.condition;
@@ -96,8 +97,8 @@ export function PriceAlertSummary({ block, stored }: PriceAlertSummaryProps) {
         if (expiresOn === undefined) {
             const values = { ...sendHours, days: PRICE_ALERT_TTL_DAYS };
             return market === 'kr'
-                ? t('PriceAlertCard.ruleDaysKr', values)
-                : t('PriceAlertCard.ruleDays', values);
+                ? tMail('priceAlertRuleDaysKr', values)
+                : tMail('priceAlertRuleDays', values);
         }
         const values = { ...sendHours, expiresOn };
         return market === 'kr'

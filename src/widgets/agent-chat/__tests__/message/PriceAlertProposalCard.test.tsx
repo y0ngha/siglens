@@ -619,7 +619,7 @@ describe('알림 만들기(회원: 코드 없이 한 번에)', () => {
 
         expect(
             await screen.findByText(
-                koMessage('widgets.agent-chat.PriceAlertCard.alreadyMet')
+                koMessage('features.mail-alert.priceAlertAlreadyMet')
             )
         ).toBeInTheDocument();
         expect(screen.queryByRole('button')).not.toBeInTheDocument();

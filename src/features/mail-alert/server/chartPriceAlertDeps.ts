@@ -15,10 +15,14 @@ import { mintGuestIdOnResponse, readGuestId } from '@/shared/api/guestId';
 import { getDatabaseClient } from '@/shared/db/client';
 import { guestSubject } from '@/shared/lib/guestSubject';
 
-/** 옵션 읽기와 만들기가 같은 의존성으로 같은 점검을 하도록 한 곳에서 묶는다. `rateLimitKey`만 다르다. */
+/** 옵션 읽기와 만들기가 같은 의존성으로 같은 점검을 하도록 한 곳에서 묶는다. 한도 키와 한도 값만 다르다. */
 export async function chartPriceAlertDeps(
     caller: string,
-    rateLimitKey: string
+    rateLimitKey: string,
+    limit: {
+        readonly limit: number;
+        readonly windowSeconds: number;
+    } = PRICE_ALERT_RATE_LIMIT.createPerIp
 ): Promise<ChartPriceAlertDeps> {
     const flowDeps = await createPriceAlertDeps();
     return {
@@ -45,7 +49,7 @@ export async function chartPriceAlertDeps(
         withinRateLimit: async () =>
             flowDeps.rateLimit({
                 key: `${rateLimitKey}${await flowDeps.ipHash()}`,
-                ...PRICE_ALERT_RATE_LIMIT.createPerIp,
+                ...limit,
             }),
         create: token => createPriceAlertFlow(flowDeps, token),
         stateOf: token => getPriceAlertProposalState(flowDeps, token),

@@ -19,7 +19,7 @@ import type {
     PriceAlertProposalState,
 } from '../../model';
 import {
-    createChartPriceAlertFlow,
+    createChartPriceAlertFlow as createFlowWithShown,
     listChartPriceAlertOptions,
     type ChartPriceAlertDeps,
 } from '../createChartPriceAlertFlow';
@@ -55,6 +55,28 @@ const STORED = {
         takeProfitPrices: [200],
     },
 };
+
+/** 패널이 보인 가격 — 서버가 같은 규칙으로 고르는 값(저장된 분석과 PRICE 기준). */
+const SHOWN = {
+    resistance: clusterKeyLevels(
+        validateKeyLevels(STORED.keyLevels as unknown as KeyLevels),
+        PRICE
+    ).resistance[0]?.price as number,
+    support: clusterKeyLevels(
+        validateKeyLevels(STORED.keyLevels as unknown as KeyLevels),
+        PRICE
+    ).support[0]?.price as number,
+    invalidation: 168,
+} as const;
+
+function createFlow(
+    deps: ChartPriceAlertDeps,
+    symbol: string,
+    kind: keyof typeof SHOWN,
+    shown: number = SHOWN[kind]
+) {
+    return createFlowWithShown(deps, symbol, kind, shown);
+}
 
 interface Overrides {
     tier?: Tier;
@@ -144,11 +166,7 @@ describe('createChartPriceAlertFlow', () => {
     it('저항선: 지금 가격 위의 가장 가까운 저항선을 서버가 최신 분석에서 읽어 기존 만들기 흐름에 넘긴다', async () => {
         const { deps, create } = setup();
 
-        const outcome = await createChartPriceAlertFlow(
-            deps,
-            'AAPL',
-            'resistance'
-        );
+        const outcome = await createFlow(deps, 'AAPL', 'resistance');
 
         expect(outcome.result.status).toBe('created');
         expect(outcome.token).toBeNull();
@@ -167,7 +185,7 @@ describe('createChartPriceAlertFlow', () => {
     it('지지선: 지금 가격 아래의 가장 가까운 지지선', async () => {
         const { deps, create } = setup();
 
-        await createChartPriceAlertFlow(deps, 'AAPL', 'support');
+        await createFlow(deps, 'AAPL', 'support');
 
         expect(proposalOf(create.mock.lastCall?.[0] ?? null).condition).toEqual(
             { kind: 'close_below', level: 170 }
@@ -177,7 +195,7 @@ describe('createChartPriceAlertFlow', () => {
     it('흐름이 깨지는 가격: 분석 기준(analysis_invalidation)이고 분석 시각을 싣는다', async () => {
         const { deps, create } = setup();
 
-        await createChartPriceAlertFlow(deps, 'AAPL', 'invalidation');
+        await createFlow(deps, 'AAPL', 'invalidation');
 
         expect(proposalOf(create.mock.lastCall?.[0] ?? null)).toMatchObject({
             basis: 'analysis_invalidation',
@@ -191,11 +209,7 @@ describe('createChartPriceAlertFlow', () => {
             analysis: { ...STORED, trend: 'bearish' },
         });
 
-        const outcome = await createChartPriceAlertFlow(
-            deps,
-            'AAPL',
-            'invalidation'
-        );
+        const outcome = await createFlow(deps, 'AAPL', 'invalidation');
 
         expect(outcome.result.status).toBe('unavailable');
         expect(create).not.toHaveBeenCalled();
@@ -204,11 +218,7 @@ describe('createChartPriceAlertFlow', () => {
     it('호출자 등급이 못 보는 가격대는 알림 기준으로도 쓰지 않는다', async () => {
         const { deps, create } = setup({ tier: 'free' });
 
-        const outcome = await createChartPriceAlertFlow(
-            deps,
-            'AAPL',
-            'resistance'
-        );
+        const outcome = await createFlow(deps, 'AAPL', 'resistance');
 
         expect(outcome.result.status).toBe('unavailable');
         expect(create).not.toHaveBeenCalled();
@@ -217,11 +227,7 @@ describe('createChartPriceAlertFlow', () => {
     it('미국·한국 주식이 아니면(코인) 시세도 읽지 않고 만들지 않는다', async () => {
         const { deps, create, latestAnalysis } = setup({ profile: 'crypto' });
 
-        const outcome = await createChartPriceAlertFlow(
-            deps,
-            'BTCUSD',
-            'support'
-        );
+        const outcome = await createFlow(deps, 'BTCUSD', 'support');
 
         expect(outcome.result.status).toBe('unavailable');
         expect(readReference).not.toHaveBeenCalled();
@@ -232,7 +238,7 @@ describe('createChartPriceAlertFlow', () => {
     it('한국 주식은 kr 시장으로 만든다', async () => {
         const { deps, create } = setup({ profile: 'kr-equity' });
 
-        await createChartPriceAlertFlow(deps, '005930.KS', 'support');
+        await createFlow(deps, '005930.KS', 'support');
 
         expect(proposalOf(create.mock.lastCall?.[0] ?? null).market).toBe('kr');
     });
@@ -250,11 +256,7 @@ describe('createChartPriceAlertFlow', () => {
             },
         });
 
-        const outcome = await createChartPriceAlertFlow(
-            deps,
-            'AAPL',
-            'resistance'
-        );
+        const outcome = await createFlow(deps, 'AAPL', 'resistance');
 
         expect(outcome.result.status).toBe('unavailable');
         expect(create).not.toHaveBeenCalled();
@@ -268,11 +270,7 @@ describe('createChartPriceAlertFlow', () => {
         });
         const { deps, create } = setup();
 
-        const outcome = await createChartPriceAlertFlow(
-            deps,
-            'AAPL',
-            'invalidation'
-        );
+        const outcome = await createFlow(deps, 'AAPL', 'invalidation');
 
         expect(outcome.result.status).toBe('already_met');
         expect(create).not.toHaveBeenCalled();
@@ -282,11 +280,7 @@ describe('createChartPriceAlertFlow', () => {
         readReference.mockResolvedValue(null);
         const { deps, create } = setup();
 
-        const outcome = await createChartPriceAlertFlow(
-            deps,
-            'AAPL',
-            'support'
-        );
+        const outcome = await createFlow(deps, 'AAPL', 'support');
 
         expect(outcome.result.status).toBe('unavailable');
         expect(create).not.toHaveBeenCalled();
@@ -295,24 +289,18 @@ describe('createChartPriceAlertFlow', () => {
     it('최신 분석이 없거나 읽을 수 없으면 만들지 않는다', async () => {
         const none = setup({ analysis: null });
         expect(
-            (await createChartPriceAlertFlow(none.deps, 'AAPL', 'support'))
-                .result.status
+            (await createFlow(none.deps, 'AAPL', 'support')).result.status
         ).toBe('unavailable');
         const broken = setup({ analysis: 'broken' });
         expect(
-            (await createChartPriceAlertFlow(broken.deps, 'AAPL', 'support'))
-                .result.status
+            (await createFlow(broken.deps, 'AAPL', 'support')).result.status
         ).toBe('unavailable');
     });
 
     it('서명 비밀이 없으면 아무것도 읽지 않는다', async () => {
         const { deps, latestAnalysis } = setup({ secret: null });
 
-        const outcome = await createChartPriceAlertFlow(
-            deps,
-            'AAPL',
-            'support'
-        );
+        const outcome = await createFlow(deps, 'AAPL', 'support');
 
         expect(outcome.result.status).toBe('unavailable');
         expect(latestAnalysis).not.toHaveBeenCalled();
@@ -324,11 +312,7 @@ describe('createChartPriceAlertFlow', () => {
             memberId: null,
         });
 
-        const outcome = await createChartPriceAlertFlow(
-            deps,
-            'AAPL',
-            'support'
-        );
+        const outcome = await createFlow(deps, 'AAPL', 'support');
 
         expect(outcome.result.status).toBe('rate_limited');
         expect(latestAnalysis).not.toHaveBeenCalled();
@@ -348,11 +332,7 @@ describe('createChartPriceAlertFlow', () => {
                 accountEmail: null,
             });
 
-            const outcome = await createChartPriceAlertFlow(
-                deps,
-                'AAPL',
-                'support'
-            );
+            const outcome = await createFlow(deps, 'AAPL', 'support');
 
             expect(mintGuestId).not.toHaveBeenCalled();
             expect(create).toHaveBeenCalledTimes(1);
@@ -369,11 +349,7 @@ describe('createChartPriceAlertFlow', () => {
                 guestId: null,
             });
 
-            const outcome = await createChartPriceAlertFlow(
-                deps,
-                'AAPL',
-                'support'
-            );
+            const outcome = await createFlow(deps, 'AAPL', 'support');
 
             expect(mintGuestId).toHaveBeenCalledTimes(1);
             expect(create).not.toHaveBeenCalled();
@@ -390,11 +366,7 @@ describe('createChartPriceAlertFlow', () => {
                 minted: null,
             });
 
-            const outcome = await createChartPriceAlertFlow(
-                deps,
-                'AAPL',
-                'support'
-            );
+            const outcome = await createFlow(deps, 'AAPL', 'support');
 
             expect(outcome.result.status).toBe('unavailable');
             expect(create).not.toHaveBeenCalled();
@@ -404,11 +376,7 @@ describe('createChartPriceAlertFlow', () => {
     it('이메일 인증 전 회원이면 코드 확인 폼에 계정 주소를 채워 준다', async () => {
         const { deps } = setup({ created: { status: 'needs_code' } });
 
-        const outcome = await createChartPriceAlertFlow(
-            deps,
-            'AAPL',
-            'support'
-        );
+        const outcome = await createFlow(deps, 'AAPL', 'support');
 
         expect(outcome.result.status).toBe('needs_code');
         expect(outcome.accountEmail).toBe('me@example.com');
@@ -420,11 +388,7 @@ describe('createChartPriceAlertFlow', () => {
     it('한도·중복·속도 제한 같은 기존 흐름의 결과는 그대로 돌려주고 토큰은 내보내지 않는다', async () => {
         const { deps } = setup({ created: { status: 'limit_reached' } });
 
-        const outcome = await createChartPriceAlertFlow(
-            deps,
-            'AAPL',
-            'support'
-        );
+        const outcome = await createFlow(deps, 'AAPL', 'support');
 
         expect(outcome).toEqual({
             result: { status: 'limit_reached' },
@@ -433,6 +397,74 @@ describe('createChartPriceAlertFlow', () => {
         });
     });
 });
+
+describe('보인 가격과 다르면 만들지 않는다', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        readReference.mockResolvedValue({
+            price: PRICE,
+            quoteAt: NOW.toISOString(),
+            referenceClose: 179,
+        });
+    });
+
+    it.each(['resistance', 'support', 'invalidation'] as const)(
+        '%s: 화면이 보인 가격이 서버 가격과 다르면 알림을 만들지 않고 만료로 답한다',
+        async kind => {
+            const { deps, create, mintGuestId } = setup({
+                memberId: null,
+                guestId: null,
+            });
+
+            const outcome = await createFlow(
+                deps,
+                'AAPL',
+                kind,
+                SHOWN[kind] + 1
+            );
+
+            expect(outcome).toEqual({
+                result: { status: 'proposal_expired' },
+                token: null,
+                accountEmail: null,
+            });
+            expect(create).not.toHaveBeenCalled();
+            expect(mintGuestId).not.toHaveBeenCalled();
+        }
+    );
+
+    it('분석이 그 사이 새로 나와 가격이 바뀐 경우도 같다(보인 값은 옛 분석의 값)', async () => {
+        const { deps, create } = setup({
+            analysis: {
+                ...STORED,
+                actionRecommendation: {
+                    ...STORED.actionRecommendation,
+                    stopLoss: 165,
+                },
+            },
+        });
+
+        const outcome = await createFlow(deps, 'AAPL', 'invalidation', 168);
+
+        expect(outcome.result.status).toBe('proposal_expired');
+        expect(create).not.toHaveBeenCalled();
+    });
+
+    it('같은 가격이면 만든다', async () => {
+        const { deps, create } = setup();
+
+        const outcome = await createFlow(deps, 'AAPL', 'support');
+
+        expect(outcome.result.status).toBe('created');
+        expect(create).toHaveBeenCalledTimes(1);
+    });
+});
+
+/** 옵션만 꺼낸다 — 한도 상태는 따로 검증한다. */
+async function optionsOf(deps: ChartPriceAlertDeps) {
+    const result = await listChartPriceAlertOptions(deps, 'AAPL');
+    return result.status === 'ready' ? result.options : [];
+}
 
 describe('listChartPriceAlertOptions', () => {
     beforeEach(() => {
@@ -453,7 +485,7 @@ describe('listChartPriceAlertOptions', () => {
     it('카드 행과 같은 값(클러스터링한 첫 지지·저항, 계획의 손절)을 고른다', async () => {
         const { deps } = setup();
 
-        const options = await listChartPriceAlertOptions(deps, 'AAPL');
+        const options = await optionsOf(deps);
 
         expect(options).toEqual([
             { kind: 'resistance', price: clustered.resistance[0]?.price },
@@ -464,11 +496,11 @@ describe('listChartPriceAlertOptions', () => {
 
     it('만들기는 같은 점검을 다시 해서 옵션에 보인 가격을 그대로 저장한다', async () => {
         const { deps, create } = setup();
-        const options = await listChartPriceAlertOptions(deps, 'AAPL');
+        const options = await optionsOf(deps);
 
         for (const option of options) {
             create.mockClear();
-            await createChartPriceAlertFlow(deps, 'AAPL', option.kind);
+            await createFlowWithShown(deps, 'AAPL', option.kind, option.price);
             const condition = proposalOf(
                 create.mock.lastCall?.[0] ?? null
             ).condition;
@@ -479,7 +511,7 @@ describe('listChartPriceAlertOptions', () => {
     it('등급이 가격대를 가리면 지지·저항을 내놓지 않는다(저장된 값이 있어도)', async () => {
         const { deps } = setup({ tier: 'free' });
 
-        const options = await listChartPriceAlertOptions(deps, 'AAPL');
+        const options = await optionsOf(deps);
 
         expect(options.map(option => option.kind)).not.toContain('resistance');
         expect(options.map(option => option.kind)).not.toContain('support');
@@ -488,7 +520,7 @@ describe('listChartPriceAlertOptions', () => {
     it('약세면 흐름이 깨지는 가격을 내놓지 않는다', async () => {
         const { deps } = setup({ analysis: { ...STORED, trend: 'bearish' } });
 
-        const options = await listChartPriceAlertOptions(deps, 'AAPL');
+        const options = await optionsOf(deps);
 
         expect(options.map(option => option.kind)).toEqual([
             'resistance',
@@ -509,7 +541,7 @@ describe('listChartPriceAlertOptions', () => {
             },
         });
 
-        const options = await listChartPriceAlertOptions(deps, 'AAPL');
+        const options = await optionsOf(deps);
 
         expect(options.map(option => option.kind)).toEqual([
             'support',
@@ -525,7 +557,7 @@ describe('listChartPriceAlertOptions', () => {
         });
         const { deps } = setup();
 
-        const options = await listChartPriceAlertOptions(deps, 'AAPL');
+        const options = await optionsOf(deps);
 
         expect(options.map(option => option.kind)).not.toContain(
             'invalidation'
@@ -535,18 +567,27 @@ describe('listChartPriceAlertOptions', () => {
     it.each([
         ['코인 등 알림을 못 거는 시장', { profile: 'crypto' as const }],
         ['최신 분석 없음', { analysis: null }],
-        ['한도 초과', { withinLimit: false }],
     ])('%s이면 빈 목록이다', async (_name, overrides) => {
         const { deps } = setup(overrides);
 
-        expect(await listChartPriceAlertOptions(deps, 'AAPL')).toEqual([]);
+        expect(await optionsOf(deps)).toEqual([]);
+    });
+
+    it('읽기 한도에 걸리면 빈 목록이 아니라 rate_limited로 답하고 아무것도 읽지 않는다', async () => {
+        const { deps, latestAnalysis } = setup({ withinLimit: false });
+
+        expect(await listChartPriceAlertOptions(deps, 'AAPL')).toEqual({
+            status: 'rate_limited',
+        });
+        expect(latestAnalysis).not.toHaveBeenCalled();
+        expect(readReference).not.toHaveBeenCalled();
     });
 
     it('시세를 못 읽으면 빈 목록이다', async () => {
         readReference.mockResolvedValue(null);
         const { deps } = setup();
 
-        expect(await listChartPriceAlertOptions(deps, 'AAPL')).toEqual([]);
+        expect(await optionsOf(deps)).toEqual([]);
     });
 
     it('옵션을 읽는 동안 쿠키를 심거나 알림을 만들지 않는다', async () => {
@@ -555,7 +596,7 @@ describe('listChartPriceAlertOptions', () => {
             guestId: null,
         });
 
-        await listChartPriceAlertOptions(deps, 'AAPL');
+        await optionsOf(deps);
 
         expect(create).not.toHaveBeenCalled();
         expect(mintGuestId).not.toHaveBeenCalled();

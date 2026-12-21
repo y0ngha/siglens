@@ -16,6 +16,7 @@ import {
     CHART_PRICE_ALERT_ANALYSIS_MAX_AGE_DAYS,
     CHART_PRICE_ALERT_KINDS,
     type ChartAlertLevel,
+    type ChartAlertOptionsResult,
     type ChartPriceAlertKind,
 } from '../lib/chartPriceAlert';
 import type {
@@ -244,20 +245,23 @@ async function evaluateChartAlert(
 
 /**
  * 패널이 보여 줄 옵션 — 지금 알림으로 만들 수 있는 종류와 그 가격(서버가 고른 값). 화면은 이 가격만 약속한다.
- * 만들기(`createChartPriceAlertFlow`)가 같은 점검을 다시 해서 고른 종류의 가격을 그대로 쓴다. 한도 초과·읽을 수 없음은 빈 목록.
+ * 만들기(`createChartPriceAlertFlow`)가 같은 점검을 다시 해서 고른 종류의 가격을 그대로 쓴다. 한도 초과는 `rate_limited`, 읽을 수 없음은 빈 목록.
  * 던질 수 있다 — 액션이 로그와 폴백을 맡는다.
  */
 export async function listChartPriceAlertOptions(
     deps: ChartAlertReadDeps,
     symbol: string
-): Promise<readonly ChartAlertLevel[]> {
-    if (!(await deps.withinRateLimit())) return [];
+): Promise<ChartAlertOptionsResult> {
+    if (!(await deps.withinRateLimit())) return { status: 'rate_limited' };
     const evaluation = await evaluateChartAlert(deps, symbol);
-    if (evaluation === null) return [];
-    return CHART_PRICE_ALERT_KINDS.flatMap(kind => {
-        const candidate = evaluation.candidates[kind];
-        return candidate.ok ? [{ kind, price: candidate.price }] : [];
-    });
+    if (evaluation === null) return { status: 'ready', options: [] };
+    const options = CHART_PRICE_ALERT_KINDS.flatMap(
+        (kind): ChartAlertLevel[] => {
+            const candidate = evaluation.candidates[kind];
+            return candidate.ok ? [{ kind, price: candidate.price }] : [];
+        }
+    );
+    return { status: 'ready', options };
 }
 
 /**
@@ -272,7 +276,8 @@ export async function listChartPriceAlertOptions(
 export async function createChartPriceAlertFlow(
     deps: ChartPriceAlertDeps,
     symbol: string,
-    kind: ChartPriceAlertKind
+    kind: ChartPriceAlertKind,
+    shownPrice: number
 ): Promise<ChartPriceAlertOutcome> {
     const { secret } = deps;
     if (secret === null) return UNAVAILABLE;
@@ -286,6 +291,9 @@ export async function createChartPriceAlertFlow(
             ? { ...UNAVAILABLE, result: { status: 'already_met' } }
             : UNAVAILABLE;
     }
+    // 패널이 보인 가격과 지금 점검한 가격이 다르면 약속과 다른 알림이 된다 — 만들지 않고 옵션을 다시 읽게 한다.
+    if (candidate.price !== shownPrice)
+        return { ...UNAVAILABLE, result: { status: 'proposal_expired' } };
 
     const memberId = await deps.memberId();
     const existingGuestId = memberId === null ? await deps.readGuestId() : null;

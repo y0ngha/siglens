@@ -64,9 +64,25 @@ const OPTION_CLASS = 'min-h-11 w-full justify-start px-3 text-left text-sm';
  * 패널은 이 줄의 맨 아래에 붙으므로 열고 닫아도 위쪽 내용은 움직이지 않는다. 버튼은 `min-h-11`이다.
  */
 export function ChartPriceAlert(props: ChartPriceAlertProps) {
-    // 고를 것이 없으면 버튼도 훅도 없다 — 그릴 때만 만든다.
-    return props.levels.length === 0 ? null : (
-        <ChartPriceAlertPanel {...props} />
+    const t = useTranslations('features.mail-alert');
+    const panelId = useId();
+    const [open, setOpen] = useState(false);
+    // 고를 것이 없으면 버튼도 없다.
+    if (props.levels.length === 0) return null;
+    return (
+        <>
+            <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={panelId}
+                onClick={() => setOpen(previous => !previous)}
+                className={cn(BUTTON_OUTLINE, 'min-h-11 w-full px-4 text-sm')}
+            >
+                {t('chartAlertCta')}
+            </button>
+            {/* 본문(만들기·코드 흐름·옵션 읽기의 상태)은 열려 있는 동안만 산다 — 닫으면 모두 비워지고 다시 열면 새로 읽는다. */}
+            {open && <ChartPriceAlertPanel {...props} panelId={panelId} />}
+        </>
     );
 }
 
@@ -74,17 +90,18 @@ function ChartPriceAlertPanel({
     symbol,
     market,
     levels,
-}: ChartPriceAlertProps) {
+    panelId,
+}: ChartPriceAlertProps & { readonly panelId: string }) {
     const t = useTranslations('features.mail-alert');
-    const tCard = useTranslations('widgets.agent-chat');
     const locale = useResolvedLocale();
-    const panelId = useId();
     const panelRef = useRef<HTMLElement>(null);
-    const [open, setOpen] = useState(false);
     const create = useCreateChartPriceAlert();
     // 패널에 보이는 가격은 서버가 고른 값이다 — 눌렀을 때 만들기가 같은 점검으로 같은 값을 쓴다.
-    const options = useChartPriceAlertOptions(symbol, open);
-    const offered = options.data ?? [];
+    const options = useChartPriceAlertOptions(symbol);
+    const offered =
+        options.data?.status === 'ready' ? options.data.options : [];
+    // 읽기 한도에 걸린 것은 "고를 것 없음"과 다른 안내다 — 잠시 뒤 다시 시도하라고 말한다.
+    const readLimited = options.data?.status === 'rate_limited';
     const codeFlow = usePriceAlertCodeFlow();
 
     const price = (value: number): string => formatAlertPrice(value, market);
@@ -106,6 +123,12 @@ function ChartPriceAlertPanel({
     const outcome =
         priceAlertOutcomeOf(create.data?.result) ??
         priceAlertOutcomeOf(codeFlow.confirmState);
+    // 값이 어긋났거나 이미 닿은 결과는 막다른 길이 아니다 — 문장은 남기고 최신 옵션을 다시 읽어 다시 고르게 한다.
+    const terminal =
+        outcome !== null &&
+        outcome.kind !== 'proposal_expired' &&
+        outcome.kind !== 'unavailable' &&
+        outcome.kind !== 'already_met';
     const token = create.data?.token ?? null;
     const needsCode =
         outcome === null &&
@@ -119,7 +142,7 @@ function ChartPriceAlertPanel({
                 // 회원은 알림 메일 설정 화면이 알아본다. 비회원은 메일 속 설정 링크로 관리한다.
                 return done.owner === 'member' ? (
                     <>
-                        {tCard('PriceAlertCard.created', {
+                        {t('priceAlertCreated', {
                             email: done.maskedEmail,
                         })}{' '}
                         <Link
@@ -131,22 +154,22 @@ function ChartPriceAlertPanel({
                         </Link>
                     </>
                 ) : (
-                    tCard('PriceAlertCard.createdGuest', {
+                    t('priceAlertCreatedGuest', {
                         email: done.maskedEmail,
                     })
                 );
             case 'already_met':
-                return tCard('PriceAlertCard.alreadyMet');
+                return t('priceAlertAlreadyMet');
             case 'exists':
-                return tCard('PriceAlertCard.exists');
+                return t('priceAlertExists');
             case 'limit_reached':
-                return tCard('PriceAlertCard.limit', {
+                return t('priceAlertLimit', {
                     max: PRICE_ALERT_MAX_ACTIVE,
                 });
             case 'proposal_expired':
-                return tCard('PriceAlertCard.expired');
+                return t('priceAlertExpired');
             case 'unavailable':
-                return tCard('PriceAlertCard.unavailable');
+                return t('priceAlertUnavailable');
         }
     };
 
@@ -154,116 +177,119 @@ function ChartPriceAlertPanel({
         if (create.isPending) return;
         // 고른 버튼이 사라지므로 포커스를 패널 자체에 둔다(AX-6).
         create.mutate(
-            { symbol, kind: level.kind },
-            { onSettled: () => panelRef.current?.focus() }
+            { symbol, kind: level.kind, shownPrice: level.price },
+            {
+                onSettled: result => {
+                    // 서버가 다른 가격이라거나 만들 수 없다고 하면 보인 옵션이 낡았다 — 다시 읽는다.
+                    const status = result?.result.status;
+                    if (
+                        status === undefined ||
+                        status === 'proposal_expired' ||
+                        status === 'unavailable' ||
+                        status === 'already_met'
+                    )
+                        void options.refetch();
+                    panelRef.current?.focus();
+                },
+            }
         );
     };
 
     const rule = (): string => {
         const window = sendWindow(market);
         return market === 'kr'
-            ? tCard('PriceAlertCard.ruleDaysKr', {
+            ? t('priceAlertRuleDaysKr', {
                   ...window,
                   days: PRICE_ALERT_TTL_DAYS,
               })
-            : tCard('PriceAlertCard.ruleDays', {
+            : t('priceAlertRuleDays', {
                   ...window,
                   days: PRICE_ALERT_TTL_DAYS,
               });
     };
 
     return (
-        <>
-            <button
-                type="button"
-                aria-expanded={open}
-                aria-controls={panelId}
-                onClick={() => setOpen(previous => !previous)}
-                className={cn(BUTTON_OUTLINE, 'min-h-11 w-full px-4 text-sm')}
-            >
-                {t('chartAlertCta')}
-            </button>
-            {open && (
-                <section
-                    id={panelId}
-                    ref={panelRef}
-                    tabIndex={-1}
-                    aria-label={t('chartAlertTitle')}
-                    data-chart-price-alert
-                    className="flex flex-col gap-2 border-t border-secondary-700 pt-3 focus-visible:outline-none"
+        <section
+            id={panelId}
+            ref={panelRef}
+            tabIndex={-1}
+            aria-label={t('chartAlertTitle')}
+            data-chart-price-alert
+            className="flex flex-col gap-2 border-t border-secondary-700 pt-3 focus-visible:outline-none"
+        >
+            <p className="text-sm font-medium text-secondary-100">
+                {t('chartAlertTitle')}
+            </p>
+            {!terminal && !needsCode && options.isPending && (
+                // 고를 자리와 같은 높이의 자리표시 — 도착해도 아래가 움직이지 않는다(카드가 보인 개수만큼).
+                <ul
+                    aria-busy
+                    data-chart-price-alert-loading
+                    className="flex flex-col gap-2"
                 >
-                    <p className="text-sm font-medium text-secondary-100">
-                        {t('chartAlertTitle')}
-                    </p>
-                    {outcome === null && !needsCode && options.isPending && (
-                        // 고를 자리와 같은 높이의 자리표시 — 도착해도 아래가 움직이지 않는다(카드가 보인 개수만큼).
-                        <ul
-                            aria-busy
-                            data-chart-price-alert-loading
-                            className="flex flex-col gap-2"
-                        >
-                            {levels.map(level => (
-                                <li
-                                    key={level.kind}
-                                    className="h-11 animate-pulse rounded-lg bg-secondary-800"
-                                />
-                            ))}
-                        </ul>
-                    )}
-                    {outcome === null &&
-                        !needsCode &&
-                        !options.isPending &&
-                        offered.length === 0 && (
-                            <p className="text-sm text-secondary-300">
-                                {tCard('PriceAlertCard.unavailable')}
-                            </p>
-                        )}
-                    {outcome === null && !needsCode && offered.length > 0 && (
-                        <>
-                            <ul className="flex flex-col gap-2">
-                                {offered.map(level => (
-                                    <li key={level.kind} className="contents">
-                                        <button
-                                            type="button"
-                                            aria-disabled={create.isPending}
-                                            onClick={() => pick(level)}
-                                            className={cn(
-                                                BUTTON_OUTLINE,
-                                                OPTION_CLASS
-                                            )}
-                                        >
-                                            {labelOf(level)}
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                            <p className="text-xs leading-4 text-secondary-400">
-                                {rule()}
-                            </p>
-                        </>
-                    )}
-                    {needsCode && (
-                        <PriceAlertGuestForm
-                            token={token}
-                            accountEmail={create.data?.accountEmail ?? null}
-                            privacyHref={localePath(locale, '/privacy')}
-                            flow={codeFlow}
+                    {levels.map(level => (
+                        <li
+                            key={level.kind}
+                            className="h-11 animate-pulse rounded-lg bg-secondary-800"
                         />
-                    )}
-                    <div aria-live="polite" className="empty:hidden">
-                        {outcome === null ? null : (
-                            <p className="text-sm text-secondary-100">
-                                {outcomeText(outcome)}
-                            </p>
-                        )}
-                        {rateLimited ? (
-                            <p className="text-sm text-ui-danger-text">
-                                {t('errRateLimited')}
-                            </p>
-                        ) : null}
-                    </div>
-                </section>
+                    ))}
+                </ul>
             )}
-        </>
+            {!terminal && !needsCode && readLimited && (
+                <p className="text-sm text-ui-danger-text">
+                    {t('errRateLimited')}
+                </p>
+            )}
+            {outcome === null &&
+                !needsCode &&
+                !options.isPending &&
+                !readLimited &&
+                offered.length === 0 && (
+                    <p className="text-sm text-secondary-300">
+                        {t('priceAlertUnavailable')}
+                    </p>
+                )}
+            {!terminal && !needsCode && offered.length > 0 && (
+                <>
+                    <ul className="flex flex-col gap-2">
+                        {offered.map(level => (
+                            <li key={level.kind} className="contents">
+                                <button
+                                    type="button"
+                                    aria-disabled={create.isPending}
+                                    onClick={() => pick(level)}
+                                    className={cn(BUTTON_OUTLINE, OPTION_CLASS)}
+                                >
+                                    {labelOf(level)}
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                    <p className="text-xs leading-4 text-secondary-400">
+                        {rule()}
+                    </p>
+                </>
+            )}
+            {needsCode && (
+                <PriceAlertGuestForm
+                    token={token}
+                    accountEmail={create.data?.accountEmail ?? null}
+                    privacyHref={localePath(locale, '/privacy')}
+                    flow={codeFlow}
+                />
+            )}
+            <div aria-live="polite" className="empty:hidden">
+                {outcome === null ? null : (
+                    <p className="text-sm text-secondary-100">
+                        {outcomeText(outcome)}
+                    </p>
+                )}
+                {rateLimited ? (
+                    <p className="text-sm text-ui-danger-text">
+                        {t('errRateLimited')}
+                    </p>
+                ) : null}
+            </div>
+        </section>
     );
 }

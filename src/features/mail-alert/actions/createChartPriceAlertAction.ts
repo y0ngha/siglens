@@ -25,12 +25,19 @@ const TAG = '[createChartPriceAlertAction] failed:';
  */
 export async function createChartPriceAlertAction(
     symbol: unknown,
-    kind: unknown
+    kind: unknown,
+    shownPrice: unknown
 ): Promise<ChartPriceAlertOutcome> {
     if (typeof symbol !== 'string' || symbol.length > SYMBOL_MAX_LENGTH)
         return UNAVAILABLE;
     const upper = symbol.toUpperCase();
     if (!isAdmissibleSymbolShape(upper) || !isChartPriceAlertKind(kind))
+        return UNAVAILABLE;
+    if (
+        typeof shownPrice !== 'number' ||
+        !Number.isFinite(shownPrice) ||
+        shownPrice <= 0
+    )
         return UNAVAILABLE;
     if (!isPriceAlertLaunched()) return UNAVAILABLE;
     return guardMailAlertAction(TAG, UNAVAILABLE, async () =>
@@ -40,7 +47,8 @@ export async function createChartPriceAlertAction(
                 'price-alert:chart:ip:'
             ),
             upper,
-            kind
+            kind,
+            shownPrice
         )
     );
 }
