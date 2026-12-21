@@ -3,7 +3,7 @@
 /**
  * 대화 세션 화면 — 스트림 하나를 소유하고 레일(데스크톱 `aside`·모바일 서랍), 대화 바, 본문
  * (빈 상태·골격·대화), 오류 배너, 입력창을 배치한다. `ChatShell`이 새 대화 때 key로 다시 마운트한다.
- * 빈 대화에서는 입력창이 소개와 질문 카드 사이에 오고, 대화가 시작되면 아래에 붙는다.
+ * 입력창은 빈 대화에서도 대화가 시작된 뒤와 같은 아래 자리에 있고, 빈 화면의 소개와 질문 카드는 그 위 본문에 온다.
  */
 import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
@@ -19,11 +19,7 @@ import { useOnClickOutside } from '@/shared/hooks/useOnClickOutside';
 import { publishAgentTurnCompleted } from '@/shared/lib/agentTurnCompletedSignal';
 import { Composer } from '../Composer';
 import { ConversationSkeleton } from '../ConversationSkeleton';
-import {
-    EmptyStateCards,
-    EmptyStateIntro,
-    type PendingSuggestions,
-} from '../EmptyState';
+import { EmptyState, type PendingSuggestions } from '../EmptyState';
 import { useAgentErrorCopy } from '../hooks/useAgentErrorCopy';
 import { useIdlePreload } from '../hooks/useIdlePreload';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -233,13 +229,20 @@ export function ChatSession({
         conversationItems.find(c => c.id === stream.conversationId)?.title ??
         '';
 
-    // 빈 화면은 입력창을 사이에 두고 두 조각이다(소개는 위, 질문 카드는 아래).
-    const showEmptyState = !switchingConversation && !hasMessages;
-    // 본문: 대화 전환 중엔 골격, 메시지가 없으면 빈 화면의 소개, 그 밖엔 대화 기록.
+    // 본문: 대화 전환 중엔 골격, 메시지가 없으면 빈 화면(소개와 질문 카드), 그 밖엔 대화 기록.
     const renderBody = (): ReactNode => {
         if (switchingConversation) return <ConversationSkeleton />;
         if (!hasMessages)
-            return <EmptyStateIntro signedIn={signedIn} loginHref={login} />;
+            return (
+                <EmptyState
+                    localePrefix={localePrefix}
+                    signedIn={signedIn}
+                    loginHref={login}
+                    onPick={text => void stream.send(text)}
+                    onAttachImage={() => fileInputRef.current?.click()}
+                    suggestions={suggestions}
+                />
+            );
         return (
             <MessageList
                 // 실제 대화 전환에서만 다시 마운트해 "맨 아래로 즉시" 마운트 effect가 그때만
@@ -312,8 +315,8 @@ export function ChatSession({
                 {!signedIn && hasMessages ? (
                     <GuestNotice loginHref={login} stored={guestStored} />
                 ) : null}
-                {/* 입력창은 빈 화면과 대화에서 같은 자리(형제 순서)에 둔다 — 첫 질문으로 아래로 옮겨 가도 다시
-                    마운트되지 않아 글·첨부·포커스가 그대로다. */}
+                {/* 입력창은 빈 화면과 대화에서 같은 자리(형제 순서)에 둔다 — 첫 질문을 보내도 다시 마운트되지 않아
+                    글·첨부·포커스가 그대로다. */}
                 <Composer
                     disabled={false}
                     streaming={turnActive}
@@ -327,15 +330,6 @@ export function ChatSession({
                     fileInputRef={fileInputRef}
                     restoredDraft={stream.restoredDraft}
                 />
-                {showEmptyState ? (
-                    <EmptyStateCards
-                        localePrefix={localePrefix}
-                        signedIn={signedIn}
-                        onPick={text => void stream.send(text)}
-                        onAttachImage={() => fileInputRef.current?.click()}
-                        suggestions={suggestions}
-                    />
-                ) : null}
             </main>
         </div>
     );

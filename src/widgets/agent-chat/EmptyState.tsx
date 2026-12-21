@@ -160,9 +160,8 @@ interface EmptyStateIntroProps {
  * signing in adds (no daily question limit, saved conversations — the same
  * words as the signup benefits) instead of a login wall.
  *
- * The composer sits right below this, above the cards (`EmptyStateCards`): the
- * chat session places the two around its one `Composer` so the box keeps its
- * state and focus when the first message moves it to the bottom.
+ * `EmptyState` puts it above the cards; the composer stays at the bottom,
+ * where it also sits once the conversation starts.
  */
 export function EmptyStateIntro({ signedIn, loginHref }: EmptyStateIntroProps) {
     const t = useTranslations('widgets.agent-chat');
@@ -175,61 +174,48 @@ export function EmptyStateIntro({ signedIn, loginHref }: EmptyStateIntroProps) {
         { Icon: GlobeIcon, label: t('EmptyState.capWeb') },
     ];
     return (
-        <div className="relative isolate overflow-hidden px-4 pt-12 sm:pt-16">
-            {/* Chart-paper grid fading out from the top, plus a low brand glow —
-                the atmosphere of the main site's hero, kept faint enough that
-                the questions stay the loudest thing on screen. */}
-            <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[28rem] bg-[linear-gradient(to_right,var(--color-secondary-700)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-secondary-700)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_60%_70%_at_50%_0%,black,transparent)] bg-[size:44px_44px] opacity-50"
-            />
-            <div
-                aria-hidden="true"
-                className="pointer-events-none absolute top-0 left-1/2 -z-10 h-72 w-[40rem] max-w-full -translate-x-1/2 -translate-y-1/3 rounded-full bg-primary-500/15 blur-3xl"
-            />
-            <div className="mx-auto w-full max-w-3xl">
-                <div className="flex flex-col items-center text-center">
-                    <SiglensMark size="lg" className="mb-5" />
-                    <p className="mb-3 flex items-center gap-2 font-mono text-xs font-semibold tracking-[0.2em] text-primary-400 uppercase">
-                        <span translate="no">{brandAiName(locale)}</span>
-                        <BetaBadge />
-                    </p>
-                    <h1 className="text-3xl font-semibold tracking-tight text-balance text-secondary-50 sm:text-4xl">
-                        {t('EmptyState.headlineLead')}{' '}
-                        <span className="block text-primary-400">
-                            {t('EmptyState.headlineAccent')}
-                        </span>
-                    </h1>
-                    <p className="mt-4 max-w-xl text-[15px] leading-6 text-pretty text-secondary-300">
-                        {t('EmptyState.description')}
-                    </p>
-                    <ul
-                        aria-label={t('EmptyState.capabilitiesLabel')}
-                        className="mt-5 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-secondary-400"
-                    >
-                        {capabilities.map(({ Icon, label }) => (
-                            <li
-                                key={label}
-                                className="inline-flex items-center gap-1.5"
-                            >
-                                <Icon className="size-3.5 text-primary-400" />
-                                {label}
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-                {signedIn ? null : (
-                    <p className="mt-6 text-center text-xs leading-5 text-pretty text-secondary-400">
-                        {t('EmptyState.guestNote')}{' '}
-                        <a
-                            href={loginHref}
-                            className="font-medium whitespace-nowrap text-primary-400 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+        <div className="w-full max-w-3xl">
+            <div className="flex flex-col items-center text-center">
+                <SiglensMark size="lg" className="mb-5" />
+                <p className="mb-3 flex items-center gap-2 font-mono text-xs font-semibold tracking-[0.2em] text-primary-400 uppercase">
+                    <span translate="no">{brandAiName(locale)}</span>
+                    <BetaBadge />
+                </p>
+                <h1 className="text-3xl font-semibold tracking-tight text-balance text-secondary-50 sm:text-4xl">
+                    {t('EmptyState.headlineLead')}{' '}
+                    <span className="block text-primary-400">
+                        {t('EmptyState.headlineAccent')}
+                    </span>
+                </h1>
+                <p className="mt-4 max-w-xl text-[15px] leading-6 text-pretty text-secondary-300">
+                    {t('EmptyState.description')}
+                </p>
+                <ul
+                    aria-label={t('EmptyState.capabilitiesLabel')}
+                    className="mt-5 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-secondary-400"
+                >
+                    {capabilities.map(({ Icon, label }) => (
+                        <li
+                            key={label}
+                            className="inline-flex items-center gap-1.5"
                         >
-                            {t('EmptyState.a00741')}
-                        </a>
-                    </p>
-                )}
+                            <Icon className="size-3.5 text-primary-400" />
+                            {label}
+                        </li>
+                    ))}
+                </ul>
             </div>
+            {signedIn ? null : (
+                <p className="mt-6 text-center text-xs leading-5 text-pretty text-secondary-400">
+                    {t('EmptyState.guestNote')}{' '}
+                    <a
+                        href={loginHref}
+                        className="font-medium whitespace-nowrap text-primary-400 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                    >
+                        {t('EmptyState.a00741')}
+                    </a>
+                </p>
+            )}
         </div>
     );
 }
@@ -251,7 +237,7 @@ interface EmptyStateCardsProps {
 }
 
 /**
- * Below the composer on the first screen: questions to start from, then the
+ * Below the intro on the first screen: questions to start from, then the
  * links to `/about` and the benchmark. The default cards are one per thing the
  * assistant can do, each with its name and an example question; pressing one
  * sends the example — sendable by anyone. The chart-photo card opens the
@@ -318,47 +304,73 @@ export function EmptyStateCards({
         ? t('EmptyState.suggestionsLabel')
         : t('EmptyState.examplesLabel');
     return (
-        <div className="px-4 pb-12 sm:pb-16">
-            <div className="mx-auto w-full max-w-3xl">
-                <h2 className="mt-6 mb-3 text-center text-xs font-medium text-secondary-400">
-                    {label}
-                </h2>
-                {signedIn && suggestions ? (
-                    <Suspense
-                        fallback={
-                            <SuggestionCardsSkeleton count={fallback.length} />
-                        }
-                    >
-                        <PendingSuggestionCards
-                            label={label}
-                            pending={suggestions}
-                            fallback={fallback}
-                            onPick={onPick}
-                        />
-                    </Suspense>
-                ) : (
-                    <SuggestionCards label={label} cards={fallback} />
-                )}
-                {/* How it works, the data it reads and the FAQ live on `/about`
+        <div className="w-full max-w-3xl">
+            <h2 className="mt-6 mb-3 text-center text-xs font-medium text-secondary-400">
+                {label}
+            </h2>
+            {signedIn && suggestions ? (
+                <Suspense
+                    fallback={
+                        <SuggestionCardsSkeleton count={fallback.length} />
+                    }
+                >
+                    <PendingSuggestionCards
+                        label={label}
+                        pending={suggestions}
+                        fallback={fallback}
+                        onPick={onPick}
+                    />
+                </Suspense>
+            ) : (
+                <SuggestionCards label={label} cards={fallback} />
+            )}
+            {/* How it works, the data it reads and the FAQ live on `/about`
                     (spec 2026-09-19-ai-about-page-design): this screen stays a
                     place to start typing. Same host, so plain relative links.
                     The benchmark link only appears once the page is public. */}
-                <p className="mt-10 flex flex-wrap justify-center gap-x-2">
-                    <a href={`${localePrefix}/about`} className={FOOT_LINK}>
-                        {t('EmptyState.aboutLink')}
+            <p className="mt-10 flex flex-wrap justify-center gap-x-2">
+                <a href={`${localePrefix}/about`} className={FOOT_LINK}>
+                    {t('EmptyState.aboutLink')}
+                    <ArrowUpRightIcon className={FOOT_LINK_ICON} />
+                </a>
+                {BENCHMARK_PUBLISHED ? (
+                    <a
+                        href={`${localePrefix}${BENCHMARK_PATH}`}
+                        className={FOOT_LINK}
+                    >
+                        {t('EmptyState.benchmarkLink')}
                         <ArrowUpRightIcon className={FOOT_LINK_ICON} />
                     </a>
-                    {BENCHMARK_PUBLISHED ? (
-                        <a
-                            href={`${localePrefix}${BENCHMARK_PATH}`}
-                            className={FOOT_LINK}
-                        >
-                            {t('EmptyState.benchmarkLink')}
-                            <ArrowUpRightIcon className={FOOT_LINK_ICON} />
-                        </a>
-                    ) : null}
-                </p>
-            </div>
+                ) : null}
+            </p>
+        </div>
+    );
+}
+
+type EmptyStateProps = EmptyStateIntroProps & EmptyStateCardsProps;
+
+/**
+ * The first screen of a new conversation: the intro, then the cards, centred
+ * in the body above the composer. One root owns the chart-paper grid and the
+ * brand glow so they sit at the top of the whole screen, as on the main
+ * site's hero.
+ */
+export function EmptyState({ signedIn, loginHref, ...cards }: EmptyStateProps) {
+    return (
+        <div className="relative isolate flex flex-1 flex-col items-center justify-center overflow-hidden px-4 py-12 sm:py-16">
+            {/* Chart-paper grid fading out from the top, plus a low brand glow —
+                the atmosphere of the main site's hero, kept faint enough that
+                the questions stay the loudest thing on screen. */}
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[28rem] bg-[linear-gradient(to_right,var(--color-secondary-700)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-secondary-700)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_60%_70%_at_50%_0%,black,transparent)] bg-[size:44px_44px] opacity-50"
+            />
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-1/2 -z-10 h-72 w-[40rem] max-w-full -translate-x-1/2 -translate-y-1/3 rounded-full bg-primary-500/15 blur-3xl"
+            />
+            <EmptyStateIntro signedIn={signedIn} loginHref={loginHref} />
+            <EmptyStateCards signedIn={signedIn} {...cards} />
         </div>
     );
 }
