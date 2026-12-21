@@ -2,10 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it, vi } from 'vitest';
 import { koMessage } from '@/shared/test-utils/koMessage';
-import {
-    EmptyStateCards,
-    EmptyStateIntro,
-} from '@/widgets/agent-chat/EmptyState';
+import { EmptyState } from '@/widgets/agent-chat/EmptyState';
 import ko from '../../../../messages/ko.json';
 
 const wrap = (ui: React.ReactElement) =>
@@ -23,12 +20,13 @@ const cardProps = {
     signedIn: true,
 } as const;
 
-describe('EmptyStateCards', () => {
+describe('EmptyState: question cards', () => {
     it('prefers AI suggestions and sends the clicked one', async () => {
         const onPick = vi.fn();
         await act(async () => {
             wrap(
-                <EmptyStateCards
+                <EmptyState
+                    loginHref="/login"
                     {...cardProps}
                     onPick={onPick}
                     suggestions={Promise.resolve([
@@ -52,7 +50,8 @@ describe('EmptyStateCards', () => {
     it('falls back to the capability cards when generation yields an empty list', async () => {
         await act(async () => {
             wrap(
-                <EmptyStateCards
+                <EmptyState
+                    loginHref="/login"
                     {...cardProps}
                     suggestions={Promise.resolve([])}
                 />
@@ -73,7 +72,8 @@ describe('EmptyStateCards', () => {
      */
     it('keeps six same-size placeholders and the /about link while suggestions are still generating', () => {
         wrap(
-            <EmptyStateCards
+            <EmptyState
+                loginHref="/login"
                 {...cardProps}
                 suggestions={new Promise(() => {})}
             />
@@ -90,7 +90,8 @@ describe('EmptyStateCards', () => {
     it('falls back to the capability cards when generation yields nothing', async () => {
         await act(async () => {
             wrap(
-                <EmptyStateCards
+                <EmptyState
+                    loginHref="/login"
                     {...cardProps}
                     suggestions={Promise.resolve(null)}
                 />
@@ -106,7 +107,8 @@ describe('EmptyStateCards', () => {
     it('member: one card per capability, each with its name and example question (six, holdings last)', () => {
         const onPick = vi.fn();
         wrap(
-            <EmptyStateCards
+            <EmptyState
+                loginHref="/login"
                 {...cardProps}
                 onPick={onPick}
                 suggestions={null}
@@ -132,7 +134,8 @@ describe('EmptyStateCards', () => {
     it('signed out: five cards (no holdings card), and personalised suggestions are ignored', () => {
         const onPick = vi.fn();
         wrap(
-            <EmptyStateCards
+            <EmptyState
+                loginHref="/login"
                 {...cardProps}
                 onPick={onPick}
                 signedIn={false}
@@ -161,7 +164,8 @@ describe('EmptyStateCards', () => {
         const onPick = vi.fn();
         const onAttachImage = vi.fn();
         wrap(
-            <EmptyStateCards
+            <EmptyState
+                loginHref="/login"
                 {...cardProps}
                 onPick={onPick}
                 onAttachImage={onAttachImage}
@@ -175,10 +179,11 @@ describe('EmptyStateCards', () => {
     });
 });
 
-describe('EmptyStateIntro', () => {
+describe('EmptyState: intro', () => {
     it('signed out: one quiet line on what login adds, with the login link', () => {
         wrap(
-            <EmptyStateIntro
+            <EmptyState
+                {...cardProps}
                 signedIn={false}
                 loginHref="https://siglens.io/login?next=x"
             />
@@ -198,14 +203,14 @@ describe('EmptyStateIntro', () => {
     });
 
     it('signed in: no login line', () => {
-        wrap(<EmptyStateIntro signedIn loginHref="/login" />);
+        wrap(<EmptyState {...cardProps} loginHref="/login" />);
         expect(
             screen.queryByRole('link', { name: /시그렌즈 계정으로 로그인/ })
         ).toBeNull();
     });
 
     it('carries the brand: Beta tag and what the assistant looks up', () => {
-        wrap(<EmptyStateIntro signedIn loginHref="/login" />);
+        wrap(<EmptyState {...cardProps} loginHref="/login" />);
         expect(screen.getByText('Beta')).toHaveAttribute('translate', 'no');
         expect(
             screen.getByRole('list', {
@@ -220,14 +225,12 @@ describe('EmptyStateIntro', () => {
 
     it('leaves how-it-works to /about: one link there, none of the old landing sections', () => {
         wrap(
-            <>
-                <EmptyStateIntro signedIn={false} loginHref="/login" />
-                <EmptyStateCards
-                    {...cardProps}
-                    localePrefix="/en"
-                    signedIn={false}
-                />
-            </>
+            <EmptyState
+                {...cardProps}
+                localePrefix="/en"
+                signedIn={false}
+                loginHref="/login"
+            />
         );
         expect(
             screen.getByRole('link', {

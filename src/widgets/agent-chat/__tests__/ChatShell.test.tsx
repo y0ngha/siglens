@@ -1357,8 +1357,8 @@ describe('ChatShell — 랜딩에서 만든 대화', () => {
 });
 
 /**
- * 빈 대화의 첫 화면: 입력창은 소개와 질문 카드 사이에 있고, 대화가 시작되면 아래로 간다. 입력창은 두 경우 모두
- * 같은 형제 자리에 있어 다시 마운트되지 않는다.
+ * 빈 대화의 첫 화면: 소개와 질문 카드가 본문에 있고, 입력창은 대화가 시작된 뒤와 같은 아래 자리에 있다. 입력창은 두
+ * 경우 모두 같은 형제 자리에 있어 다시 마운트되지 않는다.
  */
 describe('ChatShell — 빈 대화 첫 화면', () => {
     const originalMessages = mockStream.messages;
@@ -1391,7 +1391,15 @@ describe('ChatShell — 빈 대화 첫 화면', () => {
         />
     );
 
-    it('입력창이 소개(h1) 뒤, 질문 카드 앞에 온다', () => {
+    it('첫 메시지로 대화가 시작돼도 입력창은 다시 마운트되지 않는다', () => {
+        const { rerender } = wrap(landing());
+        const before = screen.getByRole('textbox');
+        mockStream.messages = originalMessages;
+        rerender(withProviders(landing()));
+        expect(screen.getByRole('textbox')).toBe(before);
+    });
+
+    it('질문 카드가 소개(h1) 뒤, 입력창 앞에 온다(입력창은 대화 때와 같은 아래 자리)', () => {
         wrap(landing());
         const heading = screen.getByRole('heading', { level: 1 });
         const textbox = screen.getByRole('textbox');
@@ -1399,11 +1407,11 @@ describe('ChatShell — 빈 대화 첫 화면', () => {
             name: koMessage('widgets.agent-chat.EmptyState.examplesLabel'),
         });
         expect(
-            heading.compareDocumentPosition(textbox) &
+            heading.compareDocumentPosition(cards) &
                 Node.DOCUMENT_POSITION_FOLLOWING
         ).toBeTruthy();
         expect(
-            textbox.compareDocumentPosition(cards) &
+            cards.compareDocumentPosition(textbox) &
                 Node.DOCUMENT_POSITION_FOLLOWING
         ).toBeTruthy();
     });

@@ -21,7 +21,7 @@ interface Props {
     readonly localePrefix: string;
     readonly siteUrl: string;
     readonly currentPath: string;
-    /** AI-generated suggestions for this hour (spec §4-3), still in flight; `null`/undefined falls back to `EmptyStateCards`' capability cards. */
+    /** AI-generated suggestions for this hour (spec §4-3), still in flight; `null`/undefined falls back to `EmptyState`'s capability cards. */
     readonly suggestions?: PendingSuggestions | null;
     /**
      * Question from an entry link (`?q=`), prefilled in the composer. Sent once on
