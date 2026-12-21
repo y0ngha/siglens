@@ -19,3 +19,9 @@ export const ANALYSIS_FIXTURE_SUMMARY_PREFIX = 'E2E 고정 분석 결과';
  * the literal.
  */
 export const ANALYSIS_RENDER_TIMEOUT_MS = 20_000;
+
+/**
+ * 모바일 헤더 한 줄에서 검색 버튼이 남겨야 하는 최소 폭(px). `header-mobile-nav.spec.ts`(비회원 320/360/390)와
+ * `header-mobile-ai-authed.spec.ts`(회원 320/360)가 같은 값을 잰다. 헤더에 컨트롤을 더하면 이 폭이 먼저 깨진다.
+ */
+export const HEADER_SEARCH_MIN_WIDTH_PX = 80;

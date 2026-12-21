@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { koMessage } from '@/shared/test-utils/koMessage';
+import { HEADER_SEARCH_MIN_WIDTH_PX } from '../support/constants';
 import { test, expect } from '../support/fixtures';
 import { settlePwaBanner } from '../support/pwaBanner';
 
@@ -309,7 +310,9 @@ test.describe('@webkit 모바일 햄버거 내비게이션', () => {
             if (aiBox === null) return;
             expect(aiBox.x).toBeGreaterThanOrEqual(0);
             expect(aiBox.x + aiBox.width).toBeLessThanOrEqual(width);
-            expect(searchBox?.width ?? 0).toBeGreaterThanOrEqual(80);
+            expect(searchBox?.width ?? 0).toBeGreaterThanOrEqual(
+                HEADER_SEARCH_MIN_WIDTH_PX
+            );
 
             const scrollWidth = await page.evaluate(
                 () => document.documentElement.scrollWidth

@@ -86,14 +86,14 @@ describe('AiNavLink', () => {
             );
         });
 
-        it('ai 호스트에서는 aria-current="page"이고 className을 합친다', () => {
+        it('className을 합치고 ai 호스트에서도 aria-current를 달지 않는다(헤더는 메인 호스트에서만 그린다)', () => {
             render(
                 <LocaleProvider locale="ko" hrefBase="https://siglens.io">
                     <AiNavLink variant="icon" className="lg:hidden" />
                 </LocaleProvider>
             );
             const link = screen.getByRole('link', { name: ASK });
-            expect(link).toHaveAttribute('aria-current', 'page');
+            expect(link).not.toHaveAttribute('aria-current');
             expect(link).toHaveClass('lg:hidden');
         });
     });

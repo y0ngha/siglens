@@ -52,12 +52,6 @@ describe('AI 진입 링크 변형', () => {
         ['text', AiTextLink],
         ['wordmark', AiWordmarkLink],
         [
-            'icon',
-            (props: React.ComponentProps<typeof AiTextLink>) => (
-                <AiIconLink {...props} label="AI에게 묻기" />
-            ),
-        ],
-        [
             'ask',
             (props: React.ComponentProps<typeof AiTextLink>) => (
                 <AiAskLink {...props} label="AI에게 묻기" />

@@ -1,4 +1,5 @@
 import { koMessage } from '@/shared/test-utils/koMessage';
+import { HEADER_SEARCH_MIN_WIDTH_PX } from '../support/constants';
 import { test, expect } from '../support/fixtures';
 import { settlePwaBanner } from '../support/pwaBanner';
 
@@ -10,6 +11,7 @@ import { settlePwaBanner } from '../support/pwaBanner';
 const AI_ASK_LABEL = koMessage('widgets.layout.HeaderNav.askAi');
 
 test.describe('회원 모바일 헤더 AI 아이콘 폭 예산 (authed-mobile)', () => {
+    // 360px 경계는 `Header.tsx`의 `max-[359px]:hidden`과 같은 결정이다(회원은 360px 미만에서 AI 아이콘을 접는다).
     for (const { width, iconVisible } of [
         { width: 360, iconVisible: true },
         { width: 320, iconVisible: false },
@@ -40,7 +42,7 @@ test.describe('회원 모바일 헤더 AI 아이콘 폭 예산 (authed-mobile)',
             await expect(search).toBeVisible();
             expect(
                 (await search.boundingBox())?.width ?? 0
-            ).toBeGreaterThanOrEqual(80);
+            ).toBeGreaterThanOrEqual(HEADER_SEARCH_MIN_WIDTH_PX);
 
             const scrollWidth = await page.evaluate(
                 () => document.documentElement.scrollWidth

@@ -101,24 +101,21 @@ export function AiAskLink({
 /**
  * 모바일 헤더 줄의 아이콘만 있는 "AI에게 묻기". 메뉴를 열지 않고 한 번에 AI로 가는 입구라 글자 자리가 없다 —
  * 이름은 `aria-label`이 맡는다. 같은 줄의 내 종목 버튼과 같은 고스트 단(채움·테두리 없음)이고, 40px는 헤더 줄의
- * 40px 아이콘들(내 종목·아바타)과 맞춘 의도된 크기다. 헤더는 메인 호스트에서만 그려 `onAiHost` 분기는 다른 변형과의
- * 대칭용으로만 남는다.
+ * 40px 아이콘들(내 종목·아바타)과 맞춘 의도된 크기다. 헤더는 메인 호스트에서만 그려 현재 페이지 표시
+ * (`aria-current`)가 필요 없으므로 `onAiHost`는 타입만 맞추고 쓰지 않는다.
  * `lg` 이상은 글자가 있는 테두리 버튼이 있어 호출부가 `lg:hidden`으로 숨긴다.
  */
 export function AiIconLink({
     href,
     label,
-    onAiHost,
     className,
 }: AiLinkProps & { readonly label: string }) {
     return (
         <a
             href={href}
             aria-label={label}
-            aria-current={onAiHost ? 'page' : undefined}
             className={cn(
                 'inline-flex size-10 shrink-0 touch-manipulation items-center justify-center rounded-lg text-secondary-300 transition-colors hover:bg-secondary-800 hover:text-secondary-100 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none',
-                onAiHost && 'bg-secondary-800 text-secondary-100',
                 className
             )}
         >
