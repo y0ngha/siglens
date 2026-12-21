@@ -68,7 +68,7 @@ export function MarketSectionNav({
             <KeepCurrentTabInView>
                 <TabLinks
                     ariaLabel={t('label')}
-                    className="min-w-0 flex-nowrap overflow-x-auto overflow-y-hidden *:shrink-0"
+                    className="scroll-fade-x min-w-0 flex-nowrap overflow-x-auto overflow-y-hidden *:shrink-0"
                     items={marketSectionLinks(region ?? 'us', krIssues).map(
                         link => ({
                             key: link.id,

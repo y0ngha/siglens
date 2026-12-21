@@ -9,6 +9,10 @@ const tabs = [
 ] as const;
 
 describe('TabsUnderline', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
     it('xs 탭 버튼은 12px(text-xs)이고 10px 임의 크기를 쓰지 않는다', () => {
         render(
             <TabsUnderline
@@ -351,5 +355,27 @@ describe('TabsUnderline — 화살표 키보드 탐색 시 포커스 이동', ()
         expect(screen.getByRole('tab', { name: 'News' })).not.toHaveAttribute(
             'aria-controls'
         );
+    });
+
+    it('탭 줄이 넘치면 오른쪽 가장자리 속성을 단다', () => {
+        vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(
+            600
+        );
+        vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(
+            300
+        );
+        render(
+            <TabsUnderline
+                tabs={tabs}
+                activeTab="overview"
+                onChange={vi.fn()}
+                ariaLabel="Navigation"
+                size="sm"
+            />
+        );
+
+        const rail = screen.getByRole('tablist');
+        expect(rail).toHaveClass('scroll-fade-x');
+        expect(rail).toHaveAttribute('data-overflow-end');
     });
 });

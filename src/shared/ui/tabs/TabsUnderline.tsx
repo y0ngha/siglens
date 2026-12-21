@@ -1,5 +1,7 @@
 'use client';
 
+import { useRef } from 'react';
+import { useOverflowEdges } from '@/shared/hooks/useOverflowEdges';
 import { cn } from '@/shared/lib/cn';
 import { useTabs, type TabPanelMounting } from '@/shared/ui/tabs/hooks/useTabs';
 import type { TabItem } from '@/shared/ui/tabs/utils/tabIds';
@@ -23,7 +25,8 @@ interface SizeStyles {
 
 const SIZE_STYLES: Record<TabsUnderlineSize, SizeStyles> = {
     xs: {
-        container: 'border-secondary-700 overflow-x-auto border-b',
+        container:
+            'scroll-fade-x border-secondary-700 overflow-x-auto border-b',
         // 스크롤 컨테이너와 그 `border-b`는 전폭으로 두고, 좌우 여백은 안쪽
         // 래퍼가 `page-container`로 갖는다 — 그래야 탭이 자기가 거르는 목록과
         // 같은 선에서 시작한다. 고정 `px-4`였을 때 1920px에서 368px 어긋났다.
@@ -37,7 +40,7 @@ const SIZE_STYLES: Record<TabsUnderlineSize, SizeStyles> = {
     },
     sm: {
         container:
-            'border-secondary-700 flex touch-manipulation gap-6 overflow-x-auto overflow-y-hidden overscroll-x-contain border-b pb-0',
+            'scroll-fade-x border-secondary-700 flex touch-manipulation gap-6 overflow-x-auto overflow-y-hidden overscroll-x-contain border-b pb-0',
         button: '-mb-px min-h-11 shrink-0 border-b-2 px-2 pt-2 pb-2 text-sm font-semibold transition-colors duration-150 focus-visible:ring-primary-500 rounded-t focus-visible:ring-2 focus-visible:outline-none',
         active: 'text-secondary-50 border-primary-500',
         inactive:
@@ -77,6 +80,8 @@ export function TabsUnderline<T extends string>({
         panelMounting,
     });
     const styles = SIZE_STYLES[size];
+    const railRef = useRef<HTMLDivElement>(null);
+    useOverflowEdges(railRef);
 
     const buttons = tabs.map(tab => {
         const props = getTabProps(tab.value);
@@ -96,7 +101,12 @@ export function TabsUnderline<T extends string>({
     });
 
     return (
-        <div role="tablist" aria-label={ariaLabel} className={styles.container}>
+        <div
+            ref={railRef}
+            role="tablist"
+            aria-label={ariaLabel}
+            className={styles.container}
+        >
             {styles.innerWrapper ? (
                 <div className={styles.innerWrapper}>{buttons}</div>
             ) : (

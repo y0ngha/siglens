@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defined } from '@/shared/test-utils/defined';
 import { KeepCurrentTabInView } from '../KeepCurrentTabInView';
@@ -64,5 +64,64 @@ describe('KeepCurrentTabInView', () => {
         );
 
         expect(container.firstElementChild).toHaveClass('contents');
+    });
+
+    it('className을 주면 그 상자가 된다(부모 space-y 간격이 먹도록 block 등)', () => {
+        const { container } = render(
+            <KeepCurrentTabInView className="block">
+                <nav />
+            </KeepCurrentTabInView>
+        );
+
+        expect(container.firstElementChild).toHaveClass('block');
+        expect(container.firstElementChild).not.toHaveClass('contents');
+    });
+
+    describe('넘침 가장자리 표시', () => {
+        function renderMeasured(scrollWidth: number, clientWidth: number) {
+            const define = (name: string, value: number) =>
+                vi
+                    .spyOn(HTMLElement.prototype, name as 'scrollWidth', 'get')
+                    .mockReturnValue(value);
+            define('scrollWidth', scrollWidth);
+            define('clientWidth', clientWidth);
+            const { container } = render(
+                <KeepCurrentTabInView>
+                    <nav>
+                        <p>가</p>
+                    </nav>
+                </KeepCurrentTabInView>
+            );
+            return defined(container.querySelector('nav'));
+        }
+
+        it('넘치면 오른쪽만 표시하고, 끝까지 밀리면 왼쪽만 표시한다', () => {
+            const rail = renderMeasured(500, 300);
+
+            expect(rail).toHaveAttribute('data-overflow-end');
+            expect(rail).not.toHaveAttribute('data-overflow-start');
+
+            rail.scrollLeft = 200;
+            fireEvent.scroll(rail);
+
+            expect(rail).not.toHaveAttribute('data-overflow-end');
+            expect(rail).toHaveAttribute('data-overflow-start');
+        });
+
+        it('다 들어가면 아무 표시도 하지 않는다', () => {
+            const rail = renderMeasured(300, 300);
+
+            expect(rail).not.toHaveAttribute('data-overflow-end');
+            expect(rail).not.toHaveAttribute('data-overflow-start');
+        });
+
+        it('첫 자식이 요소가 아니면 던지지 않고 아무것도 달지 않는다', () => {
+            const { container } = render(
+                <KeepCurrentTabInView>글자만</KeepCurrentTabInView>
+            );
+
+            expect(container.firstElementChild?.children).toHaveLength(0);
+            expect(container.querySelector('[data-overflow-end]')).toBeNull();
+        });
     });
 });

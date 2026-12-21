@@ -111,4 +111,11 @@ describe('NewsCategoryTabs', () => {
         // overflow-x-auto is what prevents the 5 tabs from overflowing at 375px.
         expect(nav.className).toContain('overflow-x-auto');
     });
+
+    it('탭 줄을 감싼 상자가 블록이라 부모 main의 space-y 간격이 먹는다', () => {
+        const { container } = render(
+            <NewsCategoryTabs activeCategory="stock" />
+        );
+        expect(container.firstElementChild).toHaveClass('block');
+    });
 });

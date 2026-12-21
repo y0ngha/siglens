@@ -152,6 +152,40 @@ test.describe('지역 탭', () => {
     });
 });
 
+test.describe('시장 항목 줄 넘침 표시', () => {
+    const itemRail = (page: Page) =>
+        page.getByRole('navigation', {
+            name: koMessage('shared.ui.MarketSectionNav.label'),
+        });
+
+    test('좁은 화면에서는 오른쪽 끝이 흐려지고 끝까지 밀면 사라져요 (happy)', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 800 });
+        await page.goto('/market');
+
+        const rail = itemRail(page);
+        await expect(rail).toHaveAttribute('data-overflow-end', '');
+        await rail.evaluate(el => {
+            el.scrollLeft = el.scrollWidth;
+        });
+        await expect(rail).not.toHaveAttribute('data-overflow-end');
+        await expect(rail).toHaveAttribute('data-overflow-start', '');
+    });
+
+    test('넓은 화면에서는 아무 쪽도 흐려지지 않아요 (happy)', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.goto('/market');
+
+        const rail = itemRail(page);
+        await expect(rail).toBeVisible();
+        await expect(rail).not.toHaveAttribute('data-overflow-end');
+        await expect(rail).not.toHaveAttribute('data-overflow-start');
+    });
+});
+
 test.describe('헤더 내비와 전역 지역 링크', () => {
     test('모든 지역 링크가 전 페이지 HTML에 있어요 (happy)', async ({
         page,
