@@ -7,7 +7,6 @@ import {
     isOverlayDrawn,
     overlayColorFor,
     overlayItemKey,
-    regularSessionPath,
 } from '../chartOverlayUtils';
 
 const overlay = (over: Partial<ChartOverlay>): ChartOverlay => ({
@@ -322,85 +321,102 @@ describe('buildOverlayLineSpecs', () => {
     });
 });
 
-describe('regularSessionPath', () => {
-    // 정규장 봉 시각 — 100·105 사이와 105·200 사이에 시간외 봉이 끼어 있다고 본다(시각 간격이 다르다).
-    const TIMELINE = [100, 105, 200, 205, 210];
-    const INDEX = new Map(TIMELINE.map((t, i) => [t, i]));
-
-    it('기울어진 선분을 정규장 봉마다 펼치고, 값은 시각이 아니라 봉 인덱스에 비례한다', () => {
-        expect(
-            regularSessionPath(
-                { time: 100, value: 20 },
-                { time: 210, value: 12 },
-                TIMELINE,
-                INDEX
-            )
-        ).toEqual([
-            { time: 100, value: 20 },
-            { time: 105, value: 18 },
-            { time: 200, value: 16 },
-            { time: 205, value: 14 },
-            { time: 210, value: 12 },
-        ]);
-    });
-
-    it('끝점은 core 값 그대로다(누적 오차 없이)', () => {
-        const path = regularSessionPath(
-            { time: 100, value: 0.3 },
-            { time: 205, value: 0.1 },
-            TIMELINE,
-            INDEX
-        );
-        expect(path?.at(-1)).toEqual({ time: 205, value: 0.1 });
-    });
-
-    it('수평이거나, 사이에 봉이 없거나, 끝이 타임라인 밖이면 null', () => {
-        const at = (from: number, to: number, a = 1, b = 2) =>
-            regularSessionPath(
-                { time: from, value: a },
-                { time: to, value: b },
-                TIMELINE,
-                INDEX
-            );
-        expect(at(100, 210, 5, 5)).toBeNull();
-        expect(at(100, 105)).toBeNull();
-        expect(at(100, 999)).toBeNull();
-        expect(at(1, 210)).toBeNull();
-        expect(at(100, 200)).not.toBeNull();
-    });
-});
-
 describe('buildOverlayLineSpecs — barTimeline', () => {
+    // 정규장 봉 시각 — 105·200 사이에 시간외 봉이 끼어 있다고 본다(시각 간격이 다르다).
+    const TIMELINE = [100, 105, 200, 205, 210];
     const opts = {
         hiddenKeys: new Set<string>(),
         highlightedKey: null,
-        barTimes: BAR_TIMES,
-        lastBarTime: 5,
+        barTimes: new Set([...TIMELINE, 300]),
+        lastBarTime: 300,
         rsiPaneIndex: 2,
         colorFor: () => '#000',
         extendLevelsRight: false,
     };
+    const segmentSpec = (
+        from: { time: number; price: number },
+        to: { time: number; price: number },
+        timeline: { barTimeline?: readonly number[] } = {
+            barTimeline: TIMELINE,
+        }
+    ) =>
+        buildOverlayLineSpecs(
+            [
+                overlay({
+                    levels: [],
+                    segments: [
+                        {
+                            from,
+                            to,
+                            role: 'pattern',
+                            style: 'solid',
+                            pane: 'price',
+                        },
+                    ],
+                }),
+            ],
+            { ...opts, ...timeline }
+        )[0];
 
-    it('타임라인을 주면 기울어진 선분에만 path가 붙고, points(양 끝)는 그대로다', () => {
-        const [segment, level] = buildOverlayLineSpecs([overlay({})], {
-            ...opts,
-            barTimeline: [1, 2, 3, 4, 5],
-        });
-        expect(segment?.points).toEqual([
-            { time: 1, value: 10 },
-            { time: 3, value: 12 },
+    it('기울어진 선분에 정규장 봉마다 펼친 path를 붙인다 — 값은 시각이 아니라 봉 인덱스에 비례', () => {
+        const spec = segmentSpec(
+            { time: 105, price: 20 },
+            { time: 210, price: 14 }
+        );
+        // points(양 끝)는 그대로다 — 라벨·연장·메일 이미지가 읽는 값
+        expect(spec?.points).toEqual([
+            { time: 105, value: 20 },
+            { time: 210, value: 14 },
         ]);
-        expect(segment?.path).toEqual([
-            { time: 1, value: 10 },
-            { time: 2, value: 11 },
-            { time: 3, value: 12 },
+        expect(spec?.path).toEqual([
+            { time: 105, value: 20 },
+            { time: 200, value: 18 },
+            { time: 205, value: 16 },
+            { time: 210, value: 14 },
         ]);
-        expect(level?.path).toBeUndefined();
     });
 
-    it('타임라인이 없으면 path를 만들지 않는다(메일 이미지 등 두 점 소비자)', () => {
-        const specs = buildOverlayLineSpecs([overlay({})], opts);
-        expect(specs.every(s => s.path === undefined)).toBe(true);
+    it('끝점은 core 값 그대로다(누적 오차 없이)', () => {
+        const spec = segmentSpec(
+            { time: 105, price: 0.7 },
+            { time: 210, price: 0.1 }
+        );
+        // 0.7 + 3 × ((0.1 − 0.7) / 3)는 부동소수로 0.09999999999999998이다
+        expect(spec?.path?.at(-1)).toEqual({ time: 210, value: 0.1 });
+    });
+
+    it('수평이거나, 사이에 봉이 없거나, 끝이 타임라인 밖이거나, 타임라인이 없으면 path가 없다', () => {
+        const pathOf = (
+            from: number,
+            to: number,
+            prices: [number, number] = [1, 2]
+        ) =>
+            segmentSpec(
+                { time: from, price: prices[0] },
+                { time: to, price: prices[1] }
+            )?.path;
+        expect(pathOf(100, 210, [5, 5])).toBeUndefined();
+        expect(pathOf(105, 200)).toBeUndefined();
+        expect(pathOf(105, 300)).toBeUndefined();
+        expect(
+            segmentSpec({ time: 100, price: 1 }, { time: 205, price: 2 }, {})
+                ?.path
+        ).toBeUndefined();
+        expect(pathOf(105, 205)).toHaveLength(3);
+    });
+
+    it('레벨에는 path를 붙이지 않는다', () => {
+        const specs = buildOverlayLineSpecs(
+            [
+                overlay({
+                    segments: [],
+                    levels: [{ price: 11, fromTime: 100, label: 'breakout' }],
+                }),
+            ],
+            { ...opts, barTimeline: TIMELINE }
+        );
+        expect(specs).toHaveLength(1);
+        expect(specs[0]?.path).toBeUndefined();
     });
 });
 

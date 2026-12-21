@@ -70,8 +70,7 @@ export interface OverlayLineSpecOptions {
      *
      * core는 선의 기울기를 **정규장 봉 인덱스**로 잰다. 차트 시간축에는 프리·애프터마켓 봉이 끼어
      * 있어서, 양 끝 두 점만 주면 lightweight-charts가 시간외 봉까지 포함한 축에서 직선을 긋는다.
-     * 그러면 양 끝은 맞아도 가운데 정규장 봉에서의 값이 core가 계산한 선과 달라진다(MU 5분봉
-     * 2026-12: 863→805 하락선이 다음 정규장 구간에서 core 선보다 한참 낮게 그려졌다). 정규장 봉마다
+     * 그러면 양 끝은 맞아도 가운데 정규장 봉에서의 값이 core가 계산한 선과 달라진다. 정규장 봉마다
      * 점을 찍으면 시간외 구간은 인접 정규장 두 점을 잇는 거의 평평한 선이 되고, 정규장 위의 값은
      * core와 같다. 시간외 봉이 없으면 펼친 점이 한 직선 위에 있어 보이는 모습은 같다.
      */
@@ -209,7 +208,7 @@ function levelLabelPriority(
  * 기울어진 선분을 `timeline`(오름차순 봉 시각)의 봉마다 펼친다 — 봉 인덱스에 비례한 값.
  * 양 끝 시각이 `timeline`에 없거나, 수평이거나, 사이에 봉이 없으면 `null`(두 점으로 충분).
  */
-export function regularSessionPath(
+function regularSessionPath(
     from: OverlayLinePoint,
     to: OverlayLinePoint,
     timeline: readonly number[],
