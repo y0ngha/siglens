@@ -21,9 +21,13 @@ interface Props {
     readonly localePrefix: string;
     readonly siteUrl: string;
     readonly currentPath: string;
-    /** AI-generated suggestions for this hour (spec §4-3), still in flight; `null`/undefined falls back to `EmptyState`'s static six. */
+    /** AI-generated suggestions for this hour (spec §4-3), still in flight; `null`/undefined falls back to `EmptyStateCards`' capability cards. */
     readonly suggestions?: PendingSuggestions | null;
-    /** Question prefilled from an entry link (`?q=`); never sent automatically. */
+    /**
+     * Question from an entry link (`?q=`), prefilled in the composer. Sent once on
+     * arrival only when the link asked for it (`ask=1`) and the visit is a fresh
+     * click from the main site into an empty conversation (`useSendOnArrival`).
+     */
     readonly initialDraft?: string;
     /** 서버가 지금 비회원 대화를 저장하는가. 비회원 화면에서 저장 안내를 보일지 정한다. */
     readonly guestChatLogActive?: boolean;

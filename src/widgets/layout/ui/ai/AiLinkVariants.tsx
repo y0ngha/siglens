@@ -31,16 +31,21 @@ export function AiTextLink({
 }
 
 /**
- * 로고 락업의 "AI" 반쪽. 접근 가능한 이름은 항상 "SIGLENS AI Beta"다 — 보이는 건 "AI"와
- * Beta 태그뿐이고("SIGLENS"는 바로 옆 로고), 이름이 보이는 글자를 모두 포함해야 한다
- * (WCAG 2.5.3).
+ * 로고 락업의 "AI" 반쪽. 보이는 건 "AI"와 Beta 태그뿐이라("SIGLENS"는 바로 옆 로고) 접근 가능한 이름은
+ * 로케일의 제품명 + Beta다(ko `시그렌즈 AI Beta`, 그 밖 `SIGLENS AI Beta`, `brandLabel`). 이름이 보이는
+ * 글자를 모두 포함해야 한다(WCAG 2.5.3) — 두 표기 모두 "AI"와 "Beta"를 담는다.
  */
-export function AiWordmarkLink({ href, onAiHost, className }: AiLinkProps) {
+export function AiWordmarkLink({
+    href,
+    brandLabel,
+    onAiHost,
+    className,
+}: AiLinkProps) {
     return (
         <a
             href={href}
             translate="no"
-            aria-label="SIGLENS AI Beta"
+            aria-label={`${brandLabel} Beta`}
             aria-current={onAiHost ? 'page' : undefined}
             className={cn(
                 'inline-flex min-h-11 items-center gap-1.5 rounded px-1 font-mono text-sm font-semibold tracking-[0.15em] text-primary-400 uppercase hover:text-primary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none',
@@ -49,7 +54,7 @@ export function AiWordmarkLink({ href, onAiHost, className }: AiLinkProps) {
         >
             {/* 뒤의 공백 텍스트 노드는 화면에 그려지지 않는다(flex 컨테이너는 공백뿐인 텍스트를
                 항목으로 만들지 않는다). 없으면 텍스트 내용이 `AIBeta`로 붙어, 접근성 검사기가
-                "보이는 글자가 이름(`SIGLENS AI Beta`)에 들어 있지 않다"로 판정한다(WCAG 2.5.3). */}
+                "보이는 글자가 이름(`시그렌즈 AI Beta`)에 들어 있지 않다"로 판정한다(WCAG 2.5.3). */}
             AI{' '}
             {/* 375px 폰의 로그인 상태 ai 호스트 헤더에는 40px 여유가 없다. 그 폭에서는
                 랜딩의 eyebrow와 입력창 안내가 Beta를 대신 알린다. */}

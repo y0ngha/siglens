@@ -32,7 +32,7 @@ test.describe('symbol overlays: 데스크톱', () => {
 
         const panel = page.getByRole('region', { name: 'AI 차트 분석' });
         const inline = panel.getByRole('link', {
-            name: /시그렌즈 AI에게 물어보기/,
+            name: /AI에게 묻기/,
         });
         await expect(inline).toBeVisible();
         // 떠 있는 버튼(`symbol-chat.spec.ts`)과 같은 ai 호스트·접두사 없는 `/`. 질문은 보고 있는 봉 주기의 차트를 묻는다.
@@ -56,7 +56,7 @@ test.describe('symbol overlays: 데스크톱', () => {
         const panel = page.getByRole('region', {
             name: catalogMessage('en', 'views.symbol.ChartContent.f69071'),
         });
-        const inline = panel.getByRole('link', { name: /Ask SIGLENS AI/ });
+        const inline = panel.getByRole('link', { name: /Ask AI/ });
         await expect(inline).toBeVisible();
         await expectAskAiDestination(inline, {
             pathname: '/en',

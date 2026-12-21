@@ -19,10 +19,10 @@ describe('AI 진입 링크 변형', () => {
         expect(link).toHaveClass('x');
     });
 
-    it('wordmark는 이름이 "SIGLENS AI Beta"이고 보이는 "AI"를 포함한다', () => {
+    it('wordmark의 이름은 로케일 제품명 + Beta이고 보이는 "AI"를 포함한다', () => {
         render(<AiWordmarkLink {...base} onAiHost={false} />);
 
-        const link = screen.getByRole('link', { name: 'SIGLENS AI Beta' });
+        const link = screen.getByRole('link', { name: '시그렌즈 AI Beta' });
         expect(link.textContent).toContain('AI');
     });
 

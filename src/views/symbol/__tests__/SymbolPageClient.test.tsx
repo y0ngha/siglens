@@ -285,7 +285,10 @@ describe('SymbolPageClient', () => {
                 'chartQuestion',
                 { name: '애플', timeframe: timeframeLabel('1Day', 'ko') }
             );
-            expect(askLink()).toHaveAttribute('href', aiAskUrl('/', question));
+            expect(askLink()).toHaveAttribute(
+                'href',
+                aiAskUrl('/', question, { sendOnArrival: true })
+            );
         });
 
         it('en: 영어 종목명 질문과 /en 접두 경로를 href에 싣는다', () => {
@@ -300,7 +303,7 @@ describe('SymbolPageClient', () => {
             );
             expect(askLink()).toHaveAttribute(
                 'href',
-                aiAskUrl('/en', question)
+                aiAskUrl('/en', question, { sendOnArrival: true })
             );
         });
 
@@ -312,7 +315,10 @@ describe('SymbolPageClient', () => {
                 'chartQuestion',
                 { name: 'AAPL', timeframe: timeframeLabel('1Day', 'ko') }
             );
-            expect(askLink()).toHaveAttribute('href', aiAskUrl('/', question));
+            expect(askLink()).toHaveAttribute(
+                'href',
+                aiAskUrl('/', question, { sendOnArrival: true })
+            );
         });
 
         it('채움 링크 "종합 분석 보기"가 AI 링크보다 먼저 오고 종합 탭으로 간다', () => {

@@ -19,7 +19,7 @@ import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTr
 import ko from '../../../../messages/ko.json';
 import { MarketKrPreopenArticlePage } from '../MarketKrPreopenArticlePage';
 
-/** 화면의 "시그렌즈 AI에게 물어보기" 질문 칩(ai.siglens.io 링크) 주소들. */
+/** 화면의 "AI에게 묻기" 질문 칩(ai.siglens.io 링크) 주소들. */
 function askHrefs(): string[] {
     return [...document.querySelectorAll('a')]
         .map(anchor => anchor.getAttribute('href') ?? '')

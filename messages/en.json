@@ -478,7 +478,7 @@
                 "9922a0": "Already have an account?",
                 "e2d231": "Log In →",
                 "f0c59b": "You will sign up for SIGLENS with the information below",
-                "subtitleOptional": "Signing up is free. You can keep viewing charts and AI analysis without an account, just as you do now."
+                "subtitleOptional": "Signup is free."
             }
         },
         "symbol": {
@@ -1147,12 +1147,14 @@
                 "stepEmail": "1/3 Confirm your email"
             },
             "SignupBenefits": {
+                "agent": "No limit on SIGLENS AI questions, saved conversations",
                 "detail": "''{feature}'' for every symbol",
                 "emailReport": "Stock updates by email",
                 "heading": "Member benefits",
                 "levels": "Support and resistance prices for every stock",
                 "models": "{count, plural, one {# more AI model} other {# more AI models}}",
-                "timeframes": "AI analysis, {from}–{to}"
+                "timeframes": "AI analysis, {from}–{to}",
+                "watchlist": "Manage up to {max} Watchlist items and Holdings"
             }
         },
         "contact-form": {
@@ -2699,7 +2701,7 @@
                 "0c767c": "Try again"
             },
             "AskSiglensAiLink": {
-                "label": "Ask SIGLENS AI",
+                "label": "Ask AI",
                 "newTab": "(new tab)"
             },
             "Breadcrumb": {
@@ -5196,10 +5198,9 @@
             }
         },
         "ask-ai-fab": {
-            "label": "Ask SIGLENS AI",
+            "label": "Ask AI",
             "newTab": "(opens in a new tab)",
             "question": "Give me an overall read on how {name} is doing right now",
-            "shortLabel": "Ask AI",
             "guideQuestion": "Guide: {title}. Explain it simply with a chart example",
             "chartQuestion": "On the {name} chart ({timeframe} candles), what are the current trend, support and resistance?",
             "tabQuestion": {
@@ -7248,6 +7249,7 @@
                 "4077ce": "Send",
                 "d2e7e7": "Stop",
                 "fdad68": "Message input",
+                "guestDailyTurns": "Guests can ask up to {n} questions per day",
                 "tooLong": "{len} / {max} characters (too long)",
                 "remainingTurns": "{n, plural, one {# question} other {# questions}} left today",
                 "charCount": "{len} / {max}",
@@ -7272,20 +7274,25 @@
                 "capQuotes": "Latest quotes",
                 "capWeb": "Web search",
                 "capabilitiesLabel": "Data SIGLENS AI analyzes",
+                "cardAlertExample": "Notify me if Apple drops below Support",
+                "cardAlertTitle": "Price Alerts",
+                "cardChartPhotoHint": "You can upload a chart photo to ask questions",
+                "cardChartPhotoTitle": "Ask with Chart Photo",
+                "cardCompareExample": "Compare Nvidia and AMD over the last 3 months",
+                "cardCompareTitle": "Compare Multiple Stocks",
+                "cardMarketExample": "How is the KOSPI sentiment today?",
+                "cardMarketTitle": "Market Sentiment",
+                "cardPortfolioExample": "How are my Holdings doing right now?",
+                "cardPortfolioTitle": "My Holdings",
+                "cardStockExample": "What is the current status of Samsung Electronics?",
+                "cardStockTitle": "Stock Status",
                 "description": "It answers based on the quotes, indicators and news data SIGLENS computes and keeps itself.",
                 "examplesLabel": "Questions it can answer",
-                "guestNote": "Ask right away, no login needed. Analysis of your own holdings and saved conversations need a login.",
+                "guestNote": "Log in for no limit on questions and saved conversations.",
                 "headlineAccent": "SIGLENS AI, built for stocks & crypto",
                 "headlineLead": "Ask AI about any stock",
-                "suggestionAapl": "What's Apple's trend and RSI right now?",
-                "suggestionBtc": "How has Bitcoin been moving lately?",
-                "suggestionNews": "Just the important US market news this week",
-                "suggestionNvda": "How does the options market feel about Nvidia?",
-                "suggestionPortfolio": "How are my holdings doing right now?",
-                "suggestionSamsung": "Summarize the latest analysis for Samsung Electronics",
                 "suggestionsLabel": "Things you can ask",
                 "aboutLink": "See how SIGLENS AI answers",
-                "suggestionKospi": "How's the KOSPI mood today?",
                 "benchmarkLink": "See the benchmark results"
             },
             "MessageList": {

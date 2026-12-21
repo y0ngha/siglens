@@ -71,9 +71,6 @@ vi.mock('next/headers', () => ({
 }));
 vi.mock('@/shared/lib/auth/redirect', () => ({
     sanitizeNextPath: vi.fn((p: unknown) => (typeof p === 'string' ? p : '/')),
-    resolvePostSignupDestination: vi.fn((next: string) =>
-        next === '/' ? '/portfolio' : next
-    ),
 }));
 vi.mock('next/navigation', () => ({
     redirect: vi.fn().mockImplementation((url: string) => {

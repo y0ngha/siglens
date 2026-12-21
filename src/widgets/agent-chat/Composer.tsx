@@ -10,6 +10,7 @@ import {
     type DragEvent,
     type KeyboardEvent,
     type ReactNode,
+    type RefObject,
 } from 'react';
 import type { RestoredDraft } from '@/features/agent-chat/hooks/useAgentStream';
 import {
@@ -50,8 +51,22 @@ interface Props {
         images: readonly ChatImageAttachment[]
     ) => void;
     readonly onStop: () => void;
-    /** Prefilled text (an entry link's `?q=`); the user still presses send. */
+    /**
+     * Prefilled text (an entry link's `?q=`); the user still presses send. When
+     * the parent sends it on the user's behalf (`useSendOnArrival`) it clears this
+     * prop and the box follows.
+     */
     readonly initialValue?: string;
+    /**
+     * 비회원의 하루 질문 횟수(`GUEST_TURNS_PER_DAY`). 주면 첫 답이 남은 횟수를 알려 주기 전에도 그 한도를 입력창
+     * 아래에 보인다. 회원은 주지 않는다(한도가 없다).
+     */
+    readonly guestDailyTurns?: number;
+    /**
+     * 숨은 파일 입력을 부모와 나눠 쓴다 — 빈 화면의 "차트 사진으로 묻기" 카드가 같은 첨부 창을 연다. 주지 않으면
+     * 입력창이 자기 ref를 쓴다.
+     */
+    readonly fileInputRef?: RefObject<HTMLInputElement | null>;
     /**
      * 서버가 이미지를 거절해 사라진 질문의 글. `id`가 바뀔 때마다 입력창에 되돌린다 — 사용자는 이미지만 바꿔 다시
      * 보낸다(`useAgentStream`의 `restoredDraft`).
@@ -115,13 +130,21 @@ export function Composer({
     onSend,
     onStop,
     initialValue = '',
+    guestDailyTurns,
+    fileInputRef: sharedFileInputRef,
     restoredDraft = null,
 }: Props) {
     const t = useTranslations('widgets.agent-chat');
     const [text, setText] = useState(() =>
         initialValue.slice(0, MESSAGE_MAX_CHARS)
     );
-    // 렌더 중 이전 prop과 비교해 상태를 맞춘다(effect로 한 프레임 늦게 덮지 않는다).
+    // 아래 두 블록(`initialValue`, `restoredDraft`)은 렌더 중 이전 prop과 비교해 입력창 글을 맞춘다(effect로 한 프레임
+    // 늦게 덮지 않는다).
+    const [seededValue, setSeededValue] = useState(initialValue);
+    if (initialValue !== seededValue) {
+        setSeededValue(initialValue);
+        setText(initialValue.slice(0, MESSAGE_MAX_CHARS));
+    }
     const [restoredId, setRestoredId] = useState(restoredDraft?.id ?? null);
     if (restoredDraft !== null && restoredDraft.id !== restoredId) {
         setRestoredId(restoredDraft.id);
@@ -133,7 +156,8 @@ export function Composer({
         if (restoredId !== null && textareaRef.current !== null)
             fitTextareaHeight(textareaRef.current);
     }, [restoredId]);
-    const fileInputRef = useRef<HTMLInputElement>(null);
+    const ownFileInputRef = useRef<HTMLInputElement>(null);
+    const fileInputRef = sharedFileInputRef ?? ownFileInputRef;
     const images = useImageAttachments();
     const [dragging, setDragging] = useState(false);
     // 터치 키보드에는 Shift가 없어 Enter 전송이면 여러 줄 질문을 쓸 수 없다. 네이티브 채팅 앱처럼
@@ -238,6 +262,15 @@ export function Composer({
         return t('Composer.imageUnreadable', { name: notice.name });
     };
     const attachFull = images.attachments.length >= CHAT_IMAGES_PER_MESSAGE_MAX;
+    // 첫 답 뒤에는 서버가 센 남은 횟수, 그 전의 비회원에게는 하루 한도(처음 그릴 때 서버 카운터를 읽지 않는다).
+    const turnsNote = (): string | null => {
+        if (remainingTurns !== null)
+            return t('Composer.remainingTurns', { n: remainingTurns });
+        if (guestDailyTurns !== undefined)
+            return t('Composer.guestDailyTurns', { n: guestDailyTurns });
+        return null;
+    };
+    const turnsText = turnsNote();
     return (
         // The fade lets the transcript scroll under the composer instead of
         // being cut by a hard edge.
@@ -404,13 +437,7 @@ export function Composer({
                 <span className="truncate">{counterNote()}</span>
                 {/* 남은 횟수와 베타 안내는 서로 다른 문장이라 구분 기호 없이 칸을 나눠 둔다. 좁은 화면에서는 줄을 바꾼다. */}
                 <span className="flex min-w-0 flex-wrap justify-end gap-x-2 text-right">
-                    {remainingTurns !== null && (
-                        <span>
-                            {t('Composer.remainingTurns', {
-                                n: remainingTurns,
-                            })}
-                        </span>
-                    )}
+                    {turnsText !== null && <span>{turnsText}</span>}
                     <span>{t('Composer.betaNotice')}</span>
                 </span>
             </p>

@@ -38,14 +38,32 @@ export interface AiSeoCopy {
     readonly ogLabel: string;
 }
 
+interface AiAskUrlOptions {
+    /**
+     * `ask=1`을 붙여 도착하자마자 질문을 보내게 한다. 사용자가 누를 때만 열리는 링크(떠 있는 버튼,
+     * 차트의 AI 링크, 질문 칩)만 켠다 — 방금 누른 질문을 다시 보내라고 시키지 않으려는 것이다.
+     */
+    readonly sendOnArrival?: boolean;
+}
+
 /**
  * SIGLENS AI home for a locale, optionally with a question prefilled in the
- * composer (`?q=`). The question is never sent on its own — the user still
- * presses send — so an entry link can't spend anyone's daily turns.
+ * composer (`?q=`). By default the question is only prefilled — the user still
+ * presses send. With `sendOnArrival` the link adds `ask=1` and the AI home sends
+ * it once on arrival, but only when the visit really came from a click on the
+ * main site (`useSendOnArrival`: main-site referrer, a fresh `navigate`, an
+ * empty idle conversation). A reload, a back step or a shared link only
+ * prefills, so an entry link still can't spend anyone's daily turns on its own.
  */
-export function aiAskUrl(localePrefixPath: string, question?: string): string {
+export function aiAskUrl(
+    localePrefixPath: string,
+    question?: string,
+    { sendOnArrival = false }: AiAskUrlOptions = {}
+): string {
     const base = `${AI_SITE_URL}${localePrefixPath}`;
-    return question ? `${base}?q=${encodeURIComponent(question)}` : base;
+    if (!question) return base;
+    const ask = sendOnArrival ? '&ask=1' : '';
+    return `${base}?q=${encodeURIComponent(question)}${ask}`;
 }
 
 export function isAiHost(hostHeader: string | null): boolean {

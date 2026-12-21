@@ -14,8 +14,9 @@ interface AskAiDestination {
 }
 
 /**
- * Asserts an Ask-AI link (floating or inline) opens a new tab on the AI host with the question
- * prefilled in `?q=` (never auto-sent, per `aiAskUrl`'s contract).
+ * Asserts an Ask-AI link (floating or inline) opens a new tab on the AI host with the question in
+ * `?q=` and `ask=1` — these links open only on a click, so the AI home sends the question once on
+ * arrival (`aiAskUrl`'s `sendOnArrival`).
  */
 export async function expectAskAiDestination(
     link: Locator,
@@ -30,4 +31,5 @@ export async function expectAskAiDestination(
     expect(`${url.protocol}//${url.host}`).toBe(E2E_AI_ORIGIN);
     expect(url.pathname).toBe(pathname);
     expect(url.searchParams.get('q')).toContain(questionFragment);
+    expect(url.searchParams.get('ask')).toBe('1');
 }

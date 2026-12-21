@@ -6,8 +6,10 @@ import {
     within,
 } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
+import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatImageAttachment } from '@/features/agent-chat/model/types';
+import { catalogTranslator } from '@/shared/test-utils/catalogTranslator';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { removeMatchMedia } from '@/shared/test-utils/matchMedia';
 import { Composer } from '@/widgets/agent-chat/Composer';
@@ -240,6 +242,56 @@ describe('Composer', () => {
         expect(onSend).toHaveBeenCalledWith('NVDA 지금 어때?', []);
     });
 
+    it('부모가 진입 질문을 대신 보내 initialValue를 비우면 입력창도 비운다', () => {
+        const props = {
+            disabled: false,
+            streaming: false,
+            remainingTurns: null,
+            onSend: vi.fn(),
+            onStop: vi.fn(),
+        };
+        const view = wrap(
+            <Composer {...props} initialValue="NVDA 지금 어때?" />
+        );
+        expect(screen.getByRole('textbox')).toHaveValue('NVDA 지금 어때?');
+        view.rerender(
+            <NextIntlClientProvider locale="ko" messages={ko}>
+                <Composer {...props} initialValue={undefined} />
+            </NextIntlClientProvider>
+        );
+        expect(screen.getByRole('textbox')).toHaveValue('');
+    });
+
+    describe('질문 횟수 줄', () => {
+        const guestLimit = catalogTranslator('widgets.agent-chat', 'ko')(
+            'Composer.guestDailyTurns',
+            { n: 7 }
+        );
+
+        it('비회원은 첫 답 전에도 하루 한도를 입력창 아래에 본다', () => {
+            renderComposer({ remainingTurns: null, guestDailyTurns: 7 });
+            expect(screen.getByText(guestLimit)).toBeInTheDocument();
+        });
+
+        it('첫 답 뒤에는 하루 한도 대신 남은 횟수를 보인다', () => {
+            renderComposer({ remainingTurns: 3, guestDailyTurns: 7 });
+            expect(
+                screen.getByText('오늘 3번 더 물어볼 수 있어요')
+            ).toBeInTheDocument();
+            expect(screen.queryByText(guestLimit)).toBeNull();
+        });
+
+        it('회원(한도를 주지 않음)에게는 횟수 줄이 없다(빈 칸도 그리지 않는다)', () => {
+            renderComposer({ remainingTurns: null });
+            expect(screen.queryByText(/물어볼 수 있어요/)).toBeNull();
+            // 빈 칸이 있으면 줄의 간격(gap)이 하나 더 생긴다 — 베타 안내만 남는다.
+            const beta = screen.getByText(
+                koMessage('widgets.agent-chat.Composer.betaNotice')
+            );
+            expect(beta.parentElement?.children).toHaveLength(1);
+        });
+    });
+
     it('states the Beta status next to the not-investment-advice notice', () => {
         renderComposer();
         expect(
@@ -275,6 +327,12 @@ describe('Composer', () => {
                 screen.getByRole('button', { name: '이미지 첨부' })
             );
             expect(click).toHaveBeenCalled();
+        });
+
+        it('부모가 준 fileInputRef에 숨은 파일 입력을 건다(빈 화면의 사진 카드가 같은 창을 연다)', () => {
+            const fileInputRef = createRef<HTMLInputElement>();
+            renderComposer({ fileInputRef });
+            expect(fileInputRef.current).toBe(fileInput());
         });
 
         it('파일을 고르면 썸네일과 개인정보 안내가 보이고, 글이 비어도 보낼 수 있다', async () => {

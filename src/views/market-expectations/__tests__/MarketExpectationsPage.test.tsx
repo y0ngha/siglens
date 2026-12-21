@@ -18,7 +18,7 @@ import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTr
 import ko from '../../../../messages/ko.json';
 import { MarketExpectationsPage } from '../MarketExpectationsPage';
 
-/** 화면의 "시그렌즈 AI에게 물어보기" 질문 칩(ai.siglens.io 링크) 주소들. */
+/** 화면의 "AI에게 묻기" 질문 칩(ai.siglens.io 링크) 주소들. */
 function askHrefs(): string[] {
     return [...document.querySelectorAll('a')]
         .map(anchor => anchor.getAttribute('href') ?? '')
@@ -242,7 +242,7 @@ describe('MarketExpectationsPage - 값이 있을 때', () => {
         expect(external).toEqual([]);
     });
 
-    it('"시그렌즈 AI에게 물어보기"는 새 탭으로 열리는 질문 칩이고 화면의 행으로 만든 질문이 채워진다', async () => {
+    it('"AI에게 묻기"는 새 탭으로 열리는 질문 칩이고 화면의 행으로 만든 질문이 채워진다', async () => {
         await renderPage();
 
         const hrefs = askHrefs();
@@ -479,8 +479,10 @@ describe('MarketExpectationsPage - 빈 화면', () => {
             expect(economy[0]).toHaveTextContent(t.emptyLink);
             expect(screen.queryByText(t.faqHeading)).not.toBeInTheDocument();
             expect(screen.queryByText(t.notice)).not.toBeInTheDocument();
+            // 질문 칩은 이름이 질문 문장이라 라벨로는 찾을 수 없다 — AI 호스트로 가는 링크가 없고 칩 묶음의 라벨도 없다.
+            expect(askHrefs()).toEqual([]);
             expect(
-                screen.queryByRole('link', { name: /시그렌즈 AI에게 물어보기/ })
+                screen.queryByText(ko.shared.ui.AskSiglensAiLink.label)
             ).not.toBeInTheDocument();
             expect(document.querySelector('time')).toBeNull();
         }

@@ -16,7 +16,7 @@ const Q2 = '2026년 12월 9일 기술 섹터가 왜 빠졌는지 알려줘';
 const Q3 = '다음 FOMC 금리 결정, 시장 확률은 어때?';
 
 describe('AskSiglensAiLink', () => {
-    it('질문마다 미리 채운 ai.siglens.io 링크를 새 탭으로 연다(자동 전송되지 않는다)', () => {
+    it('질문마다 ai.siglens.io 링크를 새 탭으로 열고, 누를 때만 열리므로 도착하면 바로 보내게 한다(ask=1)', () => {
         renderWithIntl(
             <AskSiglensAiLink questions={[Q1, Q2, Q3]} localePrefix="/" />
         );
@@ -31,6 +31,7 @@ describe('AskSiglensAiLink', () => {
         for (const link of links) {
             const href = new URL(link.getAttribute('href') ?? '');
             expect(href.origin).toBe(new URL(AI_SITE_URL).origin);
+            expect(href.searchParams.get('ask')).toBe('1');
             expect(link).toHaveAttribute('target', '_blank');
             expect(link).toHaveAttribute('rel', 'nofollow noopener');
         }

@@ -1,4 +1,7 @@
 import { useTranslations } from 'next-intl';
+import { localePath } from '@/shared/i18n/locales';
+import { useResolvedLocale } from '@/shared/i18n/useResolvedLocale';
+import { authNextQuery } from '@/shared/lib/auth/redirect';
 import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
@@ -26,6 +29,12 @@ const SETTINGS_LINK_CLASSES =
  */
 export function EmailReportSampleView({ srcDoc }: EmailReportSampleViewProps) {
     const t = useTranslations('features.email-report-sample');
+    const locale = useResolvedLocale();
+    // 가입을 마치면 이 샘플 화면으로 돌아온다(가입 뒤 기본 목적지는 홈이다). 주소가 하나뿐이라 서버 HTML에
+    // 실어도 크롤러가 따로 수집할 가입 주소가 늘지 않는다.
+    const signupHref = `/signup${authNextQuery(
+        localePath(locale, '/email-report/sample')
+    )}`;
     return (
         <main className="min-h-[calc(100dvh-var(--header-h))] bg-secondary-950 px-4 py-12">
             <div className="mx-auto w-full max-w-2xl space-y-6">
@@ -38,7 +47,7 @@ export function EmailReportSampleView({ srcDoc }: EmailReportSampleViewProps) {
                     </p>
                     <div className="mt-5 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
                         <Link
-                            href="/signup"
+                            href={signupHref}
                             className={cn(BUTTON_PRIMARY, 'h-11 px-5 text-sm')}
                         >
                             {t('signup')}

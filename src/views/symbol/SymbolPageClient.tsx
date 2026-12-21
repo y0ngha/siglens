@@ -202,7 +202,7 @@ export function SymbolPageClient({
     const isMobileViewport = useIsMobileViewport();
     // seed가 없으면 서버·하이드레이션 렌더에서 차트를 그리지 않는다(`hasBarsSeed` JSDoc).
     const canRenderChart = hasBarsSeed || isHydrated;
-    // 차트 탭의 "AI에게 물어보기" 링크는 떠 있는 버튼 대신 AI 패널 맨 아래에 흐른다(`globals.css`가
+    // 차트 탭의 "AI에게 묻기" 링크는 떠 있는 버튼 대신 AI 패널 맨 아래에 흐른다(`globals.css`가
     // 이 링크가 있으면 `AskAiFab`을 숨긴다). 질문의 종목명은 레이아웃의 `AskAiFab`과 같은 식
     // (`pickAssetName`)이고, 질문은 보고 있는 봉 주기의 차트를 묻는다. `ChartContent`가 `analysisContent`
     // 메모의 의존성으로 쓰므로 요소 정체성을 유지한다(`ChartContent.factsMemo.test.tsx`).

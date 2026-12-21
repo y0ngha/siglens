@@ -12,9 +12,8 @@ import { getEmailDebug } from './emailHelper';
  * the sibling account-* specs. Use a unique (Date.now()-suffixed) email so
  * there is no collision across runs/workers.
  *
- * The default post-signup redirect target is not stable: a no-`next` signup
- * now lands on /portfolio (resolvePostSignupDestination maps '/' →
- * '/portfolio'), where previously it landed on '/'. Rather than assert
+ * The default post-signup redirect target is a product policy that can change
+ * (the signup actions own it). Rather than assert
  * authentication on whatever page signup happens to redirect to, this helper
  * navigates to /account (auth-guarded, renders the site header) so the auth
  * assertion is decoupled from the post-signup route and won't regress again
@@ -57,8 +56,8 @@ export async function signupThrowawayUser(
     await page.getByLabel('모두 동의').check();
     await page.getByRole('button', { name: '회원가입' }).click();
 
-    // Registered + authenticated. The default signup redirect target changed
-    // (a no-`next` signup now lands on /portfolio); navigate to a stable authed
+    // Registered + authenticated. The default signup redirect target is a policy
+    // (the signup actions own it); navigate to a stable authed
     // page so this helper's auth assertion is decoupled from the post-signup route.
     await page.waitForURL(url => !url.pathname.startsWith('/signup'));
     await page.goto('/account');

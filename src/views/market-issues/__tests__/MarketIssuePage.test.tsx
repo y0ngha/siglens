@@ -19,7 +19,7 @@ import en from '../../../../messages/en.json';
 import ko from '../../../../messages/ko.json';
 import { MarketIssuePage } from '../MarketIssuePage';
 
-/** 화면의 "시그렌즈 AI에게 물어보기" 질문 칩(ai.siglens.io 링크)과 채워진 질문. */
+/** 화면의 "AI에게 묻기" 질문 칩(ai.siglens.io 링크)과 채워진 질문. */
 function askQuestions(): { href: string; question: string | null }[] {
     return [...document.querySelectorAll('a')]
         .map(anchor => anchor.getAttribute('href') ?? '')
@@ -717,7 +717,7 @@ describe('MarketIssuePage - 같이 볼 화면과 행동', () => {
         expect(hrefs(container)).not.toContain('/market/expectations');
     });
 
-    it('"시그렌즈 AI에게 물어보기"는 테두리 칩이고 이슈 제목이 든 질문이 채워진다', async () => {
+    it('"AI에게 묻기"는 테두리 칩이고 이슈 제목이 든 질문이 채워진다', async () => {
         const { container } = await renderPage();
 
         const [first] = askQuestions();

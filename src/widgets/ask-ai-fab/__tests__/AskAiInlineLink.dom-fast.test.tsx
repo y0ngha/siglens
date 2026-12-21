@@ -9,13 +9,16 @@ import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { AskAiInlineLink } from '../ui/AskAiInlineLink';
 
+/** 누를 때만 열리는 링크라 도착한 AI 화면이 질문을 바로 보낸다(`ask=1`). */
+const SEND = { sendOnArrival: true } as const;
+
 describe('AskAiInlineLink', () => {
     it('href가 aiAskUrl(localePrefix, question)과 같다 — 질문에 종목명이 들어간다', () => {
         render(<AskAiInlineLink name="애플" localePrefix="/" />);
 
         expect(screen.getByRole('link')).toHaveAttribute(
             'href',
-            aiAskUrl('/', '애플 지금 어떤 상황인지 종합적으로 알려줘')
+            aiAskUrl('/', '애플 지금 어떤 상황인지 종합적으로 알려줘', SEND)
         );
     });
 
@@ -30,7 +33,7 @@ describe('AskAiInlineLink', () => {
         );
         expect(screen.getByRole('link')).toHaveAttribute(
             'href',
-            aiAskUrl('/en', question)
+            aiAskUrl('/en', question, SEND)
         );
     });
 
@@ -47,7 +50,8 @@ describe('AskAiInlineLink', () => {
             'href',
             aiAskUrl(
                 '/',
-                '애플 1시간 차트에서 지금 추세와 지지선, 저항선 알려줘'
+                '애플 1시간 차트에서 지금 추세와 지지선, 저항선 알려줘',
+                SEND
             )
         );
     });
@@ -68,8 +72,7 @@ describe('AskAiInlineLink', () => {
 
         const link = screen.getByRole('link');
         expect(link).not.toHaveAttribute('aria-label');
-        expect(link).toHaveAccessibleName(/시그렌즈 AI에게 물어보기/);
-        expect(link).toHaveAccessibleName(/\(새 탭\)$/);
+        expect(link).toHaveAccessibleName(/^AI에게 묻기 \(새 탭\)$/);
         expect(
             screen.getByText(koMessage('widgets.ask-ai-fab.newTab'))
         ).toHaveClass('sr-only');

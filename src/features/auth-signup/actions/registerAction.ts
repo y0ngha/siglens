@@ -34,10 +34,7 @@ import { localeHref } from '@/shared/i18n/localeRedirect';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import { resolveRequestLocale } from '@/shared/i18n/requestLocale';
 import type { SignupFormState } from '@/shared/lib/auth/formTypes';
-import {
-    resolvePostSignupDestination,
-    toSameOriginPath,
-} from '@/shared/lib/auth/redirect';
+import { toSameOriginPath } from '@/shared/lib/auth/redirect';
 import { createFunnelSignupCookie } from '@/shared/lib/funnel/signupCookie';
 import { createSignupConversionCookie } from '@/shared/lib/googleAds';
 import { isNextRedirectError } from '@/shared/lib/isNextRedirectError';
@@ -164,6 +161,8 @@ export async function registerAction(
         cookieStore.set(createSignupConversionCookie({ secure }));
         // 다음 페이지의 `FunnelSignupPing`이 읽어 `signup_completed`를 보내고 지운다.
         cookieStore.set(createFunnelSignupCookie({ method: 'email', secure }));
+        // 가입 뒤에는 하던 화면(`next`)으로 돌아간다. 없으면(기본값 `/`) 로케일 홈이다 — 보유종목 화면으로
+        // 보내면 종목 화면에서 가입한 사람이 빈 보유종목 폼에 떨어진다.
         // 리다이렉트 싱크 바로 앞에서 URL 파서로 같은-오리진 경로만 남긴다.
         // 문자열 검사(sanitizeNextPath)가 놓칠 수 있는 절대/프로토콜-상대 URL을
         // 파서가 호스트째로 떼어낸다.
@@ -175,11 +174,7 @@ export async function registerAction(
         // ai 호스트에서 온 가입(SSO 핸드오프)은 하드 내비게이션이어야 한다 —
         // `toHandoffAwareRedirect` JSDoc 참고.
         redirect(
-            toHandoffAwareRedirect(
-                await localeHref(
-                    toSameOriginPath(resolvePostSignupDestination(next))
-                )
-            )
+            toHandoffAwareRedirect(await localeHref(toSameOriginPath(next)))
         );
     } catch (err) {
         // Re-throw Next.js redirect (not an error — it's a control-flow signal).

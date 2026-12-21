@@ -75,7 +75,7 @@ test.describe('auth password reset', () => {
         // session cookies so the forgot-password form actually renders. (The
         // reset flow is meant to be used by a signed-out user anyway.)
         //
-        // Leave the post-signup landing page (/portfolio) FIRST. Its hydration-time
+        // Leave the post-signup landing page (home) FIRST. Its hydration-time
         // React Query fetches are server actions; one still in flight when the
         // cookies vanish used to be 307'd by the proxy auth guard to /login →
         // "Failed to find Server Action" → the client's version-skew full reload,

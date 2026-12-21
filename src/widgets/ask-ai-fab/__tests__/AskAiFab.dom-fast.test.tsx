@@ -12,6 +12,9 @@ vi.mock('@/shared/i18n/useAppPathname', () => ({
     useAppPathname: vi.fn(() => '/AAPL/overall'),
 }));
 
+/** 떠 있는 버튼은 누를 때만 열리므로 도착한 AI 화면이 질문을 바로 보낸다(`ask=1`). */
+const SEND = { sendOnArrival: true } as const;
+
 /** async 서버 컴포넌트라 element 트리를 await한 뒤 렌더한다. */
 async function renderFab(name: string, localePrefix: string) {
     return render(await AskAiFab({ name, localePrefix }));
@@ -38,7 +41,7 @@ describe('AskAiFab', () => {
 
             expect(screen.getByRole('link')).toHaveAttribute(
                 'href',
-                aiAskUrl('/', question)
+                aiAskUrl('/', question, SEND)
             );
         });
 
@@ -50,12 +53,12 @@ describe('AskAiFab', () => {
 
             expect(screen.getByRole('link')).toHaveAttribute(
                 'href',
-                aiAskUrl('/', '가이드 질문')
+                aiAskUrl('/', '가이드 질문', SEND)
             );
         });
     });
 
-    it('시그렌즈 AI에게 물어보기 라벨을 렌더한다', async () => {
+    it('AI에게 묻기 라벨을 렌더한다', async () => {
         await renderFab('애플', '/');
 
         expect(
@@ -68,7 +71,13 @@ describe('AskAiFab', () => {
 
         const link = screen.getByRole('link');
         const expectedQuestion = '애플 지금 어떤 상황인지 종합적으로 알려줘';
-        expect(link).toHaveAttribute('href', aiAskUrl('/', expectedQuestion));
+        expect(link).toHaveAttribute(
+            'href',
+            aiAskUrl('/', expectedQuestion, SEND)
+        );
+        expect(
+            new URL(link.getAttribute('href') ?? '').searchParams.get('ask')
+        ).toBe('1');
     });
 
     it('모바일 시트가 펼쳐질 때 CSS가 숨길 수 있게 data-ask-ai-fab 속성을 단다', async () => {
@@ -86,21 +95,14 @@ describe('AskAiFab', () => {
         expect(link).toHaveAttribute('rel', 'nofollow noopener');
     });
 
-    it('1536px 미만은 짧은 라벨(2xl:hidden), 그 이상은 전체 라벨(hidden 2xl:inline)을 렌더한다', async () => {
+    it('모든 폭에서 같은 라벨 하나를 그린다(폭에 따라 바뀌는 긴 라벨이 없다)', async () => {
         await renderFab('애플', '/');
 
-        const shortLabel = screen.getByText(
-            koMessage('widgets.ask-ai-fab.shortLabel')
-        );
-        expect(shortLabel.className).toContain('2xl:hidden');
-        expect(shortLabel.className).not.toContain('sm:hidden');
-
-        const fullLabel = screen.getByText(
+        const labels = screen.getAllByText(
             koMessage('widgets.ask-ai-fab.label')
         );
-        expect(fullLabel.className).toContain('hidden');
-        expect(fullLabel.className).toContain('2xl:inline');
-        expect(fullLabel.className).not.toContain('sm:inline');
+        expect(labels).toHaveLength(1);
+        expect(labels[0]?.className ?? '').not.toMatch(/hidden|2xl:/);
     });
 
     it('인라인 링크 표식(data-ask-ai-inline)은 달지 않는다', async () => {
@@ -135,7 +137,7 @@ describe('AskAiFab', () => {
 
         expect(screen.getByRole('link')).toHaveAttribute(
             'href',
-            aiAskUrl('/', '가이드: RSI — 차트 예시와 함께 쉽게 설명해 줘')
+            aiAskUrl('/', '가이드: RSI — 차트 예시와 함께 쉽게 설명해 줘', SEND)
         );
     });
 
@@ -151,7 +153,7 @@ describe('AskAiFab', () => {
         ).toBeVisible();
     });
 
-    it('iconOnlyOnMobile이면 sm 미만에서 원형 44px에 짧은 라벨은 sr-only로만 남는다', async () => {
+    it('iconOnlyOnMobile이면 sm 미만에서 원형 44px에 라벨은 sr-only로만 남는다', async () => {
         render(
             await AskAiFab({
                 question: '질문',
@@ -163,7 +165,7 @@ describe('AskAiFab', () => {
         const link = screen.getByRole('link');
         expect(link).toHaveClass('max-sm:size-11', 'max-sm:px-0');
         expect(
-            screen.getByText(koMessage('widgets.ask-ai-fab.shortLabel'))
+            screen.getByText(koMessage('widgets.ask-ai-fab.label'))
         ).toHaveClass('max-sm:sr-only');
         expect(link).toHaveAccessibleName(/AI에게 묻기/);
     });
@@ -188,9 +190,9 @@ describe('AskAiFab', () => {
     });
 
     describe('접근성 이름', () => {
-        // 모바일은 짧은 라벨만 보인다. 이름을 `aria-label`로 못박으면 보이는 글자가
-        // 이름에 없어 음성 제어가 링크를 못 찾는다 — 이름은 보이는 텍스트에서 나와야 한다.
-        it('aria-label로 이름을 덮어쓰지 않고, 짧은 라벨이 이름에 들어간다', async () => {
+        // 이름을 `aria-label`로 못박으면 보이는 글자가 이름에 없어 음성 제어가 링크를
+        // 못 찾는다 — 이름은 보이는 텍스트에서 나와야 한다.
+        it('aria-label로 이름을 덮어쓰지 않고, 보이는 라벨이 이름에 들어간다', async () => {
             await renderFab('애플', '/');
 
             const link = screen.getByRole('link');
@@ -198,12 +200,11 @@ describe('AskAiFab', () => {
             expect(link).toHaveAccessibleName(/AI에게 묻기/);
         });
 
-        it('전체 라벨과 새 탭 안내가 이름에 들어간다', async () => {
+        it('라벨과 새 탭 안내가 이름에 들어간다', async () => {
             await renderFab('애플', '/');
 
             const link = screen.getByRole('link');
-            expect(link).toHaveAccessibleName(/시그렌즈 AI에게 물어보기/);
-            expect(link).toHaveAccessibleName(/\(새 탭\)$/);
+            expect(link).toHaveAccessibleName(/^AI에게 묻기 \(새 탭\)$/);
         });
 
         it('새 탭 안내는 화면에 보이지 않는 sr-only 조각이다', async () => {

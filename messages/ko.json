@@ -478,7 +478,7 @@
                 "9922a0": "이미 계정이 있으신가요?",
                 "e2d231": "로그인 →",
                 "f0c59b": "아래 정보로 시그렌즈에 가입해요.",
-                "subtitleOptional": "가입은 무료예요. 가입하지 않아도 지금처럼 차트와 AI 분석을 볼 수 있어요."
+                "subtitleOptional": "가입은 무료예요."
             }
         },
         "symbol": {
@@ -1155,12 +1155,14 @@
         },
         "auth-signup": {
             "SignupBenefits": {
+                "agent": "시그렌즈 AI 질문 횟수 제한 없음, 대화 저장",
                 "detail": "모든 종목 ''{feature}''",
                 "emailReport": "메일로 종목 소식",
                 "heading": "회원 혜택",
                 "levels": "모든 종목의 지지선과 저항선 가격",
                 "models": "AI 모델 {count}개 더",
-                "timeframes": "{from}~{to} AI 분석"
+                "timeframes": "{from}~{to} AI 분석",
+                "watchlist": "관심종목 {max}개와 보유종목 관리"
             },
             "SignupForm": {
                 "403732": "6자리 코드",
@@ -2796,7 +2798,7 @@
                 "0c767c": "다시 시도"
             },
             "AskSiglensAiLink": {
-                "label": "시그렌즈 AI에게 물어보기",
+                "label": "AI에게 묻기",
                 "newTab": "(새 탭)"
             },
             "Breadcrumb": {
@@ -4436,6 +4438,7 @@
                 "charCount": "{len} / {max}",
                 "d2e7e7": "중단",
                 "fdad68": "메시지 입력",
+                "guestDailyTurns": "비회원은 하루 {n}번까지 물어볼 수 있어요",
                 "imageAlt": "첨부 이미지 {n}",
                 "imageLimit": "이미지는 최대 {max}장까지 첨부할 수 있어요",
                 "imagePrivacyHint": "계좌번호 등 개인정보가 보이지 않게 가려서 올려 주세요",
@@ -4458,18 +4461,23 @@
                 "capQuotes": "최신 시세",
                 "capWeb": "웹 검색",
                 "capabilitiesLabel": "시그렌즈 AI가 분석하는 데이터",
+                "cardAlertExample": "애플이 지지선 아래로 내려가면 알려 줘",
+                "cardAlertTitle": "가격대 알림",
+                "cardChartPhotoHint": "차트 사진을 올려 물어볼 수 있어요",
+                "cardChartPhotoTitle": "차트 사진으로 묻기",
+                "cardCompareExample": "엔비디아와 AMD 최근 3개월 비교해 줘",
+                "cardCompareTitle": "여러 종목 비교",
+                "cardMarketExample": "오늘 코스피 분위기 어때?",
+                "cardMarketTitle": "시장 분위기",
+                "cardPortfolioExample": "내 보유 종목 지금 어때?",
+                "cardPortfolioTitle": "내 보유 종목",
+                "cardStockExample": "삼성전자 지금 어떤 상황이야?",
+                "cardStockTitle": "종목 상황",
                 "description": "시그렌즈가 직접 계산하고 쌓아 온 시세, 지표, 뉴스 데이터를 바탕으로 답해요.",
                 "examplesLabel": "이런 질문에 답할 수 있어요",
-                "guestNote": "로그인 없이 바로 물어볼 수 있어요. 내 보유 종목 분석과 대화 저장은 로그인이 필요해요.",
+                "guestNote": "로그인하면 질문 횟수 제한이 없고 대화가 저장돼요.",
                 "headlineAccent": "주식과 코인 AI, 시그렌즈 AI",
                 "headlineLead": "궁금한 종목, AI에게 물어보세요",
-                "suggestionAapl": "애플 지금 추세랑 RSI 어때?",
-                "suggestionBtc": "비트코인 요즘 흐름 어때?",
-                "suggestionKospi": "오늘 코스피 분위기 어때?",
-                "suggestionNews": "이번 주 미국 시장 뉴스 중요한 것만",
-                "suggestionNvda": "엔비디아 옵션 시장 분위기는?",
-                "suggestionPortfolio": "내 보유 종목 지금 어때?",
-                "suggestionSamsung": "삼성전자 최근 분석 요약해줘",
                 "suggestionsLabel": "이렇게 물어볼 수 있어요"
             },
             "MessageList": {
@@ -5074,10 +5082,9 @@
         "ask-ai-fab": {
             "chartQuestion": "{name} {timeframe} 차트에서 지금 추세와 지지선, 저항선 알려줘",
             "guideQuestion": "가이드: {title}. 차트 예시와 함께 쉽게 설명해 줘",
-            "label": "시그렌즈 AI에게 물어보기",
+            "label": "AI에게 묻기",
             "newTab": "(새 탭)",
             "question": "{name} 지금 어떤 상황인지 종합적으로 알려줘",
-            "shortLabel": "AI에게 묻기",
             "tabQuestion": {
                 "congress": "{name} 최근 의회 거래 내역 정리해줘",
                 "fearGreed": "{name} 공포 탐욕 지수가 지금 어떤 상태인지 알려줘",

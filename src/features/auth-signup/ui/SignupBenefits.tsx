@@ -40,6 +40,10 @@ export function SignupBenefits() {
                 return t('models', { count: benefit.count });
             case 'emailReport':
                 return t('emailReport');
+            case 'agent':
+                return t('agent');
+            case 'watchlist':
+                return t('watchlist', { max: benefit.max });
         }
     }
 

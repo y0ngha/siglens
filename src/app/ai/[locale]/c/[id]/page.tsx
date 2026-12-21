@@ -1,7 +1,8 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { getCurrentUser } from '@/entities/auth/server/getCurrentUser';
 import { getConversationAction } from '@/entities/chat-conversation/actions/getConversationAction';
 import { listConversationsAction } from '@/entities/chat-conversation/actions/listConversationsAction';
+import { localePath } from '@/shared/i18n/locales';
 import { enterLocale } from '@/shared/lib/enterLocale';
 import { SITE_URL } from '@/shared/lib/seo';
 import { ChatShell } from '@/widgets/agent-chat/ChatShell';
@@ -28,7 +29,9 @@ export default async function ConversationPage({
     const locale = enterLocale(raw);
     await maybeHandoffRedirect(locale, `/c/${id}`, await searchParams);
     const user = await getCurrentUser();
-    if (!user) notFound();
+    // 비회원에게는 대화 주소가 없다(대화는 이 브라우저에만 남는다). 없는 페이지 대신 첫 화면으로 보내면
+    // 그 화면이 이 브라우저의 마지막 대화를 되살린다. 회원의 없는 대화는 아래에서 그대로 없는 페이지다.
+    if (!user) redirect(localePath(locale, '/'));
     const [conversation, conversations] = await Promise.all([
         getConversationAction(id),
         listConversationsAction(),

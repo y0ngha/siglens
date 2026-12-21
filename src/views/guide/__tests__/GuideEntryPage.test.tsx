@@ -719,7 +719,7 @@ describe('GuideEntryPage', () => {
     });
 
     describe('AI 플로팅 버튼', () => {
-        it('가이드 질문을 미리 채워 ai.siglens.io로 보낸다', async () => {
+        it('가이드 질문을 담아 ai.siglens.io로 보내고, 누른 질문이라 바로 보내게 한다', async () => {
             await renderEntry();
 
             const fab = document.querySelector('[data-ask-ai-fab]');
@@ -730,7 +730,8 @@ describe('GuideEntryPage', () => {
                     ko.widgets['ask-ai-fab'].guideQuestion.replace(
                         '{title}',
                         'RSI'
-                    )
+                    ),
+                    { sendOnArrival: true }
                 )
             );
         });

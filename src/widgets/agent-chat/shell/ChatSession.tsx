@@ -3,6 +3,7 @@
 /**
  * 대화 세션 화면 — 스트림 하나를 소유하고 레일(데스크톱 `aside`·모바일 서랍), 대화 바, 본문
  * (빈 상태·골격·대화), 오류 배너, 입력창을 배치한다. `ChatShell`이 새 대화 때 key로 다시 마운트한다.
+ * 빈 대화에서는 입력창이 소개와 질문 카드 사이에 오고, 대화가 시작되면 아래에 붙는다.
  */
 import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
@@ -18,10 +19,18 @@ import { useOnClickOutside } from '@/shared/hooks/useOnClickOutside';
 import { publishAgentTurnCompleted } from '@/shared/lib/agentTurnCompletedSignal';
 import { Composer } from '../Composer';
 import { ConversationSkeleton } from '../ConversationSkeleton';
-import { EmptyState, type PendingSuggestions } from '../EmptyState';
+import {
+    EmptyStateCards,
+    EmptyStateIntro,
+    type PendingSuggestions,
+} from '../EmptyState';
 import { useAgentErrorCopy } from '../hooks/useAgentErrorCopy';
 import { useIdlePreload } from '../hooks/useIdlePreload';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import {
+    useArrivalQuestion,
+    useSendOnArrival,
+} from '../hooks/useSendOnArrival';
 import { useStripSsoParam } from '../hooks/useStripSsoParam';
 import { Sidebar } from '../Sidebar';
 import {
@@ -29,6 +38,7 @@ import {
     isOtherConversation,
     livePath,
 } from '../utils/conversationRoute';
+import { GUEST_TURNS_PER_DAY } from '../utils/guestTurnLimit';
 import { loginHref } from '../utils/loginHref';
 import { GuestNotice } from './GuestNotice';
 import { MobileChatBar } from './MobileChatBar';
@@ -78,6 +88,7 @@ interface ChatSessionProps {
     readonly siteUrl: string;
     readonly currentPath: string;
     readonly suggestions?: PendingSuggestions | null;
+    /** 진입 링크의 질문(`?q=`). 입력창에 채우고, `ask=1`로 메인 사이트에서 방금 눌러 왔으면 한 번 바로 보낸다. */
     readonly initialDraft?: string;
     /** 서버가 지금 비회원 대화를 저장하는가(`isGuestChatLogActive`). 비회원 화면의 안내 문구를 정한다. */
     readonly guestChatLogActive?: boolean;
@@ -112,6 +123,11 @@ export function ChatSession({
     const [switchingConversation, setSwitchingConversation] = useState(false);
     const drawerRef = useRef<HTMLDivElement>(null);
     const drawerTriggerRef = useRef<HTMLButtonElement>(null);
+    // 입력창의 숨은 파일 입력 — 빈 화면의 "차트 사진으로 묻기" 카드가 같은 첨부 창을 연다.
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    // 진입 질문을 대신 보냈는가. 그 질문이 말풍선으로 화면에 있는 동안만 입력창을 비운다 — 서버가 받지 않아(하루 한도,
+    // 연결 실패) 말풍선이 되돌려지면 입력창에 다시 채워 질문이 사라지지 않는다.
+    const [sentOnArrival, setSentOnArrival] = useState(false);
     // 서랍은 비모달이다(모달 vaul은 모바일 입력에서 포커스를 빼앗았다). 비모달 vaul은 바깥 누름을
     // 무시하므로 여기서 닫는다. 트리거는 제외한다 — 자기 클릭이 서랍을 연다.
     useOnClickOutside(
@@ -126,10 +142,17 @@ export function ChatSession({
     // `aria-expanded`가 틀리고, 다시 좁히면 저절로 열린다. 렌더 중에 바로 닫는다.
     if (!isBelowLg && drawerOpen) setDrawerOpen(false);
 
+    // 스트림보다 먼저 정한다 — 보낼 참이면 비회원의 지난 대화를 되살리지 않고 새 대화로 시작한다.
+    const arrivalQuestion = useArrivalQuestion({
+        question: initialDraft,
+        siteUrl,
+        emptyConversation: initialMessages.length === 0,
+    });
     const stream = useAgentStream({
         conversationId,
         initialMessages,
         guest: !signedIn,
+        freshGuestConversation: arrivalQuestion !== null,
         // 별점 모달(VOC)이 이용 횟수를 세는 신호. 호스트는 채팅 트리 밖에 있다.
         onTurnComplete: publishAgentTurnCompleted,
         onConversationCreated: (id, title) => {
@@ -159,6 +182,10 @@ export function ChatSession({
     const errorCopy = useAgentErrorCopy(stream.error, signedIn);
 
     useStripSsoParam();
+    useSendOnArrival(arrivalQuestion, question => {
+        setSentOnArrival(true);
+        void stream.send(question);
+    });
     // 빈 랜딩: 첫 전송 때 본문 청크를 기다리며 빈 자리가 보이지 않도록 미리 받아 둔다.
     useIdlePreload(loadMessageList, !hasMessages);
 
@@ -206,19 +233,13 @@ export function ChatSession({
         conversationItems.find(c => c.id === stream.conversationId)?.title ??
         '';
 
-    // 본문: 대화 전환 중엔 골격, 메시지가 없으면 빈 화면, 그 밖엔 대화 기록.
+    // 빈 화면은 입력창을 사이에 두고 두 조각이다(소개는 위, 질문 카드는 아래).
+    const showEmptyState = !switchingConversation && !hasMessages;
+    // 본문: 대화 전환 중엔 골격, 메시지가 없으면 빈 화면의 소개, 그 밖엔 대화 기록.
     const renderBody = (): ReactNode => {
         if (switchingConversation) return <ConversationSkeleton />;
         if (!hasMessages)
-            return (
-                <EmptyState
-                    localePrefix={localePrefix}
-                    signedIn={signedIn}
-                    loginHref={login}
-                    onPick={text => void stream.send(text)}
-                    suggestions={suggestions}
-                />
-            );
+            return <EmptyStateIntro signedIn={signedIn} loginHref={login} />;
         return (
             <MessageList
                 // 실제 대화 전환에서만 다시 마운트해 "맨 아래로 즉시" 마운트 effect가 그때만
@@ -291,15 +312,30 @@ export function ChatSession({
                 {!signedIn && hasMessages ? (
                     <GuestNotice loginHref={login} stored={guestStored} />
                 ) : null}
+                {/* 입력창은 빈 화면과 대화에서 같은 자리(형제 순서)에 둔다 — 첫 질문으로 아래로 옮겨 가도 다시
+                    마운트되지 않아 글·첨부·포커스가 그대로다. */}
                 <Composer
                     disabled={false}
                     streaming={turnActive}
                     remainingTurns={stream.remaining?.turns ?? null}
+                    guestDailyTurns={signedIn ? undefined : GUEST_TURNS_PER_DAY}
                     onSend={(text, images) => void stream.send(text, images)}
                     onStop={stream.stop}
-                    initialValue={initialDraft}
+                    initialValue={
+                        sentOnArrival && hasMessages ? undefined : initialDraft
+                    }
+                    fileInputRef={fileInputRef}
                     restoredDraft={stream.restoredDraft}
                 />
+                {showEmptyState ? (
+                    <EmptyStateCards
+                        localePrefix={localePrefix}
+                        signedIn={signedIn}
+                        onPick={text => void stream.send(text)}
+                        onAttachImage={() => fileInputRef.current?.click()}
+                        suggestions={suggestions}
+                    />
+                ) : null}
             </main>
         </div>
     );

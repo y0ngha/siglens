@@ -75,9 +75,6 @@ vi.mock('next/headers', () => ({
 vi.mock('@/shared/lib/auth/redirect', async () => ({
     ...(await vi.importActual('@/shared/lib/auth/redirect')),
     sanitizeNextPath: vi.fn((p: unknown) => (typeof p === 'string' ? p : '/')),
-    resolvePostSignupDestination: vi.fn((next: string) =>
-        next === '/' ? '/portfolio' : next
-    ),
 }));
 vi.mock('next/navigation', () => ({
     redirect: vi.fn().mockImplementation((url: string) => {
@@ -308,7 +305,7 @@ describe('finalizeOAuthSignupAction', () => {
         await expectRedirectTo('/login?error=service_unavailable');
     });
 
-    it('성공 시 세션 쿠키를 설정하고 돌아갈 곳(next)이 없으면 /portfolio로 리다이렉트', async () => {
+    it('성공 시 세션 쿠키를 설정하고 돌아갈 곳(next)이 없으면 홈(/)으로 리다이렉트', async () => {
         setupMocks();
         const mockCookieSet = vi.fn();
         (cookies as Mock).mockResolvedValue({ set: mockCookieSet });
@@ -316,7 +313,7 @@ describe('finalizeOAuthSignupAction', () => {
             cookie: { name: 'session', value: 'test-session' },
         });
 
-        await expectRedirectTo('/portfolio');
+        await expectRedirectTo('/');
 
         expect(createAuthSession as Mock).toHaveBeenCalledWith(
             expect.objectContaining({ userId: 'new-user-id' })
@@ -392,7 +389,7 @@ describe('finalizeOAuthSignupAction', () => {
         it('수신을 골랐으면 새 회원 id·시간대·요청 로케일로 한 번 기록하고 가입을 이어 간다', async () => {
             prepareSuccess();
             await expectRedirectTo(
-                '/portfolio',
+                '/',
                 buildFormData({
                     email_report_opt_in: 'true',
                     email_report_timezone: 'Europe/London',
@@ -411,7 +408,7 @@ describe('finalizeOAuthSignupAction', () => {
         it('수신을 고르지 않았으면 기록하지 않는다', async () => {
             prepareSuccess();
             await expectRedirectTo(
-                '/portfolio',
+                '/',
                 buildFormData({ email_report_opt_in: 'false' })
             );
             expect(mockRecordOptIn).not.toHaveBeenCalled();
@@ -421,7 +418,7 @@ describe('finalizeOAuthSignupAction', () => {
             prepareSuccess();
             mockRecordOptIn.mockResolvedValue(false);
             await expectRedirectTo(
-                '/portfolio',
+                '/',
                 buildFormData({ email_report_opt_in: 'true' })
             );
             expect(mockRecordOptIn).toHaveBeenCalledTimes(1);

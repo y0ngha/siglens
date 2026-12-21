@@ -6,7 +6,7 @@ import { test, expect } from '../support/fixtures';
 
 /**
  * 관심종목: 비회원이 홈 인기 종목 알약의 ★로 2개 담고, 헤더 ★·`/watchlist`에서 보는 흐름과,
- * 그 상태로 가입하면 랜딩(/portfolio)에서 병합 토스트가 뜨고 로컬이 비며 `/watchlist`가 서버 목록을
+ * 그 상태로 가입하면 랜딩(홈 `/`)에서 병합 토스트가 뜨고 로컬이 비며 `/watchlist`가 서버 목록을
  * 그리는 흐름. AAPL만 asset_translations에 시드돼 있지만 병합은 getAssetInfo를 부르지 않으므로
  * MSFT도 그대로 들어간다.
  */
@@ -145,8 +145,11 @@ test.describe('watchlist (anonymous → signup merge)', () => {
             .getByRole('button', { name: koMessage('shared.seo.signup.title') })
             .click();
 
-        // 가입 기본 랜딩은 /portfolio(resolvePostSignupDestination). 병합 토스트는 여기서 뜬다.
-        await page.waitForURL(/\/portfolio$/, { timeout: SETTLE_TIMEOUT_MS });
+        // `next` 없는 가입의 기본 랜딩은 홈이다(가입 액션이 `next` 기본값 `/`로 보낸다). 병합 토스트는 사이트 크롬
+        // (`WatchlistMergeHost`)이 띄우므로 여기서 뜬다.
+        await page.waitForURL(url => url.pathname === '/', {
+            timeout: SETTLE_TIMEOUT_MS,
+        });
         const status = page
             .getByRole('status')
             .filter({ hasText: '계정으로 가져왔어요' });

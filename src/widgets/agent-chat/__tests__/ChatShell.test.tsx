@@ -96,6 +96,7 @@ import { BELOW_LG_MEDIA_QUERY } from '@/shared/config/viewport';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { MODULE_LOAD_TIMEOUT_MS } from '@/shared/test-utils/testTimeouts';
 import { ChatShell } from '@/widgets/agent-chat/ChatShell';
+import { GUEST_TURNS_PER_DAY } from '@/widgets/agent-chat/utils/guestTurnLimit';
 import ko from '../../../../messages/ko.json';
 
 interface MockStreamMessage {
@@ -1352,5 +1353,209 @@ describe('ChatShell — 랜딩에서 만든 대화', () => {
         expect(
             decodeURIComponent(decodeURIComponent(link.getAttribute('href')!))
         ).toContain('next=/c/c9');
+    });
+});
+
+/**
+ * 빈 대화의 첫 화면: 입력창은 소개와 질문 카드 사이에 있고, 대화가 시작되면 아래로 간다. 입력창은 두 경우 모두
+ * 같은 형제 자리에 있어 다시 마운트되지 않는다.
+ */
+describe('ChatShell — 빈 대화 첫 화면', () => {
+    const originalMessages = mockStream.messages;
+    beforeAll(() => {
+        Element.prototype.scrollIntoView = vi.fn();
+    });
+    beforeEach(() => {
+        mockStream.error = null;
+        mockStream.status = 'idle';
+        mockStream.messages = [];
+        mockStream.send.mockClear();
+    });
+    afterEach(() => {
+        mockStream.messages = originalMessages;
+        window.history.replaceState(null, '', '/');
+    });
+
+    const landing = (
+        props: Partial<React.ComponentProps<typeof ChatShell>> = {}
+    ) => (
+        <ChatShell
+            conversationId={null}
+            initialMessages={[]}
+            conversations={[]}
+            signedIn={false}
+            localePrefix=""
+            siteUrl="https://siglens.io"
+            currentPath="/"
+            {...props}
+        />
+    );
+
+    it('입력창이 소개(h1) 뒤, 질문 카드 앞에 온다', () => {
+        wrap(landing());
+        const heading = screen.getByRole('heading', { level: 1 });
+        const textbox = screen.getByRole('textbox');
+        const cards = screen.getByRole('list', {
+            name: koMessage('widgets.agent-chat.EmptyState.examplesLabel'),
+        });
+        expect(
+            heading.compareDocumentPosition(textbox) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+        expect(
+            textbox.compareDocumentPosition(cards) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+    });
+
+    it('비회원은 첫 답 전에도 입력창 아래에 하루 질문 횟수를 본다(회원은 없다)', () => {
+        const { unmount } = wrap(landing());
+        expect(
+            screen.getByText(
+                `비회원은 하루 ${GUEST_TURNS_PER_DAY}번까지 물어볼 수 있어요`
+            )
+        ).toBeInTheDocument();
+        unmount();
+        wrap(landing({ signedIn: true }));
+        expect(screen.queryByText(/비회원은 하루/)).toBeNull();
+    });
+
+    it('"차트 사진으로 묻기" 카드는 입력창의 이미지 첨부 창을 열고 보내지 않는다', () => {
+        wrap(landing());
+        const input = document.querySelector('input[type="file"]');
+        if (!(input instanceof HTMLInputElement))
+            throw new Error('no file input');
+        const click = vi.spyOn(input, 'click').mockImplementation(() => {});
+        fireEvent.click(
+            screen.getByRole('button', { name: /차트 사진으로 묻기/ })
+        );
+        expect(click).toHaveBeenCalledTimes(1);
+        expect(mockStream.send).not.toHaveBeenCalled();
+    });
+
+    it('대화가 시작돼도 입력창은 다시 마운트되지 않는다(쓰던 글이 남는다)', () => {
+        const view = wrap(landing());
+        fireEvent.change(screen.getByRole('textbox'), {
+            target: { value: '쓰던 질문' },
+        });
+        const before = screen.getByRole('textbox');
+        mockStream.messages = originalMessages;
+        view.rerender(withProviders(landing()));
+        expect(screen.getByRole('textbox')).toBe(before);
+        expect(before).toHaveValue('쓰던 질문');
+        expect(
+            screen.queryByRole('list', {
+                name: koMessage('widgets.agent-chat.EmptyState.examplesLabel'),
+            })
+        ).toBeNull();
+    });
+
+    /** 메인 사이트에서 방금 눌러 온 새 이동으로 보이게 한다(referrer와 이동 종류). */
+    function stubMainSiteArrival(): void {
+        window.history.replaceState(null, '', '/?q=hi&ask=1');
+        vi.spyOn(document, 'referrer', 'get').mockReturnValue(
+            'https://siglens.io/AAPL'
+        );
+        const entry = {
+            name: '',
+            entryType: 'navigation',
+            startTime: 0,
+            duration: 0,
+            toJSON: () => ({}),
+            type: 'navigate',
+        };
+        vi.spyOn(performance, 'getEntriesByType').mockReturnValue([entry]);
+    }
+
+    const ARRIVAL_BUBBLE: MockStreamMessage = {
+        id: 'u1',
+        role: 'user',
+        content: 'NVDA 지금 어때?',
+        tools: [],
+        status: 'complete',
+    };
+
+    it('메인 사이트에서 방금 누른 질문(ask=1)은 새 대화로(지난 비회원 대화를 되살리지 않고) 한 번 보내고, 말풍선이 생기면 입력창을 비운다', () => {
+        stubMainSiteArrival();
+        try {
+            const view = wrap(landing({ initialDraft: 'NVDA 지금 어때?' }));
+            // 스트림이 마운트될 때 이미 정해져 있다 — 비회원의 지난 대화 키를 싣고 가지 않게.
+            expect(captured.options).toMatchObject({
+                freshGuestConversation: true,
+            });
+            expect(mockStream.send).toHaveBeenCalledTimes(1);
+            expect(mockStream.send).toHaveBeenCalledWith('NVDA 지금 어때?');
+            expect(window.location.search).toBe('');
+            // 스트림이 질문을 말풍선으로 올린다 — 같은 질문이 입력창에 남지 않는다.
+            mockStream.messages = [ARRIVAL_BUBBLE];
+            view.rerender(
+                withProviders(landing({ initialDraft: 'NVDA 지금 어때?' }))
+            );
+            expect(screen.getByRole('textbox')).toHaveValue('');
+        } finally {
+            vi.restoreAllMocks();
+        }
+    });
+
+    it('대신 보낸 질문을 서버가 받지 않아(하루 한도 등) 말풍선이 되돌려지면 질문을 입력창에 다시 채운다', () => {
+        stubMainSiteArrival();
+        try {
+            const view = wrap(landing({ initialDraft: 'NVDA 지금 어때?' }));
+            expect(mockStream.send).toHaveBeenCalledTimes(1);
+            mockStream.messages = [ARRIVAL_BUBBLE];
+            view.rerender(
+                withProviders(landing({ initialDraft: 'NVDA 지금 어때?' }))
+            );
+            expect(screen.getByRole('textbox')).toHaveValue('');
+            // HTTP 단계 실패는 보내기 전 대화(빈 대화)로 되돌린다.
+            mockStream.messages = [];
+            mockStream.error = 'turn_limit';
+            view.rerender(
+                withProviders(landing({ initialDraft: 'NVDA 지금 어때?' }))
+            );
+            expect(screen.getByRole('textbox')).toHaveValue('NVDA 지금 어때?');
+        } finally {
+            vi.restoreAllMocks();
+        }
+    });
+
+    it('메인 사이트에서 방금 눌러 왔어도 이미 메시지가 있는 대화로 열리면 보내지 않는다', () => {
+        stubMainSiteArrival();
+        try {
+            wrap(
+                landing({
+                    initialDraft: 'NVDA 지금 어때?',
+                    initialMessages: [
+                        {
+                            id: 'm1',
+                            seq: 1,
+                            role: 'user',
+                            content: '앞 질문',
+                            toolCalls: null,
+                            toolName: null,
+                            status: 'complete',
+                            createdAt: '2026-12-20T00:00:00.000Z',
+                        },
+                    ],
+                })
+            );
+            expect(mockStream.send).not.toHaveBeenCalled();
+            expect(captured.options).toMatchObject({
+                freshGuestConversation: false,
+            });
+        } finally {
+            vi.restoreAllMocks();
+        }
+    });
+
+    it('ask=1이라도 메인 사이트에서 온 것이 아니면 입력창에 채우기만 하고, 지난 비회원 대화는 그대로 되살린다', () => {
+        window.history.replaceState(null, '', '/?q=hi&ask=1');
+        wrap(landing({ initialDraft: 'NVDA 지금 어때?' }));
+        expect(captured.options).toMatchObject({
+            freshGuestConversation: false,
+        });
+        expect(mockStream.send).not.toHaveBeenCalled();
+        expect(screen.getByRole('textbox')).toHaveValue('NVDA 지금 어때?');
+        expect(window.location.search).toBe('');
     });
 });

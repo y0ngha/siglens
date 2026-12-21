@@ -9,6 +9,7 @@ import {
     ArrowUpRightIcon,
     CandlesIcon,
     GlobeIcon,
+    ImageIcon,
     NewsIcon,
     QuoteIcon,
     SparkIcon,
@@ -23,73 +24,83 @@ const FOOT_LINK =
     'group inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm text-secondary-300 hover:text-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none';
 const FOOT_LINK_ICON = 'size-4 text-secondary-400 group-hover:text-primary-400';
 
-interface Props {
-    readonly localePrefix: string;
-    readonly onPick: (text: string) => void;
-    readonly signedIn: boolean;
-    readonly loginHref: string;
-    /**
-     * AI-generated suggestions for this hour (spec §4-3), still in flight — the
-     * page does not await them. Generating on a cache miss takes up to 8 seconds,
-     * and awaiting it held back the whole landing (the SSR body went into a hidden
-     * streaming chunk behind a skeleton). `null`/empty falls back to the static six.
-     */
-    readonly suggestions?: PendingSuggestions | null;
+type IconComponent = ComponentType<{ className?: string }>;
+
+/**
+ * 질문 카드 한 장. 기본 카드(할 수 있는 일)는 그 일의 이름(`title`)과 예시 질문(`text`)을, 회원의 AI 추천
+ * 질문은 문장만 싣는다. 누르면 하는 일은 카드가 정한다 — 대부분은 그 문장을 보내고, 사진 카드는 첨부 창을 연다.
+ */
+interface SuggestionCard {
+    readonly key: string;
+    readonly title?: string;
+    readonly text: string;
+    readonly onSelect: () => void;
+    /** 끝 아이콘. 보내는 카드는 화살표, 첨부 창을 여는 카드는 이미지 아이콘이다. */
+    readonly Icon?: IconComponent;
 }
 
 interface SuggestionCardsProps {
     readonly label: string;
-    readonly items: readonly string[];
-    readonly onPick: (text: string) => void;
+    readonly cards: readonly SuggestionCard[];
 }
 
-function SuggestionCards({ label, items, onPick }: SuggestionCardsProps) {
+function SuggestionCards({ label, cards }: SuggestionCardsProps) {
     return (
         <ul aria-label={label} className="grid w-full gap-2 sm:grid-cols-2">
-            {items.map((s, i) => (
-                // Index in the key: AI-generated strings carry no uniqueness
-                // guarantee at this boundary, and a collision would silently
-                // drop a card.
-                // react-doctor-disable-next-line react-doctor/no-array-index-as-key
-                <li key={`${i}-${s}`}>
-                    <button
-                        type="button"
-                        onClick={() => onPick(s)}
-                        className={CARD}
-                    >
-                        <span className="line-clamp-2 min-w-0 break-words">
-                            {s}
-                        </span>
-                        <ArrowUpRightIcon className="size-4 shrink-0 text-secondary-400 transition-colors group-hover:text-primary-400 motion-reduce:transition-none" />
-                    </button>
-                </li>
-            ))}
+            {cards.map(
+                ({ key, title, text, onSelect, Icon = ArrowUpRightIcon }) => (
+                    <li key={key}>
+                        <button
+                            type="button"
+                            onClick={onSelect}
+                            className={CARD}
+                        >
+                            <span className="flex min-w-0 flex-col gap-0.5">
+                                {/* 끝 공백은 이름과 문장이 접근 가능한 이름에서 붙어 읽히지 않게 한다(줄 끝 공백이라 화면에는 그려지지 않는다). */}
+                                {title === undefined ? null : (
+                                    <span className="text-xs font-medium text-secondary-300">
+                                        {title}{' '}
+                                    </span>
+                                )}
+                                <span className="line-clamp-2 break-words">
+                                    {text}
+                                </span>
+                            </span>
+                            <Icon className="size-4 shrink-0 text-secondary-400 transition-colors group-hover:text-primary-400 motion-reduce:transition-none" />
+                        </button>
+                    </li>
+                )
+            )}
         </ul>
     );
 }
 
-interface PendingSuggestionCardsProps extends Omit<
-    SuggestionCardsProps,
-    'items'
-> {
+interface PendingSuggestionCardsProps {
+    readonly label: string;
     readonly pending: PendingSuggestions;
-    readonly fallback: readonly string[];
+    readonly onPick: (text: string) => void;
+    readonly fallback: readonly SuggestionCard[];
 }
 
 function PendingSuggestionCards({
+    label,
     pending,
+    onPick,
     fallback,
-    ...rest
 }: PendingSuggestionCardsProps) {
     const suggestions = use(pending);
-    return (
-        <SuggestionCards
-            {...rest}
-            items={
-                suggestions && suggestions.length > 0 ? suggestions : fallback
-            }
-        />
-    );
+    const cards =
+        suggestions && suggestions.length > 0
+            ? suggestions.map((s, i) => ({
+                  // Index in the key: AI-generated strings carry no uniqueness
+                  // guarantee at this boundary, and a collision would silently
+                  // drop a card.
+                  key: `${i}-${s}`,
+                  text: s,
+                  onSelect: () => onPick(s),
+              }))
+            : fallback;
+    return <SuggestionCards label={label} cards={cards} />;
 }
 
 interface SuggestionCardsSkeletonProps {
@@ -97,7 +108,7 @@ interface SuggestionCardsSkeletonProps {
 }
 
 /**
- * Same footprint as six cards, so the page does not jump when they land.
+ * Same footprint as the cards, so the page does not jump when they land.
  * It wears `CARD`'s resting surface (`surface-raised`) rather than a
  * `PLACEHOLDER_ON_*` token from `surfaceStyles.ts`: this skeleton mirrors the
  * real card surface it stands in for, and it sits on the page background
@@ -117,7 +128,7 @@ function SuggestionCardsSkeleton({ count }: SuggestionCardsSkeletonProps) {
 }
 
 interface CapabilityItem {
-    readonly Icon: ComponentType<{ className?: string }>;
+    readonly Icon: IconComponent;
     readonly label: string;
 }
 
@@ -135,40 +146,27 @@ const CARD = cn(
     'group flex min-h-14 w-full items-center justify-between gap-3 rounded-lg px-4 py-3 text-left text-sm leading-5 text-secondary-200 hover:text-secondary-100'
 );
 
+interface EmptyStateIntroProps {
+    readonly signedIn: boolean;
+    readonly loginHref: string;
+}
+
 /**
- * First screen of a new conversation, and the landing page crawlers index.
- * It carries the siglens identity the rest of the chat is quiet about: the
- * logo tile, the mono `SIGLENS AI` eyebrow with the Beta tag, the two-tone
- * headline the main site's hero uses, and a faint chart grid behind it.
- * Then what the assistant can reach, and questions to start from — sendable
- * by anyone. Guests get one quiet line on what signing in adds (holdings,
- * fresh analyses, web search, saved conversations) instead of a login wall.
+ * Top of the first screen of a new conversation, and of the landing page
+ * crawlers index. It carries the siglens identity the rest of the chat is quiet
+ * about: the logo tile, the mono `SIGLENS AI` eyebrow with the Beta tag, the
+ * two-tone headline the main site's hero uses, and a faint chart grid behind
+ * it. Then what the assistant can reach. Guests get one quiet line on what
+ * signing in adds (no daily question limit, saved conversations — the same
+ * words as the signup benefits) instead of a login wall.
+ *
+ * The composer sits right below this, above the cards (`EmptyStateCards`): the
+ * chat session places the two around its one `Composer` so the box keeps its
+ * state and focus when the first message moves it to the bottom.
  */
-export function EmptyState({
-    localePrefix,
-    onPick,
-    signedIn,
-    loginHref,
-    suggestions,
-}: Props) {
+export function EmptyStateIntro({ signedIn, loginHref }: EmptyStateIntroProps) {
     const t = useTranslations('widgets.agent-chat');
     const locale = useResolvedLocale();
-    // Localized fallback — kept inside the component (not hoisted) so the
-    // extraction codemod can find them as real `t()` calls.
-    // The first card is the portfolio question for members. A guest has no
-    // holdings to ask about — the assistant would answer "log in", so the card
-    // that greets every anonymous visitor (and the crawlers that index this
-    // landing) is a question anyone can ask. Six cards either way.
-    const fallback = [
-        signedIn
-            ? t('EmptyState.suggestionPortfolio')
-            : t('EmptyState.suggestionKospi'),
-        t('EmptyState.suggestionSamsung'),
-        t('EmptyState.suggestionAapl'),
-        t('EmptyState.suggestionNews'),
-        t('EmptyState.suggestionNvda'),
-        t('EmptyState.suggestionBtc'),
-    ];
     const capabilities: readonly CapabilityItem[] = [
         { Icon: QuoteIcon, label: t('EmptyState.capQuotes') },
         { Icon: CandlesIcon, label: t('EmptyState.capIndicators') },
@@ -177,7 +175,7 @@ export function EmptyState({
         { Icon: GlobeIcon, label: t('EmptyState.capWeb') },
     ];
     return (
-        <div className="relative isolate flex flex-1 flex-col items-center justify-center overflow-hidden px-4 py-12 sm:py-16">
+        <div className="relative isolate overflow-hidden px-4 pt-12 sm:pt-16">
             {/* Chart-paper grid fading out from the top, plus a low brand glow —
                 the atmosphere of the main site's hero, kept faint enough that
                 the questions stay the loudest thing on screen. */}
@@ -189,7 +187,7 @@ export function EmptyState({
                 aria-hidden="true"
                 className="pointer-events-none absolute top-0 left-1/2 -z-10 h-72 w-[40rem] max-w-full -translate-x-1/2 -translate-y-1/3 rounded-full bg-primary-500/15 blur-3xl"
             />
-            <div className="w-full max-w-3xl">
+            <div className="mx-auto w-full max-w-3xl">
                 <div className="flex flex-col items-center text-center">
                     <SiglensMark size="lg" className="mb-5" />
                     <p className="mb-3 flex items-center gap-2 font-mono text-xs font-semibold tracking-[0.2em] text-primary-400 uppercase">
@@ -231,10 +229,99 @@ export function EmptyState({
                         </a>
                     </p>
                 )}
-                <h2 className="mt-10 mb-3 text-center text-xs font-medium text-secondary-400">
-                    {signedIn
-                        ? t('EmptyState.suggestionsLabel')
-                        : t('EmptyState.examplesLabel')}
+            </div>
+        </div>
+    );
+}
+
+interface EmptyStateCardsProps {
+    readonly localePrefix: string;
+    readonly onPick: (text: string) => void;
+    /** "차트 사진으로 묻기" 카드 — 입력창의 이미지 첨부 창을 연다(보내지 않는다). */
+    readonly onAttachImage: () => void;
+    readonly signedIn: boolean;
+    /**
+     * AI-generated suggestions for this hour, still in flight — the page does
+     * not await them. Generating on a cache miss takes up to 8 seconds, and
+     * awaiting it held back the whole landing (the SSR body went into a hidden
+     * streaming chunk behind a skeleton). `null`/empty falls back to the
+     * capability cards.
+     */
+    readonly suggestions?: PendingSuggestions | null;
+}
+
+/**
+ * Below the composer on the first screen: questions to start from, then the
+ * links to `/about` and the benchmark. The default cards are one per thing the
+ * assistant can do, each with its name and an example question; pressing one
+ * sends the example — sendable by anyone. The chart-photo card opens the
+ * composer's image picker instead. Members' AI suggestions replace them when
+ * there are any.
+ */
+export function EmptyStateCards({
+    localePrefix,
+    onPick,
+    onAttachImage,
+    signedIn,
+    suggestions,
+}: EmptyStateCardsProps) {
+    const t = useTranslations('widgets.agent-chat');
+    const ask = (key: string, title: string, text: string): SuggestionCard => ({
+        key,
+        title,
+        text,
+        onSelect: () => onPick(text),
+    });
+    // Localized cards — kept inside the component (not hoisted) so the
+    // extraction codemod can find them as real `t()` calls. A guest has no
+    // holdings to ask about (the assistant would answer "log in"), so the
+    // holdings card is for members only: six cards for members, five for guests.
+    const fallback: readonly SuggestionCard[] = [
+        ask(
+            'stock',
+            t('EmptyState.cardStockTitle'),
+            t('EmptyState.cardStockExample')
+        ),
+        ask(
+            'market',
+            t('EmptyState.cardMarketTitle'),
+            t('EmptyState.cardMarketExample')
+        ),
+        ask(
+            'compare',
+            t('EmptyState.cardCompareTitle'),
+            t('EmptyState.cardCompareExample')
+        ),
+        {
+            key: 'chart-photo',
+            title: t('EmptyState.cardChartPhotoTitle'),
+            text: t('EmptyState.cardChartPhotoHint'),
+            onSelect: onAttachImage,
+            Icon: ImageIcon,
+        },
+        ask(
+            'alert',
+            t('EmptyState.cardAlertTitle'),
+            t('EmptyState.cardAlertExample')
+        ),
+        ...(signedIn
+            ? [
+                  ask(
+                      'portfolio',
+                      t('EmptyState.cardPortfolioTitle'),
+                      t('EmptyState.cardPortfolioExample')
+                  ),
+              ]
+            : []),
+    ];
+    const label = signedIn
+        ? t('EmptyState.suggestionsLabel')
+        : t('EmptyState.examplesLabel');
+    return (
+        <div className="px-4 pb-12 sm:pb-16">
+            <div className="mx-auto w-full max-w-3xl">
+                <h2 className="mt-6 mb-3 text-center text-xs font-medium text-secondary-400">
+                    {label}
                 </h2>
                 {signedIn && suggestions ? (
                     <Suspense
@@ -243,22 +330,14 @@ export function EmptyState({
                         }
                     >
                         <PendingSuggestionCards
-                            label={t('EmptyState.suggestionsLabel')}
+                            label={label}
                             pending={suggestions}
                             fallback={fallback}
                             onPick={onPick}
                         />
                     </Suspense>
                 ) : (
-                    <SuggestionCards
-                        label={
-                            signedIn
-                                ? t('EmptyState.suggestionsLabel')
-                                : t('EmptyState.examplesLabel')
-                        }
-                        items={fallback}
-                        onPick={onPick}
-                    />
+                    <SuggestionCards label={label} cards={fallback} />
                 )}
                 {/* How it works, the data it reads and the FAQ live on `/about`
                     (spec 2026-09-19-ai-about-page-design): this screen stays a
