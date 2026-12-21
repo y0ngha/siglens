@@ -22,7 +22,7 @@ const BASE_CLASS =
     'flex min-h-11 touch-manipulation items-center rounded-lg px-3 text-sm font-semibold transition-colors';
 
 /**
- * 페이지 상단 전환 탭의 모양 한 곳. `RegionTabs`(지역)와 `MarketTabs`(시황·이슈의 시장)가 목록과 목적지만 다르고 모양은 같아서,
+ * 페이지 상단 전환 탭의 모양 한 곳. 시장 구역 줄(`MarketSectionNav`)의 항목 줄과 지역 전환이 목록과 목적지만 다르고 모양은 같아서,
  * 스타일이 두 군데로 갈라지지 않게 여기서 그린다.
  *
  * 서버 컴포넌트이고 번역을 읽지 않는다(문구는 호출부가 푼다). 현재 탭은 링크가 아닌 `<span aria-current="page">`다 — 자기

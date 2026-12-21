@@ -148,10 +148,7 @@ export async function renderMonth(
                     />
                     <JsonLd
                         data={buildCollectionBreadcrumbJsonLd([
-                            {
-                                name: t('hubTitle'),
-                                path: marketDailyMarketHubPath('us'),
-                            },
+                            // 화면 브레드크럼과 같다: 그 시장의 허브, 이 달.
                             {
                                 name: t('marketHubTitle', { market: name }),
                                 path: marketDailyMarketHubPath(market),

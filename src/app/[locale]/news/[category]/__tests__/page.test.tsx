@@ -373,7 +373,7 @@ describe('/news/kr 카테고리 페이지는', () => {
         // 지역 탭 안으로 좁힌다 — 브레드크럼의 마지막 마디도 `aria-current="page"`를
         // 달고(둘 다 정당한 용법), 문서 전체로 긁으면 두 컴포넌트가 섞인다.
         const tabs = screen.getByRole('navigation', {
-            name: koMessage('shared.ui.RegionTabs.1eafbd'),
+            name: koMessage('shared.ui.MarketSectionNav.regionLabel'),
         });
         const current = Array.from(
             tabs.querySelectorAll('[aria-current="page"]')

@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { guideEntry } from '@/__tests__/fixtures/guideFixtures';
+import { AI_SITE_URL } from '@/shared/config/aiHost';
 import type { Locale } from '@/shared/i18n/locales';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { resolveAsyncServerTree } from '@/shared/test-utils/resolveAsyncServerTree';
@@ -63,6 +64,25 @@ describe('GuideHubPage', () => {
                 screen.getByRole('link', { name: new RegExp(entry.title) })
             ).toHaveAttribute('href', `/guide/${entry.category}/${entry.slug}`);
         }
+    });
+
+    it('끝에 분석 방법과 기록 묶음(분석 방법, 백테스트, 벤치마크, 소개)을 둔다', async () => {
+        await renderServer(GuideHubPage({ locale: 'ko', entries: ENTRIES }));
+
+        const nav = screen.getByRole('navigation', { name: g.trustHeading });
+        expect(
+            within(nav)
+                .getAllByRole('link')
+                .map(link => link.getAttribute('href'))
+        ).toEqual([
+            '/methodology',
+            '/backtesting',
+            `${AI_SITE_URL}/benchmark`,
+            '/about',
+        ]);
+        expect(
+            within(nav).getByRole('link', { name: g.trustBenchmark })
+        ).toHaveAttribute('href', `${AI_SITE_URL}/benchmark`);
     });
 
     it('일본어 로케일은 일본어 문구와 접두사 링크를 쓴다', async () => {

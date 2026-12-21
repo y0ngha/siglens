@@ -230,7 +230,7 @@ describe('Market page', () => {
             const metadata = await generateMetadata({
                 params: Promise.resolve({ locale: 'ko' }),
             });
-            expect(metadata.title).toContain('미국 주식');
+            expect(metadata.title).toContain('미국 주식 시장');
         });
 
         // i18n 회귀 가드: `/en/market`의 title/description이 한국어로 새면
@@ -605,14 +605,14 @@ describe('/market BreadcrumbList 이름', () => {
             scope: US_DASHBOARD_SCOPE,
         });
         expect(buildBreadcrumbJsonLd).toHaveBeenCalledWith(
-            [expect.objectContaining({ name: '미국 시장 현황' })],
+            [expect.objectContaining({ name: '미국 시장' })],
             'ko'
         );
 
         // 화면 마디도 같은 문자열이어야 한다 — 구글은 둘이 다르면 마크업을 무시한다.
         const { expectVisibleBreadcrumbLabels } =
             await import('@/__tests__/utils/expectVisibleBreadcrumb');
-        expectVisibleBreadcrumbLabels(tree, ['미국 시장 현황']);
+        expectVisibleBreadcrumbLabels(tree, ['미국 시장']);
     });
 });
 
@@ -1242,5 +1242,81 @@ describe('/market 활성 이슈 띠', () => {
         const strip = findStrip(await body(KR_DASHBOARD_SCOPE));
 
         expect(strip).toBeUndefined();
+    });
+});
+
+/**
+ * 시장 구역 줄과 신호 종목 앵커. 트리를 렌더하지 않고 요소를 찾아 props를 본다(위 활성 이슈 띠와 같은 방식).
+ */
+describe('/market 시장 구역 줄과 신호 종목 앵커', () => {
+    function findByName(
+        node: unknown,
+        name: string
+    ): { type: unknown; props: Record<string, unknown> } | undefined {
+        if (Array.isArray(node)) {
+            for (const child of node) {
+                const found = findByName(child, name);
+                if (found !== undefined) return found;
+            }
+            return undefined;
+        }
+        if (typeof node !== 'object' || node === null) return undefined;
+        const element = node as {
+            type?: unknown;
+            props?: Record<string, unknown> & { children?: unknown };
+        };
+        if (typeof element.type === 'function' && element.type.name === name) {
+            return { type: element.type, props: element.props ?? {} };
+        }
+        return findByName(element.props?.children, name);
+    }
+
+    async function body(
+        scope: typeof US_DASHBOARD_SCOPE | typeof KR_DASHBOARD_SCOPE
+    ) {
+        const { MarketRouteBody } = await import('../MarketRouteBody');
+        return MarketRouteBody({ locale: 'ko', scope });
+    }
+
+    it('시장 구역 줄에 요약 항목과 그 화면의 시장·주소를 넘긴다', async () => {
+        expect(
+            findByName(await body(US_DASHBOARD_SCOPE), 'MarketSectionNav')
+                ?.props
+        ).toMatchObject({
+            item: 'summary',
+            region: 'us',
+            currentPath: '/market',
+        });
+        expect(
+            findByName(await body(KR_DASHBOARD_SCOPE), 'MarketSectionNav')
+                ?.props
+        ).toMatchObject({
+            item: 'summary',
+            region: 'kr',
+            currentPath: '/market/kr',
+        });
+    });
+
+    it('신호별 종목 묶음은 헤더 "신호 종목" 링크(/market#signals)의 도착점이다', async () => {
+        const hub = findByName(
+            await body(US_DASHBOARD_SCOPE),
+            'MarketSignalHubLinks'
+        );
+        const rendered = (await (
+            hub?.type as () => Promise<{ props: { id?: string } }>
+        )()) as { props: { id?: string } };
+
+        expect(rendered.props.id).toBe('signals');
+    });
+
+    it('한국 화면의 주요 이슈 링크는 한국 시장을 넘긴다', async () => {
+        mockLoadActiveIssueSummaries.mockReset().mockResolvedValue([]);
+
+        expect(
+            findByName(await body(KR_DASHBOARD_SCOPE), 'AllIssuesLink')?.props
+        ).toMatchObject({ market: 'kr' });
+        expect(
+            findByName(await body(US_DASHBOARD_SCOPE), 'AllIssuesLink')?.props
+        ).toMatchObject({ market: 'us' });
     });
 });

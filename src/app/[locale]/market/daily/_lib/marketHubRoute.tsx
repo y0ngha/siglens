@@ -136,10 +136,7 @@ export async function renderMarketHub(
                     />
                     <JsonLd
                         data={buildCollectionBreadcrumbJsonLd([
-                            {
-                                name: t('hubTitle'),
-                                path: marketDailyMarketHubPath('us'),
-                            },
+                            // 화면 브레드크럼과 같다: 홈 다음에 이 허브 하나다.
                             {
                                 name,
                                 path: marketDailyMarketHubPath(market),

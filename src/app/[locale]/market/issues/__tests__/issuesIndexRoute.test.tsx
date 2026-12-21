@@ -281,7 +281,7 @@ describe('이슈 인덱스 라우트: 본문', () => {
             )
         ).toEqual([
             ['시그렌즈', SITE_URL],
-            ['시장 분석', `${SITE_URL}/market`],
+            ['미국 시장', `${SITE_URL}/market`],
             ['시장을 움직인 주요 이슈', INDEX_URL],
         ]);
     });
@@ -454,7 +454,10 @@ describe('이슈 인덱스 라우트: 시장 탭', () => {
             (data[1]?.itemListElement as { item: string }[]).map(
                 crumb => crumb.item
             )
-        ).toEqual([SITE_URL, `${SITE_URL}/market`, KR_INDEX_URL]);
+        ).toEqual([SITE_URL, `${SITE_URL}/market/kr`, KR_INDEX_URL]);
+        expect((data[1]?.itemListElement as { name: string }[])[1]?.name).toBe(
+            '한국 시장'
+        );
     });
 
     it('한국 탭도 1시간 리터럴로 재검증하고 읽지 못하면 안내로 내린다', async () => {
@@ -473,25 +476,17 @@ describe('이슈 인덱스 라우트: 시장 탭', () => {
 });
 
 describe('이슈 인덱스 라우트: 한국 이슈 단계 스위치', () => {
-    it('한국 단계가 켜져 있으면 뷰에 krEnabled를 true로 넘긴다', async () => {
-        const props = find(
-            await MarketIssuesIndexRoute(params()),
-            MarketIssuesIndexPage
-        )?.props as { krEnabled: boolean };
-
-        expect(props.krEnabled).toBe(true);
-    });
-
-    it('한국 단계가 꺼져 있으면 미국 탭은 그대로 서고 한국 탭 링크만 숨긴다', async () => {
+    // 한국 주요 이슈 링크를 줄에서 빼는 일은 시장 구역 줄(`MarketSectionNav`)이 같은 스위치로 한다(그 테스트가 고정한다).
+    it('한국 단계가 꺼져 있어도 미국 인덱스는 그대로 선다', async () => {
         mocks.isMarketIssuesKrEnabled.mockReturnValue(false);
 
         const props = find(
             await MarketIssuesIndexRoute(params()),
             MarketIssuesIndexPage
-        )?.props as { krEnabled: boolean; market: string };
+        )?.props as { market: string };
         const metadata = await pageModule.generateMetadata(params());
 
-        expect(props).toMatchObject({ krEnabled: false, market: 'us' });
+        expect(props).toMatchObject({ market: 'us' });
         expect(robotsOf(metadata)).toMatchObject({ index: true });
     });
 

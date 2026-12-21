@@ -15,7 +15,7 @@ import { ROW_LINK_CLASSES } from '@/shared/lib/rowLinkStyles';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
-import { MarketTabs } from '@/shared/ui/MarketTabs';
+import { MarketSectionNav } from '@/shared/ui/MarketSectionNav';
 import { ChevronDownIcon } from '@/shared/ui/StrokeIcons';
 import { LatestMarketArticleCard } from '@/widgets/market-article/LatestMarketArticleCard';
 import { marketName } from './lib/marketName';
@@ -31,8 +31,9 @@ interface MarketDailyMarketHubPageProps {
 }
 
 /**
- * `/market/daily`(미국, 기본), `/market/daily/us`, `/market/daily/kr` — 한 시장의 마감 시황과 개장 전 시황 목록. 위에 미국 | 한국 탭이
- * 있다(탭은 주소다 — `/market/daily`는 미국 탭과 같은 화면이고 canonical이 `/market/daily/us`다). 화면의 한 가지는 "그 시장의 지난 시황
+ * `/market/daily`(미국, 기본), `/market/daily/us`, `/market/daily/kr` — 한 시장의 마감 시황과 개장 전 시황 목록. 위에 시장 구역 줄
+ * (`MarketSectionNav`)이 있고 지역 전환이 시장을 고른다(주소다 — `/market/daily`는 미국 화면과 같고 canonical이 `/market/daily/us`다).
+ * 브레드크럼은 홈 다음에 이 허브 하나다. 화면의 한 가지는 "그 시장의 지난 시황
  * 찾아 읽기"라 가장 최근 글을 카드로 앞에 두고, 나머지는 날짜순 목록, 그 아래에 달마다 보관함 링크를 둔다(`UX.md#UX-1`). 광고는
  * 없다(목록 화면).
  *
@@ -57,15 +58,16 @@ export async function MarketDailyMarketHubPage({
 
     return (
         <main className="page-container flex flex-1 flex-col pt-8 pb-24 sm:pt-12">
+            <MarketSectionNav
+                item="daily"
+                region={market}
+                currentPath={marketDailyMarketHubPath(market)}
+                className={cn(READING_COLUMN_CLASSES, 'mb-6')}
+            />
+            {/* 이 허브가 그 시장 시황의 맨 위라 마디가 하나다(자기 자신으로 가는 마디를 두지 않는다). 구조화 데이터와 같다. */}
             <Breadcrumb
                 className={READING_COLUMN_CLASSES}
-                trail={[
-                    {
-                        label: t('hubTitle'),
-                        href: marketDailyMarketHubPath('us'),
-                    },
-                    { label: title },
-                ]}
+                trail={[{ label: title }]}
             />
             <div className={READING_COLUMN_CLASSES}>
                 <div lang="ko">
@@ -77,20 +79,6 @@ export async function MarketDailyMarketHubPage({
                             market: marketName(market, t),
                         })}
                     </p>
-                </div>
-                <div lang="ko" className="mt-6">
-                    <MarketTabs
-                        active={market}
-                        hrefs={{
-                            us: marketDailyMarketHubPath('us'),
-                            kr: marketDailyMarketHubPath('kr'),
-                        }}
-                        labels={{
-                            nav: t('tabsLabel'),
-                            us: t('tabUs'),
-                            kr: t('tabKr'),
-                        }}
-                    />
                 </div>
 
                 {latest === undefined ? (

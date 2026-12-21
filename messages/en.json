@@ -94,6 +94,7 @@
                 "250bba": "Failed to load economic calendar",
                 "eb2523": "{v0} Home"
             },
+            "krIssuesLink": "View Key Korean Issues",
             "page": {
                 "03f79d": "No Korean Economic Data",
                 "99ee99": "Korean economic indicators are being prepared. Please check again shortly.",
@@ -263,13 +264,13 @@
                 "viewAllMarket": "See all {market}"
             },
             "methodBand": {
-                "guideCategoriesLabel": "Chart guide categories",
+                "guideCategoriesLabel": "Guide categories",
                 "heading": "How we set the price levels",
                 "historyBody": "We publish how the same kind of analysis held up when checked against past data.",
                 "historyLink": "View backtest results",
                 "historyTitle": "Track record",
                 "invalidationBody": "Every analysis lists the price where its read breaks. Guests can see this for up to {count, plural, one {# symbol} other {# symbols}} a day.",
-                "invalidationLink": "Read the chart guides",
+                "invalidationLink": "Read the guides",
                 "invalidationTitle": "Invalidation level",
                 "levelsBody": "We pick the support and resistance worth watching now from indicators and chart patterns.",
                 "levelsLink": "See the method",
@@ -2392,7 +2393,7 @@
                 },
                 "crypto": {
                     "title": "Crypto Fear and Greed Index: Today's Crypto Market Sentiment",
-                    "heading": "Crypto Fear and Greed Index",
+                    "heading": "Crypto Fear & Greed Index",
                     "description": "Combines recent prices and trading volume of Bitcoin, 19 other large coins and gold into a 0 to 100 score and a five-stage label for buying sentiment across the crypto market.",
                     "copy_intro0": "The Crypto Fear and Greed Index combines recent price and trading volume trends of the 20 largest coins by market cap, led by Bitcoin, into a 0 to 100 score for short-term sentiment across the crypto market. A lower score means fear dominates; a higher score means greed does.",
                     "copy_intro1": "Each of the six factors is converted to a percentile within its own history, then averaged with equal weights. Market momentum looks at how far Bitcoin sits from its 125-day moving average. Downside volatility looks at how often and how deeply prices fell over the last 30 days. Safe-haven demand looks at the gap between Bitcoin and gold returns over the last 20 days. Market breadth looks at the share of the 20 coins trading above their 50-day moving average. Altcoin strength looks at the share of altcoins that beat Bitcoin over the last 90 days. Volume flow looks at how much of the last 30 days of trading volume landed on days when Bitcoin rose.",
@@ -2427,16 +2428,16 @@
             },
             "market": {
                 "kr": {
-                    "breadcrumb": "Korea Market Overview",
+                    "breadcrumb": "Korean Market",
                     "description": "Today's KOSPI & KOSDAQ by sector: semiconductors, batteries, biotech & more. See stocks flashing Golden Cross, RSI divergence, or Bollinger squeeze signals.",
                     "itemListName": "Korean Stock Sector Signal Scanner",
-                    "title": "Today's Korean Stocks: Technical Signals by Sector"
+                    "title": "Korean Stock Market: Technical Signals by Sector Today"
                 },
                 "us": {
-                    "breadcrumb": "US Market Overview",
+                    "breadcrumb": "US Market",
                     "description": "Today's US market by sector: AI chips, big tech, healthcare & more. See stocks flashing Golden Cross, RSI divergence, or Bollinger squeeze signals.",
                     "itemListName": "US Stock Sector & Theme Signal Scanner",
-                    "title": "Today's US Stocks: Technical Signals by Sector"
+                    "title": "US Stock Market: Technical Signals by Sector Today"
                 }
             },
             "methodology": {
@@ -2730,6 +2731,20 @@
             "InfoTooltip": {
                 "9b3193": "Additional Information"
             },
+            "MarketSectionNav": {
+                "daily": "Daily Market",
+                "economy": "Economy",
+                "expectations": "Market Expectations",
+                "fearGreed": "Fear & Greed",
+                "issues": "Key Issues",
+                "label": "Market Menu",
+                "news": "News",
+                "regionCrypto": "Crypto",
+                "regionKr": "Korea",
+                "regionLabel": "Select Region",
+                "regionUs": "US",
+                "summary": "Summary"
+            },
             "NewsCardShell": {
                 "074b02": "(New tab)"
             },
@@ -2741,9 +2756,6 @@
             "PasswordStrengthHint": {
                 "6fa4dd": " not met",
                 "eba437": " met"
-            },
-            "RegionTabs": {
-                "1eafbd": "Select Region"
             },
             "analysisError": {
                 "analysisFailed": "An error occurred during analysis.",
@@ -3119,12 +3131,12 @@
             "fxCaption": "USD/KRW rate and change from the previous close",
             "fxHeading": "USD/KRW exchange rate",
             "hubEmpty": "No market notes have been posted yet.",
-            "hubEmptyLink": "See today's US market",
+            "hubEmptyLink": "View US Market",
             "hubItemDataOnly": "{date}, tables only",
             "hubItemPreopen": "{date}, pre-open",
             "hubItemPreopenDataOnly": "{date}, pre-open, tables only",
             "hubListHeading": "Earlier notes",
-            "hubTitle": "Stock market recaps",
+            "hubTitle": "Daily Market",
             "indicesHeading": "Indexes",
             "investorFlowsCaption": "Net buying by foreign, institutional and individual investors in KOSPI and KOSDAQ",
             "investorFlowsHeading": "Net buying by investor",
@@ -3141,8 +3153,8 @@
             "linkEconomy": "See the economic calendar",
             "linkExpectations": "See all market expectations",
             "linkKrEconomy": "See the Korean economic calendar",
-            "linkKrMarket": "See today's Korean market",
-            "linkMarket": "See today's US market",
+            "linkKrMarket": "View Korean Market",
+            "linkMarket": "View US Market",
             "linkNews": "See market news",
             "linkPreviousClose": "See the previous session's recap",
             "linksLabel": "Related pages",
@@ -3179,9 +3191,6 @@
             "sectorsHeading": "Sector moves",
             "sourceNaverFinance": "Source: Naver Finance",
             "sourcesHeading": "Articles referenced",
-            "tabKr": "Korea",
-            "tabUs": "US",
-            "tabsLabel": "Choose a market",
             "timingAmc": "After the close",
             "timingBmo": "Before the open",
             "timingUnknown": "Time not set",
@@ -3247,10 +3256,12 @@
             "askMacro": "What do forecasts say about the next inflation and jobs releases?",
             "breadcrumbMarket": "Market analysis",
             "breadcrumbIssues": "Major issues",
+            "breadcrumbMarketKr": "Korean Market",
+            "breadcrumbMarketUs": "US Market",
             "indexActiveHeading": "Ongoing issues",
             "indexEmpty": "No issues have been posted yet.",
-            "indexEmptyLink": "See today's US market",
-            "indexEmptyLinkKr": "See today's Korean market",
+            "indexEmptyLink": "View US Market",
+            "indexEmptyLinkKr": "View Korean Market",
             "indexMarketEmpty": "No issues have been posted in the last two months.",
             "indexIntroKr": "Issues that moved key Korean market indicators, with the article timeline.",
             "indexIntroUs": "Issues that moved key US market indicators, with the article timeline.",
@@ -3272,9 +3283,6 @@
             "koreaHeading": "What it means for Korean investors",
             "reactionHeading": "Market reaction",
             "reactionNote": "Changes in the hour after the first report.",
-            "tabKr": "Korea",
-            "tabUs": "US",
-            "tabsLabel": "Choose a market",
             "reactionCaption": "Changes in key market indicators in the hour after the first report",
             "colMetric": "Indicator",
             "colChange": "Change",
@@ -3284,7 +3292,7 @@
             "linkExpectations": "View market expectations",
             "linkGuide": "Read the {title} explainer",
             "linkMarketDaily": "View the US market close recap",
-            "linkMarketKr": "View the Korean market overview",
+            "linkMarketKr": "View Korean Market",
             "linkNews": "View market news",
             "opensNewWindow": "Opens in a new window",
             "askQuestion": "How did {title} affect the market?",
@@ -3390,7 +3398,7 @@
                 "bollingerBody": "A band is drawn two standard deviations above and below the 20-candle Moving Average. If the price moves outside the band, it indicates movement greater than usual.",
                 "counts": "The technical indicators used for analysis are {indicators} types, Candlestick Patterns are {candles} types, chart patterns are {patterns} types, and strategies are {strategies} types.",
                 "examplesTitle": "Examples of Calculation",
-                "guide": "Each indicator is explained in the Chart Guide",
+                "guide": "Each indicator is explained in the Guide",
                 "ma": "Moving Average",
                 "maBody": "It is the average closing price of the most recent 5, 20, 60, 120, and 200 bars. The trend is determined by whether the price is above or below the average.",
                 "macd": "MACD",
@@ -3991,7 +3999,7 @@
             "categoryCandlesticks": "Candlestick patterns",
             "categoryChartPatterns": "Chart patterns",
             "categoryHowto": "Practical guides",
-            "categoryHubLink": "Back to the Chart Guide",
+            "categoryHubLink": "Back to the Guide",
             "categoryIndicators": "Indicators",
             "categoryIntroCandlesticks": "From a single candle to the shapes a few candles form, this section explains what candlestick patterns show. It covers how to read open, high, low and close, then reversal and continuation patterns such as the doji, hammer, engulfing and morning star.",
             "categoryIntroChartPatterns": "These are the larger shapes many candles form. Double bottoms, head and shoulders, triangles, wedges and flags tend to appear when a trend continues or turns; each entry shows what they look like and how SIGLENS detects them.",
@@ -4038,7 +4046,7 @@
             "hubSeoDescriptionWithHowtoNoCount": "{terms} entries on candlestick patterns, chart patterns, indicators and strategies, plus step-by-step guides on how to read a chart, each with an example chart and the criteria SIGLENS actually uses.",
             "hubSeoKeywords": "chart guide,how to read a chart,candlestick patterns,chart patterns,technical indicators,technical analysis terms",
             "hubSeoTitle": "Chart Guide: Candlestick Patterns, Chart Patterns and Indicators",
-            "hubTitle": "Chart Guide",
+            "hubTitle": "Guide",
             "liveBasisHistory": "Based on the SIGLENS signal log (the first-seen date can be later than the day the signal actually appeared)",
             "liveBasisScanner": "SIGLENS signal scanner, as of {time}",
             "liveBasisSnapshot": "As of {date} market close",
@@ -4060,6 +4068,9 @@
             "searchPlaceholder": "Search by name (e.g. double bottom, RSI)",
             "tableLabel": "Scrollable table",
             "tocLabel": "On this page",
+            "trustBacktesting": "Backtesting",
+            "trustBenchmark": "Benchmark",
+            "trustHeading": "Methodology and Track Record",
             "unavailableBody": "The content could not be loaded right now. Please try again in a moment.",
             "unavailableHome": "Go to home",
             "unavailableTitle": "The guide is getting ready",
@@ -4367,8 +4378,7 @@
             },
             "end": {
                 "title": "Have a ticker in mind?",
-                "body": "Enter a company name or ticker to see its analysis right away.",
-                "button": "See Apple's analysis"
+                "body": "Enter a company name or ticker to see its analysis right away."
             },
             "updated": "Last updated: {date}"
         },
@@ -4772,7 +4782,7 @@
             },
             "GuideHintLink": {
                 "aria": "Meaning of {name}",
-                "entry": "Look up patterns, candlesticks and indicators in the chart guide",
+                "entry": "Look up patterns, candlesticks and indicators in the guide",
                 "label": "Meaning"
             },
             "conclusion": {
@@ -5354,8 +5364,8 @@
                 "756aa5": "Timeframe"
             },
             "panelHeading": {
-                "kr": "Today's Korean market",
-                "us": "Today's US market"
+                "kr": "Korean Market",
+                "us": "US Market"
             },
             "sectorGroup": {
                 "cyclical": "Cyclical",
@@ -7394,7 +7404,7 @@
                 "toolSwingHistory": "Past declines and rallies",
                 "toolThemeSnapshot": "Theme snapshot",
                 "toolWebSearch": "Web search",
-                "toolGuide": "Chart Guide",
+                "toolGuide": "Guide",
                 "toolXPosts": "X posts",
                 "checkedCount": "Checked {n, plural, one {# kind of data} other {# kinds of data}}",
                 "checkedCountTime": "Checked {n, plural, one {# kind of data} other {# kinds of data}} ({time})",

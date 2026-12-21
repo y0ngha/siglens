@@ -9,10 +9,23 @@ export const MARKET_ISSUES_PATH = '/market/issues';
 
 /**
  * 시장 탭의 주소. 미국이 기본 탭이라 기존 주소(`/market/issues`)를 그대로 쓰고 한국만 `/market/issues/kr`이다 — 색인된 주소를
- * 옮기지 않는다(`RegionTabs`와 같은 방침). 이슈 주소(`marketIssuePath`)는 그대로다: 슬러그는 날짜가 붙어 `kr`과 겹치지 않는다.
+ * 옮기지 않는다(`/market`·`/economy`·`/fear-greed`의 미국 주소와 같은 방침). 이슈 주소(`marketIssuePath`)는 그대로다: 슬러그는 날짜가 붙어 `kr`과 겹치지 않는다.
  */
 export function marketIssuesMarketPath(market: MarketIssueMarket): string {
     return market === 'kr' ? `${MARKET_ISSUES_PATH}/kr` : MARKET_ISSUES_PATH;
+}
+
+/**
+ * 그 시장의 이슈 목록 주소(`issueMarket`은 `market_issues.market` 값, `kr`이 아니면 미국). 한국 목록은 한국 이슈 단계
+ * (`isMarketIssuesKrEnabled`)가 꺼져 있으면 없는 주소(404)라 미국 목록으로 보낸다. 이 모듈은 환경 변수를 읽지 않으므로 호출부가 넘긴다.
+ */
+export function issueListPathOf(
+    issueMarket: string,
+    krListEnabled: boolean
+): string {
+    return marketIssuesMarketPath(
+        issueMarket === 'kr' && krListEnabled ? 'kr' : 'us'
+    );
 }
 
 export function marketIssuePath(slug: string): string {

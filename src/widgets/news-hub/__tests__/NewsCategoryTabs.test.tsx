@@ -22,7 +22,7 @@ import { NewsCategoryTabs } from '../NewsCategoryTabs';
 
 describe('NewsCategoryTabs', () => {
     it('renders only the same-region categories with correct hrefs', () => {
-        // 지역(미국·한국·암호화폐)은 위쪽 `RegionTabs`가 이미 고른다 — 여기에 전
+        // 지역(미국·한국·암호화폐)은 위쪽 `MarketSectionNav`가 이미 고른다 — 여기에 전
         // 지역을 섞으면 한 화면에 지역 선택기가 둘이 된다.
         render(<NewsCategoryTabs activeCategory="stock" />);
 
@@ -74,7 +74,7 @@ describe('NewsCategoryTabs', () => {
      * 현재 카테고리는 `<span aria-current="page">`이고 링크가 아니다.
      *
      * `<Link>`로 두면 자기 자신을 가리키는 죽은 앵커가 되어 내부 링크 그래프에
-     * 자기 참조가 들어간다. 형제인 `shared/ui/RegionTabs`가 같은 이유로 같은
+     * 자기 참조가 들어간다. 형제인 `shared/ui/MarketSectionNav`가 같은 이유로 같은
      * 형태를 쓴다 — 두 탭 줄이 한 화면에 같이 있으므로 어긋나면 눈에 띈다.
      */
     it('현재 카테고리는 링크가 아니라 aria-current 텍스트다', () => {

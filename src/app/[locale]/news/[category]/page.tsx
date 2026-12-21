@@ -23,7 +23,7 @@ import {
 import { localeAlternates, localePageRobots } from '@/shared/lib/seoAlternates';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { JsonLd } from '@/shared/ui/JsonLd';
-import { RegionTabs } from '@/shared/ui/RegionTabs';
+import { MarketSectionNav } from '@/shared/ui/MarketSectionNav';
 import { ActiveIssuesStrip } from '@/widgets/market-issues/ActiveIssuesStrip';
 import { MarketNewsDigest } from '@/widgets/market-news/MarketNewsDigest';
 import { MarketNewsList } from '@/widgets/market-news/MarketNewsList';
@@ -193,13 +193,13 @@ export default async function CategoryNewsPage({ params }: Props) {
             {newsListJsonLd ? <JsonLd data={newsListJsonLd} /> : null}
             <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8">
                 {/*
-                    지역 선택기가 먼저, 그 안의 카테고리 선택기가 다음.
+                    시장 구역 줄(지역 포함)이 먼저, 그 안의 카테고리 선택기가 다음.
                     둘 다 degrade 경로에서도 렌더한다 — 실패한 카테고리가
                     막다른 길이 되지 않도록.
                 */}
-                <RegionTabs
-                    vertical="news"
-                    active={cfg.region}
+                <MarketSectionNav
+                    item="news"
+                    region={cfg.region}
                     currentPath={categoryPath}
                 />
                 <NewsCategoryTabs activeCategory={cat} />
@@ -218,10 +218,12 @@ export default async function CategoryNewsPage({ params }: Props) {
                         peekSeed={digestPeekSeed}
                     />
                 </Suspense>
+                {/* 한국 증시 화면에서만 이슈가 실리므로(위 `loadActiveIssueSummaries('kr')`) 전체 보기도 한국 목록으로 간다. */}
                 <ActiveIssuesStrip
                     issues={activeIssues}
                     variant="card"
                     headingId="news-category-active-issues"
+                    market="kr"
                 />
                 {isEmpty ? (
                     <MarketNewsDegraded label={label} />

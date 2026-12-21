@@ -15,7 +15,7 @@ import { buildHubMetadata } from '@/shared/lib/seoAlternates';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { JsonLd } from '@/shared/ui/JsonLd';
-import { RegionTabs } from '@/shared/ui/RegionTabs';
+import { MarketSectionNav } from '@/shared/ui/MarketSectionNav';
 import { isKrEconomyDegraded } from '../_lib/economyDegraded';
 import { buildEconomyKrFaq } from '../_lib/economyJsonLd';
 import { requestNow } from '../_lib/requestNow';
@@ -105,9 +105,9 @@ export default async function EconomyKrPage({ params }: EconomyKrRouteProps) {
                 나머지 구조화데이터는 데이터가 있을 때만 — `KrEconomyContent` 참조. */}
             <JsonLd data={buildFaqJsonLd(faq)} />
             <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8">
-                <RegionTabs
-                    vertical="economy"
-                    active="kr"
+                <MarketSectionNav
+                    item="economy"
+                    region="kr"
                     currentPath="/economy/kr"
                 />
                 {/* 가시 브레드크럼 — 텍스트가 BreadcrumbList JSON-LD의 `name`과

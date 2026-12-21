@@ -50,4 +50,19 @@ describe('SignalHubLinks', () => {
             'mt-6'
         );
     });
+
+    it('id를 받으면 다른 화면이 내려올 앵커가 된다(/market#signals)', () => {
+        render(
+            <SignalHubLinks
+                id="signals"
+                heading="신호별"
+                headingId="hubs"
+                links={LINKS}
+            />
+        );
+
+        expect(
+            screen.getByRole('navigation', { name: '신호별' })
+        ).toHaveAttribute('id', 'signals');
+    });
 });

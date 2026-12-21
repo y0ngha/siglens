@@ -30,7 +30,7 @@ vi.mock(
     })
 );
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import {
     describe,
     it,
@@ -132,10 +132,13 @@ describe('/fear-greed/kr page', () => {
             })
         );
         const nav = screen.getByRole('navigation', {
-            name: koMessage('shared.ui.RegionTabs.1eafbd'),
+            name: koMessage('shared.ui.MarketSectionNav.regionLabel'),
         });
         expect(nav).toHaveTextContent('미국');
-        expect(nav).toHaveTextContent('한국');
+        expect(within(nav).getByText('한국')).toHaveAttribute(
+            'aria-current',
+            'page'
+        );
     });
 
     it('discloses the derived volatility input in the FAQ', async () => {

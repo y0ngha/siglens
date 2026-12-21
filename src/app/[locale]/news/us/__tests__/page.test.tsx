@@ -19,7 +19,7 @@ vi.mock('@/shared/cache/buildDegradedRevalidate', () => ({
     shortenRevalidateIfDatabaseMissingAtBuild: vi.fn(async () => undefined),
 }));
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fetchCategoryPreviews } from '@/app/[locale]/news/_lib/categoryPreviews';
 import UsNewsHubPage, { generateMetadata } from '@/app/[locale]/news/us/page';
@@ -115,18 +115,32 @@ describe('/news/us hub', () => {
         ).toHaveAttribute('href', '/news/stock');
     });
 
-    it('renders the region tab strip', async () => {
+    it('renders the market section bar with 뉴스 and 미국 as the current page', async () => {
         render(
             await UsNewsHubPage({ params: Promise.resolve({ locale: 'ko' }) })
         );
 
-        const nav = screen.getByRole('navigation', {
-            name: koMessage('shared.ui.RegionTabs.1eafbd'),
+        const items = screen.getByRole('navigation', {
+            name: koMessage('shared.ui.MarketSectionNav.label'),
         });
-        expect(nav).toHaveTextContent('한국');
-        expect(nav).toHaveTextContent(
-            koMessage('app.home.todayMarket.marketCrypto')
-        );
+        expect(
+            within(items).getByText(
+                koMessage('shared.ui.MarketSectionNav.news')
+            )
+        ).toHaveAttribute('aria-current', 'page');
+        const regions = screen.getByRole('navigation', {
+            name: koMessage('shared.ui.MarketSectionNav.regionLabel'),
+        });
+        expect(
+            within(regions).getByRole('link', {
+                name: koMessage('shared.ui.MarketSectionNav.regionKr'),
+            })
+        ).toHaveAttribute('href', '/news/kr');
+        expect(
+            within(regions).getByRole('link', {
+                name: koMessage('shared.ui.MarketSectionNav.regionCrypto'),
+            })
+        ).toHaveAttribute('href', '/news/crypto');
     });
 
     it('places itself under the top hub in the breadcrumb', async () => {

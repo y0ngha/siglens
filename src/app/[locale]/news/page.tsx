@@ -29,6 +29,7 @@ import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
+import { MarketSectionNav } from '@/shared/ui/MarketSectionNav';
 import { LatestMarketArticleCard } from '@/widgets/market-article/LatestMarketArticleCard';
 import { ActiveIssuesStrip } from '@/widgets/market-issues/ActiveIssuesStrip';
 import { AllIssuesLink } from '@/widgets/market-issues/AllIssuesLink';
@@ -171,6 +172,8 @@ export default async function NewsHubPage({ params }: NewsHubRouteProps) {
                 </>
             )}
             <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8">
+                {/* 세 지역을 모은 허브라 지역 없이 뉴스 항목만 켠다. 지역 고르기는 아래 지역 카드와 줄의 지역 전환이 맡는다. */}
+                <MarketSectionNav item="news" currentPath={NEWS_HUB_PATH} />
                 {/* 가시 브레드크럼 — 텍스트가 BreadcrumbList JSON-LD의 `name`과
                     같아야 구글이 마크업을 무시하지 않는다. */}
                 <Breadcrumb trail={[{ label: hubName }]} />

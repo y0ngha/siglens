@@ -94,6 +94,7 @@
                 "250bba": "経済カレンダーを読み込めませんでした",
                 "eb2523": "{v0} ホームへ"
             },
+            "krIssuesLink": "韓国の主要イシューを見る",
             "page": {
                 "03f79d": "韓国経済データなし",
                 "99ee99": "韓国経済指標を準備中です。しばらくしてから再度ご確認ください。",
@@ -263,13 +264,13 @@
                 "viewAllMarket": "{market}をすべて見る"
             },
             "methodBand": {
-                "guideCategoriesLabel": "チャートガイドの分類",
+                "guideCategoriesLabel": "ガイドの分類",
                 "heading": "価格帯の決め方",
                 "historyBody": "同じ方式の分析を過去データで事後検証した結果を公開しています。",
                 "historyLink": "バックテスト結果を見る",
                 "historyTitle": "過去の記録",
                 "invalidationBody": "分析ごとに、その判断が崩れたとみる価格を併記します。非会員の方も1日{count}銘柄まで確認できます。",
-                "invalidationLink": "チャートガイドを見る",
+                "invalidationLink": "ガイドを見る",
                 "invalidationTitle": "無効化の基準",
                 "levelsBody": "補助指標とチャートパターンから、今見ておきたいサポートラインとレジスタンスラインを選びます。",
                 "levelsLink": "分析方法を見る",
@@ -2392,7 +2393,7 @@
                 },
                 "crypto": {
                     "title": "暗号資産の恐怖強欲指数：今日の暗号資産市場の心理",
-                    "heading": "暗号資産の恐怖強欲指数",
+                    "heading": "暗号資産恐怖強欲指数",
                     "description": "ビットコインと大型コイン19銘柄、金の直近の価格と取引代金をまとめ、暗号資産市場全体の買い意欲を0〜100点のスコアと5段階のラベルで示します。",
                     "copy_intro0": "暗号資産の恐怖強欲指数は、ビットコインと時価総額上位のコイン20銘柄の直近の価格と取引代金の動きをまとめ、暗号資産市場全体の短期的な心理を0〜100のスコアで表します。スコアが低いほど恐怖、高いほど強欲が強いという意味です。",
                     "copy_intro1": "6つの要因をそれぞれ過去の分布の中でパーセンタイルに換算し、等ウェイトで平均します。市場モメンタムは、ビットコインが125日移動平均線からどれだけ離れているかを見ます。下落ボラティリティは、直近30日間の急落がどれだけ頻繁で深かったかを見ます。安全資産への需要は、直近20日間のビットコインと金のリターン差を見ます。市場の広がりは、20銘柄のうち50日移動平均線より上にあるコインの割合を見ます。アルトコインの強さは、直近90日間でビットコインより大きく上昇したアルトコインの割合を見ます。取引代金の流れは、直近30日間の取引代金がビットコインの上昇日にどれだけ集中したかを見ます。",
@@ -2427,16 +2428,16 @@
             },
             "market": {
                 "kr": {
-                    "breadcrumb": "韓国市場概況",
+                    "breadcrumb": "韓国市場",
                     "description": "本日のKOSPI、KOSDAQをセクター別に。半導体、二次電池、バイオなどでゴールデンクロス、RSIダイバージェンス、ボリンジャースクイーズのシグナルが出た銘柄をAI分析につなげます。",
                     "itemListName": "韓国株セクター別シグナルスキャナー",
-                    "title": "本日の韓国株｜セクター別テクニカルシグナル"
+                    "title": "韓国株式市場：本日のセクター別テクニカルシグナル"
                 },
                 "us": {
-                    "breadcrumb": "米国市場概況",
+                    "breadcrumb": "米国市場",
                     "description": "今日の米国市場をセクター別に。AI半導体、ビッグテック、ヘルスケアなどでゴールデンクロス、RSIダイバージェンス、ボリンジャースクイーズのシグナルが出た銘柄をAI分析につなげます。",
                     "itemListName": "米国株のセクター別、テーマ別シグナルスキャナー",
-                    "title": "本日の米国株｜セクター別テクニカルシグナル"
+                    "title": "米国株式市場：本日のセクター別テクニカルシグナル"
                 }
             },
             "methodology": {
@@ -2730,6 +2731,20 @@
             "InfoTooltip": {
                 "9b3193": "追加情報"
             },
+            "MarketSectionNav": {
+                "daily": "市況",
+                "economy": "経済",
+                "expectations": "市場の期待",
+                "fearGreed": "恐怖強欲",
+                "issues": "主要イシュー",
+                "label": "市場メニュー",
+                "news": "ニュース",
+                "regionCrypto": "暗号資産",
+                "regionKr": "韓国",
+                "regionLabel": "地域選択",
+                "regionUs": "米国",
+                "summary": "サマリー"
+            },
             "NewsCardShell": {
                 "074b02": "(新しいタブ)"
             },
@@ -2741,9 +2756,6 @@
             "PasswordStrengthHint": {
                 "6fa4dd": " 未達",
                 "eba437": " 達成"
-            },
-            "RegionTabs": {
-                "1eafbd": "地域選択"
             },
             "analysisError": {
                 "analysisFailed": "分析中にエラーが発生しました。",
@@ -3119,12 +3131,12 @@
             "fxCaption": "ウォン/ドル為替レートと前日終値比の騰落率",
             "fxHeading": "ウォン/ドル為替レート",
             "hubEmpty": "まだ公開された市況がありません。",
-            "hubEmptyLink": "今日の米国市場を見る",
+            "hubEmptyLink": "米国市場を見る",
             "hubItemDataOnly": "{date}、相場表のみ",
             "hubItemPreopen": "{date}、寄り付き前",
             "hubItemPreopenDataOnly": "{date}、寄り付き前、相場表のみ",
             "hubListHeading": "過去の市況",
-            "hubTitle": "株式市況",
+            "hubTitle": "市況",
             "indicesHeading": "指数",
             "investorFlowsCaption": "KOSPIとKOSDAQの外国人、機関、個人の純買い金額",
             "investorFlowsHeading": "投資家別の純買い",
@@ -3141,8 +3153,8 @@
             "linkEconomy": "経済カレンダーを見る",
             "linkExpectations": "市場の期待をすべて見る",
             "linkKrEconomy": "韓国の経済カレンダーを見る",
-            "linkKrMarket": "今日の韓国市場を見る",
-            "linkMarket": "今日の米国市場を見る",
+            "linkKrMarket": "韓国市場を見る",
+            "linkMarket": "米国市場を見る",
             "linkNews": "市場ニュースを見る",
             "linkPreviousClose": "前営業日の終値まとめを見る",
             "linksLabel": "関連ページ",
@@ -3179,9 +3191,6 @@
             "sectorsHeading": "セクター別の騰落",
             "sourceNaverFinance": "出典：NAVER金融",
             "sourcesHeading": "参考にした記事",
-            "tabKr": "韓国",
-            "tabUs": "米国",
-            "tabsLabel": "市場を選択",
             "timingAmc": "引け後",
             "timingBmo": "寄り付き前",
             "timingUnknown": "時間未定",
@@ -3247,10 +3256,12 @@
             "askMacro": "次の物価と雇用の発表について、予想はどうなっていますか？",
             "breadcrumbMarket": "市場分析",
             "breadcrumbIssues": "主要イシュー",
+            "breadcrumbMarketKr": "韓国市場",
+            "breadcrumbMarketUs": "米国市場",
             "indexActiveHeading": "いま続いているイシュー",
             "indexEmpty": "まだ公開されたイシューがありません。",
-            "indexEmptyLink": "今日の米国市場を見る",
-            "indexEmptyLinkKr": "今日の韓国市場を見る",
+            "indexEmptyLink": "米国市場を見る",
+            "indexEmptyLinkKr": "韓国市場を見る",
             "indexMarketEmpty": "直近2か月に公開されたイシューはまだありません。",
             "indexIntroKr": "韓国市場の指標を大きく動かしたイシューを、記事の流れとともにまとめています。",
             "indexIntroUs": "米国市場の指標を大きく動かしたイシューを、記事の流れとともにまとめています。",
@@ -3272,9 +3283,6 @@
             "koreaHeading": "韓国の投資家にとっての意味",
             "reactionHeading": "市場の反応",
             "reactionNote": "最初の報道から1時間の変化です。",
-            "tabKr": "韓国",
-            "tabUs": "米国",
-            "tabsLabel": "市場を選択",
             "reactionCaption": "最初の報道から1時間の主要市場指標の変化",
             "colMetric": "指標",
             "colChange": "変化",
@@ -3284,7 +3292,7 @@
             "linkExpectations": "市場の期待を見る",
             "linkGuide": "{title}の解説を見る",
             "linkMarketDaily": "米国市場の終値まとめを見る",
-            "linkMarketKr": "韓国株式市場の状況を見る",
+            "linkMarketKr": "韓国市場を見る",
             "linkNews": "市場ニュースを見る",
             "opensNewWindow": "新しいウィンドウで開きます",
             "askQuestion": "{title}は市場にどんな影響を与えたのか教えて",
@@ -3390,7 +3398,7 @@
                 "bollingerBody": "20本のローソク足移動平均線を中央に置き、標準偏差の2倍の幅で上下にバンドを描画します。価格がバンドを逸脱すると、通常の動きよりも大きいと見なされます。",
                 "counts": "分析基準として使用する補助指標は{indicators}種類、ローソク足パターンは{candles}種類、チャートパターンは{patterns}種類、戦略は{strategies}種類です。",
                 "examplesTitle": "計算の例",
-                "guide": "各指標の説明はチャートガイドで読めます",
+                "guide": "各指標の説明はガイドで読めます",
                 "ma": "移動平均線",
                 "maBody": "直近5、20、60、120、200本の終値平均です。価格が平均線の上にあるか下にあるかでトレンドを判断します。",
                 "macd": "MACD",
@@ -3991,7 +3999,7 @@
             "categoryCandlesticks": "ローソク足パターン",
             "categoryChartPatterns": "チャートパターン",
             "categoryHowto": "実践ガイド",
-            "categoryHubLink": "チャートガイドに戻る",
+            "categoryHubLink": "ガイドに戻る",
             "categoryIndicators": "テクニカル指標",
             "categoryIntroCandlesticks": "ローソク1本から数本が作る形まで、ローソク足パターンが何を示すかを解説します。始値、高値、安値、終値の読み方から、十字線、ハンマー、包み足、明けの明星のような反転パターンや継続パターンまで扱います。",
             "categoryIntroChartPatterns": "複数のローソクが作る大きな形を扱います。ダブルボトム、ヘッドアンドショルダー、三角持ち合い、ウェッジ、フラッグなど、トレンドが続くときや変わるときによく現れるパターンの形と、SIGLENSが探す基準を説明します。",
@@ -4038,7 +4046,7 @@
             "hubSeoDescriptionWithHowtoNoCount": "ローソク足パターン、チャートパターン、テクニカル指標、戦略と理論の{terms}項目と、チャートの見方の実践ガイドを、例のチャートつきで解説。SIGLENSが実際に使う判定基準も載せています。",
             "hubSeoKeywords": "チャートガイド,チャートの見方,ローソク足パターン,チャートパターン,テクニカル指標,テクニカル分析用語",
             "hubSeoTitle": "チャートガイド：ローソク足パターン、チャートパターン、指標の意味",
-            "hubTitle": "チャートガイド",
+            "hubTitle": "ガイド",
             "liveBasisHistory": "SIGLENSのシグナル記録に基づきます（初検出日は実際にシグナルが出た日より遅れることがあります）",
             "liveBasisScanner": "SIGLENSシグナルスキャナー（{time}時点）",
             "liveBasisSnapshot": "{date}の引け時点",
@@ -4060,6 +4068,9 @@
             "searchPlaceholder": "名前で探す（例：ダブルボトム、RSI）",
             "tableLabel": "スクロールできる表",
             "tocLabel": "このページの目次",
+            "trustBacktesting": "バックテスト",
+            "trustBenchmark": "ベンチマーク",
+            "trustHeading": "分析方法と実績",
             "unavailableBody": "いまは内容を読み込めませんでした。少し時間をおいて、もう一度開いてください。",
             "unavailableHome": "ホームへ",
             "unavailableTitle": "ガイドを準備しています",
@@ -4367,8 +4378,7 @@
             },
             "end": {
                 "title": "気になる銘柄はありますか？",
-                "body": "銘柄名やティッカーを入力すれば、すぐに分析を見られます。",
-                "button": "アップルの分析を見る"
+                "body": "銘柄名やティッカーを入力すれば、すぐに分析を見られます。"
             },
             "updated": "最終更新：{date}"
         },
@@ -4772,7 +4782,7 @@
             },
             "GuideHintLink": {
                 "aria": "{name}の意味を見る",
-                "entry": "パターン、ローソク足、指標の意味はチャートガイドで確認できます",
+                "entry": "パターン、ローソク足、指標の意味はガイドで確認できます",
                 "label": "意味を見る"
             },
             "conclusion": {
@@ -5354,8 +5364,8 @@
                 "756aa5": "時間足"
             },
             "panelHeading": {
-                "kr": "本日の韓国市場",
-                "us": "本日の米国市場"
+                "kr": "韓国市場",
+                "us": "米国市場"
             },
             "sectorGroup": {
                 "cyclical": "景気敏感",
@@ -7394,7 +7404,7 @@
                 "toolSwingHistory": "過去の下落と上昇局面",
                 "toolThemeSnapshot": "テーマ動向",
                 "toolWebSearch": "ウェブ検索",
-                "toolGuide": "チャートガイド",
+                "toolGuide": "ガイド",
                 "toolXPosts": "Xの投稿",
                 "checkedCount": "データを{n}種類確認しました",
                 "checkedCountTime": "データを{n}種類確認しました（{time}）",

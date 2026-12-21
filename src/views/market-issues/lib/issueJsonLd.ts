@@ -1,7 +1,4 @@
-import {
-    MARKET_ISSUES_PATH,
-    marketIssuePath,
-} from '@/entities/market-issue/lib/issuePaths';
+import { marketIssuePath } from '@/entities/market-issue/lib/issuePaths';
 import {
     issueModifiedAt,
     issuePublishedAt,
@@ -63,19 +60,25 @@ export function buildMarketIssueJsonLd(
     };
 }
 
+/** 브레드크럼 한 마디(화면 이름과 사이트 경로). */
+interface IssueCrumb {
+    readonly name: string;
+    readonly path: string;
+}
+
 /**
- * 화면의 `Breadcrumb`에 보이는 글자와 같은 이름을 쓴다(`buildBreadcrumbJsonLd` JSDoc): 시장 분석 > 주요 이슈 > 이슈 제목.
- * 홈은 `buildBreadcrumbJsonLd`가 앞에 붙인다.
+ * 화면의 `Breadcrumb`에 보이는 글자와 같은 이름을 쓴다(`buildBreadcrumbJsonLd` JSDoc): 그 이슈의 시장(미국 시장, 한국 시장) >
+ * 그 시장의 주요 이슈 목록 > 이슈 제목. 앞 두 마디는 화면과 같은 값을 호출부가 넘긴다. 홈은 `buildBreadcrumbJsonLd`가 앞에 붙인다.
  */
 export function buildMarketIssueBreadcrumbJsonLd(
-    marketName: string,
-    issuesName: string,
+    market: IssueCrumb,
+    issues: IssueCrumb,
     issue: Pick<MarketIssueRecord, 'slug' | 'titleKo'>
 ): Record<string, unknown> {
     return buildBreadcrumbJsonLd(
         [
-            { name: marketName, url: '/market' },
-            { name: issuesName, url: MARKET_ISSUES_PATH },
+            { name: market.name, url: market.path },
+            { name: issues.name, url: issues.path },
             { name: issue.titleKo, url: marketIssuePath(issue.slug) },
         ],
         DEFAULT_LOCALE

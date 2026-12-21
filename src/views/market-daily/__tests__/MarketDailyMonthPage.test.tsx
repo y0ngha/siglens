@@ -88,14 +88,17 @@ describe('MarketDailyMonthPage', () => {
         ).toBeInTheDocument();
     });
 
-    it('이동 경로는 전체 허브, 시장 허브, 이 달 순이다', async () => {
+    it('이동 경로는 홈, 시장 허브, 이 달 순이고 마디마다 주소가 다르다', async () => {
         await renderMonth([CLOSE]);
 
-        const nav = screen.getAllByRole('navigation')[0] as HTMLElement;
+        const nav = screen.getByRole('navigation', {
+            name: /경로|breadcrumb/i,
+        });
         const hrefs = within(nav)
             .getAllByRole('link')
             .map(link => link.getAttribute('href'));
-        expect(hrefs).toEqual(expect.arrayContaining(['/market/daily/us']));
+        // 같은 허브를 가리키는 "시황" 마디를 따로 두지 않는다.
+        expect(hrefs).toEqual(['/', '/market/daily/us']);
         expect(
             within(nav).getByText('2026년 12월 미국 증시 마감 시황')
         ).toBeInTheDocument();

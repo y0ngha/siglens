@@ -31,7 +31,7 @@ import {
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
-import { RegionTabs } from '@/shared/ui/RegionTabs';
+import { MarketSectionNav } from '@/shared/ui/MarketSectionNav';
 import { MarketSummaryPanel } from '@/widgets/dashboard/MarketSummaryPanel';
 import { MarketSummaryPanelSkeleton } from '@/widgets/dashboard/MarketSummaryPanelSkeleton';
 import { SectorFactsSummary } from '@/widgets/dashboard/SectorFactsSummary';
@@ -50,7 +50,8 @@ import { loadMarketSignals } from './loadMarketSignals';
 
 /**
  * `/market`·`/market/kr` 본문 끝의 "신호별 종목" 링크 묶음 — 신호 페이지(`/market/signals/*`)로 가는
- * 문맥상 가장 가까운 입구다(고아 페이지 금지, `src/app/CLAUDE.md#AP-4`).
+ * 문맥상 가장 가까운 입구다(고아 페이지 금지, `src/app/CLAUDE.md#AP-4`). `id="signals"`는 헤더 "신호 종목" 링크
+ * (`/market#signals`)의 도착점이다.
  */
 async function MarketSignalHubLinks(): Promise<ReactElement> {
     const [t, tLabel] = await Promise.all([
@@ -60,8 +61,9 @@ async function MarketSignalHubLinks(): Promise<ReactElement> {
     return (
         <SignalHubLinks
             heading={t('marketLinksHeading')}
+            id="signals"
             headingId="market-signal-hubs-heading"
-            className="mx-auto w-full max-w-6xl px-4 pb-6"
+            className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 pb-6"
             links={SIGNAL_HUBS.map(hub => ({
                 href: signalHubPath(hub.slug),
                 label: t('signalStocks', {
@@ -268,9 +270,9 @@ export async function MarketRouteBody({
                 빠진다. 형제 페이지(/[symbol]/*)와 같은 구조를 둔다. */}
             <main className="flex-1">
                 <div className="page-container pt-6">
-                    <RegionTabs
-                        vertical="market"
-                        active={scope.id}
+                    <MarketSectionNav
+                        item="summary"
+                        region={scope.id}
                         currentPath={copy.path}
                     />
                 </div>
@@ -357,13 +359,16 @@ export async function MarketRouteBody({
                             issues={activeIssues}
                             variant="card"
                             headingId="market-active-issues-heading"
+                            market={scope.id === 'kr' ? 'kr' : 'us'}
                         />
                     </div>
                 )}
-                {/* 띠가 없는 날에도 이슈 인덱스로 가는 길은 열어 둔다(고아 페이지 금지, `AP-4`). 띠가 있으면 띠 안에 같은 링크가 있다. 인덱스는 두 시장을 모두 싣는다. */}
+                {/* 띠가 없는 날에도 이슈 인덱스로 가는 길은 열어 둔다(고아 페이지 금지, `AP-4`). 띠가 있으면 띠 안에 같은 링크가 있다. 링크는 그 화면 시장의 목록으로 간다. */}
                 {activeIssues.length === 0 && (
                     <div className="page-container pb-8">
-                        <AllIssuesLink />
+                        <AllIssuesLink
+                            market={scope.id === 'kr' ? 'kr' : 'us'}
+                        />
                     </div>
                 )}
                 <MarketSignalHubLinks />

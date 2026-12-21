@@ -14,15 +14,13 @@ import { ROW_LINK_CLASSES } from '@/shared/lib/rowLinkStyles';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
-import { MarketTabs } from '@/shared/ui/MarketTabs';
+import { MarketSectionNav } from '@/shared/ui/MarketSectionNav';
 import { ChevronDownIcon } from '@/shared/ui/StrokeIcons';
 import { IssueRowList } from './ui/IssueRowList';
 
 interface MarketIssuesIndexPageProps {
     /** 지금 보는 시장 탭(미국이 기본). */
     readonly market: MarketIssueMarket;
-    /** 한국 이슈 단계가 켜져 있는가. 꺼져 있으면 한국 탭을 그리지 않는다(없는 주소로 가는 링크를 두지 않는다). */
-    readonly krEnabled: boolean;
     /** 그 시장의 지금 이어지는 이슈. */
     readonly active: readonly IssueListItem[];
     /** 그 시장의 활성이 아닌 최근 이슈. */
@@ -32,17 +30,17 @@ interface MarketIssuesIndexPageProps {
 }
 
 /**
- * `/market/issues`(미국, 기본)·`/market/issues/kr`(한국) — 주요 이슈 인덱스. 위에 미국 | 한국 탭이 있고 탭은 주소다(`MarketTabs`). 화면의
+ * `/market/issues`(미국, 기본)·`/market/issues/kr`(한국) — 주요 이슈 인덱스. 위에 시장 구역 줄(`MarketSectionNav`)이 있고 지역 전환이
+ * 시장을 고른다(한국 이슈 단계가 꺼져 있으면 줄이 한국 주요 이슈를 빼고 한국 요약으로 보낸다). 첫 브레드크럼은 그 시장의 요약 화면이다. 화면의
  * 한 가지는 "지금과 최근 이슈 중 읽을 것 고르기"라 그 시장의 지금 이어지는 이슈를 위에, 최근 두 달의 이슈를 아래에 두고 맨 끝에 달마다
  * 보관함 링크를 둔다(`UX.md#UX-1`). 시장 이름은 구역 제목으로 드러내서 한국 이슈를 미국 이슈로 읽지 않게 한다. 채움 버튼도 광고도 없는
- * 목록 화면이다. 소개 문구도 탭마다 그 시장 것이고, 한국 이슈 단계가 꺼져 있으면(`krEnabled`) 탭 줄 자체를 그리지 않는다.
+ * 목록 화면이다. 소개 문구도 시장마다 그 시장 것이다.
  *
  * 그 시장에 이슈가 하나도 없으면 한 문장과 그 탭 시장의 오늘 화면 링크(주), 다른 시장의 링크(보조)로 끝난다(`UX.md#UX-4`) — 이때
  * 라우트가 noindex를 건다. 지난 달에만 이슈가 있으면 달 링크는 남긴다. 이슈 제목과 요약은 한국어 원문이라 `lang="ko"` 영역에 둔다.
  */
 export async function MarketIssuesIndexPage({
     market,
-    krEnabled,
     active,
     recent,
     months,
@@ -66,10 +64,18 @@ export async function MarketIssuesIndexPage({
 
     return (
         <main className="page-container flex flex-1 flex-col pt-8 pb-24 sm:pt-12">
+            <MarketSectionNav
+                item="issues"
+                region={market}
+                currentPath={marketIssuesMarketPath(market)}
+                className={cn(READING_COLUMN_CLASSES, 'mb-6')}
+            />
             <Breadcrumb
                 className={READING_COLUMN_CLASSES}
                 trail={[
-                    { label: t('breadcrumbMarket'), href: '/market' },
+                    market === 'kr'
+                        ? { label: t('breadcrumbMarketKr'), href: '/market/kr' }
+                        : { label: t('breadcrumbMarketUs'), href: '/market' },
                     { label: title },
                 ]}
             />
@@ -80,21 +86,6 @@ export async function MarketIssuesIndexPage({
                 <p className="mt-2 text-sm text-secondary-300">
                     {market === 'kr' ? t('indexIntroKr') : t('indexIntroUs')}
                 </p>
-                {krEnabled && (
-                    <MarketTabs
-                        className="mt-6"
-                        active={market}
-                        hrefs={{
-                            us: marketIssuesMarketPath('us'),
-                            kr: marketIssuesMarketPath('kr'),
-                        }}
-                        labels={{
-                            nav: t('tabsLabel'),
-                            us: t('tabUs'),
-                            kr: t('tabKr'),
-                        }}
-                    />
-                )}
 
                 {empty && (
                     <div className="mt-8">

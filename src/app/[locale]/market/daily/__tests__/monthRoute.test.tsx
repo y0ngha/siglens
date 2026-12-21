@@ -264,7 +264,7 @@ describe.each(CASES)('월별 보관함 라우트: $market', testCase => {
         expect(mocks.shortenRevalidateForRuntimeDegrade).not.toHaveBeenCalled();
     });
 
-    it('색인 대상 글이 있으면 CollectionPage(색인 대상 글만 ItemList)와 BreadcrumbList(전체 허브, 시장 허브, 이 달)를 낸다', async () => {
+    it('색인 대상 글이 있으면 CollectionPage(색인 대상 글만 ItemList)와 BreadcrumbList(홈, 시장 허브, 이 달)를 낸다', async () => {
         month('found', [
             testCase.published,
             DATA_ONLY({ market: testCase.published.market }),
@@ -297,7 +297,7 @@ describe.each(CASES)('월별 보관함 라우트: $market', testCase => {
             )
         ).toEqual([
             SITE_URL,
-            `${SITE_URL}/market/daily/us`,
+            // 그 시장의 허브를 한 번만 거친다(한국 달이 미국 허브로 가지 않고, 같은 주소를 두 번 싣지 않는다).
             testCase.hubUrl,
             testCase.monthUrl,
         ]);

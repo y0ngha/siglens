@@ -270,8 +270,8 @@ describe.each(CASES)('시장 허브 라우트: $market', testCase => {
             data[1]?.itemListElement as { name: string; item: string }[]
         ).map(crumb => [crumb.name, crumb.item]);
         expect(crumbs).toEqual([
+            // 화면 브레드크럼과 같이 홈 다음에 이 허브 하나다(같은 주소를 두 번 싣지 않는다).
             ['시그렌즈', SITE_URL],
-            ['증시 시황', `${SITE_URL}/market/daily/us`],
             [testCase.title, testCase.hubUrl],
         ]);
     });

@@ -6,6 +6,7 @@ import type {
     ExpectationsDisplay,
     SectionId,
 } from '@/entities/market-expectations/lib/displayModel';
+import { MARKET_EXPECTATIONS_PATH } from '@/entities/market-expectations/lib/expectationsPath';
 import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import {
     DEFAULT_LOCALE,
@@ -14,6 +15,7 @@ import {
     type Locale,
 } from '@/shared/i18n/locales';
 import { LINK_ACTION } from '@/shared/lib/buttonStyles';
+import { cn } from '@/shared/lib/cn';
 import { formatKoreanDateTime } from '@/shared/lib/formatKoreanDateTime';
 import { READING_COLUMN_CLASSES } from '@/shared/lib/readingColumnStyles';
 import type { FaqItem } from '@/shared/lib/seo';
@@ -21,6 +23,7 @@ import { AskSiglensAiLink } from '@/shared/ui/AskSiglensAiLink';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { FaqSection } from '@/shared/ui/FaqSection';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
+import { MarketSectionNav } from '@/shared/ui/MarketSectionNav';
 import { ExpectationHeadlineCards } from '@/widgets/market-expectations/ExpectationHeadlineCards';
 import { ExpectationRow } from '@/widgets/market-expectations/ExpectationRow';
 import { ExpectationSection } from '@/widgets/market-expectations/ExpectationSection';
@@ -169,6 +172,12 @@ export async function MarketExpectationsPage({
 
     return (
         <main className="page-container flex flex-1 flex-col pt-8 pb-24 sm:pt-12">
+            <MarketSectionNav
+                item="expectations"
+                region="us"
+                currentPath={MARKET_EXPECTATIONS_PATH}
+                className={cn(READING_COLUMN_CLASSES, 'mb-6')}
+            />
             <Breadcrumb
                 className={READING_COLUMN_CLASSES}
                 trail={[{ label: t('title') }]}

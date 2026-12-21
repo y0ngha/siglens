@@ -13,7 +13,7 @@ import { buildHubMetadata } from '@/shared/lib/seoAlternates';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { FaqSection } from '@/shared/ui/FaqSection';
 import { JsonLd } from '@/shared/ui/JsonLd';
-import { RegionTabs } from '@/shared/ui/RegionTabs';
+import { MarketSectionNav } from '@/shared/ui/MarketSectionNav';
 import { EconomyContent } from './_components/EconomyContent';
 import { hasEconomyData } from './_lib/economyDegraded';
 import { buildEconomyFaq } from './_lib/economyJsonLd';
@@ -96,9 +96,9 @@ export default async function EconomyPage({ params }: EconomyRouteProps) {
                 `EconomyContent` 참조. */}
             <JsonLd data={buildFaqJsonLd(faq)} />
             <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8">
-                <RegionTabs
-                    vertical="economy"
-                    active="us"
+                <MarketSectionNav
+                    item="economy"
+                    region="us"
                     currentPath="/economy"
                 />
                 {/* 가시 브레드크럼 — 텍스트가 BreadcrumbList JSON-LD의 `name`과

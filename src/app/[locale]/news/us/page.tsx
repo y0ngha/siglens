@@ -21,7 +21,7 @@ import {
 import { clampSeoDescription } from '@/shared/lib/seoClamp';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { JsonLd } from '@/shared/ui/JsonLd';
-import { RegionTabs } from '@/shared/ui/RegionTabs';
+import { MarketSectionNav } from '@/shared/ui/MarketSectionNav';
 import { CategoryCard } from '@/widgets/news-hub/CategoryCard';
 import { fetchCategoryDigestLines } from '../_lib/categoryDigests';
 import { fetchCategoryPreviews } from '../_lib/categoryPreviews';
@@ -142,7 +142,7 @@ export default async function UsNewsHubPage({ params }: UsNewsHubRouteProps) {
                 </>
             )}
             <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8">
-                <RegionTabs vertical="news" active="us" currentPath={PATH} />
+                <MarketSectionNav item="news" region="us" currentPath={PATH} />
                 {/* 가시 브레드크럼 — 위 BreadcrumbList와 같은 마디·같은 텍스트. */}
                 <Breadcrumb
                     trail={[

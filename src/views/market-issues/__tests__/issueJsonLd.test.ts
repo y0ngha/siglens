@@ -84,10 +84,10 @@ describe('buildMarketIssueJsonLd', () => {
 });
 
 describe('buildMarketIssueBreadcrumbJsonLd', () => {
-    it('시장 분석, 주요 이슈, 이슈 제목 순이고 주요 이슈는 /market/issues를 가리킨다(화면 Breadcrumb과 같은 글자)', () => {
+    it('그 시장, 그 시장의 주요 이슈 목록, 이슈 제목 순이고 넘긴 경로를 그대로 가리킨다(화면 Breadcrumb과 같은 마디)', () => {
         const data = buildMarketIssueBreadcrumbJsonLd(
-            '시장 분석',
-            '주요 이슈',
+            { name: '한국 시장', path: '/market/kr' },
+            { name: '주요 이슈', path: '/market/issues/kr' },
             issueRecord()
         );
 
@@ -96,10 +96,11 @@ describe('buildMarketIssueBreadcrumbJsonLd', () => {
             item?: string;
         }[];
         expect(items.slice(-3).map(item => item.name)).toEqual([
-            '시장 분석',
+            '한국 시장',
             '주요 이슈',
             '미국 도매물가 급등',
         ]);
-        expect(items.at(-2)?.item).toBe(`${SITE_URL}/market/issues`);
+        expect(items.at(-3)?.item).toBe(`${SITE_URL}/market/kr`);
+        expect(items.at(-2)?.item).toBe(`${SITE_URL}/market/issues/kr`);
     });
 });

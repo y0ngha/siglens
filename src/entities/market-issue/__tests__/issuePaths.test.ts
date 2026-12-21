@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     MARKET_ISSUES_PATH,
     isValidIssueSlug,
+    issueListPathOf,
     marketIssuePath,
     marketIssuesMarketPath,
     marketIssuesMonthPath,
@@ -14,6 +15,18 @@ describe('marketIssuePath', () => {
         expect(marketIssuePath('us-ppi-2026-11-20261210')).toBe(
             '/market/issues/us-ppi-2026-11-20261210'
         );
+    });
+});
+
+describe('issueListPathOf', () => {
+    it('한국 이슈는 한국 목록이 켜져 있을 때만 한국 목록으로 가고, 꺼져 있으면(없는 주소) 미국 목록이다', () => {
+        expect(issueListPathOf('kr', true)).toBe('/market/issues/kr');
+        expect(issueListPathOf('kr', false)).toBe('/market/issues');
+    });
+
+    it('미국 이슈와 모르는 시장 값은 미국 목록이다', () => {
+        expect(issueListPathOf('us', true)).toBe('/market/issues');
+        expect(issueListPathOf('jp', true)).toBe('/market/issues');
     });
 });
 

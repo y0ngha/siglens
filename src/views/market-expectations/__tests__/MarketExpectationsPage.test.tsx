@@ -434,6 +434,24 @@ describe('MarketExpectationsPage - 광고', () => {
     });
 });
 
+describe('MarketExpectationsPage - 시장 구역 줄', () => {
+    it('시장 기대가 현재 화면이고 한국은 시장 기대가 없어 한국 요약으로 간다', async () => {
+        await renderPage(null);
+
+        const nav = ko.shared.ui.MarketSectionNav;
+        const items = screen.getByRole('navigation', { name: nav.label });
+        expect(
+            within(items).getByText(nav.expectations, { selector: 'span' })
+        ).toHaveAttribute('aria-current', 'page');
+        const regions = screen.getByRole('navigation', {
+            name: nav.regionLabel,
+        });
+        expect(
+            within(regions).getByRole('link', { name: nav.regionKr })
+        ).toHaveAttribute('href', '/market/kr');
+    });
+});
+
 describe('MarketExpectationsPage - 빈 화면', () => {
     it.each([
         ['null(읽지 못함)', null],
@@ -447,7 +465,13 @@ describe('MarketExpectationsPage - 빈 화면', () => {
             await renderPage(display);
 
             expect(screen.getByText(t.empty)).toBeInTheDocument();
-            const links = screen.getAllByRole('link');
+            // 위 시장 구역 줄의 "경제" 항목은 빈 화면의 다음 행동이 아니라 늘 있는 줄이라 뺀다.
+            const sectionNav = screen.getByRole('navigation', {
+                name: ko.shared.ui.MarketSectionNav.label,
+            });
+            const links = screen
+                .getAllByRole('link')
+                .filter(link => !sectionNav.contains(link));
             const economy = links.filter(
                 link => link.getAttribute('href') === '/economy'
             );
