@@ -48,13 +48,8 @@ test.describe('home page', () => {
     }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto('/');
-        // 표식을 다는 쪽은 홈 히어로의 검색 래퍼다. 이 단언은 표식이 있는 문서에서 헤더 검색이 숨는 CSS 계약을 보므로
-        // 표식을 직접 붙인다.
-        await page.evaluate(() => {
-            const marker = document.createElement('div');
-            marker.setAttribute('data-home-hero-search', '');
-            document.body.append(marker);
-        });
+        // 표식은 홈 히어로의 검색 래퍼가 서버 HTML에 단다.
+        await expect(page.locator('[data-home-hero-search]')).toHaveCount(1);
 
         const banner = page.getByRole('banner');
         await expect(

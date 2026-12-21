@@ -162,6 +162,15 @@ describe('홈 generateMetadata', () => {
     );
 });
 
+/** jsdom에는 이 규칙들의 캐스케이드가 없어 globals.css의 규칙 문자열을 고정한다. 공백은 한 칸으로 접는다. */
+async function readGlobalsCss(): Promise<string> {
+    const { readFileSync } = await import('node:fs');
+    return readFileSync(
+        new URL('../../globals.css', import.meta.url),
+        'utf8'
+    ).replace(/\s+/g, ' ');
+}
+
 describe('홈 관심종목 카드 배치', () => {
     it('관심종목 카드는 한 번만, 오늘의 시장과 같은 flex 열에 data-home-watchlist로 들어간다(회원 자리는 CSS가 옮긴다)', async () => {
         const { default: Home } = await import('../(home)/page');
@@ -222,33 +231,21 @@ describe('홈 관심종목 카드 배치', () => {
     });
 
     it('globals.css가 회원 힌트와 다시 온 사람 표식으로 관심종목 카드를 맨 앞으로 올린다', async () => {
-        const { readFileSync } = await import('node:fs');
-        const css = readFileSync(
-            new URL('../../globals.css', import.meta.url),
-            'utf8'
-        ).replace(/\s+/g, ' ');
+        const css = await readGlobalsCss();
         expect(css).toContain(
             ":root[data-auth-hint='member'] [data-home-watchlist], :root[data-home-symbols] [data-home-watchlist] { order: -1; }"
         );
     });
 
     it('globals.css가 lg 미만 회원과 다시 온 사람 화면에서 히어로 소개 블록을 감춰 관심종목을 첫 화면에 올린다', async () => {
-        const { readFileSync } = await import('node:fs');
-        const css = readFileSync(
-            new URL('../../globals.css', import.meta.url),
-            'utf8'
-        ).replace(/\s+/g, ' ');
+        const css = await readGlobalsCss();
         expect(css).toContain(
             "@media (width < 64rem) { :root[data-auth-hint='member'] [data-home-hero-guest-only], :root[data-home-symbols] [data-home-hero-guest-only] { display: none; } }"
         );
     });
 
     it('globals.css가 다시 온 사람 표식에도 회원과 같은 자리표시자 높이를 잡는다', async () => {
-        const { readFileSync } = await import('node:fs');
-        const css = readFileSync(
-            new URL('../../globals.css', import.meta.url),
-            'utf8'
-        ).replace(/\s+/g, ' ');
+        const css = await readGlobalsCss();
         expect(css).toContain(
             ":root[data-auth-hint='member'] [data-home-watchlist-skeleton], :root[data-home-symbols] [data-home-watchlist-skeleton] { min-height: 11.625rem; }"
         );
