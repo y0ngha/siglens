@@ -168,14 +168,12 @@ describe('EmptyStateIntro', () => {
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
             '시그렌즈 AI'
         );
-        // 가입 화면 혜택과 같은 말: 질문 횟수 제한이 없고 대화가 저장된다.
+        // 로그인하면 더해지는 것을 한 줄로 알린다(문구는 카탈로그가 정한다).
         expect(
             screen.getByText(
                 koMessage('widgets.agent-chat.EmptyState.guestNote')
             )
-        ).toHaveTextContent(
-            '로그인하면 질문 횟수 제한이 없고 대화가 저장돼요.'
-        );
+        ).toBeInTheDocument();
     });
 
     it('signed in: no login line', () => {

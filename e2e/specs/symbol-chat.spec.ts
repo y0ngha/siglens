@@ -15,7 +15,7 @@ import { test, expect } from '../support/fixtures';
  *
  * The label is the same short "AI에게 묻기" / "Ask AI" at every width (the
  * chart's AI link and the question chips use the same name). The 1600×900
- * tests pin that the wide screen no longer swaps in a longer label.
+ * tests pin that a wide screen shows that same label.
  *
  * The AI host (`http://ai.localhost:4300` under `.env.e2e`) comes from
  * `support/askAi.ts`.

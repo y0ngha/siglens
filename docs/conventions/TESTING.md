@@ -580,7 +580,7 @@ Before keeping a test, remove or break the behaviour it claims to cover and conf
   call count first.
 - **Untested guards and changes.** A last-line defensive guard behind an earlier check gets an input driven past that
   check. A widened fetch window, a changed fingerprint input, and a flag that must follow a successful primary write
-  (asserted absent when that write fails) each get a test. After a key rename, negative assertions target the key the
+  (asserted absent when that write fails) each get a test. After a key or label rename, negative assertions target the key the
   code now writes, and a test flips when a deliberate guard (not caching a partial result) is reverted.
 - **Exit codes.** A CLI or script failure-path test asserts output only the intended path prints, not only the exit code
   (an earlier step can fail with the same code), and matches resolver errors by family (`ENOTFOUND|EAI_AGAIN`).

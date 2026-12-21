@@ -138,7 +138,8 @@ export function Composer({
     const [text, setText] = useState(() =>
         initialValue.slice(0, MESSAGE_MAX_CHARS)
     );
-    // 렌더 중 이전 prop과 비교해 상태를 맞춘다(effect로 한 프레임 늦게 덮지 않는다).
+    // 아래 두 블록(`initialValue`, `restoredDraft`)은 렌더 중 이전 prop과 비교해 입력창 글을 맞춘다(effect로 한 프레임
+    // 늦게 덮지 않는다).
     const [seededValue, setSeededValue] = useState(initialValue);
     if (initialValue !== seededValue) {
         setSeededValue(initialValue);

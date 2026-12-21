@@ -125,7 +125,8 @@ export function ChatSession({
     const drawerTriggerRef = useRef<HTMLButtonElement>(null);
     // 입력창의 숨은 파일 입력 — 빈 화면의 "차트 사진으로 묻기" 카드가 같은 첨부 창을 연다.
     const fileInputRef = useRef<HTMLInputElement>(null);
-    // 진입 질문을 대신 보냈으면 입력창에 채운 그 질문을 비운다(이미 보낸 질문이다).
+    // 진입 질문을 대신 보냈는가. 그 질문이 말풍선으로 화면에 있는 동안만 입력창을 비운다 — 서버가 받지 않아(하루 한도,
+    // 연결 실패) 말풍선이 되돌려지면 입력창에 다시 채워 질문이 사라지지 않는다.
     const [sentOnArrival, setSentOnArrival] = useState(false);
     // 서랍은 비모달이다(모달 vaul은 모바일 입력에서 포커스를 빼앗았다). 비모달 vaul은 바깥 누름을
     // 무시하므로 여기서 닫는다. 트리거는 제외한다 — 자기 클릭이 서랍을 연다.
@@ -320,7 +321,9 @@ export function ChatSession({
                     guestDailyTurns={signedIn ? undefined : GUEST_TURNS_PER_DAY}
                     onSend={(text, images) => void stream.send(text, images)}
                     onStop={stream.stop}
-                    initialValue={sentOnArrival ? undefined : initialDraft}
+                    initialValue={
+                        sentOnArrival && hasMessages ? undefined : initialDraft
+                    }
                     fileInputRef={fileInputRef}
                     restoredDraft={stream.restoredDraft}
                 />

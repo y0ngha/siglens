@@ -1450,7 +1450,8 @@ describe('ChatShell — 빈 대화 첫 화면', () => {
         ).toBeNull();
     });
 
-    it('메인 사이트에서 방금 누른 질문(ask=1)은 새 대화로(지난 비회원 대화를 되살리지 않고) 한 번 보내고 입력창을 비운다', () => {
+    /** 메인 사이트에서 방금 눌러 온 새 이동으로 보이게 한다(referrer와 이동 종류). */
+    function stubMainSiteArrival(): void {
         window.history.replaceState(null, '', '/?q=hi&ask=1');
         vi.spyOn(document, 'referrer', 'get').mockReturnValue(
             'https://siglens.io/AAPL'
@@ -1464,16 +1465,55 @@ describe('ChatShell — 빈 대화 첫 화면', () => {
             type: 'navigate',
         };
         vi.spyOn(performance, 'getEntriesByType').mockReturnValue([entry]);
+    }
+
+    const ARRIVAL_BUBBLE: MockStreamMessage = {
+        id: 'u1',
+        role: 'user',
+        content: 'NVDA 지금 어때?',
+        tools: [],
+        status: 'complete',
+    };
+
+    it('메인 사이트에서 방금 누른 질문(ask=1)은 새 대화로(지난 비회원 대화를 되살리지 않고) 한 번 보내고, 말풍선이 생기면 입력창을 비운다', () => {
+        stubMainSiteArrival();
         try {
-            wrap(landing({ initialDraft: 'NVDA 지금 어때?' }));
+            const view = wrap(landing({ initialDraft: 'NVDA 지금 어때?' }));
             // 스트림이 마운트될 때 이미 정해져 있다 — 비회원의 지난 대화 키를 싣고 가지 않게.
             expect(captured.options).toMatchObject({
                 freshGuestConversation: true,
             });
             expect(mockStream.send).toHaveBeenCalledTimes(1);
             expect(mockStream.send).toHaveBeenCalledWith('NVDA 지금 어때?');
-            expect(screen.getByRole('textbox')).toHaveValue('');
             expect(window.location.search).toBe('');
+            // 스트림이 질문을 말풍선으로 올린다 — 같은 질문이 입력창에 남지 않는다.
+            mockStream.messages = [ARRIVAL_BUBBLE];
+            view.rerender(
+                withProviders(landing({ initialDraft: 'NVDA 지금 어때?' }))
+            );
+            expect(screen.getByRole('textbox')).toHaveValue('');
+        } finally {
+            vi.restoreAllMocks();
+        }
+    });
+
+    it('대신 보낸 질문을 서버가 받지 않아(하루 한도 등) 말풍선이 되돌려지면 질문을 입력창에 다시 채운다', () => {
+        stubMainSiteArrival();
+        try {
+            const view = wrap(landing({ initialDraft: 'NVDA 지금 어때?' }));
+            expect(mockStream.send).toHaveBeenCalledTimes(1);
+            mockStream.messages = [ARRIVAL_BUBBLE];
+            view.rerender(
+                withProviders(landing({ initialDraft: 'NVDA 지금 어때?' }))
+            );
+            expect(screen.getByRole('textbox')).toHaveValue('');
+            // HTTP 단계 실패는 보내기 전 대화(빈 대화)로 되돌린다.
+            mockStream.messages = [];
+            mockStream.error = 'turn_limit';
+            view.rerender(
+                withProviders(landing({ initialDraft: 'NVDA 지금 어때?' }))
+            );
+            expect(screen.getByRole('textbox')).toHaveValue('NVDA 지금 어때?');
         } finally {
             vi.restoreAllMocks();
         }
