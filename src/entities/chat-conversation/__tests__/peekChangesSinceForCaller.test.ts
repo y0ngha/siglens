@@ -24,12 +24,12 @@ vi.mock('@/shared/lib/logActionError', () => ({
 }));
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getChangesSinceLastAnalysisAction } from '../actions/getChangesSinceLastAnalysisAction';
+import { peekChangesSinceForCaller } from '../server/peekChangesSinceForCaller';
 
 const ANALYZED_AT = '2026-12-18T15:00:00.000Z';
 const CHANGES = { status: 'changes', items: [{ kind: 'trend' }] };
 
-describe('getChangesSinceLastAnalysisAction', () => {
+describe('peekChangesSinceForCaller', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockIsE2E.mockReturnValue(false);
@@ -44,10 +44,10 @@ describe('getChangesSinceLastAnalysisAction', () => {
     it('서버가 푼 호출자 등급과 정규화한 심볼·시각으로 계산해 결과를 돌려준다', async () => {
         mockResolveTier.mockResolvedValue('member');
 
-        const result = await getChangesSinceLastAnalysisAction(
-            'aapl',
-            '2026-12-18T15:00:00Z'
-        );
+        const result = await peekChangesSinceForCaller({
+            symbol: 'aapl',
+            analyzedAt: '2026-12-18T15:00:00Z',
+        });
 
         expect(result).toBe(CHANGES);
         expect(mockLoad).toHaveBeenCalledWith({
@@ -66,7 +66,7 @@ describe('getChangesSinceLastAnalysisAction', () => {
         ['시각을 읽을 수 없음', 'AAPL', 'not-a-date'],
     ])('입력 검증: %s → 계산 없이 null', async (_name, symbol, analyzedAt) => {
         expect(
-            await getChangesSinceLastAnalysisAction(symbol, analyzedAt)
+            await peekChangesSinceForCaller({ symbol, analyzedAt })
         ).toBeNull();
         expect(mockLoad).not.toHaveBeenCalled();
     });
@@ -75,7 +75,10 @@ describe('getChangesSinceLastAnalysisAction', () => {
         mockIsE2E.mockReturnValue(true);
 
         expect(
-            await getChangesSinceLastAnalysisAction('AAPL', ANALYZED_AT)
+            await peekChangesSinceForCaller({
+                symbol: 'AAPL',
+                analyzedAt: ANALYZED_AT,
+            })
         ).toBeNull();
         expect(mockLoad).not.toHaveBeenCalled();
     });
@@ -84,7 +87,10 @@ describe('getChangesSinceLastAnalysisAction', () => {
         vi.useFakeTimers();
         mockLoad.mockReturnValue(new Promise(() => {}));
 
-        const pending = getChangesSinceLastAnalysisAction('AAPL', ANALYZED_AT);
+        const pending = peekChangesSinceForCaller({
+            symbol: 'AAPL',
+            analyzedAt: ANALYZED_AT,
+        });
         await vi.advanceTimersByTimeAsync(3_000);
 
         expect(await pending).toBeNull();
@@ -95,10 +101,13 @@ describe('getChangesSinceLastAnalysisAction', () => {
         mockLoad.mockRejectedValue(failure);
 
         expect(
-            await getChangesSinceLastAnalysisAction('AAPL', ANALYZED_AT)
+            await peekChangesSinceForCaller({
+                symbol: 'AAPL',
+                analyzedAt: ANALYZED_AT,
+            })
         ).toBeNull();
         expect(mockLogError).toHaveBeenCalledWith(
-            '[getChangesSinceLastAnalysisAction] failed',
+            '[peekChangesSinceForCaller] failed',
             failure
         );
     });

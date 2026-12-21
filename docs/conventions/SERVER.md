@@ -46,21 +46,8 @@ Wrap the whole action body in `try/catch` and return a typed error result (`{ ok
 or the slice's own error shape). An uncaught throw (DB failure, provider timeout, unknown id) reaches the client as
 a 500 and breaks the calling hook. This holds for every action, including ones that look pure or file-backed.
 
-```typescript
-// ❌ getProviderForModel() throws on an unknown model id
-export async function chatAction(input: ChatInput): Promise<ChatResult> {
-    return getProviderForModel(input.model);
-}
-
-// ✅
-export async function chatAction(input: ChatInput): Promise<ChatResult | { ok: false; error: string }> {
-    try {
-        return getProviderForModel(input.model);
-    } catch (e) {
-        return { ok: false, error: 'server_error' };
-    }
-}
-```
+- ❌ `return getProviderForModel(input.model)` unguarded; it throws on an unknown model id.
+- ✅ The same call inside `try`, with `catch` returning `{ ok: false, error: 'server_error' }`.
 
 <a id="SA-2"></a>
 
@@ -70,19 +57,8 @@ DB queries, provider calls, auth/session reads and `response.json()` parsing can
 module is protected, every I/O call at the same call depth must be protected the same way; return the error
 result instead of letting the exception propagate. Log before returning (see SA-4).
 
-```typescript
-// ❌ sibling actions protect getCurrentUser(), this one does not; json() can throw SyntaxError
-const user = getCurrentUser();
-const payload = await response.json();
-
-// ✅
-try {
-    const payload = await response.json();
-} catch (e) {
-    console.error('[parseOAuthResponse]', e);
-    return { ok: false, error: 'parse_error' };
-}
-```
+- ❌ `response.json()` (can throw `SyntaxError`) outside any `try`, though sibling actions guard `getCurrentUser()`.
+- ✅ It sits in `try`; `catch` logs and returns `{ ok: false, error: 'parse_error' }`.
 
 <a id="SA-3"></a>
 
@@ -92,14 +68,8 @@ If code declares a containment invariant ("X failing must not break Y"), the `tr
 guarded operation including setup (client construction, report building, initialization). Extracting a helper or
 hook and leaving the construction outside the `try` silently turns a contained failure into an uncaught one.
 
-```typescript
-// ❌ getDatabaseClient() can throw and bypasses containment
-const client = getDatabaseClient();
-try { repo.recordVisit(client); } catch { return log_and_204; }
-
-// ✅ construction stays inside the guarded block
-try { repo.recordVisit(getDatabaseClient()); } catch { return log_and_204; }
-```
+- ❌ `const client = getDatabaseClient();` before the `try`: it can throw and bypasses containment.
+- ✅ Construction inside the guarded block.
 
 The inverse also holds: a best-effort side effect (syncing a hint cookie, warming a cache) gets its own `try/catch` and log,
 separate from the primary lookup, so the function's return value depends only on that lookup and a failed side effect
@@ -122,16 +92,8 @@ cause is lost. Do not leave debug
 
 Which helper to log through: SA-26 (default), SA-19.
 
-```typescript
-// ❌ no trace of the cause
-catch (err) { return { error: 'service_unavailable' }; }
-
-// ✅
-catch (err) {
-    console.error('[quoteAction] fetch failed:', redactDbErrorForLog(err));
-    return { error: 'service_unavailable' };
-}
-```
+- ❌ `catch (err) { return { error: 'service_unavailable' }; }` leaves no trace of the cause.
+- ✅ `console.error('[quoteAction] fetch failed:', redactDbErrorForLog(err))` first, then the same return.
 
 <a id="SA-5"></a>
 
@@ -436,6 +398,15 @@ A mount-time or background check calls the cache read directly: a GET route over
 
 - ❌ A one-line summary strip opens the analysis SSE route with `cacheOnly`.
 - ✅ It GETs a route that peeks the cache key.
+
+<a id="SA-30"></a>
+
+#### SA-30 — A global or fire-and-forget read is a GET route, not a Server Action
+
+Next runs one client's Server Actions one at a time, and they share the router's action queue. A mount-time, first-interaction or rarely-changing read behind an action queues behind slow actions and can revert a navigation fired by the same event (the URL bounces back). Use a cacheable GET route handler and `fetch`.
+
+- ❌ A hook calls a Server Action on the first pointer event, which is often a tab click.
+- ✅ It `fetch`es a GET route.
 
 ---
 
