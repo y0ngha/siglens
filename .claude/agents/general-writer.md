@@ -59,15 +59,15 @@ If the instruction file conflicts with this document, the instruction file wins,
 
 ## Local Gates — Scoped Only
 
-**Never run the full `yarn test` or `yarn build`.** They take 40+ minutes.
+**Never run the full `yarn test` or `yarn build`.** CI runs both on every PR, and a local build calls live services.
 Verify only the scope you touched:
 
 ```bash
 # 1. Type check (app and scripts, the same command CI runs)
 yarn typecheck
 
-# 2. Scoped tests (only the files/directories you touched)
-yarn test <path>
+# 2. Scoped tests: what you touched and its consumers, plus the repo-wide guards
+yarn test <path> src/__tests__/guards src/shared/i18n/__tests__
 
 # 3. Scoped lint
 yarn lint <path>          # or run yarn lint and inspect only your files' errors

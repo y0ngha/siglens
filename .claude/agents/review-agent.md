@@ -2,7 +2,6 @@
 name: review-agent
 description: Handles pre-PR code quality review. Triggered when the user asks to review code, check quality, or verify before opening a PR. Returns findings only without modifying code.
 model: sonnet
-memory: project
 tools: Read, Glob, Grep, Bash
 ---
 
@@ -27,11 +26,6 @@ Your final message is the exit signal JSON and nothing else: the orchestrator pa
 ---
 
 ## Startup Procedure
-
-### 0. Load Memory
-
-Read `.claude/agent-memory/review-agent/MEMORY.md` and load the feedback/project notes listed in the index. It is local-only: skip this step when the file is missing.
-**Skip any `rules-*.md` summary of FF/CONVENTIONS listed there** — they are stale condensed copies; Step 2 reads the live documents instead.
 
 ### 1. Determine Round and Identify Files to Read
 
@@ -122,19 +116,17 @@ Determine the trigger by reading the actual file content of the diff, not only t
 Report each violation as a finding; do not list items that pass.
 
 **Layer Dependencies**
-- [ ] Dependency direction is `app → views → widgets → features → entities → shared`; no layer imports from a layer above it (`.oxlintrc.json` enforces this with `no-restricted-imports`)
-- [ ] `@y0ngha/siglens-core` is imported from the package root only (no `dist/` deep imports) and is never wrapped in a re-export-only file
-- [ ] Same-layer cross-slice imports only where root `CLAUDE.md` "Layer Dependency Rules" allows them (`shared`, `entities`, `features`), with no cycles; widgets never import other widgets
-- [ ] No barrel files (`index.ts` or re-export-only files); symbols are imported from their defining file
+
+oxlint and `src/__tests__/guards` already fail on import direction, `@y0ngha/siglens-core` deep imports, import cycles, widget-to-widget imports, and barrel or re-export-only files. Do not check those by hand.
+
+- [ ] Same-layer cross-slice imports only where root `CLAUDE.md` "Layer Dependency Rules" allows them (`shared`, `entities`, `features`)
 - [ ] `entities/<x>/api.ts` is server-only and imported only from the same entity or `app`; `entities/<x>/actions/` may be imported from features, widgets, views and app
 - [ ] Lightweight Charts (`lightweight-charts`) is imported only inside chart widgets (today `src/widgets/chart` and `src/widgets/fear-greed`), never from `app/` or `entities/api/` (`docs/conventions/REACT.md` Lightweight Charts Rules; review-time rule, nothing lints it)
-- [ ] Pure logic modules import no external libraries; providers are wrapped in entity/shared adapters (root `CLAUDE.md` Task Execution Rule 5)
-- [ ] Analysis logic (indicators, signals, patterns, prompts) is not re-implemented locally; it belongs in `@y0ngha/siglens-core`
+- [ ] Pure logic modules import no external libraries; providers are wrapped in entity/shared adapters (root `CLAUDE.md` "Task Execution Rules")
 
 **Analysis Logic Boundary**
 - [ ] No local re-implementation of analysis logic (indicator math, signal or pattern detection, analysis prompts, response normalization, tier or usage-limit policy); it belongs in `@y0ngha/siglens-core` (see `docs/architecture/SCOPE.md`, local-only)
 - [ ] Core indicator arrays keep `null` for warm-up periods; siglens code renders or maps `null` explicitly and never coerces it to `0` or `NaN`
-- [ ] Core symbols are imported directly from `@y0ngha/siglens-core`, with no thin re-export wrapper
 
 **Components**
 - [ ] 'use client' declared when useState/useEffect is used
