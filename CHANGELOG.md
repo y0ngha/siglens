@@ -1,5 +1,17 @@
 # Changelog
 
+# [0.138.0](https://github.com/y0ngha/siglens/compare/v0.137.6...v0.138.0) (2026-12-22)
+
+### Bug Fixes
+
+* 종료 신호 훅을 고치고 에이전트 지시를 현재 코드에 맞춘다 ([#1683](https://github.com/y0ngha/siglens/issues/1683)) ([359d2c1](https://github.com/y0ngha/siglens/commit/359d2c15985a2d5d857d60ed71c2e1e6e02ca2dd))
+
+### Features
+
+* 비회원 글에서 잠긴 가격 문장을 빼고 결론에 제목 붙이기 ([#1686](https://github.com/y0ngha/siglens/issues/1686)) ([39a400c](https://github.com/y0ngha/siglens/commit/39a400cc1f1b277b0f4e8c0ca955668059765502))
+* 종목, 홈, AI 화면에서 답이 먼저 보이게 동선 정리 ([#1685](https://github.com/y0ngha/siglens/issues/1685)) ([02dfb39](https://github.com/y0ngha/siglens/commit/02dfb3945419645a4a8c7a47a092cd6df6dbae3d))
+* siglens-core 3.19.0 적용, iOS 16.3 이하 화면 멈춤 해결 ([#1687](https://github.com/y0ngha/siglens/issues/1687)) ([f49bda5](https://github.com/y0ngha/siglens/commit/f49bda5d98583c9abff4ba888a4ce74e5adabc93))
+
 ## [0.137.6](https://github.com/y0ngha/siglens/compare/v0.137.5...v0.137.6) (2026-12-22)
 
 ### Bug Fixes
