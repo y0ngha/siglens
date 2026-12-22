@@ -7,6 +7,7 @@ describe('firstSentence', () => {
         ['Apple Inc. fell. Others rose.', 'Apple Inc. fell.'],
         ['Zinc. fell. Others rose.', 'Zinc.'],
         ['Is it Apple Inc.? Yes.', 'Is it Apple Inc.?'],
+        ['It is plan B! Go on.', 'It is plan B!'],
         ['It trades in the U.S.', 'It trades in the U.S.'],
         ['Stocks rose! Tech led.', 'Stocks rose!'],
         ['株価は上昇しました。続きます。', '株価は上昇しました。'],

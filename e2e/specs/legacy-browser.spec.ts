@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { test, expect } from '../support/fixtures';
 
@@ -77,4 +79,24 @@ test.describe('legacy browser without ES2022/ES2023 built-ins', () => {
             expect(errors).toEqual([]);
         });
     }
+});
+
+/**
+ * iOS 16.3 이하 Safari는 후방 탐색 정규식을 읽지 못한다. 하나만 있어도 그 파일(리터럴)이나 모듈(`new RegExp`)이 통째로
+ * 로드되지 않아 화면이 멈춘다. 폴리필로 채울 수 없고, 의존 패키지가 넣어도 같으므로 빌드된 번들을 모두 본다
+ * (TOOLCHAIN.md#TC-36). 테스트가 서버와 같은 `.next`를 쓴다.
+ */
+test('no built browser bundle uses a regex lookbehind', () => {
+    const root = join(process.cwd(), '.next/static');
+    const scripts = readdirSync(root, { recursive: true, encoding: 'utf8' })
+        .filter(path => path.endsWith('.js'))
+        .map(path => ({ path, code: readFileSync(join(root, path), 'utf8') }));
+
+    expect(scripts.length).toBeGreaterThan(0);
+    expect(
+        scripts.flatMap(({ path, code }) => {
+            const at = code.search(/\(\?<[=!]/);
+            return at === -1 ? [] : [`${path}: ${code.slice(at, at + 60)}`];
+        })
+    ).toEqual([]);
 });

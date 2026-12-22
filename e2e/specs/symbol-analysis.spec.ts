@@ -64,6 +64,24 @@ test.describe('symbol analysis: cached-fixture short-circuit renders', () => {
         ).toBeVisible({ timeout: ANALYSIS_RENDER_TIMEOUT_MS });
     });
 
+    test('leaves out the sentence with a locked price and says so to a guest', async ({
+        page,
+    }) => {
+        await page.goto('/AAPL');
+
+        const panel = page.getByRole('region', {
+            name: koMessage('views.symbol.ChartContent.f69071'),
+        });
+        await expect(
+            panel.getByText(koMessage('widgets.analysis.panel.lockedSentences'))
+        ).toBeVisible({ timeout: ANALYSIS_RENDER_TIMEOUT_MS });
+        await expect(
+            panel.getByText('추세는 중립이며 변동성은 보통입니다.')
+        ).toBeVisible();
+        await expect(panel.getByText('가까운 지지선은')).toHaveCount(0);
+        await expect(panel.getByText('•••')).toHaveCount(0);
+    });
+
     test('shows the "한눈에 보기" card above the panel with its price rows', async ({
         page,
     }) => {

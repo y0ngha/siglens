@@ -5453,9 +5453,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@y0ngha/siglens-core@npm:3.18.2":
-  version: 3.18.2
-  resolution: "@y0ngha/siglens-core@npm:3.18.2::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40y0ngha%2Fsiglens-core%2F3.18.2%2Fba84dcb56f47ea2808915e89b6b1cadcf99b9cbe"
+"@y0ngha/siglens-core@npm:3.19.0":
+  version: 3.19.0
+  resolution: "@y0ngha/siglens-core@npm:3.19.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40y0ngha%2Fsiglens-core%2F3.19.0%2F57e355d1ab8fde9783564b61f09fcba044577f6a"
   dependencies:
     jsonrepair: "npm:^3.15.0"
   peerDependencies:
@@ -5463,7 +5463,7 @@ __metadata:
     "@google/genai": ^2.24.0
     "@upstash/redis": ^1.37.0
     openai: ^7.23.0
-  checksum: 10c0/22dcaa4a293e1bb2045d8cab7401591131b0a1ea49586f82f5d0feda948a2f177b568327e155fe3b7c21cdd30544eb2fd86a1c765b31b7be46a1dfd476549fa1
+  checksum: 10c0/dc5cc8dd7591ee79b85743e7f54106692bddc49f99b9c2ea4b7363dc0064fde3c1a76a26f2ce29d807b0cd5955068b5023b1ba36b9f97fd99fd52eba21b0d33d
   languageName: node
   linkType: hard
 
@@ -11911,7 +11911,7 @@ __metadata:
     "@typescript/native-preview": "npm:7.0.0-dev.20260707.2"
     "@upstash/redis": "npm:^1.39.0"
     "@vitest/coverage-v8": "npm:^5.1.2"
-    "@y0ngha/siglens-core": "npm:3.18.2"
+    "@y0ngha/siglens-core": "npm:3.19.0"
     babel-plugin-react-compiler: "npm:^1.0.0"
     bcryptjs: "npm:^3.0.3"
     clsx: "npm:^2.1.1"
