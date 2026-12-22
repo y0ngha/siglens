@@ -1,4 +1,5 @@
 import type { ProseEntry } from '@/entities/analysis-translation/lib/proseFields';
+import { LOCKED_PRICE_TEXT } from '@/shared/lib/lockedPriceText';
 import type { PlainFacts } from './collectFacts';
 import {
     plainOutputLanguageDirective,
@@ -160,6 +161,18 @@ const LOCALE_NAME: Record<string, string> = {
     zh: '중국어 간체',
 };
 
+/**
+ * 가린 가격(`•••`)이 든 산문에만 붙는 규칙. 비회원 산문에는 지지·저항·매매 가격 자리에 이 표시가 있다. 없을 때는
+ * 붙이지 않아, 회원 글과 다른 탭의 저장된 쉬운 글은 그대로 찾힌다(프롬프트 바이트가 저장 키다).
+ *
+ * 지키지 않아도 새지 않는다. 짐작한 가격은 숫자 가드가 막고, 표시를 옮긴 문장은 생성 뒤에 뺀다
+ * (`server/plainGeneration.ts`).
+ */
+const LOCKED_PRICE_RULE = `- prose의 ${LOCKED_PRICE_TEXT}는 가격을 가린 자리입니다. 그 값을 짐작해 쓰지 말고, 표시를 옮기거나 가렸다고 말하지도 마세요.
+  그 가격이 지지선인지 저항선인지, 그 가격을 넘거나 내려가면 무슨 일이 벌어지는지만 숫자 없이 쓰세요.
+  이 규칙은 가격을 남기라는 위 규칙보다 앞섭니다.
+`;
+
 export interface BuildPlainPromptInput {
     /** 대체 경로가 제거된 산문 조각. */
     readonly entries: readonly ProseEntry[];
@@ -185,13 +198,18 @@ export function buildPlainPrompt({
         entries.map(entry => [entry.path, entry.text])
     );
     const language = LOCALE_NAME[locale] ?? LOCALE_NAME.ko;
+    const lockedPriceRule = entries.some(entry =>
+        entry.text.includes(LOCKED_PRICE_TEXT)
+    )
+        ? LOCKED_PRICE_RULE
+        : '';
 
     return `${plainOutputLanguageHeader(locale)}당신은 주식 분석 결과를 투자 초보자가 읽을 수 있게 다시 쓰는 편집자입니다.
 
 아래 \`prose\`는 하나의 전문가용 분석문을 조각낸 것이고, 키는 그 조각이 원래 있던 위치입니다.
 
 ${PLAIN_RULES}
-- ${language}로 쓰세요.
+${lockedPriceRule}- ${language}로 쓰세요.
 - 완성된 글만 출력하세요. 인사말, 설명, 따옴표, 코드블록을 붙이지 마세요.
   문단 사이는 빈 줄로 구분합니다.
 ${retryHint ? `\n${retryHint}\n` : ''}

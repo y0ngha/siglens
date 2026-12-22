@@ -9,6 +9,7 @@ import type {
     Timeframe,
     Trend,
 } from '@y0ngha/siglens-core';
+import { withoutLockedPrices } from '@/shared/lib/lockedPriceText';
 import {
     isPooledBaseRate,
     resolvePatternBaseRate,
@@ -105,6 +106,11 @@ const MAX_ANALYSIS_CANDLE_PATTERNS = 5;
 const MAX_STRATEGIES = 5;
 
 /**
+ * 가린 가격(`•••`)을 말하는 문장을 뺀 글. 비회원 분석에만 있다. 모델이 표시를 옮기거나 값을 짐작하지 않게, 넘기기 전에 뺀다.
+ */
+const openProse = (text: string): string => withoutLockedPrices(text).text;
+
+/**
  * Projects a technical `AnalysisResponse` (or its tier-filtered variant) to
  * the shape both `get_cached_analysis` and `run_fresh_analysis` return, so
  * the model sees one consistent shape regardless of which tool produced it.
@@ -127,7 +133,7 @@ export function projectTechnicalAnalysis(
     timeframe?: Timeframe
 ): ProjectedTechnicalAnalysis {
     return {
-        summary: a.summary,
+        summary: a.summary === null ? null : openProse(a.summary),
         trend: a.trend,
         riskLevel: a.riskLevel,
         keyLevels: a.keyLevels,
@@ -144,7 +150,7 @@ export function projectTechnicalAnalysis(
                         ? p.baseRate
                         : resolvePatternBaseRate(p, timeframe)
                 ),
-                summary: p.summary,
+                summary: openProse(p.summary),
             })),
         candlePatterns: (a.candlePatterns ?? [])
             .filter(p => p.detected === true)
@@ -152,7 +158,7 @@ export function projectTechnicalAnalysis(
             .map(p => ({
                 name: p.patternName,
                 trend: p.trend,
-                summary: p.summary,
+                summary: openProse(p.summary),
             })),
         strategies: (a.strategyResults ?? [])
             .toSorted((x, y) => y.confidenceWeight - x.confidenceWeight)
@@ -160,7 +166,7 @@ export function projectTechnicalAnalysis(
             .map(s => ({
                 name: s.strategyName,
                 trend: s.trend,
-                summary: s.summary,
+                summary: openProse(s.summary),
             })),
     };
 }

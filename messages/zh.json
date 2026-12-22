@@ -4615,7 +4615,8 @@
                 },
                 "reanalyze": "重新分析",
                 "reanalyzeCooldown": "{minutes, plural, =0 {{seconds}秒} other {{seconds, plural, =0 {{minutes}分钟} other {{minutes}分{seconds}秒}}}}后可以重新分析",
-                "signupSkillUpsell": "注册后即可获得应用全部 {v0} 种分析方法的详细分析。"
+                "signupSkillUpsell": "注册后即可获得应用全部 {v0} 种分析方法的详细分析。",
+                "lockedSentences": "提到支撑位、阻力位或交易价格的句子仅向会员显示。"
             },
             "planCheck": {
                 "aboveEntryZone": "当前价比建议进场区间高 {v0}%，该计划以等待回调为前提。",
@@ -7154,7 +7155,10 @@
                 "fd745f": "基本面分析摘要"
             },
             "IntegratedConclusion": {
-                "85f201": "综合结论"
+                "85f201": "综合结论",
+                "verdict": "判断",
+                "evidence": "相互印证与相互矛盾的依据",
+                "change": "会改变判断的条件"
             },
             "InvestorFlowsSummary": {
                 "listLabel": "资金流向要点",

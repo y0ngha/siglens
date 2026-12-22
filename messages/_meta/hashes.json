@@ -5711,5 +5711,9 @@
     "widgets.analysis.conclusion.stripRefreshing": "b84666a2f9e2",
     "widgets.chart.keyLevelLines.invalidation": "6062fc2a3211",
     "widgets.chart.keyLevelLines.resistance": "ffca96332d83",
-    "widgets.chart.keyLevelLines.support": "9cd450ad5b7b"
+    "widgets.chart.keyLevelLines.support": "9cd450ad5b7b",
+    "widgets.overall.IntegratedConclusion.verdict": "9526b2c8726c",
+    "widgets.overall.IntegratedConclusion.evidence": "effc628875cf",
+    "widgets.overall.IntegratedConclusion.change": "a329ab4ecccf",
+    "widgets.analysis.panel.lockedSentences": "53f1f9c4abda"
 }

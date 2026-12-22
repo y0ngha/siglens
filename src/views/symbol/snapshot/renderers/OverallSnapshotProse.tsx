@@ -4,7 +4,10 @@ import {
     narrowOverallContent,
 } from '@/entities/seo-snapshot/lib/overallContent';
 import type { MarketProfileId } from '@/shared/config/marketProfile/types';
+import { HEADING_SUBSECTION } from '@/shared/lib/typographyStyles';
+import { useConclusionTitles } from '@/widgets/overall/hooks/useConclusionTitles';
 import { useTopicTitles } from '@/widgets/overall/hooks/useTopicTitles';
+import { splitConclusion } from '@/widgets/overall/utils/splitConclusion';
 import { toPlainSections } from '@/widgets/overall/utils/toPlainSections';
 import { SnapshotBulletList } from '../SnapshotBulletList';
 import { SnapshotSummarySection } from '../SnapshotSummarySection';
@@ -79,6 +82,7 @@ export function OverallSnapshotProse({
     const tProse = useTranslations('views.symbol.snapshot.prose');
     const tMisc = useTranslations('shared.ui.misc');
     const topicTitles = useTopicTitles();
+    const conclusionTitles = useConclusionTitles();
     const narrowed = narrowOverallContent(content);
     if (narrowed === null) return null;
 
@@ -97,6 +101,7 @@ export function OverallSnapshotProse({
             });
         });
 
+    const conclusionParts = splitConclusion(narrowed.integratedConclusionKo);
     const conclusionParagraphs = narrowed.integratedConclusionKo
         .split('\n')
         .map(line => line.trim())
@@ -137,13 +142,22 @@ export function OverallSnapshotProse({
                     </p>
                 )}
 
-                {conclusionParagraphs.length > 0 && (
-                    <div className="space-y-2">
-                        {conclusionParagraphs.map((line, i) => (
-                            <p key={`line-${i}-${line}`}>{line}</p>
-                        ))}
+                {conclusionParts?.map(part => (
+                    <div key={part.id} className="space-y-1">
+                        <h3 className={HEADING_SUBSECTION}>
+                            {conclusionTitles[part.id]}
+                        </h3>
+                        <p>{part.text}</p>
                     </div>
-                )}
+                ))}
+                {conclusionParts === null &&
+                    conclusionParagraphs.length > 0 && (
+                        <div className="space-y-2">
+                            {conclusionParagraphs.map((line, i) => (
+                                <p key={`line-${i}-${line}`}>{line}</p>
+                            ))}
+                        </div>
+                    )}
 
                 <SnapshotBulletList
                     title={t('OverallSnapshotProse.da6fd3')}

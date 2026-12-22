@@ -4882,6 +4882,7 @@
                 "confidenceMedium": "비중 보통 기법",
                 "confidenceMediumTip1": "이 분석 기법에 미리 정해 둔 비중이 보통이라는 뜻이에요.",
                 "confidenceMediumTip2": "단독으로 보기보다는 다른 지표와 함께 참고하는 게 좋아요.",
+                "lockedSentences": "지지선, 저항선, 매매 가격이 나오는 문장은 회원에게만 보여요.",
                 "meter": {
                     "exhaustedBody": "비회원은 하루 {count, plural, other {#종목}}까지만 진입가, 손절가, 목표가를 볼 수 있어요. 내일 다시 열리고, 가입하면 지금 바로 모든 종목에서 볼 수 있어요.",
                     "exhaustedTitle": "오늘 무료 공개는 끝났어요",
@@ -7369,7 +7370,10 @@
                 "fd745f": "펀더멘털 분석 요약"
             },
             "IntegratedConclusion": {
-                "85f201": "통합 결론"
+                "85f201": "통합 결론",
+                "change": "판단이 바뀌는 조건",
+                "evidence": "서로 맞는 근거와 엇갈리는 근거",
+                "verdict": "판단"
             },
             "InvestorFlowsSummary": {
                 "listLabel": "수급 항목",

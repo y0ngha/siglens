@@ -4615,7 +4615,8 @@
                 },
                 "reanalyze": "Analyze again",
                 "reanalyzeCooldown": "You can run the analysis again in {minutes, plural, =0 {{seconds} sec} other {{seconds, plural, =0 {{minutes} min} other {{minutes} min {seconds} sec}}}}",
-                "signupSkillUpsell": "Sign up to get a detailed analysis with all {v0} analysis techniques applied."
+                "signupSkillUpsell": "Sign up to get a detailed analysis with all {v0} analysis techniques applied.",
+                "lockedSentences": "Sentences with support, resistance or trade prices are shown to members only."
             },
             "planCheck": {
                 "aboveEntryZone": "The current price is {v0}% above the suggested entry zone. This plan assumes you wait for a pullback.",
@@ -7154,7 +7155,10 @@
                 "fd745f": "Fundamentals Analysis Summary"
             },
             "IntegratedConclusion": {
-                "85f201": "Integrated Conclusion"
+                "85f201": "Integrated Conclusion",
+                "verdict": "Verdict",
+                "evidence": "Where the evidence agrees and conflicts",
+                "change": "What would change the verdict"
             },
             "InvestorFlowsSummary": {
                 "listLabel": "Investor flows items",
