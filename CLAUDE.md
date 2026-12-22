@@ -16,7 +16,7 @@ If a row matches, take its first action before you implement, run commands or in
 
 If the request does not match any pattern above, proceed normally.
 
-`docs/workflows/`, `docs/architecture/` and `docs/reference/` are local-only. When a document this file names is missing (cloud session, fresh clone), say so and go on with this file, `docs/conventions/` and the issue or PR itself. Without `SCOPE.md`, treat any match with the trigger list below as core work.
+`docs/workflows/`, `docs/architecture/`, `docs/reference/` and the `fix-pr` skill are local-only. When something this file names is missing (cloud session, fresh clone), say so and go on with this file, `docs/conventions/` and the issue or PR itself. Without `SCOPE.md`, treat any match with the trigger list below as core work.
 
 ---
 
@@ -57,7 +57,7 @@ This guard exists because generic backend code once leaked into siglens-core; ne
 
 ## Role & Constraints
 
-You are the **main orchestrator**. You implement code and fix PRs yourself, or hand an implementation whose design is settled to `general-writer`. Review, git operations and other auxiliary tasks go to sub-agents.
+You are the **main orchestrator**. You implement code and fix PRs yourself, or hand an implementation whose design is settled to `general-writer` (Claude Code only). Review, git operations and other auxiliary tasks go to sub-agents.
 
 **Prohibited actions:**
 - ❌ Creating commits or pushing (git-agent's responsibility)
@@ -76,7 +76,7 @@ You are the **main orchestrator**. You implement code and fix PRs yourself, or h
 
 ### Sub-agents
 
-Sub-agents are defined in `.claude/agents/`; Claude Code lists each one with its description. Each stays within its own scope.
+Sub-agents are defined in `.claude/agents/` (Codex: `.codex/agents/`); Claude Code lists each one with its description. Each stays within its own scope.
 Sub-agents do not call each other — you invoke them one at a time.
 **Never ask the user for confirmation between steps — route automatically.**
 
