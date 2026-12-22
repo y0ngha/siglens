@@ -318,12 +318,12 @@ describe('toKrMarketWrapInput', () => {
         });
     });
 
-    it('실적·배당락은 한국 글에 출처가 없어 입력의 못 모음에 항상 적는다', () => {
+    it('실적·배당락 일정은 못 모음에 적지 않고 수집이 못 모은 것만 적는다', () => {
         const input = toKrMarketWrapInput(
             buildKrCloseSnapshot({ missing: ['news'] })
         );
 
-        expect(input.missing).toEqual(['news', 'earnings', 'ex_dividend']);
+        expect(input.missing).toEqual(['news']);
     });
 
     it('마감 뒤 브리핑만 요약으로 싣는다', () => {
@@ -603,7 +603,7 @@ describe('toKrMarketPreopenInput', () => {
         expect('previousClose' in input).toBe(false);
     });
 
-    it('환율과 간밤 미국 장을 싣고 실적·배당락은 못 모음에 적는다', () => {
+    it('환율과 간밤 미국 장을 싣고 실적·배당락은 못 모음에 적지 않는다', () => {
         const input = toKrMarketPreopenInput(buildKrPreopenSnapshot());
 
         expect({
@@ -613,7 +613,7 @@ describe('toKrMarketPreopenInput', () => {
         }).toEqual({
             fx: '1,452.30원',
             overnight: 3,
-            missing: ['earnings', 'ex_dividend'],
+            missing: [],
         });
     });
 });
@@ -888,14 +888,14 @@ describe('한국 잠정 실적', () => {
         ).toBe(false);
     });
 
-    it('예정 실적 일정은 여전히 못 모음으로 알린다(잠정 실적을 실어도)', () => {
+    it('잠정 실적을 실어도 예정 실적 일정을 못 모음에 적지 않는다', () => {
         const input = toKrMarketWrapInput(
             buildKrCloseSnapshot({
                 provisionalEarnings: [KR_FIXTURE_PROVISIONAL_EARNING],
             })
         );
 
-        expect(input.missing).toContain('earnings');
+        expect(input.missing).not.toContain('earnings');
     });
 });
 
