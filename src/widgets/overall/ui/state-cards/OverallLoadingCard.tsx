@@ -6,7 +6,7 @@ import { cn } from '@/shared/lib/cn';
 import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import { Spinner } from '@/shared/ui/Spinner';
-import { OVERALL_TYPICAL_WAIT_SECONDS } from '../../utils/waitTime';
+import { OVERALL_TYPICAL_WAIT_MINUTES } from '../../utils/waitTime';
 
 const SKELETON_WIDTH_START_PCT = 85;
 const SKELETON_WIDTH_STEP_PCT = 12;
@@ -50,7 +50,7 @@ export function OverallLoadingCard({ variant }: OverallLoadingCardProps) {
                     {variant === 'checking'
                         ? t('loading.checking')
                         : t('loading.generating', {
-                              v0: OVERALL_TYPICAL_WAIT_SECONDS,
+                              v0: OVERALL_TYPICAL_WAIT_MINUTES,
                           })}
                 </p>
             </div>

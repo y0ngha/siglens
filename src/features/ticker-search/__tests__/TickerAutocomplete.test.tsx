@@ -51,6 +51,7 @@ function setupAutocomplete(overrides: Partial<UseAutocompleteReturn> = {}) {
         handleKeyDown: vi.fn(),
         handleFocus: vi.fn(),
         handleBlur: vi.fn(),
+        handleDropdownBlur: vi.fn(),
         handleSearchClick: vi.fn(),
         navigate: vi.fn(),
         prefetch: vi.fn(),
@@ -128,6 +129,24 @@ describe('TickerAutocomplete', () => {
                 koMessage('features.ticker-search.TickerAutocomplete.5dd6d9')
             )
         ).toBeInTheDocument();
+        // 못 찾은 말을 AI에게 넘기는 길이 함께 있다.
+        const askAi = screen.getByRole('link', {
+            name: new RegExp(koMessage('features.ticker-search.search.askAi')),
+        });
+        expect(decodeURIComponent(askAi.getAttribute('href') ?? '')).toContain(
+            '"xyz"'
+        );
+    });
+
+    it('폼 안의 값 선택기로 쓰면 결과가 없어도 AI로 내보내지 않는다', () => {
+        setupAutocomplete({
+            query: 'xyz',
+            isOpen: true,
+            status: 'empty',
+            results: [],
+        });
+        render(<TickerAutocomplete navigateOnSelect={false} />);
+        expect(screen.queryByRole('link')).toBeNull();
     });
 
     it('renders result items with option role', () => {

@@ -13,7 +13,11 @@ vi.mock('@/features/symbol-model/hooks/useAiAutoRunAllowed', () => ({
     useAiAutoRunAllowed: mockUseAiAutoRunAllowed,
 }));
 vi.mock('@/entities/news-article/hooks/useWaitForNewsCards', () => ({
-    useWaitForNewsCards: () => ({ isReady: true, pollError: null }),
+    useWaitForNewsCards: () => ({
+        isReady: true,
+        hasEnded: false,
+        pollError: null,
+    }),
 }));
 vi.mock('@/entities/news-article/hooks/useNewsAnalysisTrigger', () => ({
     useNewsAnalysisTrigger: () => undefined,

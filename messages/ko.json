@@ -18,6 +18,11 @@
                 "c6c674": "설정 안 함",
                 "f5162c": "회원 등급",
                 "fa7c86": "회원 탈퇴하기",
+                "linkMail": "메일과 알림",
+                "linkMailBody": "리포트를 받을 요일과 종목 알림을 정해요.",
+                "linkMyStocks": "내 종목",
+                "linkMyStocksBody": "관심종목과 보유종목을 봐요.",
+                "linksLabel": "바로 가기",
                 "siglensApi": "시그렌즈 API",
                 "tierFree": "일반",
                 "tierMember": "회원",
@@ -1470,7 +1475,8 @@
                 "editHolding": "{v0} 보유종목 수정",
                 "fc81e2": "삭제",
                 "holdingAverage": "평단 {price}",
-                "holdingQuantity": "수량 {quantity}"
+                "holdingQuantity": "수량 {quantity}",
+                "mailReport": "메일로 리포트 받기"
             },
             "PortfolioSignupCta": {
                 "body": "평단과 수량을 등록하면 종목마다 최근 가격 범위 안에서 내 평단이 어디쯤인지 보여 드려요.",
@@ -1644,6 +1650,8 @@
                 "removeRecentNamed": "{v0} ({v1}) 최근 검색에서 제거"
             },
             "search": {
+                "askAi": "AI에게 물어보기",
+                "askAiQuestion": "\"{query}\" 어떤 종목이야?",
                 "cancel": "취소",
                 "clearAll": "전체 삭제",
                 "loadFailed": "검색을 불러오지 못했어요",
@@ -6824,7 +6832,10 @@
                 "ce7156": "인증",
                 "e225a6": "로그인",
                 "ecb4cc": "회원가입",
-                "menuLabel": "사용자 메뉴 ({v0})"
+                "menuLabel": "사용자 메뉴 ({v0})",
+                "tierFree": "일반",
+                "tierMember": "회원",
+                "tierPro": "프로"
             },
             "githubRepoAria": "{v0} GitHub 저장소 (새 탭에서 열림)",
             "preferences": {
@@ -7366,7 +7377,7 @@
             },
             "loading": {
                 "checking": "저장된 종합 분석을 찾고 있어요.",
-                "generating": "종합 분석을 만들고 있어요. {v0}초쯤 걸려요."
+                "generating": "종합 분석을 만들고 있어요. {v0}분쯤 걸려요."
             },
             "summaryCard": {
                 "analyzedAt": "분석 시각",

@@ -14,9 +14,6 @@ vi.mock('@/entities/auth/server/getCurrentUser', () => ({
 vi.mock('@/entities/api-key/actions/getRegisteredProvidersAction', () => ({
     getRegisteredProvidersAction: vi.fn(),
 }));
-vi.mock('@/shared/lib/auth/tierLabel', () => ({
-    TIER_LABEL: { free: '무료' },
-}));
 vi.mock('@/shared/lib/seo', () => ({
     SITE_URL: 'https://siglens.io',
 }));

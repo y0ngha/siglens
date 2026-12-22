@@ -240,6 +240,7 @@ export function SymbolPageClient({
     const panelEndSlot = useMemo(
         () => (
             <ChartAnalysisNextActions
+                symbol={symbol.toUpperCase()}
                 overallHref={overallHref}
                 askAiLink={
                     <AskAiInlineLink
@@ -257,7 +258,7 @@ export function SymbolPageClient({
                 }
             />
         ),
-        [overallHref, symbolAssetName, locale, timeframe, alertTarget]
+        [symbol, overallHref, symbolAssetName, locale, timeframe, alertTarget]
     );
 
     return (

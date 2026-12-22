@@ -2,13 +2,15 @@
 
 import { useTranslations } from 'next-intl';
 import { useCallback, useRef, useState } from 'react';
-import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
+import { BUTTON_PRIMARY, TOUCH_TARGET_44 } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
+import { LINK_ACCENT } from '@/shared/lib/linkStyles';
 import { preferredScrollBehavior } from '@/shared/lib/scrollBehavior';
 import {
     HEADING_SECTION,
     HEADING_SUBSECTION,
 } from '@/shared/lib/typographyStyles';
+import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { usePortfolioSection } from '../hooks/usePortfolioSection';
 import { ACTION_BUTTON } from '../lib/holdingStyles';
 import { HoldingForm } from './HoldingForm';
@@ -43,6 +45,7 @@ export function PortfolioSection({
         refetch,
         headingRef,
         statusMessage,
+        offersMailReport,
         editingSymbol,
         confirmingDeleteSymbol,
         deletingSymbol,
@@ -107,6 +110,18 @@ export function PortfolioSection({
                     <span className="text-ui-success-text">
                         {statusMessage}
                     </span>
+                )}
+                {offersMailReport && (
+                    <>
+                        {' '}
+                        <Link
+                            href="/email-report"
+                            prefetch={false}
+                            className={cn(LINK_ACCENT, TOUCH_TARGET_44)}
+                        >
+                            {t('PortfolioSection.mailReport')}
+                        </Link>
+                    </>
                 )}
             </div>
 

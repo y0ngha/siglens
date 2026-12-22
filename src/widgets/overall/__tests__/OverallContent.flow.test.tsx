@@ -55,7 +55,11 @@ vi.mock(
         ...(await importOriginal<
             typeof import('@/entities/news-article/hooks/useWaitForNewsCards')
         >()),
-        useWaitForNewsCards: vi.fn(() => ({ isReady: true, pollError: null })),
+        useWaitForNewsCards: vi.fn(() => ({
+            isReady: true,
+            hasEnded: false,
+            pollError: null,
+        })),
     })
 );
 vi.mock('next/navigation', () => ({

@@ -17,6 +17,8 @@ import {
 /** {@link useWaitForNewsCards}의 반환값. */
 interface UseWaitForNewsCardsReturn {
     isReady: boolean;
+    /** 준비된 카드 없이 폴링이 끝났는가(뉴스가 없거나 시간 초과, 연속 실패). 더 기다려도 준비되지 않는다. */
+    hasEnded: boolean;
     pollError: Error | null;
 }
 
@@ -49,6 +51,7 @@ export function useWaitForNewsCards(
     enabled = true
 ): UseWaitForNewsCardsReturn {
     const [pollError, setPollError] = useState<Error | null>(null);
+    const [hasStopped, setHasStopped] = useState(false);
     // 렌더 중에 종목 변경을 감지해 초기화한다(React 권장 패턴).
     // https://react.dev/reference/react/useState#storing-information-from-previous-renders
     const [prevSymbol, setPrevSymbol] = useState(symbol);
@@ -81,6 +84,7 @@ export function useWaitForNewsCards(
             }
             countersRef.current = { symbol, counters: step.counters };
             if (step.error !== null) setPollError(step.error);
+            if (step.stop) setHasStopped(true);
             return step.stop ? 'stop' : 'continue';
         },
     });
@@ -88,10 +92,11 @@ export function useWaitForNewsCards(
     if (prevSymbol !== symbol) {
         setPrevSymbol(symbol);
         setPollError(null);
+        setHasStopped(false);
     }
 
     const isReady =
         initiallyReady || (data !== undefined && hasAnyEnrichedCard(data));
 
-    return { isReady, pollError };
+    return { isReady, hasEnded: hasStopped && !isReady, pollError };
 }

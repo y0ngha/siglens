@@ -18,6 +18,7 @@ import type {
 } from '@/shared/config/marketProfile/types';
 import { PlainAnalysisSwitch } from '@/shared/ui/PlainAnalysisSwitch';
 import { useOverallAnalysis } from './hooks/useOverallAnalysis';
+import { useRequestedOverallStart } from './hooks/useRequestedOverallStart';
 import { useTimeframeFromUrl } from './hooks/useTimeframeFromUrl';
 import { OverallView } from './OverallView';
 import { OverallNoticeBanner } from './ui/notice/OverallNoticeBanner';
@@ -65,7 +66,8 @@ interface OverallContentProps {
  *
  * 사용자가 기대하는 것은 결론이다. 그래서 마운트하면 저장된 분석부터 캐시로 찾고(`checking`),
  * 있으면 요약 카드와 함께 바로 보여 준다(다시 분석하기는 테두리 버튼). 없을 때만 다른 탭과 같은 시작 카드의 채움
- * 버튼 "AI 분석 시작"이 나온다. 분석 생성은 CTA 클릭(`trigger`)이나 재분석 클릭(`reanalyze`)으로만 시작된다.
+ * 버튼 "AI 분석 시작"이 나온다. 분석 생성은 사용자가 눌러야만 시작된다 — 이 화면의 CTA(`trigger`)와 재분석(`reanalyze`),
+ * 그리고 차트 탭의 "종합 분석 보기"다(`useRequestedOverallStart`: 그 버튼을 눌러 왔으면 한 번 더 누르게 하지 않는다).
  */
 export function OverallContent({
     symbol,
@@ -84,11 +86,11 @@ export function OverallContent({
     // 사용자가 누르는 시점엔 보강이 이미 시작돼 있다.
     const { allowed: autoRunAllowed } = useAiAutoRunAllowed(symbol);
     useNewsAnalysisTrigger(symbol, autoRunAllowed);
-    const { isReady: isCardsReady, pollError } = useWaitForNewsCards(
-        symbol,
-        hasEnrichedNews,
-        autoRunAllowed
-    );
+    const {
+        isReady: isCardsReady,
+        hasEnded: hasCardWaitEnded,
+        pollError,
+    } = useWaitForNewsCards(symbol, hasEnrichedNews, autoRunAllowed);
 
     // tf는 서버가 아니라 client가 URL에서 읽어 [symbol] ISR(정적 렌더)을 유지한다.
     const { tier, isTierHydrated } = useSymbolModel();
@@ -114,6 +116,16 @@ export function OverallContent({
         tier
     );
 
+    // 카드가 준비됐거나, 더 기다려도 준비되지 않는다(뉴스가 없거나 시간 초과). 뒤쪽에서 버튼을 계속 꺼 두면 나갈 길이 없다.
+    const isCardWaitOver = isCardsReady || hasCardWaitEnded;
+    const isStartRequested = useRequestedOverallStart({
+        symbol,
+        status: state.status,
+        // 설정이 확정되기 전에는 저장된 분석을 아직 찾지 않았다 — 그때 시작하면 찾기와 만들기가 함께 돈다.
+        canStart: isSettingsHydrated && isCardWaitOver && pollError === null,
+        trigger,
+    });
+
     useRegisterShareable({
         kind: 'overall',
         status: mapAnalysisStatus(state.status),
@@ -136,10 +148,13 @@ export function OverallContent({
     // 진행 중인 요청은 그 실패와 무관하므로 가리지 않는다.
     if (state.status === 'idle') {
         if (pollError !== null) return <OverallPollErrorCard />;
+        // 앞 화면에서 이미 분석을 청하고 왔다. 뉴스 카드 준비를 기다리는 동안에도 만드는 중으로 보여 준다.
+        if (isStartRequested)
+            return <OverallLoadingCard variant="generating" />;
         // /news와 동일 게이트 — 새 뉴스 fetch+분석을 백그라운드에서 끝낸 뒤 submit이 일어나야
         // submitNewsAnalysis cache key가 /news와 일치(axis hit)한다.
         return (
-            <OverallTriggerCta onTrigger={trigger} disabled={!isCardsReady} />
+            <OverallTriggerCta onTrigger={trigger} disabled={!isCardWaitOver} />
         );
     }
 

@@ -24,6 +24,7 @@ import { cn } from '@/shared/lib/cn';
 import { SITE_URL } from '@/shared/lib/seo';
 import { SURFACE_CARD, SURFACE_NESTED } from '@/shared/lib/surfaceStyles';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
+import { ArrowRightIcon } from '@/shared/ui/StrokeIcons';
 import { localePathToLogin } from '../../_personal/localePathToLogin';
 import { defaultModelLabel } from '../_lib/defaultModelLabel';
 import { ACCOUNT_PATH } from '../_lib/paths';
@@ -34,8 +35,7 @@ interface ProfileSectionProps {
 
 async function ProfileSection({ user }: ProfileSectionProps) {
     const t = await getTranslations('app.account');
-    // 회원 등급 이름. 사용자 메뉴의 영문 토큰(`TIER_LABEL`, "Member")과 달리 이 화면은 문장 속 한 칸이라 로케일 문구로
-    // 적는다. 키마다 `t()`를 그대로 불러야 추출기가 쓰이는 키로 본다(동적 키는 미사용으로 지워진다).
+    // 회원 등급 이름. 사용자 메뉴(`useTierLabel`)와 같은 말이다. 키마다 `t()`를 그대로 불러야 추출기가 쓰이는 키로 본다(동적 키는 미사용으로 지워진다).
     const tierLabel: Record<AuthUserRecord['tier'], string> = {
         free: t('page.tierFree'),
         member: t('page.tierMember'),
@@ -64,6 +64,53 @@ async function ProfileSection({ user }: ProfileSectionProps) {
                 <dd className="text-secondary-100">{tierLabel[user.tier]}</dd>
             </dl>
         </section>
+    );
+}
+
+/**
+ * 계정 화면에 온 사람이 다음으로 자주 찾는 두 곳. 아바타 메뉴에도 같은 길이 있지만, 이 화면에서 알림이나 내 종목을 찾는
+ * 사람은 이미 메뉴를 닫고 여기까지 온 뒤다. API 키 구역보다 먼저 둔다.
+ */
+async function AccountLinksSection() {
+    const t = await getTranslations('app.account');
+    const links = [
+        {
+            href: '/watchlist',
+            label: t('page.linkMyStocks'),
+            body: t('page.linkMyStocksBody'),
+        },
+        {
+            href: '/email-report',
+            label: t('page.linkMail'),
+            body: t('page.linkMailBody'),
+        },
+    ];
+    return (
+        <nav
+            aria-label={t('page.linksLabel')}
+            className={cn(SURFACE_CARD, 'px-6 py-2')}
+        >
+            <ul className="divide-y divide-secondary-700/60">
+                {links.map(link => (
+                    <li key={link.href}>
+                        <Link
+                            href={link.href}
+                            className="flex min-h-16 items-center justify-between gap-3 rounded py-3 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                        >
+                            <span className="min-w-0">
+                                <span className="block text-sm font-semibold text-secondary-100">
+                                    {link.label}
+                                </span>{' '}
+                                <span className="mt-0.5 block text-sm text-secondary-400">
+                                    {link.body}
+                                </span>
+                            </span>
+                            <ArrowRightIcon className="size-4 shrink-0 text-primary-300" />
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+        </nav>
     );
 }
 
@@ -105,7 +152,7 @@ export interface AccountContentProps {
 }
 
 /**
- * `/account` 회원 본문 — 프로필·AI 모델 API 키·시그렌즈 API·로그아웃·탈퇴 영역.
+ * `/account` 회원 본문 — 프로필·내 종목과 메일 링크·AI 모델 API 키·시그렌즈 API·로그아웃·탈퇴 영역.
  * 쿠키로 세션을 읽으므로 페이지의 Suspense 안에서 그려 머리말이 먼저 스트리밍되게 한다.
  * 세션과 키 데이터는 한 번에 병렬로 읽는다 — 키 액션들은 비회원이면 DB를 읽지 않고 빈 값을
  * 돌려주므로 세션 확인을 기다렸다 시작할 이유가 없다. 공개 API 출시 전에는 "시그렌즈 API"
@@ -128,7 +175,7 @@ export async function AccountContent({ locale }: AccountContentProps) {
         <>
             <ProfileSection user={user} />
 
-            {/* 메일 설정 카드는 두지 않는다 — 아바타 메뉴의 "메일과 알림"이 같은 화면으로 가는 같은 길이다. */}
+            <AccountLinksSection />
 
             <section
                 id={ACCOUNT_API_KEYS_SECTION_ID}

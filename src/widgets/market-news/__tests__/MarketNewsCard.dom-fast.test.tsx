@@ -28,25 +28,16 @@ const BASE: MarketNewsCardItem = {
 };
 
 describe('MarketNewsCard는', () => {
-    it('암호화폐 티커 칩을 표시하되 딥링크는 걸지 않는다', () => {
-        render(
-            <MarketNewsCard
-                category="crypto"
-                item={{ ...BASE, tickers: ['BTCUSD'] }}
-            />
+    it('화면이 있는 암호화폐 티커 칩도 뉴스 탭으로 딥링크한다', () => {
+        render(<MarketNewsCard item={{ ...BASE, tickers: ['BTCUSD'] }} />);
+        expect(screen.getByText('BTCUSD').closest('a')).toHaveAttribute(
+            'href',
+            '/BTCUSD/news'
         );
-        const chip = screen.getByText('BTCUSD');
-        // For non-stock categories, the chip must NOT be wrapped in an anchor.
-        expect(chip.closest('a')).toBeNull();
     });
 
     it('큐레이션 주식 티커 칩은 색인되는 뉴스 탭 /[symbol]/news로 딥링크한다', () => {
-        render(
-            <MarketNewsCard
-                category="stock"
-                item={{ ...BASE, tickers: ['AAPL'] }}
-            />
-        );
+        render(<MarketNewsCard item={{ ...BASE, tickers: ['AAPL'] }} />);
         expect(screen.getByText('AAPL').closest('a')).toHaveAttribute(
             'href',
             '/AAPL/news'
@@ -54,12 +45,7 @@ describe('MarketNewsCard는', () => {
     });
 
     it('큐레이션 밖(noindex 롱테일) 주식 티커 칩은 링크 없는 텍스트다', () => {
-        render(
-            <MarketNewsCard
-                category="stock"
-                item={{ ...BASE, tickers: ['ZZZNOTREAL'] }}
-            />
-        );
+        render(<MarketNewsCard item={{ ...BASE, tickers: ['ZZZNOTREAL'] }} />);
         const chip = screen.getByText('ZZZNOTREAL');
         expect(chip.closest('a')).toBeNull();
         expect(chip).toHaveAttribute('data-testid', 'ticker-chip');
@@ -70,22 +56,14 @@ describe('MarketNewsCard는', () => {
      * `relative z-10`으로 그 위에 올라와야 눌린다. 빠지면 칩이 덮여 죽는다.
      */
     it('주식 티커 칩 링크는 stretched link 위로 올라온다 (relative z-10)', () => {
-        render(
-            <MarketNewsCard
-                category="stock"
-                item={{ ...BASE, tickers: ['AAPL'] }}
-            />
-        );
+        render(<MarketNewsCard item={{ ...BASE, tickers: ['AAPL'] }} />);
         const chip = screen.getByText('AAPL').closest('a');
         expect(chip).toHaveClass('relative', 'z-10');
     });
 
     it('제목이 원문 새 탭 링크이고 링크 안에 링크가 없다', () => {
         const { container } = render(
-            <MarketNewsCard
-                category="stock"
-                item={{ ...BASE, tickers: ['AAPL'] }}
-            />
+            <MarketNewsCard item={{ ...BASE, tickers: ['AAPL'] }} />
         );
         const titleLink = screen.getByRole('link', { name: /BTC 상승/ });
         expect(titleLink).toHaveAttribute('href', 'https://example.com/btc');
@@ -95,10 +73,7 @@ describe('MarketNewsCard는', () => {
 
     it('제목이 비어 있으면 출처 이름이 링크 텍스트가 된다', () => {
         render(
-            <MarketNewsCard
-                category="general"
-                item={{ ...BASE, titleKo: null, titleEn: '' }}
-            />
+            <MarketNewsCard item={{ ...BASE, titleKo: null, titleEn: '' }} />
         );
         expect(screen.getByRole('link', { name: /CoinWire/ })).toHaveAttribute(
             'href',
@@ -109,7 +84,6 @@ describe('MarketNewsCard는', () => {
     it('분석 중(pending)인 카드도 제목은 링크다', () => {
         render(
             <MarketNewsCard
-                category="general"
                 item={{
                     ...BASE,
                     sentiment: null,
@@ -137,10 +111,7 @@ describe('MarketNewsCard는', () => {
             '%s → "%s"로 한국어 라벨을 보여 주고 raw enum은 노출하지 않는다',
             (value, label) => {
                 const { container } = render(
-                    <MarketNewsCard
-                        category="general"
-                        item={{ ...BASE, category: value }}
-                    />
+                    <MarketNewsCard item={{ ...BASE, category: value }} />
                 );
                 expect(screen.getByText(label)).toBeInTheDocument();
                 expect(container.textContent).not.toContain(value);
@@ -149,10 +120,7 @@ describe('MarketNewsCard는', () => {
 
         it('other는 배지를 그리지 않는다', () => {
             const { container } = render(
-                <MarketNewsCard
-                    category="general"
-                    item={{ ...BASE, category: 'other' }}
-                />
+                <MarketNewsCard item={{ ...BASE, category: 'other' }} />
             );
             expect(container.textContent).not.toMatch(/other|기타/);
         });
@@ -160,29 +128,20 @@ describe('MarketNewsCard는', () => {
         it('알 수 없는 값도 배지를 그리지 않는다', () => {
             const unknown = JSON.parse('"brand_new"');
             const { container } = render(
-                <MarketNewsCard
-                    category="general"
-                    item={{ ...BASE, category: unknown }}
-                />
+                <MarketNewsCard item={{ ...BASE, category: unknown }} />
             );
             expect(container.textContent).not.toContain('brand_new');
         });
     });
 
     it('티커가 없으면 칩 영역을 렌더하지 않는다', () => {
-        render(
-            <MarketNewsCard
-                category="general"
-                item={{ ...BASE, tickers: [] }}
-            />
-        );
+        render(<MarketNewsCard item={{ ...BASE, tickers: [] }} />);
         expect(screen.queryByTestId('ticker-chips')).toBeNull();
     });
 
     it('pending 상태(sentiment === null)에서 AnalysisSkeleton을 렌더하고 감성 배지 텍스트는 DOM에 없다', () => {
         render(
             <MarketNewsCard
-                category="crypto"
                 item={{
                     ...BASE,
                     sentiment: null,
@@ -211,7 +170,7 @@ describe('MarketNewsCard는', () => {
             summaryKo: null,
         };
         const { container, rerender } = render(
-            <MarketNewsCard category="crypto" item={pendingItem} />
+            <MarketNewsCard item={pendingItem} />
         );
 
         const skeletonSection = container.querySelector(
@@ -227,7 +186,7 @@ describe('MarketNewsCard는', () => {
             screen.getByTestId('news-card-link-placeholder')
         ).toBeInTheDocument();
 
-        rerender(<MarketNewsCard category="crypto" item={BASE} />);
+        rerender(<MarketNewsCard item={BASE} />);
 
         expect(screen.queryByTestId('news-card-link-placeholder')).toBeNull();
         expect(
@@ -241,12 +200,7 @@ describe('MarketNewsCard는', () => {
     });
 
     it('priceImpact === "high"일 때 카드 루트에 border-l-ui-warning 클래스가 있다', () => {
-        render(
-            <MarketNewsCard
-                category="crypto"
-                item={{ ...BASE, priceImpact: 'high' }}
-            />
-        );
+        render(<MarketNewsCard item={{ ...BASE, priceImpact: 'high' }} />);
         // The article element is the card root
         const article = screen.getByRole('article');
         expect(article.className).toContain('border-l-ui-warning');
@@ -255,7 +209,6 @@ describe('MarketNewsCard는', () => {
     it('titleKo === null이면 titleEn을 렌더한다', () => {
         render(
             <MarketNewsCard
-                category="general"
                 item={{ ...BASE, titleKo: null, titleEn: 'English Headline' }}
             />
         );
@@ -264,10 +217,7 @@ describe('MarketNewsCard는', () => {
 
     it('summaryKo가 있으면 해당 텍스트를 렌더한다', () => {
         render(
-            <MarketNewsCard
-                category="general"
-                item={{ ...BASE, summaryKo: 'BTC 요약이에요.' }}
-            />
+            <MarketNewsCard item={{ ...BASE, summaryKo: 'BTC 요약이에요.' }} />
         );
         expect(screen.getByText('BTC 요약이에요.')).toBeInTheDocument();
     });
@@ -276,7 +226,6 @@ describe('MarketNewsCard는', () => {
     it('사이드카 번역이 있으면 요약을 그 언어로 렌더한다', () => {
         render(
             <MarketNewsCard
-                category="general"
                 item={{
                     ...BASE,
                     summaryKo: 'BTC 요약이에요.',
@@ -293,32 +242,21 @@ describe('MarketNewsCard는', () => {
     /** H-3 — 카드가 원문 전문을 재게시하지 않는다. bodyKo가 있어도 렌더하지 않는다. */
     it('bodyKo가 있어도 본문 섹션을 렌더하지 않는다', () => {
         render(
-            <MarketNewsCard
-                category="general"
-                item={{ ...BASE, bodyKo: 'BTC 본문이에요.' }}
-            />
+            <MarketNewsCard item={{ ...BASE, bodyKo: 'BTC 본문이에요.' }} />
         );
         expect(screen.queryByText('BTC 본문이에요.')).not.toBeInTheDocument();
     });
 
     it('summaryKo와 출처가 함께 렌더된다', () => {
         render(
-            <MarketNewsCard
-                category="general"
-                item={{ ...BASE, summaryKo: 'BTC 요약이에요.' }}
-            />
+            <MarketNewsCard item={{ ...BASE, summaryKo: 'BTC 요약이에요.' }} />
         );
         expect(screen.getByText('BTC 요약이에요.')).toBeInTheDocument();
         expect(screen.getByText('CoinWire')).toBeInTheDocument();
     });
 
     it('sentiment === "bullish"이면 배지에 "긍정" 레이블과 bullish 클래스가 있다', () => {
-        render(
-            <MarketNewsCard
-                category="crypto"
-                item={{ ...BASE, sentiment: 'bullish' }}
-            />
-        );
+        render(<MarketNewsCard item={{ ...BASE, sentiment: 'bullish' }} />);
         const badge = screen.getByText(sentimentLabel('bullish', t));
         expect(badge).toBeInTheDocument();
         expect(badge.className).toContain(
@@ -328,10 +266,7 @@ describe('MarketNewsCard는', () => {
 
     it('주식 카드에 tickers=[AAPL, MSFT]이면 두 개의 ticker-chip이 올바른 href로 렌더된다 (S21)', () => {
         render(
-            <MarketNewsCard
-                category="stock"
-                item={{ ...BASE, tickers: ['AAPL', 'MSFT'] }}
-            />
+            <MarketNewsCard item={{ ...BASE, tickers: ['AAPL', 'MSFT'] }} />
         );
         const chips = screen.getAllByTestId('ticker-chip');
         expect(chips).toHaveLength(2);
@@ -352,10 +287,7 @@ describe('MarketNewsCard는', () => {
 
         it('같은 티커가 두 번 와도 칩을 모두 그리고 중복 key 경고가 없다', () => {
             render(
-                <MarketNewsCard
-                    category="stock"
-                    item={{ ...BASE, tickers: ['AAPL', 'AAPL'] }}
-                />
+                <MarketNewsCard item={{ ...BASE, tickers: ['AAPL', 'AAPL'] }} />
             );
             expect(screen.getAllByTestId('ticker-chip')).toHaveLength(2);
             const logged = consoleError.mock.calls
@@ -375,7 +307,7 @@ describe('MarketNewsCard는', () => {
         };
 
         it('보강 전 카드는 기본적으로 스켈레톤을 보인다', () => {
-            render(<MarketNewsCard category="general" item={PENDING} />);
+            render(<MarketNewsCard item={PENDING} />);
             expect(
                 screen.getByText(
                     koMessage('widgets.market-news.MarketNewsCard.d12df8')
@@ -384,13 +316,7 @@ describe('MarketNewsCard는', () => {
         });
 
         it('true이면 보강 전 카드도 스켈레톤 없이 그리고 출처를 보인다', () => {
-            render(
-                <MarketNewsCard
-                    category="general"
-                    item={PENDING}
-                    enrichmentStopped
-                />
-            );
+            render(<MarketNewsCard item={PENDING} enrichmentStopped />);
             expect(
                 screen.queryByText(
                     koMessage('widgets.market-news.MarketNewsCard.d12df8')

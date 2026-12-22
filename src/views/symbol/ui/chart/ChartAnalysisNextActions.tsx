@@ -9,9 +9,12 @@ import { cn } from '@/shared/lib/cn';
 import { trackPathClick } from '@/shared/lib/funnel/usageEvents';
 import { FunnelPathArea } from '@/shared/ui/FunnelPathArea';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
+import { requestOverallAnalysis } from '@/widgets/overall/utils/overallAnalysisRequest';
 import { useChartAlertLevels } from './ChartAlertLevelsContext';
 
 interface ChartAnalysisNextActionsProps {
+    /** 대문자 티커. 종합 탭이 저장된 분석이 없을 때 바로 시작할 종목이다. */
+    symbol: string;
     /** 종합 탭 경로(`/AAPL/overall`). 종합 탭이 없는 자산이면 `null` — 채움 링크를 그리지 않는다. */
     overallHref: string | null;
     /** 테두리 링크 "AI에게 묻기"(`AskAiInlineLink`). */
@@ -41,6 +44,7 @@ interface ChartAnalysisNextActionsProps {
  * 링크와 버튼 모두 `min-h-11`이라 나타나도 아래 내용이 밀리지 않는다.
  */
 export function ChartAnalysisNextActions({
+    symbol,
     overallHref,
     askAiLink,
     alert,
@@ -57,7 +61,14 @@ export function ChartAnalysisNextActions({
                     // 화면에 들어오기만 해도 종합 탭 RSC 페이로드(수 MB, 엣지 캐시 밖)를 받지 않게 한다 —
                     // 탭 레일(`SymbolTabs`)과 같은 이유다.
                     prefetch={false}
-                    onClick={event => trackPathClick('chart_overall', event)}
+                    onClick={event => {
+                        trackPathClick('chart_overall', event);
+                        // 이 버튼이 곧 분석 요청이다 — 종합 탭에서 시작 버튼을 한 번 더 누르게 하지 않는다.
+                        // 새 탭·새 창으로 여는 클릭은 이 탭의 이동이 아니라 요청을 남기지 않는다.
+                        if (event.metaKey || event.ctrlKey || event.shiftKey)
+                            return;
+                        requestOverallAnalysis(symbol);
+                    }}
                     className={cn(
                         BUTTON_PRIMARY,
                         'min-h-11 w-full px-4 text-sm'

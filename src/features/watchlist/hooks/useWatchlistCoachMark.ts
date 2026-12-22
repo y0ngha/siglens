@@ -13,7 +13,7 @@ import {
 } from '../lib/coachMarkStorage';
 
 interface UseWatchlistCoachMarkOptions {
-    /** 하이드레이션 후 관심종목이 0개이고 호출부가 코치 마크를 원할 때만 true. */
+    /** 회원이고, 하이드레이션 후 관심종목이 0개이며, 호출부가 코치 마크를 원할 때만 true. */
     enabled: boolean;
 }
 

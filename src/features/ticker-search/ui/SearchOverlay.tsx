@@ -18,6 +18,8 @@ import {
 import { normalizeLabel } from '../lib/normalizeLabel';
 import { POPULAR_ALL_PATH } from '../lib/popularPreview';
 import { SEARCH_PLACEHOLDER_KEY } from '../lib/searchLabels';
+import { hasNoResults } from '../lib/searchStatus';
+import { AskAiAboutQueryLink } from './AskAiAboutQueryLink';
 import { OverlayPopularPreview } from './search-overlay/OverlayPopularPreview';
 import { OverlayRecentSearches } from './search-overlay/OverlayRecentSearches';
 import { OverlayResults } from './search-overlay/OverlayResults';
@@ -172,6 +174,15 @@ function SearchOverlayBody({
         inputRef.current?.focus();
     }
 
+    const popularPreview = (
+        <OverlayPopularPreview
+            onSelect={handleSelect}
+            addMode={addMode}
+            // 담기 모드는 이동하지 않으므로 인기 종목 화면으로 가는 링크도 없다.
+            onShowAll={onNavigate ? () => onNavigate(POPULAR_ALL_PATH) : null}
+        />
+    );
+
     const portalTarget = typeof document === 'undefined' ? null : document.body;
     if (!portalTarget) return null;
 
@@ -267,12 +278,26 @@ function SearchOverlayBody({
                 </p>
 
                 {hasQuery ? (
-                    <OverlayResults
-                        results={results}
-                        status={status}
-                        onSelect={handleSelect}
-                        addMode={addMode}
-                    />
+                    <>
+                        <OverlayResults
+                            results={results}
+                            status={status}
+                            onSelect={handleSelect}
+                            addMode={addMode}
+                        />
+                        {/* 못 찾은 화면을 안내 한 줄로 끝내지 않는다(UX.md#UX-4). 친 말을 AI에게 넘기거나 인기 종목에서
+                            고른다. 담기 모드는 고르러 온 것이라 AI로 내보내지 않는다. */}
+                        {hasNoResults(status) && (
+                            <>
+                                {!addMode && (
+                                    <div className="flex justify-center">
+                                        <AskAiAboutQueryLink query={query} />
+                                    </div>
+                                )}
+                                {popularPreview}
+                            </>
+                        )}
+                    </>
                 ) : (
                     <>
                         {/* 최근 검색은 다녀간 곳이라 담기 상태를 보이지 않는다. 담기 모드에서는 인기 종목만 둔다. */}
@@ -283,16 +308,7 @@ function SearchOverlayBody({
                                 onClearAll={handleClearAll}
                             />
                         )}
-                        <OverlayPopularPreview
-                            onSelect={handleSelect}
-                            addMode={addMode}
-                            // 담기 모드는 이동하지 않으므로 인기 종목 화면으로 가는 링크도 없다.
-                            onShowAll={
-                                onNavigate
-                                    ? () => onNavigate(POPULAR_ALL_PATH)
-                                    : null
-                            }
-                        />
+                        {popularPreview}
                     </>
                 )}
             </div>
