@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.137.6](https://github.com/y0ngha/siglens/compare/v0.137.5...v0.137.6) (2026-12-22)
+
+### Bug Fixes
+
+* 종목 검색에서 상장 폐지 종목을 빼고 PC 검색 행 호버를 별표까지 넓힌다 ([#1682](https://github.com/y0ngha/siglens/issues/1682)) ([281cf90](https://github.com/y0ngha/siglens/commit/281cf90aff82ab45f36811984883490bd54f2a65))
+
 ## [0.137.5](https://github.com/y0ngha/siglens/compare/v0.137.4...v0.137.5) (2026-12-21)
 
 ### Bug Fixes
