@@ -19,6 +19,10 @@ import {
 import { preferPrimaryListing } from '../lib/preferPrimaryListing';
 import { rankByRelevance } from '../lib/searchRelevance';
 import { deduplicateResults, isKoreanInput } from '../lib/ticker';
+import {
+    activelyTradingSymbolsNow,
+    dropInactiveUsListings,
+} from './activelyTradingSymbols';
 import { searchCryptoAssets } from './cryptoAssetStore';
 import {
     filterUsExchanges,
@@ -105,13 +109,18 @@ export async function searchTicker(
             // 크립토 DB 오류가 주식 결과를 버리지 않도록 catch를 분리한다.
             searchCryptoAssets(trimmed).catch((): TickerSearchResult[] => []),
         ]);
+        // 한글명 저장소에도 예전에 번역해 둔 폐지 종목(`SNDKV` → 샌디스크)이 남아 있다.
+        const active = activelyTradingSymbolsNow(options);
         // deduplicateResults는 한 심볼이 두 저장소에 모두 있는 드문 경우를 막는다.
         // 한글 질의가 바로 이 중복이 생기는 경로다 — `삼성전자`가 KOSPI 상장과
         // 미국 장외 비후원(SSNLF) 둘 다로 잡힌다. 영문 경로에만 걸면 정작 문제가
         // 생기는 쪽에는 적용되지 않는다.
         const ranked = preferPrimaryListing(
             rankByRelevance(
-                deduplicateResults([...stockResults, ...cryptoResults]),
+                deduplicateResults([
+                    ...dropInactiveUsListings(stockResults, active),
+                    ...cryptoResults,
+                ]),
                 trimmed
             )
         );
@@ -137,6 +146,8 @@ export async function searchTicker(
         }
     }
 
+    // 상장 폐지 심볼(`SNDKV` 등)을 거를 거래 중 목록 — 기다리지 않는다. 아직 없으면 null이고 거르지 않는다.
+    const active = activelyTradingSymbolsNow(options);
     const [symbolResults, nameResults, cryptoResults, krResults] =
         await Promise.all([
             searchBySymbol(trimmed),
@@ -149,12 +160,13 @@ export async function searchTicker(
             searchKrEquity(trimmed).catch((): TickerSearchResult[] => []),
         ]);
 
-    const merged = deduplicateResults([
+    const candidates = deduplicateResults([
         ...filterUsExchanges(symbolResults).map(toTickerSearchResult),
         ...filterUsExchanges(nameResults).map(toTickerSearchResult),
         ...cryptoResults,
         ...krResults,
     ]);
+    const merged = dropInactiveUsListings(candidates, active);
 
     const koreanNames = await getKoreanNames(merged.map(r => r.symbol));
 
@@ -187,14 +199,19 @@ export async function searchTicker(
     // 서버 키 LLM을 못 쓰는 흐름(공개 API)이 번역 없는 결과를 웹이 읽는 캐시(24시간)에 쓰면, 웹이 그 캐시를
     // 적중해 번역을 시도할 기회를 잃는다. 그런 결과는 API 전용 키에 1시간만 두어 반복 호출이 FMP/Yahoo를
     // 다시 부르지 않게 한다(웹은 이 키를 읽지 않는다). 번역이 끝난 결과는 그대로 공유 캐시에 쓴다.
+    // 거래 중 목록으로 확정하지 못한 결과도 같은 1시간만 둔다. 목록 없이(`active === null`) 만든 결과에는
+    // 폐지 심볼이 섞일 수 있고, 목록에 없어 뺀 행이 있으면 그중 목록을 받은 뒤 상장한 종목(IPO 당일)이 있을
+    // 수 있다. 24시간을 두면 목록이 바뀐 뒤에도 하루 동안 그 결과가 남는다.
     if (cache) {
         const apiOnly = !translate && unmapped.length > 0;
+        const shortLived =
+            apiOnly || active === null || merged.length < candidates.length;
         fireAndForget(
             cache
                 .set(
                     apiOnly ? buildApiTickerSearchCacheKey(trimmed) : cacheKey,
                     final,
-                    apiOnly
+                    shortLived
                         ? API_UNTRANSLATED_CACHE_TTL
                         : TICKER_SEARCH_CACHE_TTL
                 )

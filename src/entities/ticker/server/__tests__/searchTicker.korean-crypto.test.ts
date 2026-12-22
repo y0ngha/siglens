@@ -12,6 +12,10 @@ vi.mock('../koreanNameStore', () => ({
 vi.mock('../cryptoAssetStore', () => ({
     searchCryptoAssets: mockSearchCryptoAssets,
 }));
+vi.mock('../activelyTradingSymbols', () => ({
+    activelyTradingSymbolsNow: () => null,
+    dropInactiveUsListings: (rows: unknown[]) => rows,
+}));
 vi.mock('../fmpTickerApi', () => ({
     searchBySymbol: vi.fn().mockResolvedValue([]),
     searchByName: vi.fn().mockResolvedValue([]),

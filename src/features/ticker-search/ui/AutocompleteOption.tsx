@@ -41,6 +41,12 @@ export function AutocompleteOption({
 }: AutocompleteOptionProps) {
     const { primaryName, secondaryName } = resultDisplayNames(result);
     const badge = marketBadgeSpec(result);
+    // 호버·방향키 강조는 행 전체에 칠한다 — ★가 붙으면 바깥 래퍼가 행이라 거기에, 아니면 옵션 자신에.
+    // 옵션에만 칠하면 ★ 칸이 강조 밖에 남아 행이 둘로 잘려 보인다.
+    const rowHighlight = cn(
+        'hover:bg-secondary-700 transition-colors',
+        isSelected && 'bg-secondary-700'
+    );
 
     const option = (
         <button
@@ -52,9 +58,10 @@ export function AutocompleteOption({
             onClick={() => onSelect(result.symbol, primaryName)}
             onMouseEnter={() => onPrefetch(result.symbol)}
             className={cn(
-                'hover:bg-secondary-700 focus-visible:ring-primary-500 px-4 py-2 text-left transition-colors focus-visible:ring-1 focus-visible:outline-none',
-                showWatchlistStar ? 'min-w-0 flex-1' : 'w-full',
-                isSelected && 'bg-secondary-700'
+                'focus-visible:ring-primary-500 px-4 py-2 text-left focus-visible:ring-1 focus-visible:outline-none',
+                showWatchlistStar
+                    ? 'min-w-0 flex-1'
+                    : cn('w-full', rowHighlight)
             )}
         >
             {/* 회사명이 먼저, 티커가 뒤 — 사용자는 티커가 아니라 이름으로 종목을
@@ -99,7 +106,7 @@ export function AutocompleteOption({
     // 소유한다(`role="none"` 래퍼만으로는 ★ 버튼이 listbox의 자식으로 남는다). 보조기술 사용자는
     // 버튼 목록인 모바일 검색 오버레이의 ★나 종목 헤더 ☆로 담는다.
     return (
-        <div role="none" className="flex items-center">
+        <div role="none" className={cn('flex items-center', rowHighlight)}>
             {option}
             <SearchWatchlistStar
                 symbol={result.symbol}

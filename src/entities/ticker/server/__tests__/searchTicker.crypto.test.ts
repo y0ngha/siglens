@@ -6,6 +6,10 @@ const { mockSearchBySymbol, mockSearchByName, mockSearchCryptoAssets } =
         mockSearchCryptoAssets: vi.fn(),
     }));
 
+vi.mock('../activelyTradingSymbols', () => ({
+    activelyTradingSymbolsNow: () => null,
+    dropInactiveUsListings: (rows: unknown[]) => rows,
+}));
 vi.mock('../fmpTickerApi', () => ({
     searchBySymbol: mockSearchBySymbol,
     searchByName: mockSearchByName,

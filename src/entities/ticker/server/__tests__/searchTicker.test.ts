@@ -8,6 +8,8 @@ const {
     setKoreanTickersMock,
     translateCompanyNamesMock,
     searchKrEquityMock,
+    activeSymbolsMock,
+    searchCryptoAssetsMock,
 } = vi.hoisted(() => ({
     mockCache: {
         get: vi.fn(),
@@ -22,6 +24,8 @@ const {
     setKoreanTickersMock: vi.fn(),
     translateCompanyNamesMock: vi.fn(),
     searchKrEquityMock: vi.fn(),
+    activeSymbolsMock: vi.fn(),
+    searchCryptoAssetsMock: vi.fn(),
 }));
 
 vi.mock('@y0ngha/siglens-core', async () => ({
@@ -48,11 +52,15 @@ vi.mock('../koreanTranslator', () => ({
 // Crypto results are tested separately in searchTicker.crypto.test.ts.
 // Equity test cases return [] so the existing equity path is unaffected.
 vi.mock('../cryptoAssetStore', () => ({
-    searchCryptoAssets: vi.fn().mockResolvedValue([]),
+    searchCryptoAssets: (q: string) => searchCryptoAssetsMock(q),
 }));
 // 라틴 질의(`lg innotek`)는 yahoo 국내 검색도 함께 태운다 — 목이 없으면 실제 호출로 샌다.
 vi.mock('../krEquitySearch', () => ({
     searchKrEquity: (q: string) => searchKrEquityMock(q),
+}));
+vi.mock('../activelyTradingSymbols', async () => ({
+    ...(await vi.importActual('../activelyTradingSymbols')),
+    activelyTradingSymbolsNow: () => activeSymbolsMock(),
 }));
 
 import type { CacheProvider } from '@y0ngha/siglens-core';
@@ -128,6 +136,11 @@ describe('searchTicker', () => {
         translateCompanyNamesMock.mockResolvedValue({});
         searchKrEquityMock.mockReset();
         searchKrEquityMock.mockResolvedValue([]);
+        // 기본은 목록을 못 받은 상태(null) — 거르지 않는다.
+        activeSymbolsMock.mockReset();
+        activeSymbolsMock.mockReturnValue(null);
+        searchCryptoAssetsMock.mockReset();
+        searchCryptoAssetsMock.mockResolvedValue([]);
     });
 
     afterEach(() => {
@@ -476,7 +489,7 @@ describe('searchTicker', () => {
             },
         ]);
         expect(mockCache.set).toHaveBeenCalledWith(
-            'ticker:search:v4:aapl',
+            'ticker:search:v5:aapl',
             result,
             expect.any(Number)
         );
@@ -536,10 +549,10 @@ describe('searchTicker', () => {
             buildApiTickerSearchCacheKey('x')
         );
         expect(buildApiTickerSearchCacheKey('x')).toMatch(
-            /^ticker:search:api-untranslated:v4:/
+            /^ticker:search:api-untranslated:v5:/
         );
-        // 웹 키는 어떤 입력이든 `ticker:search:v4:`로 시작해 API 접두와 겹치지 않는다.
-        expect(buildTickerSearchCacheKey('api-untranslated:v4:x')).not.toBe(
+        // 웹 키는 어떤 입력이든 `ticker:search:v5:`로 시작해 API 접두와 겹치지 않는다.
+        expect(buildTickerSearchCacheKey('api-untranslated:v5:x')).not.toBe(
             buildApiTickerSearchCacheKey('x')
         );
     });
@@ -547,6 +560,8 @@ describe('searchTicker', () => {
     describe('API가 남긴 번역 없는 결과와 웹', () => {
         let store: Map<string, unknown>;
         beforeEach(() => {
+            // 웹 캐시 수명(24시간) 경로 — 거래 중 목록을 받은 상태다.
+            activeSymbolsMock.mockReturnValue(new Set(['AAPL']));
             store = new Map();
             mockCache.get.mockImplementation(
                 async (key: string) => store.get(key) ?? null
@@ -604,6 +619,7 @@ describe('searchTicker', () => {
     });
 
     it('서버 키 LLM을 막은 흐름이라도 번역이 이미 다 된 결과는 캐시에 쓴다', async () => {
+        activeSymbolsMock.mockReturnValue(new Set(['AAPL']));
         mockCache.get.mockResolvedValue(null);
         searchBySymbolMock.mockResolvedValue([apple]);
         searchByNameMock.mockResolvedValue([]);
@@ -716,6 +732,117 @@ describe('searchTicker', () => {
         getKoreanNamesMock.mockResolvedValue({});
         const result = await searchTicker('AAPL');
         expect(result).toHaveLength(1);
+    });
+
+    describe('상장 폐지 심볼', () => {
+        const sndk = {
+            symbol: 'SNDK',
+            name: 'Sandisk Corporation',
+            currency: 'USD',
+            exchange: 'NASDAQ',
+            exchangeFullName: 'NASDAQ Global Select',
+        };
+        // 2025-02 분사 때 며칠만 쓰인 when-issued 티커 — FMP 검색이 여전히 돌려준다.
+        const sndkv = {
+            ...sndk,
+            symbol: 'SNDKV',
+            exchangeFullName: 'NASDAQ Global Market',
+        };
+        const cryptoRow: TickerSearchResult = {
+            symbol: 'SNDKUSD',
+            name: 'Not a stock',
+            exchange: 'CRYPTO',
+            exchangeFullName: 'CRYPTO',
+        };
+
+        beforeEach(() => {
+            mockCache.get.mockResolvedValue(null);
+            getKoreanNamesMock.mockResolvedValue({});
+        });
+
+        it('거래 중 목록에 없는 미국 심볼은 심볼·이름 검색 양쪽에서 뺀다', async () => {
+            activeSymbolsMock.mockReturnValue(new Set(['SNDK']));
+            searchBySymbolMock.mockResolvedValue([sndk, sndkv]);
+            searchByNameMock.mockResolvedValue([sndkv, sndk]);
+
+            const result = await searchTicker('sndk');
+            expect(result.map(r => r.symbol)).toEqual(['SNDK']);
+        });
+
+        it('목록을 못 받으면(null) 거르지 않는다', async () => {
+            searchBySymbolMock.mockResolvedValue([sndk, sndkv]);
+            searchByNameMock.mockResolvedValue([]);
+
+            const result = await searchTicker('sndk');
+            expect(result.map(r => r.symbol).sort()).toEqual(['SNDK', 'SNDKV']);
+        });
+
+        it.each([
+            [
+                '목록이 모든 행을 확인하면 24시간',
+                new Set(['SNDK', 'SNDKV']),
+                'long',
+            ],
+            // 뺀 행 중 목록을 받은 뒤 상장한 종목이 있을 수 있다
+            ['목록에 없어 뺀 행이 있으면 1시간', new Set(['SNDK']), 'short'],
+            ['목록이 아직 없으면 1시간', null, 'short'],
+        ] as const)('웹 캐시 수명: %s', async (_label, active, ttl) => {
+            createCacheProviderMock.mockReturnValue(mockCache);
+            mockCache.set.mockResolvedValue(undefined);
+            searchBySymbolMock.mockResolvedValue([sndk, sndkv]);
+            searchByNameMock.mockResolvedValue([]);
+            activeSymbolsMock.mockReturnValue(active);
+
+            await searchTicker('sndk');
+            expect(mockCache.set).toHaveBeenLastCalledWith(
+                'ticker:search:v5:sndk',
+                expect.any(Array),
+                ttl === 'long'
+                    ? TICKER_SEARCH_CACHE_TTL
+                    : API_UNTRANSLATED_CACHE_TTL
+            );
+        });
+
+        it('한글 질의도 한글명 저장소의 폐지 종목을 뺀다(국내 종목은 남긴다)', async () => {
+            activeSymbolsMock.mockReturnValue(new Set(['SNDK']));
+            searchByKoreanNameMock.mockResolvedValue([
+                { ...sndk, koreanName: '샌디스크' },
+                { ...sndkv, koreanName: '샌디스크' },
+                {
+                    symbol: '000660.KS',
+                    name: 'SK hynix Inc.',
+                    koreanName: '샌디스크 아님',
+                    exchange: 'KSC',
+                    exchangeFullName: 'KOSPI',
+                },
+            ]);
+
+            const result = await searchTicker('샌디스크');
+            expect(result.map(r => r.symbol).sort()).toEqual([
+                '000660.KS',
+                'SNDK',
+            ]);
+        });
+
+        it('크립토·국내 주식 결과는 목록과 무관하게 남는다', async () => {
+            activeSymbolsMock.mockReturnValue(new Set(['SNDK']));
+            searchBySymbolMock.mockResolvedValue([sndk]);
+            searchByNameMock.mockResolvedValue([]);
+            searchKrEquityMock.mockResolvedValue([
+                {
+                    symbol: '000660.KS',
+                    name: 'SK hynix Inc.',
+                    exchange: 'KSC',
+                    exchangeFullName: 'KOSPI',
+                },
+            ]);
+            searchCryptoAssetsMock.mockResolvedValue([cryptoRow]);
+
+            const result = await searchTicker('sndk');
+            expect(result.map(r => r.symbol).sort()).toEqual(
+                ['000660.KS', 'SNDK', 'SNDKUSD'].sort()
+            );
+        });
     });
 
     it('US 거래소가 아닌 결과는 제외한다', async () => {

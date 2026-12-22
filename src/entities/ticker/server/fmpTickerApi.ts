@@ -8,19 +8,12 @@ import {
 import { MS_PER_SECOND } from '@/shared/config/time';
 import { toFmpSearchSymbol } from '@/shared/lib/fmpSymbol';
 import type { TickerSearchResult } from '@/shared/lib/types';
+import { US_EXCHANGES } from '../lib/usExchanges';
 import type { FmpSearchResult } from '../model';
 
 const FMP_BASE_URL = 'https://financialmodelingprep.com/stable';
 const FMP_SEARCH_LIMIT = 20;
 const FMP_FETCH_TIMEOUT_MS = MS_PER_SECOND * 10;
-const US_EXCHANGES: ReadonlySet<string> = new Set([
-    'NYSE',
-    'NASDAQ',
-    'AMEX',
-    'CBOE',
-    'OTC',
-    'PNK',
-]);
 
 type FmpEndpoint = 'search-symbol' | 'search-name';
 

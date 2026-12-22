@@ -66,8 +66,10 @@ export const CRYPTO_FMP_LIST_CACHE_KEY = 'crypto:fmp-list';
  * v3: 동점 처리 추가 — 일치한 필드가 짧은 쪽 → 인기 순위 → 입력 순서(2026-10).
  * v4: 크립토 검색어의 `%`·`_`를 글자 그대로 매칭(2026-10). 이전 키에는 `_` 검색이 모든 크립토에
  *     매칭된 결과가 남아 있다.
+ * v5: 거래 중이 아닌 미국 심볼(상장 폐지·when-issued `SNDKV` 등)을 뺀다(2026-12). 이전 키에는 그 심볼이
+ *     남아 있다.
  */
-const TICKER_SEARCH_CACHE_VERSION = 'v4';
+const TICKER_SEARCH_CACHE_VERSION = 'v5';
 
 export function buildTickerSearchCacheKey(query: string): string {
     return `ticker:search:${TICKER_SEARCH_CACHE_VERSION}:${query.toLowerCase()}`;
