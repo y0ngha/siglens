@@ -21,7 +21,7 @@ import { rankByRelevance } from '../lib/searchRelevance';
 import { deduplicateResults, isKoreanInput } from '../lib/ticker';
 import {
     activelyTradingSymbolsNow,
-    isInactiveUsListing,
+    dropInactiveUsListings,
 } from './activelyTradingSymbols';
 import { searchCryptoAssets } from './cryptoAssetStore';
 import {
@@ -109,18 +109,16 @@ export async function searchTicker(
             // 크립토 DB 오류가 주식 결과를 버리지 않도록 catch를 분리한다.
             searchCryptoAssets(trimmed).catch((): TickerSearchResult[] => []),
         ]);
+        // 한글명 저장소에도 예전에 번역해 둔 폐지 종목(`SNDKV` → 샌디스크)이 남아 있다.
+        const active = activelyTradingSymbolsNow(options);
         // deduplicateResults는 한 심볼이 두 저장소에 모두 있는 드문 경우를 막는다.
         // 한글 질의가 바로 이 중복이 생기는 경로다 — `삼성전자`가 KOSPI 상장과
         // 미국 장외 비후원(SSNLF) 둘 다로 잡힌다. 영문 경로에만 걸면 정작 문제가
         // 생기는 쪽에는 적용되지 않는다.
-        // 한글명 저장소에도 예전에 번역해 둔 폐지 종목(`SNDKV` → 샌디스크)이 남아 있다.
-        const active = activelyTradingSymbolsNow(options);
         const ranked = preferPrimaryListing(
             rankByRelevance(
                 deduplicateResults([
-                    ...stockResults.filter(
-                        r => !isInactiveUsListing(r, active)
-                    ),
+                    ...dropInactiveUsListings(stockResults, active),
                     ...cryptoResults,
                 ]),
                 trimmed
@@ -168,7 +166,7 @@ export async function searchTicker(
         ...cryptoResults,
         ...krResults,
     ]);
-    const merged = candidates.filter(r => !isInactiveUsListing(r, active));
+    const merged = dropInactiveUsListings(candidates, active);
 
     const koreanNames = await getKoreanNames(merged.map(r => r.symbol));
 

@@ -15,7 +15,7 @@ import { MS_PER_HOUR, MS_PER_MINUTE } from '@/shared/config/time';
 import {
     __resetActivelyTradingSymbolsForTests,
     activelyTradingSymbolsNow,
-    isInactiveUsListing,
+    dropInactiveUsListings,
 } from '../activelyTradingSymbols';
 
 const T0 = 1_700_000_000_000;
@@ -103,7 +103,14 @@ describe('activelyTradingSymbolsNow', () => {
     });
 
     it.each([
-        ['HTTP 오류', () => new Response('x', { status: 500 })],
+        [
+            // 본문이 멀쩡한 목록이어도 상태 코드가 오류면 믿지 않는다
+            'HTTP 오류',
+            () =>
+                new Response(JSON.stringify([{ symbol: 'SNDK' }]), {
+                    status: 500,
+                }),
+        ],
         ['배열이 아닌 응답', () => okResponse({ error: 'limit' })],
         ['빈 목록', () => okResponse([])],
     ])(
@@ -147,28 +154,21 @@ describe('activelyTradingSymbolsNow', () => {
     );
 });
 
-describe('isInactiveUsListing', () => {
-    const active = new Set(['SNDK']);
+describe('dropInactiveUsListings', () => {
+    const rows = [
+        { symbol: 'SNDK', exchange: 'NASDAQ' },
+        { symbol: 'SNDKV', exchange: 'NASDAQ' },
+        { symbol: '000660.KS', exchange: 'KSC' },
+        { symbol: 'BTCUSD', exchange: 'CRYPTO' },
+    ];
 
-    it('미국 거래소 행이 목록에 없을 때만 참이다', () => {
+    it('목록에 없는 미국 거래소 행만 뺀다(크립토·국내 주식은 남긴다)', () => {
         expect(
-            isInactiveUsListing({ symbol: 'SNDKV', exchange: 'NASDAQ' }, active)
-        ).toBe(true);
-        expect(
-            isInactiveUsListing({ symbol: 'SNDK', exchange: 'NASDAQ' }, active)
-        ).toBe(false);
+            dropInactiveUsListings(rows, new Set(['SNDK'])).map(r => r.symbol)
+        ).toEqual(['SNDK', '000660.KS', 'BTCUSD']);
     });
 
-    it('목록이 없거나, 미국 거래소 행이 아니면(크립토·국내 주식) 거짓이다', () => {
-        expect(
-            isInactiveUsListing({ symbol: 'SNDKV', exchange: 'NASDAQ' }, null)
-        ).toBe(false);
-        expect(
-            isInactiveUsListing(
-                { symbol: '000660.KS', exchange: 'KSC' },
-                active
-            )
-        ).toBe(false);
-        expect(isInactiveUsListing({ symbol: 'BTCUSD' }, active)).toBe(false);
+    it('목록이 없으면 아무것도 빼지 않는다', () => {
+        expect(dropInactiveUsListings(rows, null)).toEqual(rows);
     });
 });

@@ -8,7 +8,7 @@ const { mockSearchBySymbol, mockSearchByName, mockSearchCryptoAssets } =
 
 vi.mock('../activelyTradingSymbols', () => ({
     activelyTradingSymbolsNow: () => null,
-    isInactiveUsListing: () => false,
+    dropInactiveUsListings: (rows: unknown[]) => rows,
 }));
 vi.mock('../fmpTickerApi', () => ({
     searchBySymbol: mockSearchBySymbol,

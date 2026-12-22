@@ -14,7 +14,7 @@ vi.mock('../cryptoAssetStore', () => ({
 }));
 vi.mock('../activelyTradingSymbols', () => ({
     activelyTradingSymbolsNow: () => null,
-    isInactiveUsListing: () => false,
+    dropInactiveUsListings: (rows: unknown[]) => rows,
 }));
 vi.mock('../fmpTickerApi', () => ({
     searchBySymbol: vi.fn().mockResolvedValue([]),

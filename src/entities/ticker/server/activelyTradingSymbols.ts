@@ -10,10 +10,7 @@ import {
     fireAndForget,
     type BackgroundTaskOptions,
 } from '@/shared/lib/backgroundTask';
-import {
-    __resetSingleFlightForTests,
-    createSingleFlight,
-} from '@/shared/lib/singleFlight';
+import { createSingleFlight } from '@/shared/lib/singleFlight';
 import { US_EXCHANGES } from '../lib/usExchanges';
 
 /**
@@ -59,7 +56,10 @@ const LOAD_KEY = 'actively-trading-list';
 export function __resetActivelyTradingSymbolsForTests(): void {
     state.symbols = null;
     state.refreshAt = 0;
-    __resetSingleFlightForTests(loadSingleFlight);
+}
+
+function hasSymbol(row: unknown): row is { symbol: string } {
+    return typeof (row as { symbol?: unknown } | null)?.symbol === 'string';
 }
 
 async function fetchSymbols(): Promise<ReadonlySet<string> | null> {
@@ -74,17 +74,10 @@ async function fetchSymbols(): Promise<ReadonlySet<string> | null> {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const raw: unknown = await res.json();
-    if (!Array.isArray(raw)) throw new Error('non-array response');
     const symbols = new Set(
-        raw.flatMap(row =>
-            row !== null &&
-            typeof row === 'object' &&
-            typeof (row as { symbol?: unknown }).symbol === 'string'
-                ? [(row as { symbol: string }).symbol]
-                : []
-        )
+        Array.isArray(raw) ? raw.filter(hasSymbol).map(row => row.symbol) : []
     );
-    // 빈 목록을 믿으면 미국 검색 결과가 전부 사라진다 — 실패로 본다.
+    // 빈 목록(배열이 아닌 오류 응답 포함)을 믿으면 미국 검색 결과가 전부 사라진다 — 실패로 본다.
     if (symbols.size === 0) throw new Error('empty list');
     return symbols;
 }
@@ -96,7 +89,6 @@ async function fetchSymbols(): Promise<ReadonlySet<string> | null> {
 async function loadActivelyTradingSymbols(
     now: number
 ): Promise<ReadonlySet<string> | null> {
-    if (now < state.refreshAt) return state.symbols;
     return loadSingleFlight.run(LOAD_KEY, () =>
         fetchSymbols()
             .then(symbols => {
@@ -132,16 +124,16 @@ export function activelyTradingSymbolsNow(
 }
 
 /**
- * 거래 중 목록으로 보아 상장 폐지된 미국 종목 행인가. 목록이 없거나(`null`) 미국 거래소 행이
- * 아니면(크립토·국내 주식) 거짓이다.
+ * 거래 중 목록에 없는 미국 거래소 행을 뺀다. 목록이 없으면(`null`) 그대로 두고, 미국 거래소가 아닌
+ * 행(크립토·국내 주식)은 언제나 남긴다.
  */
-export function isInactiveUsListing(
-    row: { symbol: string; exchange?: string },
-    active: ReadonlySet<string> | null
-): boolean {
-    return (
-        active !== null &&
-        US_EXCHANGES.has(row.exchange ?? '') &&
-        !active.has(row.symbol)
+export function dropInactiveUsListings<
+    T extends { symbol: string; exchange: string },
+>(rows: readonly T[], active: ReadonlySet<string> | null): T[] {
+    return rows.filter(
+        r =>
+            active === null ||
+            !US_EXCHANGES.has(r.exchange) ||
+            active.has(r.symbol)
     );
 }

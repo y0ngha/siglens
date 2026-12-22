@@ -37,7 +37,7 @@ vi.mock('@/entities/ticker/server/fmpTickerApi', () => ({
 
 vi.mock('@/entities/ticker/server/activelyTradingSymbols', () => ({
     activelyTradingSymbolsNow: () => null,
-    isInactiveUsListing: () => false,
+    dropInactiveUsListings: (rows: unknown[]) => rows,
 }));
 
 vi.mock('@/entities/ticker/server/koreanNameStore', () => ({
