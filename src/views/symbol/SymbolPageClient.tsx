@@ -5,7 +5,7 @@ import type {
     KrxTickTable,
     TierInfoDepth,
 } from '@y0ngha/siglens-core';
-import { Suspense, useMemo, type ReactNode } from 'react';
+import { Suspense, useMemo, useState, type ReactNode } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { alertMarketOf } from '@/entities/mail-alert/lib/chartPriceAlert';
 import { useAssetInfo } from '@/entities/ticker/hooks/useAssetInfo';
@@ -31,6 +31,7 @@ import { ChartContent } from './ChartContent';
 import { useTimeframeChange } from './hooks/useTimeframeChange';
 import { SymbolPageProvider } from './SymbolPageContext';
 import { ChartAnalysisNextActions } from './ui/chart/ChartAnalysisNextActions';
+import { ChartQuoteLine } from './ui/chart/ChartQuoteLine';
 import { ChartTimeframeBar } from './ui/chart/ChartTimeframeBar';
 import { symbolFactsSubject } from './utils/factsSubject';
 import type { HeaderDisplayName } from './utils/headerDisplayName';
@@ -144,6 +145,8 @@ export function SymbolPageClient({
     );
     const locale = useResolvedLocale();
     const isHydrated = useHydrated();
+    // 큰 시세와 차트는 같은 봉을 읽지만 오류 경계가 따로다. 차트의 "다시 시도"가 시세 경계도 함께 되살리게 횟수를 나눠 갖는다.
+    const [chartRetries, setChartRetries] = useState(0);
     // seed가 없으면 서버·하이드레이션 렌더에서 차트를 그리지 않는다(`hasBarsSeed` JSDoc).
     const canRenderChart = hasBarsSeed || isHydrated;
     // 차트 탭의 "AI에게 묻기" 링크는 떠 있는 버튼 대신 AI 패널 맨 아래에 흐른다(`globals.css`가
@@ -217,6 +220,28 @@ export function SymbolPageClient({
                     headingName={headingName}
                     ticker={symbol.toUpperCase()}
                     headingBadge={headingBadge}
+                    quote={
+                        // 시세가 없어도 제목 줄과 셀렉터는 살아 있어야 한다. 봉 seed가 없으면 차트와 같이 하이드레이션
+                        // 뒤에 그린다.
+                        <ErrorBoundary
+                            fallback={null}
+                            resetKeys={[timeframe, symbol, chartRetries]}
+                        >
+                            <Suspense fallback={null}>
+                                {canRenderChart && (
+                                    <ChartQuoteLine
+                                        symbol={symbol}
+                                        timeframe={timeframe}
+                                        fmpSymbol={assetInfo?.fmpSymbol}
+                                        marketProfile={
+                                            resolvedProfile ??
+                                            DEFAULT_MARKET_PROFILE
+                                        }
+                                    />
+                                )}
+                            </Suspense>
+                        </ErrorBoundary>
+                    }
                     timeframe={displayTimeframe}
                     onTimeframeChange={handleTimeframeChange}
                     isFreeTier={isFreeTier}
@@ -242,6 +267,7 @@ export function SymbolPageClient({
                     <ErrorBoundary
                         FallbackComponent={ChartErrorFallback}
                         resetKeys={[timeframe, symbol]}
+                        onReset={() => setChartRetries(count => count + 1)}
                     >
                         <Suspense fallback={<ChartSkeleton />}>
                             {canRenderChart ? (

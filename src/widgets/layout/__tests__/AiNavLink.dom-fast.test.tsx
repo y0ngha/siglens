@@ -1,7 +1,11 @@
-import { render, screen } from '@testing-library/react';
+const trackPathClick = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/lib/funnel/usageEvents', () => ({ trackPathClick }));
+
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { AI_SITE_URL } from '@/shared/config/aiHost';
 import { LocaleProvider } from '@/shared/i18n/LocaleContext';
 import { localePath } from '@/shared/i18n/locales';
+import { publishAskAiTarget } from '@/shared/lib/askAiTargetStore';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { AiNavLink } from '../AiNavLink';
 
@@ -67,6 +71,64 @@ describe('AiNavLink', () => {
             'aria-current',
             'page'
         );
+    });
+
+    describe('보던 화면의 질문을 이어받기', () => {
+        const NEWS = `${AI_SITE_URL}/?q=news&ask=1`;
+        const ASK_IN_NEW_TAB = `${ASK} ${koMessage('widgets.layout.HeaderNav.newTab')}`;
+
+        it('화면이 올린 대상이 있으면 새 탭에서 그 질문으로 가고, 내리면 AI 첫 화면으로 돌아간다', () => {
+            render(<AiNavLink />);
+            const link = screen.getByRole('link', { name: ASK });
+
+            let withdraw = (): void => {};
+            act(() => {
+                withdraw = publishAskAiTarget({ href: NEWS });
+            });
+            expect(link).toHaveAttribute('href', NEWS);
+            expect(link).toHaveAttribute('target', '_blank');
+            expect(link).toHaveAttribute('rel', 'nofollow noopener');
+            expect(link).toHaveAccessibleName(ASK_IN_NEW_TAB);
+
+            act(() => withdraw());
+            expect(link).toHaveAttribute(
+                'href',
+                `${AI_SITE_URL}${localePath('ko', '/')}`
+            );
+            expect(link).not.toHaveAttribute('target');
+        });
+
+        // 데스크탑에서는 떠 있는 버튼이 숨으므로, 그 버튼이 세던 이동을 헤더 버튼이 이어서 센다.
+        it.each([
+            ['종목 화면이 올린 대상은 눌렀을 때 그 이름으로 센다', 'symbol_ai'],
+            ['이름이 없는 대상(가이드)은 세지 않는다', undefined],
+        ] as const)('%s', (_, path) => {
+            trackPathClick.mockClear();
+            const withdraw = publishAskAiTarget({ href: NEWS, path });
+            render(<AiNavLink />);
+
+            const link = screen.getByRole('link', { name: ASK_IN_NEW_TAB });
+            // 새 탭 이동은 막고 클릭 처리만 본다.
+            link.addEventListener('click', event => event.preventDefault());
+            fireEvent.click(link);
+
+            expect(trackPathClick.mock.calls.map(([name]) => name)).toEqual(
+                path === undefined ? [] : [path]
+            );
+            act(() => withdraw());
+        });
+
+        // 모바일은 질문이 실린 버튼이 같은 화면에 따로 떠 있다.
+        it('모바일 아이콘은 대상이 있어도 AI 첫 화면으로 간다', () => {
+            const withdraw = publishAskAiTarget({ href: NEWS });
+            render(<AiNavLink variant="icon" />);
+
+            expect(screen.getByRole('link', { name: ASK })).toHaveAttribute(
+                'href',
+                `${AI_SITE_URL}${localePath('ko', '/')}`
+            );
+            act(() => withdraw());
+        });
     });
 
     describe('icon variant (mobile header row)', () => {

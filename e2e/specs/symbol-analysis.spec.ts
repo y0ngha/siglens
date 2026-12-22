@@ -89,15 +89,16 @@ test.describe('symbol analysis: cached-fixture short-circuit renders', () => {
             })
         ).toBeVisible();
 
-        // 픽스처 분석이 렌더된 뒤: 헤드라인은 픽스처의 추세(neutral)를 읽고, 행 넷(저항선, 지금, 지지선, 흐름이 깨지는 가격)이 있다.
+        // 픽스처 분석이 렌더된 뒤: 첫 줄이나 "지금" 줄의 배지가 픽스처의 추세(neutral)를 말하고, 행 넷(저항선, 지금, 지지선, 흐름이 깨지는 가격)이 있다.
         // 비회원은 값 칸이 "회원 전용"이거나 가격이라 내용은 단언하지 않고 비어 있지 않음만 본다.
         await expect(
             panel.getByText(ANALYSIS_FIXTURE_SUMMARY_PREFIX, { exact: false })
         ).toBeVisible({ timeout: ANALYSIS_RENDER_TIMEOUT_MS });
         await expect(card).toHaveAttribute('aria-busy', 'false');
         await expect(card.getByText('현재 추세 보합')).toBeVisible();
-        await expect(card.getByText('저항선')).toBeVisible();
-        await expect(card.getByText('지지선')).toBeVisible();
+        // 가격대가 열린 카드의 첫 줄도 "지지선과 저항선 사이예요"라 행 이름은 글자 전체로 찾는다.
+        await expect(card.getByText('저항선', { exact: true })).toBeVisible();
+        await expect(card.getByText('지지선', { exact: true })).toBeVisible();
         // 픽스처 추세가 약세가 아니어서(보합) 흐름이 깨지는 가격 행이 있다 — 약세면 카드가 이 행을 그리지 않는다.
         await expect(
             card.getByText(

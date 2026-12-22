@@ -109,7 +109,95 @@ test.describe('home page', () => {
     });
 
     /**
-     * 인기 종목은 시장 탭 하나로 묶여 있다. 기본은 미국 주식이고, 탭을 바꾸면 한국 종목이 보이고
+     * 처음 온 사람이 스크롤하기 전에 실제 결과 한 장을 본다 — 제목, 검색 다음에 종목 카드가 첫 화면 안에 다 들어온다.
+     * 390x664는 iPhone 13·14의 Safari에서 주소창이 보일 때의 화면이다.
+     */
+    test('모바일 첫 화면에 종목 카드 한 장이 다 들어온다', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 664 });
+        await page.goto('/');
+        await page.evaluate(() => document.fonts.ready);
+
+        const card = page
+            .getByRole('region', {
+                name: koMessage('app.home.analysisCards.heading'),
+            })
+            .getByRole('link')
+            .first();
+        await expect(card).toBeVisible();
+        const box = await card.boundingBox();
+        expect(box).not.toBeNull();
+        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(664);
+    });
+
+    /**
+     * 카드는 보이는 장수만큼 묶어서 넘어가고, 보이는 카드의 이름표를 모두 짚는다. PC에서 세 장이 보이는데 이름표 하나만 짚고 한 장씩
+     * 밀면 그 카드만 보는 중인 것처럼 읽힌다(2026-12-22 운영자 요청). 카드 폭과 이름표의 분기는 CSS라 단위 테스트가 보지 못한다.
+     */
+    for (const { name, width, height, shown } of [
+        { name: '모바일', width: 390, height: 664, shown: 1 },
+        { name: '태블릿', width: 820, height: 1180, shown: 2 },
+        { name: 'PC', width: 1440, height: 900, shown: 3 },
+    ]) {
+        test(`${name}: 종목 카드가 ${shown}장씩 보이고 그 이름표를 함께 짚는다`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width, height });
+            await page.goto('/');
+            const region = page.getByRole('region', {
+                name: koMessage('app.home.analysisCards.heading'),
+            });
+            // 저절로 넘어가면 세는 동안 바뀐다. 먼저 멈춘다.
+            await region
+                .getByRole('button', {
+                    name: koMessage(
+                        'widgets.home.HomeCardCarousel.autoAdvance'
+                    ),
+                })
+                .click();
+            /** 화면 안에 다 들어온 카드와 짚인 이름표의 순번. */
+            const read = () =>
+                region.evaluate(section => {
+                    const [chips, cards] = section.querySelectorAll('ul');
+                    const positions = (
+                        list: Element | undefined,
+                        matches: (item: Element) => boolean
+                    ) =>
+                        [...(list?.children ?? [])].flatMap((item, index) =>
+                            matches(item) ? [index] : []
+                        );
+                    return {
+                        cards: positions(cards, item => {
+                            const { left, right } =
+                                item.getBoundingClientRect();
+                            return left >= 0 && right <= window.innerWidth;
+                        }),
+                        chips: positions(chips, item => {
+                            const chip = item.querySelector('button');
+                            return (
+                                chip !== null &&
+                                getComputedStyle(chip).fontWeight === '600'
+                            );
+                        }),
+                    };
+                });
+            const first = Array.from({ length: shown }, (_, index) => index);
+            await expect.poll(read).toEqual({ cards: first, chips: first });
+
+            // 아직 보이지 않는 첫 이름표를 누르면 그 카드부터 한 묶음이 보인다.
+            await region
+                .getByRole('list', {
+                    name: koMessage('widgets.home.HomeCardCarousel.stocks'),
+                })
+                .getByRole('button')
+                .nth(shown)
+                .click();
+            const second = first.map(index => index + shown);
+            await expect.poll(read).toEqual({ cards: second, chips: second });
+        });
+    }
+
+    /**
+     * 인기 종목은 접힌 줄 안에서 시장 탭 하나로 묶여 있다. 기본은 미국 주식이고, 탭을 바꾸면 한국 종목이 보이고
      * 미국 종목은 숨는다(둘 다 서버 HTML에는 있다 — 단위 테스트가 링크 집합을 고정한다).
      */
     test('인기 종목 탭을 한국 주식으로 바꾸면 한국 종목이 보이고 미국 종목은 숨는다', async ({
@@ -118,6 +206,8 @@ test.describe('home page', () => {
         await page.goto('/');
         const popular = page.locator('#popular');
 
+        await expect(popular.locator('a[href="/AAPL"]')).toBeHidden();
+        await popular.locator('summary').click();
         await expect(popular.locator('a[href="/AAPL"]')).toBeVisible();
         await popular
             .getByRole('tab', {
@@ -139,7 +229,8 @@ test.describe('home page', () => {
             '[role="tabpanel"]:not([hidden]) h3:visible'
         );
 
-        await expect(titles).toHaveCount(1);
+        await popular.locator('summary').click();
+        await expect(titles).toHaveCount(3);
         const button = popular.getByRole('button', {
             name: koMessage('widgets.home.PopularTickers.expand'),
         });
@@ -153,15 +244,16 @@ test.describe('home page', () => {
         expect(await titles.count()).toBeGreaterThan(6);
     });
 
-    /** FAQ는 접혀 있되 첫 문항(브랜드 소개 답변)만 열려 있고, 나머지는 누르면 열린다. */
-    test('FAQ는 첫 문항만 열려 있고 세 번째 문항은 눌러서 연다', async ({
+    /** FAQ 줄을 펼치면 첫 문항(브랜드 소개 답변)만 열려 있고, 나머지는 누르면 열린다. */
+    test('FAQ 줄을 펼치면 첫 문항만 열려 있고 세 번째 문항은 눌러서 연다', async ({
         page,
     }) => {
         await page.goto('/');
-        const items = page.locator(
-            'section[aria-labelledby="faq-heading"] details'
-        );
+        const items = page.locator('ul[aria-labelledby="faq-heading"] details');
 
+        await expect(items.first()).toBeHidden();
+        await page.locator('#faq-heading').click();
+        await expect(items.first()).toBeVisible();
         await expect(items.first()).toHaveJSProperty('open', true);
         await expect(items.nth(2)).toHaveJSProperty('open', false);
 
@@ -183,12 +275,12 @@ test.describe('home page', () => {
      * CI 실측은 그보다 짧다. 운영자 요청은 상한을 늘리는 쪽이어서 낮추지 않고 직전 값(모바일 5,700px·데스크톱 3,740px)을
      * 그대로 둔다. 더 풍성해진 구역을 위한 여유로 의도한 값이다.
      *
-     * 2026-12-22 운영자 요청: 예시 카드 한 장을 넘겨 보는 종목 카드 10장으로 바꿨다. 로컬 실측 데스크톱 3,974px이라 데스크톱
-     * 상한만 4,000px로 올린다. 모바일은 인기 종목을 접어 그대로다.
+     * 2026-12-22 운영자 요청: 예시 카드 한 장을 넘겨 보는 종목 카드 10장으로 바꾸고, 찾아볼 때만 읽는 구역(지난 시황, 가격대
+     * 산정 방식, 기법 목록, 인기 종목, FAQ)을 접힌 줄로 모았다. 로컬 실측 모바일 2,930px·데스크톱 2,363px에 15%를 더해 조인다.
      */
     for (const { name, width, height, ceiling } of [
-        { name: 'mobile 390x844', width: 390, height: 844, ceiling: 5700 },
-        { name: 'desktop 1440x900', width: 1440, height: 900, ceiling: 4000 },
+        { name: 'mobile 390x844', width: 390, height: 844, ceiling: 3400 },
+        { name: 'desktop 1440x900', width: 1440, height: 900, ceiling: 2750 },
     ]) {
         test(`페이지 길이가 ${name}에서 상한 이하다`, async ({
             page,

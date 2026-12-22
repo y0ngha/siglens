@@ -21,7 +21,6 @@ import {
     HOME_WATCHLIST_DESKTOP_COUNT,
     HOME_WATCHLIST_MOBILE_COUNT,
 } from '@/shared/config/watchlist';
-import { BUTTON_PRIMARY } from '@/shared/lib/buttonStyles';
 import { LOCAL_STORAGE_RECENT_SYMBOLS_KEY } from '@/shared/lib/storageKeys';
 import { koMessage } from '@/shared/test-utils/koMessage';
 
@@ -85,21 +84,24 @@ describe('HomeWatchlistCard', () => {
         expect(openSearch).not.toHaveBeenCalled();
     });
 
-    it('회원 자리(emptyAction=search)의 빈 카드는 채움 "종목 검색하기"로 검색을 연다', async () => {
+    // 인기 종목은 접힌 줄 안에 있다 — 펼치지 않으면 앵커로 내려가도 목록이 보이지 않는다.
+    it('"인기 종목 보기"를 누르면 접힌 인기 종목 줄을 펼친다', async () => {
         const user = userEvent.setup();
         setWatchlist([]);
-        render(<HomeWatchlistCard emptyAction="search" />);
-        const search = screen.getByRole('button', {
-            name: koMessage('features.watchlist.home.searchCta'),
-        });
-        expect(search).toHaveClass(...BUTTON_PRIMARY.split(' '));
-        expect(
-            screen.queryByRole('link', {
+        const { container } = render(
+            <>
+                <HomeWatchlistCard />
+                <details id={HOME_POPULAR_ANCHOR_ID}>
+                    <summary>인기 종목</summary>
+                </details>
+            </>
+        );
+        await user.click(
+            screen.getByRole('link', {
                 name: koMessage('features.watchlist.home.popular'),
             })
-        ).toBeNull();
-        await user.click(search);
-        expect(openSearch).toHaveBeenCalledTimes(1);
+        );
+        expect(container.querySelector('details')).toHaveProperty('open', true);
     });
 
     it('자리표시자와 빈 카드는 같은 높이 상수를 쓴다(첫 방문자는 하이드레이션에 밀리지 않는다)', () => {

@@ -1,6 +1,12 @@
 import type { MarketArticleListItem } from '@/entities/market-article/model';
 import type { MarketArticleKindValue } from '@/shared/db/constants';
 
+/** 홈에 보일 시장별 시황 글. */
+export interface HomeMarketReportsData {
+    readonly us: readonly MarketArticleListItem[];
+    readonly kr: readonly MarketArticleListItem[];
+}
+
 /** 홈 시황 구역이 시장마다 보이는 최근 세션 수. 세션마다 장 시작 전·장 마감 글이 모두 보여 시장당 최대 줄 수는 이 값의 두 배다. */
 export const HOME_REPORT_SESSION_LIMIT = 3;
 
@@ -30,4 +36,23 @@ export function selectRecentSessionReports(
             )
         )
     );
+}
+
+export interface HomeReportsSplit {
+    /** "오늘의 시장" 첫 줄에 올릴 글 — 시장마다 가장 새 글 하나(미국, 한국 순). */
+    readonly lead: readonly MarketArticleListItem[];
+    /** 접힌 시황 줄에 남길 글. */
+    readonly rest: HomeMarketReportsData;
+}
+
+/** 시장마다 가장 새 글 하나를 첫 줄로 떼고 나머지를 돌려준다. 첫 줄을 쓰지 않는 화면(`useLead` 거짓)은 모두 나머지로 둔다. */
+export function splitLeadReports(
+    reports: HomeMarketReportsData,
+    useLead: boolean
+): HomeReportsSplit {
+    if (!useLead) return { lead: [], rest: reports };
+    return {
+        lead: [...reports.us.slice(0, 1), ...reports.kr.slice(0, 1)],
+        rest: { us: reports.us.slice(1), kr: reports.kr.slice(1) },
+    };
 }

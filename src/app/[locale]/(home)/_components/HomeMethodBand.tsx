@@ -7,15 +7,9 @@ import {
 import { cn } from '@/shared/lib/cn';
 import { guideCategoryPath, GUIDE_PATH } from '@/shared/lib/guidePaths';
 import { LINK_ACCENT } from '@/shared/lib/linkStyles';
-import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
-import {
-    HEADING_SECTION,
-    HEADING_SUBSECTION,
-} from '@/shared/lib/typographyStyles';
+import { HEADING_SUBSECTION } from '@/shared/lib/typographyStyles';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { StatsBar } from '@/widgets/home/StatsBar';
-
-const HEADING_ID = 'home-method-band-heading';
 
 interface HomeMethodBandProps {
     /** 히어로 카피와 같은 `skillCounts` — 같은 수를 말한다. */
@@ -27,8 +21,8 @@ interface HomeMethodBandProps {
 }
 
 /**
- * 홈의 "가격대는 이렇게 정해요" 띠. 예전의 통계 줄, 백테스팅 카드, 기법 카드 격자가 하던 말을 한
- * 카드에 모은다: 무엇을 보여 주는지(지지선·저항선, 흐름이 깨지는 가격)와 어떻게 믿을 만한지(지난 기록).
+ * 홈의 접힌 "가격대는 이렇게 정해요" 줄 안. 예전의 통계 줄, 백테스팅 카드, 기법 카드 격자가 하던 말을 한
+ * 곳에 모은다: 무엇을 보여 주는지(지지선·저항선, 흐름이 깨지는 가격)와 어떻게 믿을 만한지(지난 기록).
  * 가이드 분류 5개로 가는 링크 줄이 기법 카드가 내던 가이드 링크의 입구 역할을 이어받는다.
  *
  * 서버 컴포넌트다(`StatsBar`도 서버에서 그려진다). 링크는 `prefetch={false}` — 랜딩은 트래픽이
@@ -65,13 +59,7 @@ export function HomeMethodBand({
     ];
 
     return (
-        <section
-            aria-labelledby={HEADING_ID}
-            className={cn(SURFACE_CARD, 'p-5 sm:p-6')}
-        >
-            <h2 id={HEADING_ID} className={HEADING_SECTION}>
-                {t('heading')}
-            </h2>
+        <>
             <StatsBar counts={counts} />
             <ul className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
                 {items.map(item => (
@@ -111,6 +99,6 @@ export function HomeMethodBand({
                     ))}
                 </ul>
             </nav>
-        </section>
+        </>
     );
 }

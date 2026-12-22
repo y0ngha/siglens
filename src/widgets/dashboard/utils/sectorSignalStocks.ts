@@ -64,6 +64,19 @@ export function isSectorViewEmpty(view: SectorSignalView): boolean {
     );
 }
 
+/** 처음 열 섹터 — 지금 보일 종목이 있는 첫 섹터. 모두 비었으면 첫 섹터다(섹터가 없으면 `undefined`). */
+export function openingSector<T extends { readonly symbol: string }>(
+    sectors: readonly T[],
+    stocks: readonly StockSignalResult[]
+): T | undefined {
+    return (
+        sectors.find(
+            ({ symbol }) =>
+                !isSectorViewEmpty(buildSectorSignalView(stocks, symbol))
+        ) ?? sectors[0]
+    );
+}
+
 /**
  * 패널이 위에서 아래로 그리는 소절 순서. 본문과 자리 표시가 같은 목록을 쓰므로 소절이
  * 늘거나 줄면 둘이 함께 바뀐다.

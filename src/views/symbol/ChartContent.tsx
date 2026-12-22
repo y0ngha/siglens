@@ -74,7 +74,6 @@ import { useSymbolPageContext } from './SymbolPageContext';
 import { TechnicalFactsSummary } from './TechnicalFactsSummary';
 import { ChartAlertLevelsProvider } from './ui/chart/ChartAlertLevelsContext';
 import { ChartMobileActionBar } from './ui/chart/ChartMobileActionBar';
-import { ChartQuoteLine } from './ui/chart/ChartQuoteLine';
 import type { AnalysisStatus } from './utils/analysisStatus';
 import { getAnalysisStatus } from './utils/analysisStatus';
 import {
@@ -435,22 +434,6 @@ export function ChartContent({
             />
         ),
         [symbol, factsSubject, bars, indicators, marketProfile]
-    );
-    // 차트 제목 줄 왼쪽: 일봉에서 낸 현재가·전일 대비와, 호출부가 넣은 시간외 시세 한 줄. 시세는 이미 받은 봉에서 내므로
-    // 새 요청이 없다. 시세 줄은 줄어들지 않고 시간외 줄이 먼저 말줄임한다(DS-18).
-    const headerStartSlot = useMemo(
-        () => (
-            <span className="flex min-w-0 items-center gap-2">
-                <ChartQuoteLine
-                    bars={bars}
-                    indicators={indicators}
-                    timeframe={timeframe}
-                    marketProfile={marketProfile}
-                />
-                {chartHeaderStartSlot}
-            </span>
-        ),
-        [bars, indicators, timeframe, marketProfile, chartHeaderStartSlot]
     );
 
     const { clusteredKeyLevels, validatedActionPrices, reconciledActionLines } =
@@ -942,7 +925,7 @@ export function ChartContent({
                             displayBars={displayBars}
                             extendedBars={extendedBars}
                             extendedHours={extendedHoursSetting}
-                            headerStartSlot={headerStartSlot}
+                            headerStartSlot={chartHeaderStartSlot}
                             isViewAdjusted={isUserAdjustedView}
                             onViewAdjustmentReset={resetUserAdjustedView}
                             timeframe={timeframe}

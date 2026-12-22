@@ -238,6 +238,7 @@
                 "analyzedOn": "Analysis as of {date}",
                 "atYearHigh": "At the high",
                 "belowYearHigh": "{percent}% below",
+                "close": "Close",
                 "fearGreed": "Fear & Greed",
                 "flow": {
                     "deathCross": "The 50-day average moved below the 200-day.",
@@ -251,7 +252,6 @@
                     "upBoth": "It is rising in both the short and long term."
                 },
                 "heading": "What stocks are doing now",
-                "lastClose": "Close {price}",
                 "move": {
                     "monthDown": "Down {percent}% over the past month.",
                     "monthUp": "Up {percent}% over the past month.",
@@ -1582,8 +1582,7 @@
                 "more": "View {v0} more",
                 "popular": "View Popular Stocks",
                 "toResistance": "{percent}% to resistance",
-                "viewAll": "View All",
-                "searchCta": "Search stocks"
+                "viewAll": "View All"
             },
             "page": {
                 "sort": "Sort",
@@ -4871,6 +4870,15 @@
                 "above": "{v0} above",
                 "below": "{v0} below",
                 "current": "Now",
+                "position": {
+                    "aboveResistance": "Above resistance",
+                    "aboveSupport": "Above support",
+                    "belowResistance": "Below resistance",
+                    "belowSupport": "Below support",
+                    "between": "Between support and resistance",
+                    "nearResistance": "Near resistance",
+                    "nearSupport": "Near support"
+                },
                 "refreshed": "Just re-analyzed",
                 "refreshing": "New analysis running. Showing the last one.",
                 "sinceLastTitle": "Changes since last analysis ({date})",
@@ -5988,6 +5996,8 @@
             },
             "HomeCardCarousel": {
                 "autoAdvance": "Advance cards automatically",
+                "next": "Show next cards",
+                "previous": "Show previous cards",
                 "stocks": "Stocks"
             },
             "PopularTickers": {
@@ -6000,7 +6010,6 @@
                 "us": "US stocks"
             },
             "SkillsShowcase": {
-                "158954": "AI Analysis Techniques",
                 "0d2c24": "Collapse",
                 "allGuides": "Browse the full guide",
                 "c78b79": "Analysis Technique Categories Tab",
@@ -6652,6 +6661,7 @@
                 "guideLink": "Guide",
                 "market": "Market",
                 "myStocks": "My Stocks",
+                "newTab": "(opens in a new tab)",
                 "signals": "Signal Stocks"
             },
             "HeaderUserMenu": {
@@ -7416,6 +7426,9 @@
                 "followUpsLabel": "Ask a follow-up",
                 "generating": "Generating a reply…",
                 "logLabel": "Conversation Log",
+                "makingAnalysis": "Preparing a new analysis. This can take over a minute.",
+                "makingAnalysisQuote": "{name} is at {price} now, {change} from the previous close.",
+                "makingAnalysisWithChart": "Preparing a new analysis. This can take over a minute, so here is the chart first.",
                 "marketArticleLink": "Market recap: {title}",
                 "marketLinksLabel": "Related reads",
                 "openOnSiglens": "View {symbol} on SIGLENS",
@@ -7458,6 +7471,7 @@
                 "groupYesterday": "Yesterday",
                 "guestBody": "As a guest, you can reopen only your last conversation in this browser for one day. Log in to keep all your conversations and to analyze your own holdings.",
                 "guestCta": "Log in",
+                "guestSignup": "Sign Up",
                 "guestTitle": "Conversation history",
                 "navigating": "Loading…",
                 "newChat": "New chat",

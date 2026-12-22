@@ -238,6 +238,7 @@
                 "analyzedOn": "{date} 기준 분석",
                 "atYearHigh": "같은 수준",
                 "belowYearHigh": "{percent}% 아래",
+                "close": "종가",
                 "fearGreed": "공포 탐욕",
                 "flow": {
                     "deathCross": "50일 평균이 200일 평균 아래로 내려왔어요.",
@@ -251,7 +252,6 @@
                     "upBoth": "짧게 봐도 길게 봐도 오르는 흐름이에요."
                 },
                 "heading": "지금 이런 흐름이에요",
-                "lastClose": "종가 {price}",
                 "move": {
                     "monthDown": "한 달 동안 {percent}% 내렸어요.",
                     "monthUp": "한 달 동안 {percent}% 올랐어요.",
@@ -1730,7 +1730,6 @@
                 "heading": "내 관심종목",
                 "more": "{v0}개 더 보기",
                 "popular": "인기 종목 보기",
-                "searchCta": "종목 검색하기",
                 "toResistance": "저항선까지 {percent}%",
                 "viewAll": "전체 보기"
             },
@@ -4580,6 +4579,9 @@
                 "followUpsLabel": "이어서 물어보기",
                 "generating": "답변 생성 중…",
                 "logLabel": "대화 내용",
+                "makingAnalysis": "새 분석을 만들고 있어요. 1분 넘게 걸릴 수 있어요.",
+                "makingAnalysisQuote": "지금 {name} 가격은 {price}, 전일 대비 {change}예요.",
+                "makingAnalysisWithChart": "새 분석을 만들고 있어요. 1분 넘게 걸릴 수 있어서 차트를 먼저 보여 드려요.",
                 "marketArticleLink": "시황 글: {title}",
                 "marketLinksLabel": "관련 글",
                 "newTab": "(새 탭)",
@@ -4622,6 +4624,7 @@
                 "groupYesterday": "어제",
                 "guestBody": "비회원은 마지막 대화 하나만 이 브라우저에서 하루 동안 다시 볼 수 있어요. 로그인하면 대화가 쌓이고, 내 보유 종목 분석도 쓸 수 있어요.",
                 "guestCta": "로그인하기",
+                "guestSignup": "회원가입",
                 "guestTitle": "대화 기록",
                 "navigating": "불러오는 중…",
                 "newChat": "새 대화",
@@ -4800,6 +4803,15 @@
                 "none": "없음",
                 "planVoid": "이탈",
                 "planVoidDescription": "분석 시점의 종가가 이미 이 가격 아래였어요.",
+                "position": {
+                    "aboveResistance": "저항선 위에 있어요",
+                    "aboveSupport": "지지선 위에 있어요",
+                    "belowResistance": "저항선 아래에 있어요",
+                    "belowSupport": "지지선 아래에 있어요",
+                    "between": "지지선과 저항선 사이예요",
+                    "nearResistance": "저항선 가까이에 있어요",
+                    "nearSupport": "지지선 가까이에 있어요"
+                },
                 "progressDaily": "분석 시점에 마지막 일봉이 아직 진행 중이어서 위 내용은 바뀔 수 있어요.",
                 "progressMonthly": "분석 시점에 마지막 월봉이 아직 진행 중이어서 위 내용은 바뀔 수 있어요.",
                 "progressWeekly": "분석 시점에 마지막 주봉이 아직 진행 중이어서 위 내용은 바뀔 수 있어요.",
@@ -6199,6 +6211,8 @@
             },
             "HomeCardCarousel": {
                 "autoAdvance": "카드 자동으로 넘기기",
+                "next": "다음 카드 보기",
+                "previous": "이전 카드 보기",
                 "stocks": "종목"
             },
             "PopularTickers": {
@@ -6211,7 +6225,6 @@
                 "us": "미국 주식"
             },
             "SkillsShowcase": {
-                "158954": "AI 분석 기법",
                 "0d2c24": "접기",
                 "allGuides": "전체 가이드 보기",
                 "c78b79": "분석 기법 카테고리 탭",
@@ -6863,6 +6876,7 @@
                 "guideLink": "가이드",
                 "market": "시장",
                 "myStocks": "내 종목",
+                "newTab": "(새 탭)",
                 "signals": "신호 종목"
             },
             "HeaderUserMenu": {

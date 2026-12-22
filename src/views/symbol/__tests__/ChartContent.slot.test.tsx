@@ -253,18 +253,13 @@ describe('ChartContent 슬롯 규칙', () => {
             );
         };
 
-        // 차트 제목 줄에는 일봉에서 낸 현재가·전일 대비가 늘 먼저 놓이고, 호출부 슬롯(시간외 시세)은 그 뒤에 붙는다.
-        it('슬롯이 없으면 StockChart 헤더 칸에는 일봉 시세 줄만 넣는다', () => {
+        // 현재가와 전일 대비는 제목 줄이 크게 보인다(`ChartQuoteLine`) — 띠에 한 번 더 적지 않는다.
+        it('슬롯이 없으면 StockChart 헤더 칸은 비어 있다', () => {
             renderWithSlot(undefined);
 
-            const host = screen.getByTestId('stock-chart-stub');
-            const quote = host.querySelector('[data-chart-quote]');
-            expect(quote).not.toBeNull();
-            // 마지막 두 봉(100 → 110)의 종가와 전일 대비 +10%.
-            expect(quote).toHaveTextContent('$110.00');
-            expect(quote).toHaveTextContent('+10.00%');
-            expect(host.textContent).toBe(quote?.textContent);
-            expect(screen.queryByTestId('corner-slot')).toBeNull();
+            expect(
+                screen.getByTestId('stock-chart-stub')
+            ).toBeEmptyDOMElement();
         });
 
         it('슬롯은 별도 절대 위치 래퍼 없이 StockChart 헤더 띠의 headerStartSlot으로 넘어간다', () => {

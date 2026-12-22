@@ -1,6 +1,7 @@
 /**
- * "한눈에 보기" 가격 줄의 표시 순서와 현재가 대비 거리 — 화면 배치만 정한다(분석 판정이 아니다).
+ * "한눈에 보기" 가격 줄의 표시 순서와 현재가 대비 거리, 지금 가격의 자리 — 화면에 보이는 값끼리 견줄 뿐이다(분석 판정이 아니다).
  */
+import type { ConclusionModel, ConclusionValue } from './conclusionModel';
 
 export type PriceRowKey = 'resistance' | 'current' | 'support' | 'invalidation';
 
@@ -52,4 +53,60 @@ export function priceDistance(
                 ? `<${MIN_SHOWN_PERCENT}%`
                 : `${magnitude.toFixed(1)}%`,
     };
+}
+
+/** 지금 가격이 저항선과 지지선에 대해 어디 있는가. */
+export type PricePosition =
+    | 'aboveResistance'
+    | 'belowSupport'
+    | 'nearResistance'
+    | 'nearSupport'
+    | 'between'
+    | 'belowResistance'
+    | 'aboveSupport';
+
+/** 가격대까지의 거리가 이 값(%) 이하면 "가까이"라고 말한다. */
+const NEAR_LEVEL_PERCENT = 1;
+
+/**
+ * 지금 가격의 자리. 두 선 모두 가까우면 어느 한쪽을 고르지 않고 "사이"다. 가격으로 열린 선이 하나도 없거나 현재가를 모르면 `null`이라
+ * 화면은 추세 문장을 보인다.
+ */
+export function pricePosition(
+    currentPrice: number,
+    resistance: number | null,
+    support: number | null
+): PricePosition | null {
+    if (!(currentPrice > 0)) return null;
+    if (resistance !== null && currentPrice > resistance) {
+        return 'aboveResistance';
+    }
+    if (support !== null && currentPrice < support) return 'belowSupport';
+    const isNear = (level: number | null): boolean =>
+        level !== null &&
+        (Math.abs(level - currentPrice) / currentPrice) * 100 <=
+            NEAR_LEVEL_PERCENT;
+    const nearResistance = isNear(resistance);
+    const nearSupport = isNear(support);
+    if (nearResistance !== nearSupport) {
+        return nearResistance ? 'nearResistance' : 'nearSupport';
+    }
+    if (resistance !== null && support !== null) return 'between';
+    if (resistance !== null) return 'belowResistance';
+    return support !== null ? 'aboveSupport' : null;
+}
+
+/** 결론 모델에서 화면에 열린 값만으로 낸 지금 가격의 자리. */
+export function conclusionPosition(
+    model: ConclusionModel | null,
+    currentPrice: number | undefined
+): PricePosition | null {
+    if (model === null || currentPrice === undefined) return null;
+    const openPrice = (value: ConclusionValue): number | null =>
+        value.kind === 'price' ? value.price : null;
+    return pricePosition(
+        currentPrice,
+        openPrice(model.resistance),
+        openPrice(model.support)
+    );
 }

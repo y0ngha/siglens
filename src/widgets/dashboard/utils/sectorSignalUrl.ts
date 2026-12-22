@@ -10,29 +10,23 @@ const TIMEFRAME_PARAM = 'timeframe';
 interface SectorSignalSelection {
     sector: string;
     timeframe: DashboardTimeframe;
-    /** 기본 섹터(첫 탭). 기본값이면 쿼리에서 뺀다. */
-    defaultSector: string | undefined;
 }
 
 /**
  * 현재 쿼리에서 섹터·타임프레임만 갱신한 쿼리 문자열(`?` 없이).
  *
- * 기본값은 쿼리에서 지워 URL을 짧게 유지하고, utm 같은 다른 쿼리는 그대로 보존한다.
+ * 섹터는 고른 그대로 늘 적는다 — 쿼리 없는 주소가 여는 섹터는 그때 종목이 있는 곳이라 날마다 다르다(`openingSector`). 빼면 보던
+ * 섹터로 저장하거나 공유한 주소가 다음 날 다른 섹터를 연다. 타임프레임은 기본값이면 지워 URL을 짧게 유지하고, utm 같은 다른 쿼리는
+ * 그대로 보존한다.
  */
 export function buildSectorSignalQuery(
     currentSearch: string,
-    { sector, timeframe, defaultSector }: SectorSignalSelection
+    { sector, timeframe }: SectorSignalSelection
 ): string {
     const params = new URLSearchParams(currentSearch);
-    if (sector === defaultSector) params.delete(SECTOR_PARAM);
-    else params.set(SECTOR_PARAM, sector);
+    params.set(SECTOR_PARAM, sector);
     if (timeframe === DEFAULT_DASHBOARD_TIMEFRAME)
         params.delete(TIMEFRAME_PARAM);
     else params.set(TIMEFRAME_PARAM, timeframe);
     return params.toString();
-}
-
-/** 경로에 쿼리를 붙인다. 쿼리가 비어 있으면 경로 그대로다. */
-export function withQuery(pathname: string, query: string): string {
-    return query === '' ? pathname : `${pathname}?${query}`;
 }

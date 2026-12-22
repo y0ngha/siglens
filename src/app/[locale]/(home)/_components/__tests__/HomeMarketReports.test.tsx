@@ -3,7 +3,7 @@ import { marketArticleListItem } from '@/__tests__/fixtures/marketArticleFixture
 import type { MarketArticleListItem } from '@/entities/market-article/model';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import ko from '../../../../../../messages/ko.json';
-import type { HomeMarketReportsData } from '../../_lib/loadHomeMarketReports';
+import type { HomeMarketReportsData } from '../../_lib/homeMarketReports';
 import { HomeMarketReports } from '../HomeMarketReports';
 
 const c = ko.app.home.marketReports;
@@ -106,11 +106,9 @@ describe('HomeMarketReports', () => {
         expect(single.querySelector('.grid')).not.toHaveClass('sm:grid-cols-2');
     });
 
-    it('구역 제목 줄에는 전체 보기 링크가 없고 시장 반쪽마다 하나씩만 있다', () => {
-        const { container } = renderSection({ us: [], kr: FULL.kr });
+    it('전체 보기 링크는 글이 있는 시장 반쪽마다 하나씩만 있다', () => {
+        renderSection({ us: [], kr: FULL.kr });
 
-        const heading = screen.getByRole('heading', { level: 2 });
-        expect(heading.parentElement).toBe(container.querySelector('section'));
         const hubLinks = screen
             .getAllByRole('link')
             .filter(a =>

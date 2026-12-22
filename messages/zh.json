@@ -238,6 +238,7 @@
                 "analyzedOn": "{date}的分析",
                 "atYearHigh": "持平",
                 "belowYearHigh": "低{percent}%",
+                "close": "收盘",
                 "fearGreed": "恐惧与贪婪",
                 "flow": {
                     "deathCross": "50日均线跌破了200日均线。",
@@ -251,7 +252,6 @@
                     "upBoth": "短期和长期都在上涨。"
                 },
                 "heading": "现在的走势",
-                "lastClose": "收盘 {price}",
                 "move": {
                     "monthDown": "近一个月下跌了{percent}%。",
                     "monthUp": "近一个月上涨了{percent}%。",
@@ -1582,8 +1582,7 @@
                 "more": "查看更多 {v0} 个",
                 "popular": "查看热门股票",
                 "toResistance": "距阻力位{percent}%",
-                "viewAll": "查看全部",
-                "searchCta": "搜索股票"
+                "viewAll": "查看全部"
             },
             "page": {
                 "sort": "排序",
@@ -4871,6 +4870,15 @@
                 "above": "高 {v0}",
                 "below": "低 {v0}",
                 "current": "现在",
+                "position": {
+                    "aboveResistance": "高于阻力位",
+                    "aboveSupport": "高于支撑位",
+                    "belowResistance": "低于阻力位",
+                    "belowSupport": "低于支撑位",
+                    "between": "在支撑位和阻力位之间",
+                    "nearResistance": "接近阻力位",
+                    "nearSupport": "接近支撑位"
+                },
                 "refreshed": "刚刚已重新分析",
                 "refreshing": "正在重新分析，当前是上次的分析",
                 "sinceLastTitle": "自上次分析（{date}）以来的变化",
@@ -5988,6 +5996,8 @@
             },
             "HomeCardCarousel": {
                 "autoAdvance": "自动切换卡片",
+                "next": "查看后面的卡片",
+                "previous": "查看前面的卡片",
                 "stocks": "股票"
             },
             "PopularTickers": {
@@ -6000,7 +6010,6 @@
                 "us": "美股"
             },
             "SkillsShowcase": {
-                "158954": "AI 分析方法",
                 "0d2c24": "收起",
                 "allGuides": "查看全部指南",
                 "c78b79": "分析方法类别标签页",
@@ -6652,6 +6661,7 @@
                 "guideLink": "指南",
                 "market": "市场",
                 "myStocks": "我的股票",
+                "newTab": "（新标签页）",
                 "signals": "信号股"
             },
             "HeaderUserMenu": {
@@ -7416,6 +7426,9 @@
                 "followUpsLabel": "继续提问",
                 "generating": "正在生成回答…",
                 "logLabel": "对话内容",
+                "makingAnalysis": "正在生成新的分析，可能需要一分多钟。",
+                "makingAnalysisQuote": "{name}现价{price}，较前一日{change}。",
+                "makingAnalysisWithChart": "正在生成新的分析，可能需要一分多钟，先为您展示图表。",
                 "marketArticleLink": "行情文章：{title}",
                 "marketLinksLabel": "相关文章",
                 "openOnSiglens": "在 SIGLENS 查看 {symbol}",
@@ -7458,6 +7471,7 @@
                 "groupYesterday": "昨天",
                 "guestBody": "访客只能在此浏览器中重新查看最近的一次对话，保留一天。登录后可保存对话，并使用持仓分析。",
                 "guestCta": "登录",
+                "guestSignup": "注册",
                 "guestTitle": "对话记录",
                 "navigating": "加载中…",
                 "newChat": "新对话",

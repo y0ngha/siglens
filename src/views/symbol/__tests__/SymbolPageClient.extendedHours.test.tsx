@@ -14,6 +14,10 @@ vi.mock('react-error-boundary', () => ({
         <div>{children}</div>
     ),
 }));
+// 큰 현재가는 봉 캐시를 읽는다 — 이 파일의 관심사가 아니라 비운다.
+vi.mock('@/views/symbol/ui/chart/ChartQuoteLine', () => ({
+    ChartQuoteLine: () => null,
+}));
 vi.mock('@/widgets/chart/ChartErrorFallback', () => ({
     ChartErrorFallback: () => <div />,
 }));

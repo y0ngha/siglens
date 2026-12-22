@@ -238,6 +238,7 @@
                 "analyzedOn": "{date}時点の分析",
                 "atYearHigh": "同じ水準",
                 "belowYearHigh": "{percent}%下",
+                "close": "終値",
                 "fearGreed": "恐怖と欲望",
                 "flow": {
                     "deathCross": "50日平均が200日平均を下回りました。",
@@ -251,7 +252,6 @@
                     "upBoth": "短期でも長期でも上昇の流れです。"
                 },
                 "heading": "いまの流れ",
-                "lastClose": "終値 {price}",
                 "move": {
                     "monthDown": "この1か月で{percent}%下がりました。",
                     "monthUp": "この1か月で{percent}%上がりました。",
@@ -1582,8 +1582,7 @@
                 "more": "他{v0}件を見る",
                 "popular": "人気銘柄を見る",
                 "toResistance": "レジスタンスラインまで{percent}%",
-                "viewAll": "すべて表示",
-                "searchCta": "銘柄を検索する"
+                "viewAll": "すべて表示"
             },
             "page": {
                 "sort": "並べ替え",
@@ -4871,6 +4870,15 @@
                 "above": "{v0} 上",
                 "below": "{v0} 下",
                 "current": "現在",
+                "position": {
+                    "aboveResistance": "レジスタンスラインの上",
+                    "aboveSupport": "サポートラインの上",
+                    "belowResistance": "レジスタンスラインの下",
+                    "belowSupport": "サポートラインの下",
+                    "between": "サポートラインとレジスタンスラインの間",
+                    "nearResistance": "レジスタンスライン付近",
+                    "nearSupport": "サポートライン付近"
+                },
                 "refreshed": "たった今分析を更新しました",
                 "refreshing": "新しく分析中です。今は前回の分析です",
                 "sinceLastTitle": "前回の分析（{date}）以降の変更点",
@@ -5988,6 +5996,8 @@
             },
             "HomeCardCarousel": {
                 "autoAdvance": "カードを自動でめくる",
+                "next": "次のカードを見る",
+                "previous": "前のカードを見る",
                 "stocks": "銘柄"
             },
             "PopularTickers": {
@@ -6000,7 +6010,6 @@
                 "us": "米国株"
             },
             "SkillsShowcase": {
-                "158954": "AI分析手法",
                 "0d2c24": "折りたたむ",
                 "allGuides": "ガイドをすべて見る",
                 "c78b79": "分析手法カテゴリタブ",
@@ -6652,6 +6661,7 @@
                 "guideLink": "ガイド",
                 "market": "市場",
                 "myStocks": "マイ銘柄",
+                "newTab": "（新しいタブ）",
                 "signals": "シグナル銘柄"
             },
             "HeaderUserMenu": {
@@ -7416,6 +7426,9 @@
                 "followUpsLabel": "さらに質問する",
                 "generating": "回答を生成中…",
                 "logLabel": "会話内容",
+                "makingAnalysis": "新しい分析を作成しています。1分以上かかることがあります。",
+                "makingAnalysisQuote": "{name}の現在の価格は{price}、前日比{change}です。",
+                "makingAnalysisWithChart": "新しい分析を作成しています。1分以上かかることがあるので、先にチャートをお見せします。",
                 "marketArticleLink": "市況記事: {title}",
                 "marketLinksLabel": "関連記事",
                 "openOnSiglens": "SIGLENSで{symbol}を見る",
@@ -7458,6 +7471,7 @@
                 "groupYesterday": "昨日",
                 "guestBody": "ゲストは最後の会話1件だけを、このブラウザで1日間もう一度見られます。ログインすると会話が保存され、保有銘柄の分析も使えます。",
                 "guestCta": "ログインする",
+                "guestSignup": "会員登録",
                 "guestTitle": "会話履歴",
                 "navigating": "読み込み中…",
                 "newChat": "新しい会話",

@@ -25,9 +25,8 @@ import { OverallNoticeBanner } from './ui/notice/OverallNoticeBanner';
 import { ReanalyzeButton } from './ui/reanalyze/ReanalyzeButton';
 import { OverallErrorCard } from './ui/state-cards/OverallErrorCard';
 import { OverallLoadingCard } from './ui/state-cards/OverallLoadingCard';
-import { OverallPollErrorCard } from './ui/state-cards/OverallPollErrorCard';
 import { OverallSummaryCard } from './ui/summary/OverallSummaryCard';
-import { OverallTriggerCta } from './ui/trigger-cta/OverallTriggerCta';
+import { OverallStartCard } from './ui/trigger-cta/OverallStartCard';
 import { shouldHighlightReanalyze } from './utils/optionsSection';
 
 interface OverallContentProps {
@@ -147,14 +146,13 @@ export function OverallContent({
     // 뉴스 카드 준비 실패는 시작 CTA만 막는다. 이미 보이는 분석(seed·done)이나
     // 진행 중인 요청은 그 실패와 무관하므로 가리지 않는다.
     if (state.status === 'idle') {
-        if (pollError !== null) return <OverallPollErrorCard />;
-        // 앞 화면에서 이미 분석을 청하고 왔다. 뉴스 카드 준비를 기다리는 동안에도 만드는 중으로 보여 준다.
-        if (isStartRequested)
-            return <OverallLoadingCard variant="generating" />;
-        // /news와 동일 게이트 — 새 뉴스 fetch+분석을 백그라운드에서 끝낸 뒤 submit이 일어나야
-        // submitNewsAnalysis cache key가 /news와 일치(axis hit)한다.
         return (
-            <OverallTriggerCta onTrigger={trigger} disabled={!isCardWaitOver} />
+            <OverallStartCard
+                hasPollError={pollError !== null}
+                isStartRequested={isStartRequested}
+                isCardWaitOver={isCardWaitOver}
+                onTrigger={trigger}
+            />
         );
     }
 

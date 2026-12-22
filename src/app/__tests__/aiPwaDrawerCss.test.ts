@@ -108,6 +108,13 @@ describe('globals.css — 상단 배너는 크롬 아래에 뜬다', () => {
         expect(css).toContain(
             'body:has(:where([data-agent-chat-bar])) header > div'
         );
+        // 대화 화면의 메뉴는 대화 목록 서랍 하나다 — 헤더 햄버거는 표식으로 감춘다.
+        expect(css).toContain(
+            'body:has(:where([data-agent-chat-bar])) [data-header-mobile-menu]'
+        );
+        expect(read('../../widgets/layout/HeaderMobileMenu.tsx')).toContain(
+            'data-header-mobile-menu=""'
+        );
         const about = read('../../views/ai-about/ui/AboutCtaBar.tsx');
         expect(about).toContain('data-ai-about-cta=""');
         expect(about).toContain('h-(--ai-about-cta-h)');

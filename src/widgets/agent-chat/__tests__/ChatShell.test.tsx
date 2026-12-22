@@ -205,8 +205,25 @@ function restoreMatchMedia(): void {
 }
 
 describe('ChatShell error banner', () => {
+    const onlyQuestion = mockStream.messages;
+    /** 비회원 안내는 끝난 마지막 답에 붙으므로 답이 있는 대화로 바꾼다. */
+    const answerTheQuestion = (): void => {
+        mockStream.messages = [
+            ...onlyQuestion,
+            {
+                id: '2',
+                role: 'assistant',
+                content: '답변',
+                tools: [],
+                status: 'complete',
+            },
+        ];
+    };
     beforeAll(() => {
         Element.prototype.scrollIntoView = vi.fn();
+    });
+    afterEach(() => {
+        mockStream.messages = onlyQuestion;
     });
     beforeEach(() => {
         mockStream.send.mockClear();
@@ -254,6 +271,7 @@ describe('ChatShell error banner', () => {
 
     it('guest: the composer is open, the stream runs in guest mode, and a spent daily quota offers login instead of retry', () => {
         mockStream.error = 'turn_limit';
+        answerTheQuestion();
         wrap(
             <ChatShell
                 conversationId={null}
@@ -271,7 +289,7 @@ describe('ChatShell error banner', () => {
         expect(alert).toHaveTextContent('비회원은 하루 10번까지');
         expect(screen.queryByRole('button', { name: /재시도/ })).toBeNull();
         const logins = screen.getAllByRole('link', { name: '로그인' });
-        // The banner CTA plus the "not saved" notice above the composer.
+        // The banner CTA plus the "not saved" notice under the last answer.
         expect(logins).toHaveLength(2);
         logins.forEach(a =>
             expect(a.getAttribute('href')).toMatch(
@@ -291,6 +309,9 @@ describe('ChatShell error banner', () => {
             screen.queryByText(
                 new RegExp(`${GUEST_CHAT_LOG_RETENTION_DAYS}일`)
             );
+        beforeEach(() => {
+            answerTheQuestion();
+        });
         const renderGuest = (guestChatLogActive: boolean | undefined) =>
             wrap(
                 <ChatShell
@@ -304,6 +325,19 @@ describe('ChatShell error banner', () => {
                     guestChatLogActive={guestChatLogActive}
                 />
             );
+
+        // 입력창 위에 고정하면 좁은 화면에서 읽는 자리를 늘 차지한다. 답과 함께 스크롤되는 대화 기록 안에 둔다.
+        it('안내는 대화 기록 안, 마지막 답 끝에 붙는다', () => {
+            renderGuest(true);
+            const note = screen.getByText(
+                koMessage('widgets.agent-chat.ChatShell.guestNoticeWhenStored')
+            );
+            const answers = document.querySelectorAll(
+                '[data-role="assistant"]'
+            );
+            expect(screen.getByRole('log')).toContainElement(note);
+            expect(answers[answers.length - 1]).toContainElement(note);
+        });
 
         it('저장 중이면 "저장되지 않아요"가 사라지고, 입력창 아래에 보관 일수 줄은 없다', () => {
             renderGuest(true);

@@ -18,13 +18,14 @@ import {
     hasPriceRow,
 } from '../utils/conclusionModel';
 import { resolveLockedSections } from '../utils/lockedSections';
+import { conclusionPosition } from '../utils/priceRows';
 import { resolveTrendDisplay } from '../utils/trendUtils';
 import {
     ConclusionPriceRows,
     ConclusionRefreshNotice,
 } from './AnalysisConclusionCard';
+import { ConclusionHeadline } from './ConclusionHeadline';
 import { LockedRowsNotice } from './LockedRowsNotice';
-import { TrendHeadline } from './TrendHeadline';
 
 /**
  * - `pending`: 결과가 곧 온다(자리표시).
@@ -43,7 +44,7 @@ interface ConclusionStripProps {
     krxTickTable?: KrxTickTable;
     /** 캐시 seed를 뒤에서 갱신하는 중이면 잠긴 줄을 자리표시로 둔다(`AnalysisConclusionCard`의 같은 prop). */
     lockedPending?: boolean;
-    /** 조용한 갱신의 한 줄 알림. 추세 줄 오른쪽에 붙는다(높이가 바뀌지 않는다). */
+    /** 조용한 갱신의 한 줄 알림. 첫 줄 오른쪽에 붙는다(높이가 바뀌지 않는다). */
     refreshNotice?: SeedRefreshNotice | null;
     className?: string;
     /** 마지막 봉의 종가 — "지금" 줄(`ConclusionPriceRows`). */
@@ -71,9 +72,9 @@ function stripModelOf(
  * 모바일 차트 탭 첫 화면의 판정 한 줄과 가격 줄 — 차트 위 본문에 놓인다(`ChartContent`, `md:hidden`).
  *
  * 차트 탭에 온 사람이 기대하는 것은 지금 이 종목이 어떤지다. 새 그림이 아니라 "한눈에 보기" 카드의 조각
- * (`TrendHeadline`·`ConclusionPriceRows`·`LockedRowsNotice`)을 그대로 쓴다.
+ * (`ConclusionHeadline`·`ConclusionPriceRows`·`LockedRowsNotice`)을 그대로 쓴다.
  *
- * 높이는 어떤 상태에서도 같다(`h-(--symbol-glance-h)`): 추세 줄 `h-7`과 가격 네 줄 `h-6`.
+ * 높이는 어떤 상태에서도 같다(`h-(--symbol-glance-h)`): 첫 줄 `h-7`과 가격 네 줄 `h-6`.
  *
  * 약세 결과로 무효화 값이 없으면 줄을 빼지 않고 "없음"이다. 결과가 있을 때의 "없음"은 판정이다.
  *
@@ -101,6 +102,7 @@ export function ConclusionStrip({
         model === null
             ? null
             : (resolveTrendDisplay(model.trend, tLabel)?.label ?? null);
+    const position = conclusionPosition(model, currentPrice);
     const showsLockedNotice =
         !lockedPending &&
         model?.resistance.kind === 'locked' &&
@@ -122,7 +124,8 @@ export function ConclusionStrip({
                 className
             )}
         >
-            <p className="flex h-7 items-center gap-2 text-lg font-semibold">
+            {/* 가장 긴 문장(일본어 "사이")이 360px 폰에서 잘리지 않게 아주 좁은 화면만 한 단계 줄인다. */}
+            <p className="flex h-7 items-center gap-2 text-lg font-semibold max-[374px]:text-base">
                 {status === 'pending' && (
                     <span className="min-w-0 truncate text-secondary-300">
                         {tProgress('784c44')}
@@ -134,7 +137,11 @@ export function ConclusionStrip({
                     </span>
                 )}
                 {status === 'ready' && (
-                    <TrendHeadline model={model} trendLabel={trendLabel} />
+                    <ConclusionHeadline
+                        model={model}
+                        trendLabel={trendLabel}
+                        position={position}
+                    />
                 )}
                 <ConclusionRefreshNotice
                     notice={refreshNotice}
@@ -155,6 +162,7 @@ export function ConclusionStrip({
                 krxTickTable={krxTickTable}
                 currentPrice={currentPrice}
                 hideLocked={showsLockedNotice}
+                showsTrendBadge={position !== null}
                 listRef={seenRef}
                 className="mt-1 gap-1"
             />

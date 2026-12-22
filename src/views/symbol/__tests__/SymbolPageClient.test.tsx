@@ -24,6 +24,15 @@ vi.mock('react-error-boundary', () => ({
     }) => <div data-testid="error-boundary">{children}</div>,
 }));
 
+vi.mock('@/views/symbol/ui/chart/ChartQuoteLine', () => ({
+    ChartQuoteLine: (props: Record<string, unknown>) => (
+        <div
+            data-testid="chart-quote"
+            data-timeframe={props.timeframe as string}
+            data-profile={props.marketProfile as string}
+        />
+    ),
+}));
 vi.mock('@/widgets/chart/ChartErrorFallback', () => ({
     ChartErrorFallback: () => <div data-testid="chart-error" />,
 }));
@@ -361,8 +370,9 @@ describe('SymbolPageClient', () => {
                 vi.mocked(useHydrated).mockReturnValue(false);
             });
 
-            it('seed가 있으면 차트를 서버 HTML에 그린다', () => {
+            it('seed가 있으면 차트와 큰 현재가를 서버 HTML에 그린다', () => {
                 const html = serverHtml(true);
+                expect(html).toContain('data-testid="chart-quote"');
                 expect(html).toContain('data-testid="chart-content"');
                 expect(html).not.toContain('data-testid="chart-skeleton"');
             });
@@ -375,6 +385,8 @@ describe('SymbolPageClient', () => {
                 const html = serverHtml(false);
                 expect(html).toContain('data-testid="chart-skeleton"');
                 expect(html).not.toContain('data-testid="chart-content"');
+                // 봉이 없는데 그리면 서버 렌더 중에 봉 Server Action을 부른다.
+                expect(html).not.toContain('data-testid="chart-quote"');
             });
 
             it('seed가 없어도 가시 h1·타임프레임 바는 서버 HTML에 나간다', () => {

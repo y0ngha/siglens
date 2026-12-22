@@ -24,7 +24,9 @@ import {
 import { messageCharts } from '../utils/messageCharts';
 import { messageMarketLinks } from '../utils/messageMarketLinks';
 import { messageProposals } from '../utils/messageProposals';
+import { runningAnalysis } from '../utils/waitingQuote';
 import { FollowUps } from './FollowUps';
+import { MakingAnalysis } from './MakingAnalysis';
 import { MarketLinks } from './MarketLinks';
 import { PriceAlertProposalCard } from './PriceAlertProposalCard';
 import { RelatedPages } from './RelatedPages';
@@ -41,6 +43,8 @@ interface AssistantMessageProps {
     readonly localePrefix: string;
     readonly minHeight: number | undefined;
     readonly actions: ReactNode;
+    /** 답 맨 아래에 붙는 한 줄(비회원 로그인 안내). 마지막 답에만 온다. */
+    readonly endNote?: ReactNode;
 }
 
 /**
@@ -58,6 +62,7 @@ export function AssistantMessage({
     localePrefix,
     minHeight,
     actions,
+    endNote,
 }: AssistantMessageProps) {
     const t = useTranslations('widgets.agent-chat');
     // 끊긴 답을 다시 불러오는 동안도 쓰는 중과 같은 모양이다(생각 중 점, 동작 버튼 숨김).
@@ -106,11 +111,24 @@ export function AssistantMessage({
             </p>
         ),
     };
+    const analysis = runningAnalysis(m.tools);
     // 본문 우선순위: 받은 답 → 재작성 중인 초안(흐리게) → 생각 중 점 → 없음.
     const renderBody = (): ReactNode => {
         if (body) return <AgentMarkdown>{body}</AgentMarkdown>;
         if (!isStreaming) return null;
-        if (!m.draft) return <Thinking label={t('MessageList.generating')} />;
+        if (!m.draft)
+            return (
+                <>
+                    {analysis !== undefined && (
+                        <MakingAnalysis
+                            analysis={analysis}
+                            charts={charts}
+                            symbolLabels={symbolLabels}
+                        />
+                    )}
+                    <Thinking label={t('MessageList.generating')} />
+                </>
+            );
         return (
             <div>
                 <p className="mb-2 text-xs text-secondary-400">
@@ -194,6 +212,7 @@ export function AssistantMessage({
                 </div>
             </div>
             {actions}
+            {endNote}
         </article>
     );
 }

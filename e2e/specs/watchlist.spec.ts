@@ -14,7 +14,14 @@ const SETTLE_TIMEOUT_MS = 15_000;
 
 async function addFromHome(page: Page, symbols: string[]): Promise<void> {
     await page.goto('/');
+    // 인기 종목은 홈 아래쪽의 접힌 줄이다. 처음 온 사람의 빈 카드에서 "인기 종목 보기"를 누르면 펼쳐진다.
+    await page
+        .getByRole('link', {
+            name: koMessage('features.watchlist.home.popular'),
+        })
+        .click();
     const popular = page.locator('#popular');
+    await expect(popular).toHaveJSProperty('open', true);
     for (const symbol of symbols) {
         const pill = popular
             .getByRole('listitem')

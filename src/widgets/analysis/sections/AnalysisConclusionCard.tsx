@@ -9,7 +9,7 @@ import type {
 } from '@y0ngha/siglens-core';
 import { useTranslations } from 'next-intl';
 /**
- * "한눈에 보기" 카드 — 분석 패널 맨 위에서 추세와 저항선·지지선·흐름이 깨지는 가격(매수 계획의 손절)만 보여 준다.
+ * "한눈에 보기" 카드 — 분석 패널 맨 위에서 지금 가격의 자리와 추세, 저항선·지지선·흐름이 깨지는 가격(매수 계획의 손절)만 보여 준다.
  *
  * 진입가·목표가·진입 판단은 싣지 않는다. 잠긴 값은 행에 "회원 전용"으로 적고, 그 바로 아래에 이유 한 줄
  * ("비회원은 하루 한 종목까지 볼 수 있어요.")과 테두리 링크 "가입하고 가격대 보기"를 둔다. 잠긴 행을 본 사람이
@@ -65,6 +65,7 @@ import { useAnalysisContextLines } from '../hooks/useAnalysisContextLines';
 import { useFunnelAnalysisSeen } from '../hooks/useFunnelAnalysisSeen';
 import { useLastShown } from '../hooks/useLastShown';
 import type { SeedRefreshNotice } from '../model/types';
+import { TrendBadge } from '../ui/TrendBadge';
 import {
     buildConclusionModel,
     type ConclusionModel,
@@ -74,14 +75,15 @@ import {
 } from '../utils/conclusionModel';
 import { resolveLockedSections } from '../utils/lockedSections';
 import {
+    conclusionPosition,
     orderPriceRows,
     priceDistance,
     type PriceRowKey,
 } from '../utils/priceRows';
 import { resolveTrendDisplay } from '../utils/trendUtils';
 import { ChangesSinceLastAnalysis } from './ChangesSinceLastAnalysis';
+import { ConclusionHeadline } from './ConclusionHeadline';
 import { LockedRowsNotice } from './LockedRowsNotice';
-import { TrendHeadline } from './TrendHeadline';
 
 interface AnalysisConclusionCardProps {
     /** `pending`: 첫 분석이 도착하기 전(자리만 잡는다). `ready`: 분석 결과가 있다. */
@@ -117,7 +119,8 @@ interface AnalysisConclusionCardProps {
     currentPrice?: number;
     /**
      * 모바일에서는 차트 위 판정 띠(`ConclusionStrip`)가 추세·가격·잠금 안내를 이미 보인다. 참이면 그 조각들을
-     * 좁은 화면에서 숨긴다(`max-md:hidden`).
+     * 좁은 화면에서 숨기고(`max-md:hidden`), 남는 제목과 분석 시각을 한 줄에 둔다. 띠가 갱신 알림도 보이므로 여기 알림은
+     * 읽어 주기만 한다.
      */
     summaryShownAbove?: boolean;
 }
@@ -311,6 +314,8 @@ interface ConclusionPriceRowsProps {
     currentPrice?: number;
     /** 참이면 "회원 전용" 줄을 그리지 않는다(판정 띠가 그 자리에 잠금 안내를 둔다). */
     hideLocked?: boolean;
+    /** 첫 줄이 지금 가격의 자리를 말할 때 참 — 추세는 "지금" 줄의 배지가 말한다(`ConclusionHeadline`). */
+    showsTrendBadge?: boolean;
 }
 
 /**
@@ -329,6 +334,7 @@ export function ConclusionPriceRows({
     listRef,
     currentPrice,
     hideLocked = false,
+    showsTrendBadge = false,
 }: ConclusionPriceRowsProps) {
     const t = useTranslations('widgets.analysis.conclusion');
     const isPlanVoid = model?.isPlanVoid === true;
@@ -395,7 +401,18 @@ export function ConclusionPriceRows({
                     key={key}
                     className="flex h-6 items-center justify-between gap-2 font-semibold text-secondary-50"
                 >
-                    <dt className="min-w-0 truncate">{t('current')}</dt>
+                    <dt className="flex min-w-0 items-center gap-2">
+                        {/* 뒤의 공백은 화면에 그려지지 않는다 — 읽어 줄 때 "지금"과 추세가 붙지 않게 한다. */}
+                        <span className="shrink-0">{t('current')}</span>{' '}
+                        {showsTrendBadge && (
+                            // 분석 패널은 240px까지 좁아진다. 가격은 그대로 두고 배지가 줄어든다.
+                            <TrendBadge
+                                trend={model?.trend}
+                                asCurrentTrend
+                                className="min-w-0 truncate"
+                            />
+                        )}
+                    </dt>
                     <dd className="shrink-0 whitespace-nowrap tabular-nums">
                         {formatAnalysisPrice(currentPrice, symbol, locale, {
                             krxTickTable,
@@ -496,6 +513,7 @@ export function AnalysisConclusionCard({
           });
     const trendDisplay =
         model === null ? null : resolveTrendDisplay(model.trend, tLabel);
+    const position = conclusionPosition(model, currentPrice);
     // 분석 시각은 결과가 있을 때만 — 없으면 자리만 비워 둔다(제목 줄 높이는 같다). 조용한 갱신의 한 줄이 있으면
     // 그 자리를 그 줄이 쓴다(제목 아래 줄).
     const analyzedAt =
@@ -509,7 +527,11 @@ export function AnalysisConclusionCard({
             {tProgress('784c44')}
         </span>
     ) : (
-        <TrendHeadline model={model} trendLabel={trendDisplay?.label ?? null} />
+        <ConclusionHeadline
+            model={model}
+            trendLabel={trendDisplay?.label ?? null}
+            position={position}
+        />
     );
     const showsInvalidation = useShowsInvalidationRow(model);
     const showsLockedNotice = useLastShown(
@@ -530,27 +552,40 @@ export function AnalysisConclusionCard({
             data-analysis-conclusion={status}
             className="flex flex-col rounded-lg bg-secondary-800 p-4"
         >
-            <div className="flex h-5 items-center">
-                <h2
-                    id={headingId}
-                    className={cn(LABEL_GROUP, 'min-w-0 truncate')}
-                >
-                    {t('title')}
-                </h2>
-            </div>
-            {/* 제목 아래 한 줄은 늘 자리를 잡는다. 평소엔 분석 시각, 갱신 중엔 알림이 쓴다 — 알림이 2초 뒤에
-                생기거나 사라져도 높이가 같고, 360px 폭에서도 제목과 나누지 않아 알림이 잘리지 않는다. */}
-            <div className="mt-0.5 flex h-4 items-center gap-2">
-                {analyzedAt !== undefined && (
-                    <time
-                        dateTime={analyzedAt}
-                        className="shrink-0 text-xs whitespace-nowrap text-secondary-400"
-                    >
-                        <span className="sr-only">{t('analyzedAt')} </span>
-                        {formatAnalyzedAt(analyzedAt)}
-                    </time>
+            <div
+                className={cn(
+                    summaryShownAbove &&
+                        'max-md:flex max-md:items-center max-md:justify-between max-md:gap-3'
                 )}
-                <ConclusionRefreshNotice notice={refreshNotice} />
+            >
+                <div className="flex h-5 min-w-0 items-center">
+                    <h2
+                        id={headingId}
+                        className={cn(LABEL_GROUP, 'min-w-0 truncate')}
+                    >
+                        {t('title')}
+                    </h2>
+                </div>
+                {/* 제목 아래 한 줄은 늘 자리를 잡는다. 평소엔 분석 시각, 갱신 중엔 알림이 쓴다 — 알림이 2초 뒤에
+                    생기거나 사라져도 높이가 같고, 360px 폭에서도 제목과 나누지 않아 알림이 잘리지 않는다. 판정 띠가 위에
+                    있는 모바일은 알림을 띠가 보이므로 제목과 한 줄이다. */}
+                <div className="mt-0.5 flex h-4 shrink-0 items-center gap-2">
+                    {analyzedAt !== undefined && (
+                        <time
+                            dateTime={analyzedAt}
+                            className="shrink-0 text-xs whitespace-nowrap text-secondary-400"
+                        >
+                            <span className="sr-only">{t('analyzedAt')} </span>
+                            {formatAnalyzedAt(analyzedAt)}
+                        </time>
+                    )}
+                    <ConclusionRefreshNotice
+                        notice={refreshNotice}
+                        className={
+                            summaryShownAbove ? 'max-md:sr-only' : undefined
+                        }
+                    />
+                </div>
             </div>
             <p
                 data-conclusion-headline
@@ -569,6 +604,7 @@ export function AnalysisConclusionCard({
                 symbol={symbol}
                 krxTickTable={krxTickTable}
                 currentPrice={currentPrice}
+                showsTrendBadge={position !== null}
                 className={cn(
                     'mt-3 gap-1.5 border-t border-secondary-700 pt-3',
                     hiddenOnMobile
@@ -596,7 +632,12 @@ export function AnalysisConclusionCard({
                     ))}
                 </div>
             )}
-            <p className="mt-3 min-h-8 text-xs leading-4 text-secondary-400">
+            <p
+                className={cn(
+                    'mt-3 min-h-8 text-xs leading-4 text-secondary-400',
+                    summaryShownAbove && 'max-md:mt-2 max-md:min-h-0'
+                )}
+            >
                 {t('caveat')}
             </p>
             {/* 뒤늦게 도착하는 줄이라 맨 아래에 붙인다 — 위 내용은 밀리지 않는다. */}

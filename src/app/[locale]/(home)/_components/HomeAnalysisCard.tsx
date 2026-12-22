@@ -38,17 +38,18 @@ interface FactProps {
 
 function Fact({ label, value }: FactProps) {
     return (
-        <div className="flex items-baseline justify-between gap-3">
-            <dt className="shrink-0 text-secondary-400">{label}</dt>
-            <dd className="min-w-0 truncate text-right font-medium text-secondary-100">
-                {value}
-            </dd>
+        <div>
+            <dt className="text-xs text-secondary-400">{label}</dt>{' '}
+            <dd className="text-sm font-medium text-secondary-100">{value}</dd>
         </div>
     );
 }
 
 /**
  * 홈에서 넘겨 보는 종목 카드 한 장. 카드 전체가 종목 화면으로 가는 링크다.
+ *
+ * 모바일 첫 화면(390x664)에 한 장이 다 들어오게 짧게 둔다: 시세와 그래프가 한 줄, 사실은 최대 셋이 나란히다. 긴 언어에서는
+ * 사실이 다음 줄로 넘어간다. 이름이 길면 이름만 줄이고 티커는 늘 보인다.
  *
  * 저항선과 지지선 가격은 싣지 않는다 — 누르면 비회원도 하루 한 종목은 볼 수 있어, 홈은 눌러 볼 이유까지만 보인다.
  */
@@ -96,43 +97,54 @@ export function HomeAnalysisCard({
         <Link
             href={`/${symbol}`}
             prefetch={false}
-            className={cn(CARD_LINK_CLASSES, 'flex h-full flex-col p-5')}
+            className={cn(CARD_LINK_CLASSES, 'flex h-full flex-col p-4 sm:p-5')}
         >
             <span className="flex items-center justify-between gap-2">
-                <span className="min-w-0 truncate text-sm font-semibold text-secondary-200">
-                    {name}{' '}
+                <span className="flex min-w-0 items-baseline gap-1.5 text-sm font-semibold text-secondary-200">
+                    <span className="truncate">{name}</span>{' '}
                     <span
                         translate="no"
-                        className="text-xs font-normal text-secondary-400"
+                        className="shrink-0 text-xs font-normal text-secondary-400"
                     >
                         {displayTicker(symbol)}
                     </span>
                 </span>{' '}
-                <TrendBadge trend={trend} />
+                <TrendBadge trend={trend} asCurrentTrend />
             </span>
-            <span className="mt-3 block min-h-14 text-lg leading-7 font-semibold break-keep text-secondary-50">
+            <span className="mt-2 block min-h-14 text-lg leading-7 font-semibold break-keep text-secondary-50">
                 <span className="block">{flowText[flow]}</span>{' '}
                 <span className="block">{moveText[move.kind]}</span>
             </span>
-            <span className="mt-2 flex items-baseline gap-2 text-sm tabular-nums">
-                <span className="font-medium text-secondary-100">
-                    {t('lastClose', {
-                        price: formatPrice(
+            <span className="mt-2 flex items-center gap-4">
+                <span className="shrink-0 tabular-nums">
+                    <span className="block text-xl font-semibold text-secondary-50">
+                        {formatPrice(
                             facts.lastClose,
                             getDescriptor(marketProfile).priceFormat
-                        ),
-                    })}
+                        )}
+                    </span>{' '}
+                    <span className="block text-sm text-secondary-400">
+                        {t('close')}{' '}
+                        <span
+                            className={cn(
+                                'font-medium',
+                                signColorClass(facts.changePercent)
+                            )}
+                        >
+                            {formatSignedPercent(
+                                facts.changePercent,
+                                CHANGE_DIGITS
+                            )}
+                        </span>
+                    </span>
                 </span>{' '}
-                <span className={signColorClass(facts.changePercent)}>
-                    {formatSignedPercent(facts.changePercent, CHANGE_DIGITS)}
-                </span>
+                <HomeCardChart
+                    facts={facts}
+                    highlightBars={highlightBars}
+                    className="min-w-0 flex-1"
+                />
             </span>
-            <HomeCardChart
-                facts={facts}
-                highlightBars={highlightBars}
-                className="mt-3"
-            />
-            <dl className="mt-3 mb-3 space-y-1.5 text-sm">
+            <dl className="mt-3 flex flex-wrap justify-between gap-x-4 gap-y-2 border-t border-secondary-700 pt-3">
                 {pattern !== null && (
                     <Fact
                         label={t('pattern')}
@@ -160,7 +172,7 @@ export function HomeAnalysisCard({
                     />
                 )}
             </dl>
-            <span className="mt-auto flex items-center justify-between gap-2 border-t border-secondary-700 pt-3 text-sm">
+            <span className="mt-auto flex items-center justify-between gap-2 pt-3 text-sm">
                 <span className="text-xs text-secondary-400">
                     {analysis === null
                         ? t('notAnalyzed')

@@ -14,8 +14,8 @@ vi.mock('@/features/mail-alert/hooks/useFearGreedAlertState', () => ({
         queryKey: [],
     }),
 }));
-vi.mock('@/features/watchlist/ui/home/HomeWatchlistSlot', () => ({
-    HomeWatchlistSlot: () => null,
+vi.mock('@/features/watchlist/ui/HomeWatchlistCard', () => ({
+    HomeWatchlistCard: () => null,
 }));
 vi.mock('@/widgets/home/PopularTickers', () => ({
     PopularTickers: () => null,

@@ -1,6 +1,8 @@
 import {
+    conclusionPosition,
     orderPriceRows,
     priceDistance,
+    pricePosition,
     type PriceRowSlot,
 } from '@/widgets/analysis/utils/priceRows';
 
@@ -80,5 +82,52 @@ describe('priceDistance', () => {
 
     it('returns null for a non-positive current price', () => {
         expect(priceDistance(10, 0)).toBeNull();
+    });
+});
+
+describe('pricePosition', () => {
+    it.each([
+        ['저항선을 넘었다', 111, 110, 100, 'aboveResistance'],
+        ['지지선 아래다', 99, 110, 100, 'belowSupport'],
+        ['저항선에서 1% 안이다', 109, 110, 90, 'nearResistance'],
+        ['지지선에서 1% 안이다', 101, 120, 100, 'nearSupport'],
+        ['둘 다 1%보다 멀다', 105, 110, 100, 'between'],
+        // 한쪽을 고르면 다른 쪽도 가깝다는 사실이 사라진다.
+        ['둘 다 1% 안이다', 100, 100.5, 99.5, 'between'],
+        ['저항선만 열려 있다', 100, 110, null, 'belowResistance'],
+        ['지지선만 열려 있다', 100, null, 90, 'aboveSupport'],
+        ['가격과 저항선이 같다', 110, 110, 90, 'nearResistance'],
+    ] as const)('%s', (_name, price, resistance, support, expected) => {
+        expect(pricePosition(price, resistance, support)).toBe(expected);
+    });
+
+    it('열린 선이 없거나 현재가가 0이면 말하지 않는다', () => {
+        expect(pricePosition(100, null, null)).toBeNull();
+        expect(pricePosition(0, 110, 90)).toBeNull();
+    });
+});
+
+describe('conclusionPosition', () => {
+    const model = {
+        trend: 'neutral',
+        resistance: { kind: 'price', price: 110 },
+        support: { kind: 'locked' },
+        invalidation: null,
+        isPlanVoid: false,
+    } as const;
+
+    it('잠긴 선은 세지 않는다 — 가려진 값의 위치를 문장이 흘리지 않는다', () => {
+        expect(conclusionPosition(model, 100)).toBe('belowResistance');
+        expect(
+            conclusionPosition(
+                { ...model, resistance: { kind: 'locked' } },
+                100
+            )
+        ).toBeNull();
+    });
+
+    it('결과나 현재가가 없으면 말하지 않는다', () => {
+        expect(conclusionPosition(null, 100)).toBeNull();
+        expect(conclusionPosition(model, undefined)).toBeNull();
     });
 });

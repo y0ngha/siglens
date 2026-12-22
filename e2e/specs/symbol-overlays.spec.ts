@@ -1,4 +1,4 @@
-import { catalogMessage } from '@/shared/test-utils/koMessage';
+import { catalogMessage, koMessage } from '@/shared/test-utils/koMessage';
 import { expectAskAiDestination } from '../support/askAi';
 import { test, expect } from '../support/fixtures';
 import { seedReturnVisit } from '../support/pwaBanner';
@@ -8,7 +8,7 @@ import { seedReturnVisit } from '../support/pwaBanner';
  * (`globals.css`의 `[data-ask-ai-inline]`·`[data-ask-ai-fab]` 규칙).
  *
  * - 차트 탭(`/AAPL`): Ask-AI 링크는 AI 분석 패널 본문에 인라인으로 있고, 떠 있는 버튼은 숨겨진다.
- * - 다른 종목 탭(`/AAPL/news`): 떠 있는 버튼만 있다.
+ * - 다른 종목 탭(`/AAPL/news`): 모바일은 떠 있는 버튼, 데스크톱은 헤더 버튼 하나다(`symbol-chat.spec.ts`).
  * - 모바일(`@webkit`): 액션 바가 있고 떠 있는 버튼도 설치 배너도 보이지 않는다.
  *
  * 숨김은 CSS(`display: none`)라 요소는 DOM에 남는다 — `toBeVisible` 계열로 판정한다. 차트는
@@ -29,7 +29,9 @@ test.describe('symbol overlays: 데스크톱', () => {
 
         await page.goto(`/${SYMBOL}`);
 
-        const panel = page.getByRole('region', { name: 'AI 차트 분석' });
+        const panel = page.getByRole('region', {
+            name: koMessage('views.symbol.ChartContent.f69071'),
+        });
         const inline = panel.getByRole('link', {
             name: /AI에게 묻기/,
         });
@@ -63,18 +65,6 @@ test.describe('symbol overlays: 데스크톱', () => {
                 'what are the current trend, support and resistance',
         });
         await expect(page.locator(FLOATING_LINK)).toBeHidden();
-    });
-
-    test('다른 종목 탭(news)은 떠 있는 버튼이 보인다', async ({ page }) => {
-        test.skip(
-            test.info().project.name !== 'chromium',
-            '데스크톱 레이아웃은 chromium 프로젝트에서만 검증한다'
-        );
-
-        await page.goto(`/${SYMBOL}/news`);
-
-        await expect(page.locator(FLOATING_LINK)).toBeVisible();
-        await expect(page.locator('[data-ask-ai-inline]')).toHaveCount(0);
     });
 });
 

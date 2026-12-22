@@ -25,7 +25,7 @@ describe('expandButtonVisibility', () => {
 
     it('어느 너비에서도 숨는 카드가 없으면 버튼을 그리지 않는다', () => {
         expect(expandButtonVisibility(COLLAPSED_VISIBLE.base)).toBeNull();
-        expect(expandButtonVisibility(1)).toBeNull();
+        expect(expandButtonVisibility(2)).toBeNull();
         expect(expandButtonVisibility(0)).toBeNull();
     });
 });

@@ -143,7 +143,7 @@ interface CapabilityItem {
  */
 const CARD = cn(
     AI_RAISED_CONTROL,
-    'group flex min-h-14 w-full items-center justify-between gap-3 rounded-lg px-4 py-3 text-left text-sm leading-5 text-secondary-200 hover:text-secondary-100'
+    'group flex min-h-14 w-full items-center justify-between gap-3 rounded-lg px-4 py-2 text-left text-sm leading-5 text-secondary-200 hover:text-secondary-100 sm:py-3'
 );
 
 /**
@@ -308,8 +308,9 @@ function EmptyStateCards({
         ? t('EmptyState.suggestionsLabel')
         : t('EmptyState.examplesLabel');
     return (
-        <div className="w-full max-w-3xl">
-            <h2 className="mt-5 mb-2 text-center text-xs font-medium text-secondary-400 sm:mt-6 sm:mb-3">
+        <div className="mt-5 w-full max-w-3xl sm:mt-6">
+            {/* 모바일은 이 한 줄을 읽어 주기만 한다 — 질문 다섯 개가 모두 입력창 위 첫 화면에 들어와야 한다. */}
+            <h2 className="text-center text-xs font-medium text-secondary-400 max-sm:sr-only sm:mb-3">
                 {label}
             </h2>
             {signedIn && suggestions ? (

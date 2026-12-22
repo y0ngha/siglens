@@ -11,15 +11,22 @@ type Params = Parameters<typeof useKeyLevelLines>[0];
 function setup(keyLevels: Params['keyLevels']) {
     const createPriceLine = vi.fn((options: { price: number }) => options);
     const removePriceLine = vi.fn();
+    const applyOptions = vi.fn();
     const seriesRef = {
-        current: { createPriceLine, removePriceLine },
+        current: { createPriceLine, removePriceLine, applyOptions },
     } as unknown as Params['seriesRef'];
     const view = renderHook(
         (props: Params['keyLevels']) =>
             useKeyLevelLines({ seriesRef, keyLevels: props }),
         { wrapper: IntlTestProvider, initialProps: keyLevels }
     );
-    return { createPriceLine, removePriceLine, seriesRef, ...view };
+    return {
+        createPriceLine,
+        removePriceLine,
+        applyOptions,
+        seriesRef,
+        ...view,
+    };
 }
 
 describe('useKeyLevelLines', () => {
@@ -62,6 +69,22 @@ describe('useKeyLevelLines', () => {
         });
         rerender({ resistance: null, support: null, invalidation: null });
         expect(removePriceLine).toHaveBeenCalledTimes(1);
+    });
+
+    it('가격 눈금을 가까운 선까지 넓힌다', () => {
+        const { applyOptions } = setup({
+            resistance: 120,
+            support: null,
+            invalidation: null,
+        });
+        const options = applyOptions.mock.lastCall?.[0] as {
+            autoscaleInfoProvider: (original: () => unknown) => unknown;
+        };
+        expect(
+            options.autoscaleInfoProvider(() => ({
+                priceRange: { minValue: 90, maxValue: 115 },
+            }))
+        ).toEqual({ priceRange: { minValue: 90, maxValue: 120 } });
     });
 
     it('차트가 먼저 사라졌으면 지운 시리즈를 건드리지 않는다', () => {

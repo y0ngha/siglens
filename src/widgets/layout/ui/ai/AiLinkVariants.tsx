@@ -1,8 +1,11 @@
 /**
  * ai.siglens.io 진입 링크의 네 가지 모양. 목적지·이름 계산은 `AiNavLink`가 맡고 여기는 그리기만 한다.
  */
+import { useTranslations } from 'next-intl';
+import type { AskAiTarget } from '@/shared/lib/askAiTargetStore';
 import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
+import { trackPathClick } from '@/shared/lib/funnel/usageEvents';
 import { AiSparkIcon } from '@/shared/ui/AiSparkIcon';
 import { BetaBadge } from '@/shared/ui/BetaBadge';
 
@@ -75,16 +78,34 @@ export function AiWordmarkLink({
  * 헤더와 모바일 드로어의 "AI에게 묻기". 모든 화면에 나오는 자리라 채움이 아니라 테두리 버튼이다(UX.md#UX-2) —
  * 채우면 그 화면의 주 행동을 가린다. 보이는 글자가 곧 이름이라 `aria-label`을 덮어쓰지 않는다. 제품명이 아니라
  * 행동 문구라 번역 대상이다(`translate="no"`를 달지 않는다).
+ *
+ * 지금 화면에 맞는 질문(`asked`)이 있으면 새 탭에서 그 질문으로 연다 — 보던 종목 화면이 남는다(떠 있는 버튼과 같은 동작).
  */
 export function AiAskLink({
     href,
     label,
     onAiHost,
     className,
-}: AiLinkProps & { readonly label: string }) {
+    asked = null,
+}: AiLinkProps & {
+    readonly label: string;
+    readonly asked?: AskAiTarget | null;
+}) {
+    const t = useTranslations('widgets.layout');
+    const path = asked?.path;
     return (
         <a
-            href={href}
+            href={asked?.href ?? href}
+            {...(asked !== null && {
+                target: '_blank',
+                // 질문 문구가 다른 URL이 종목마다 생긴다 — 크롤러가 따라가지 않게 한다.
+                rel: 'nofollow noopener',
+            })}
+            onClick={
+                path === undefined
+                    ? undefined
+                    : event => trackPathClick(path, event)
+            }
             aria-current={onAiHost ? 'page' : undefined}
             className={cn(
                 BUTTON_OUTLINE,
@@ -94,6 +115,9 @@ export function AiAskLink({
             )}
         >
             {label}
+            {asked !== null && (
+                <span className="sr-only"> {t('HeaderNav.newTab')}</span>
+            )}
         </a>
     );
 }

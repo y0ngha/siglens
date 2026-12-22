@@ -4,6 +4,7 @@ import { getDescriptor } from '@/shared/config/marketProfile/registry';
 import type { MarketProfileId } from '@/shared/config/marketProfile/types';
 import { useResolvedLocale } from '@/shared/i18n/useResolvedLocale';
 import { cn } from '@/shared/lib/cn';
+import { formatSessionMonthDay } from '@/shared/lib/formatSessionMonthDay';
 import {
     formatPrice,
     formatPriceChange,
@@ -40,12 +41,6 @@ export function SymbolHeaderPrice({
             : Number(close.changePercent.toFixed(CHANGE_FRACTION_DIGITS));
     const change =
         changePercent === null ? null : formatPriceChange(changePercent);
-    // 날짜는 세션 날짜 그대로다. UTC로 읽고 UTC로 적어 보는 사람의 시간대가 하루를 바꾸지 않게 한다.
-    const date = new Intl.DateTimeFormat(locale, {
-        month: 'long',
-        day: 'numeric',
-        timeZone: 'UTC',
-    }).format(new Date(`${close.date}T00:00:00Z`));
     return (
         <p
             data-symbol-header-price=""
@@ -72,7 +67,7 @@ export function SymbolHeaderPrice({
                 </span>
             )}
             <time dateTime={close.date} className="text-xs text-secondary-400">
-                {t('asOf', { date })}
+                {t('asOf', { date: formatSessionMonthDay(close.date, locale) })}
             </time>
         </p>
     );

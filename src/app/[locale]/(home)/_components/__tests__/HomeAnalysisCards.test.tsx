@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import type { HomeAnalysisCard } from '../../_lib/loadHomeAnalysisCards';
 import { HomeAnalysisCards } from '../HomeAnalysisCards';
 
@@ -30,7 +31,7 @@ describe('HomeAnalysisCards', () => {
             />
         );
         const region = screen.getByRole('region', {
-            name: '지금 이런 흐름이에요',
+            name: koMessage('app.home.analysisCards.heading'),
         });
         for (const name of ['애플', 'AMD']) {
             expect(

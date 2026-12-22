@@ -39,6 +39,7 @@ import { SectorSignalPanel } from '@/widgets/dashboard/SectorSignalPanel';
 import { SectorSignalPanelSkeleton } from '@/widgets/dashboard/SectorSignalPanelSkeleton';
 import { SignalTypeGuide } from '@/widgets/dashboard/SignalTypeGuide';
 import { MARKET_SECTION_IDS } from '@/widgets/dashboard/utils/marketSectionIds';
+import { openingSector } from '@/widgets/dashboard/utils/sectorSignalStocks';
 import { LatestMarketArticleCard } from '@/widgets/market-article/LatestMarketArticleCard';
 import { ActiveIssuesStrip } from '@/widgets/market-issues/ActiveIssuesStrip';
 import { AllIssuesLink } from '@/widgets/market-issues/AllIssuesLink';
@@ -152,8 +153,9 @@ export async function MarketContent({
         dateHour
     );
 
-    const firstSector = scope.signalSectors[0];
-    if (firstSector === undefined) {
+    // "신호 종목"으로 온 사람이 빈 칸부터 보지 않게, 지금 보일 종목이 있는 섹터를 연다.
+    const initialSector = openingSector(scope.signalSectors, sectorData.stocks);
+    if (initialSector === undefined) {
         throw new Error(`[MarketContent] scope has no sectors: ${scope.id}`);
     }
 
@@ -186,7 +188,7 @@ export async function MarketContent({
             >
                 <SectorSignalPanel
                     scope={clientScope}
-                    initialSector={firstSector.symbol}
+                    initialSector={initialSector.symbol}
                     initialTimeframe={DEFAULT_DASHBOARD_TIMEFRAME}
                     initialData={sectorDataSeed}
                 />

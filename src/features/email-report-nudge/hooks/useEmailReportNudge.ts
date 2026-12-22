@@ -55,7 +55,9 @@ function hasNewEntry(
     current: readonly string[],
     atEntry: readonly string[] | null
 ): boolean {
-    return atEntry !== null && current.some(key => !atEntry.includes(key));
+    if (atEntry === null) return false;
+    const known = new Set(atEntry);
+    return current.some(key => !known.has(key));
 }
 
 /** {@link useEmailReportNudge}의 결과. 호스트(`EmailReportNudgeHost`)가 모달을 그리는 데 쓴다. */

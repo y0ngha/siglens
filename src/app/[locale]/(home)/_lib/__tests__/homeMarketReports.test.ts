@@ -3,6 +3,7 @@ import type { MarketArticleListItem } from '@/entities/market-article/model';
 import {
     HOME_REPORT_SESSION_LIMIT,
     selectRecentSessionReports,
+    splitLeadReports,
 } from '../homeMarketReports';
 
 function item(
@@ -122,5 +123,31 @@ describe('selectRecentSessionReports', () => {
 
     it('글이 없으면 빈 배열이다', () => {
         expect(selectRecentSessionReports([])).toEqual([]);
+    });
+});
+
+describe('splitLeadReports', () => {
+    const us = [item('2026-12-11', 'close'), item('2026-12-11', 'preopen')];
+    const kr = [item('2026-12-12', 'preopen')];
+
+    it('시장마다 가장 새 글 하나를 미국, 한국 순으로 떼고 나머지를 남긴다', () => {
+        const { lead, rest } = splitLeadReports({ us, kr }, true);
+
+        expect(keys(lead)).toEqual(['2026-12-11:close', '2026-12-12:preopen']);
+        expect(keys(rest.us)).toEqual(['2026-12-11:preopen']);
+        expect(rest.kr).toEqual([]);
+    });
+
+    it('글이 없는 시장은 첫 줄에도 없다', () => {
+        expect(keys(splitLeadReports({ us: [], kr }, true).lead)).toEqual([
+            '2026-12-12:preopen',
+        ]);
+    });
+
+    it('첫 줄을 쓰지 않는 화면은 모두 나머지로 둔다', () => {
+        expect(splitLeadReports({ us, kr }, false)).toEqual({
+            lead: [],
+            rest: { us, kr },
+        });
     });
 });

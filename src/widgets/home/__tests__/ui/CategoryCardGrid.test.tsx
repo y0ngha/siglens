@@ -110,7 +110,7 @@ describe('CategoryCardGridBody', () => {
         expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
     });
 
-    it('첫 장은 항상 보이고 2번째부터 접힘 클래스를 단다(DOM에서는 빼지 않는다)', () => {
+    it('첫 3장은 항상 보이고 4번째부터 접힘 클래스를 단다(DOM에서는 빼지 않는다)', () => {
         const many: CategoryCard[] = Array.from({ length: 8 }, (_, i) => ({
             ...BASE_CARD,
             id: `c${i}`,
@@ -131,8 +131,8 @@ describe('CategoryCardGridBody', () => {
         );
         expect(collapsed).toEqual([
             null,
-            'group-data-[collapsed=true]/grid:max-md:hidden',
-            'group-data-[collapsed=true]/grid:max-md:hidden',
+            null,
+            null,
             'group-data-[collapsed=true]/grid:max-md:hidden',
             'group-data-[collapsed=true]/grid:max-lg:hidden',
             'group-data-[collapsed=true]/grid:max-lg:hidden',

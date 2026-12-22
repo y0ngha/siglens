@@ -13,6 +13,7 @@ vi.mock('@/widgets/chart/TimeframeSelect', () => ({
 const BASE = {
     displayName: '애플, Apple Inc. (AAPL)',
     ticker: 'AAPL',
+    quote: <span data-testid="quote">$195.70</span>,
     timeframe: '1Day' as const,
     onTimeframeChange: vi.fn(),
     isFreeTier: true,
@@ -84,6 +85,24 @@ describe('ChartTimeframeBar', () => {
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
             '애플, Apple Inc. (AAPL) 차트 분석'
         );
+    });
+
+    // 모바일에서 가장 먼저 읽히는 것은 현재가다. DOM 순서는 h1이 먼저이고 배치만 뒤집는다.
+    it('lg 미만에서는 현재가가 h1 위에 서고, 자리는 봉이 늦게 와도 미리 잡는다', () => {
+        render(<ChartTimeframeBar {...BASE} headingName={NAME} />);
+
+        const slot = screen.getByTestId('quote').parentElement;
+        expect(slot).toHaveClass('h-8');
+        expect(slot?.parentElement).toHaveClass(
+            'flex-col-reverse',
+            'lg:flex-row'
+        );
+        expect(
+            screen
+                .getByRole('heading', { level: 1 })
+                .compareDocumentPosition(screen.getByTestId('quote')) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
     });
 
     it('sm 미만은 선택 상자, sm부터는 칩 줄을 보인다', () => {

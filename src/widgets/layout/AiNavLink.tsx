@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import type { ComponentType } from 'react';
+import { useAskAiTarget } from '@/shared/hooks/useAskAiTarget';
 import { useAiNavLinkTarget } from './hooks/useAiNavLinkTarget';
 import {
     AiAskLink,
@@ -36,14 +37,27 @@ const BRAND_VARIANT_LINK: Record<
  * 다른 오리진이라 `LocaleLink`의 클라이언트 라우팅이 할 일이 없으므로 일반 `<a>`다.
  * ai 호스트에서는 같은 헤더가 링크 기준(`useHrefBase() !== ''`)을 둔 채 렌더되며,
  * 그것으로 링크가 스스로를 현재 페이지로 표시한다.
+ *
+ * `ask`는 지금 화면이 올려 둔 대상이 있으면 그 질문으로 간다 — 종목의 뉴스 탭에서 누르면 그 종목의 뉴스를 묻는다
+ * (`askAiTargetStore`). 모바일 헤더의 `icon`은 AI 첫 화면으로 간다. 같은 화면에 질문이 실린 버튼이 따로 떠 있다.
  */
 export function AiNavLink({ className, variant = 'ask' }: Props) {
     const t = useTranslations('widgets.layout');
     const target = useAiNavLinkTarget();
-    if (variant === 'ask' || variant === 'icon') {
-        const Link = variant === 'ask' ? AiAskLink : AiIconLink;
+    const asked = useAskAiTarget();
+    if (variant === 'ask') {
         return (
-            <Link
+            <AiAskLink
+                {...target}
+                label={t('HeaderNav.askAi')}
+                asked={asked}
+                className={className}
+            />
+        );
+    }
+    if (variant === 'icon') {
+        return (
+            <AiIconLink
                 {...target}
                 label={t('HeaderNav.askAi')}
                 className={className}

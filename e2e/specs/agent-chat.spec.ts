@@ -236,10 +236,10 @@ test.describe('SIGLENS AI agent chat', () => {
     });
 
     /**
-     * ai 호스트의 모바일 햄버거. 헤더는 메인 호스트와 같은 `Header`지만 ai 호스트에서만 아래로
-     * 스크롤하면 숨으며 `inert`가 되고(`useHideOnScrollDown`), 대화 목록 서랍(vaul)이 그 옆에 있다.
-     * `header-mobile-nav.spec.ts`는 메인 호스트만 본다. 390px에서 비회원·회원 모두, 햄버거가 메뉴를
-     * 열고 대화 목록 서랍을 열었다 닫은 뒤에도 다시 여는지 본다.
+     * ai 호스트의 모바일 메뉴. 대화 화면은 대화 목록 서랍(vaul) 하나가 메뉴다: 헤더 햄버거는 감추고(`globals.css`), 거기 있던
+     * 비회원의 언어·테마는 서랍 아래에 온다(회원은 아바타 메뉴). 헤더는 아래로 스크롤하면 숨으며 `inert`가 되고
+     * (`useHideOnScrollDown`) 두 버튼이 그 위에 얹혀 있으므로, 서랍을 닫은 뒤에도 다시 열리는지 본다. 메인 호스트의 햄버거는
+     * `header-mobile-nav.spec.ts`가 본다.
      *
      * 이 프로젝트는 Desktop Chrome이라 모바일 폭·터치를 컨텍스트에 직접 준다. 회원은 메인 호스트
      * 세션이 SSO 핸드오프를 거쳐 ai 호스트로 넘어온다(첫 테스트와 같은 경로).
@@ -249,14 +249,16 @@ test.describe('SIGLENS AI agent chat', () => {
             name: '비회원',
             storageState: { cookies: [], origins: [] },
             landed: /sso=none/,
+            hasSettings: true,
         },
         {
             name: '회원',
             storageState: AUTH_STORAGE_STATE,
             landed: new RegExp(`^${AI}/(ko/)?$`),
+            hasSettings: false,
         },
     ]) {
-        test(`390px ${variant.name}: 햄버거가 메뉴를 열고, 대화 목록 서랍을 열었다 닫은 뒤에도 연다`, async ({
+        test(`390px ${variant.name}: 메뉴는 대화 목록 서랍 하나이고, 닫은 뒤에도 다시 연다`, async ({
             browser,
         }) => {
             const context = await browser.newContext({
@@ -269,60 +271,77 @@ test.describe('SIGLENS AI agent chat', () => {
             await page.goto(`${AI}/`);
             await expect(page).toHaveURL(variant.landed);
 
-            const banner = page.getByRole('banner');
-            const drawer = page.locator('#mobile-nav-drawer');
-            const openMenu = async () => {
-                await expect(banner).not.toHaveAttribute('inert');
-                const hamburger = banner.getByRole('button', {
-                    name: koMessage('widgets.layout.HeaderMobileMenu.195da6'),
-                });
-                await expect(hamburger).toBeVisible();
-                await hamburger.tap();
-                await expect(
-                    page.getByRole('dialog', { name: '메뉴' })
-                ).toBeVisible();
-                await expect(drawer).not.toHaveAttribute('inert');
-                // 화면 안에 실제로 들어왔는가 — 닫힌 드로어는 `translate-x-full`로 화면 밖에 있다.
-                await expect
-                    .poll(async () => (await drawer.boundingBox())?.x ?? -1)
-                    .toBeLessThan(390);
-                await page
-                    .getByRole('button', {
-                        name: koMessage(
-                            'widgets.layout.HeaderMobileMenu.d28d27'
-                        ),
-                    })
-                    .tap();
-                await expect(drawer).toHaveAttribute('inert');
-            };
-
-            await openMenu();
-
-            const conversations = page.getByRole('button', {
+            await expect(
+                page.locator('[data-header-mobile-menu]')
+            ).toBeHidden();
+            const menu = page.getByRole('button', {
                 name: koMessage('widgets.agent-chat.Sidebar.9a7569'),
                 exact: true,
             });
-            await conversations.tap();
             const list = page.locator('#agent-chat-sidebar-drawer');
-            await expect(list).toBeVisible();
-            await page
-                .getByRole('button', {
-                    name: koMessage(
-                        'widgets.agent-chat.ChatShell.closeConversations'
-                    ),
-                })
-                .tap();
-            // vaul은 닫힌 서랍의 내용을 언마운트한다.
-            await expect(list).toHaveCount(0);
-            await expect(conversations).toHaveAttribute(
-                'aria-expanded',
-                'false'
-            );
-
-            await openMenu();
+            const openAndClose = async () => {
+                await menu.tap();
+                await expect(list).toBeVisible();
+                await expect(
+                    list.getByText(
+                        koMessage('widgets.layout.preferences.language')
+                    )
+                ).toHaveCount(variant.hasSettings ? 1 : 0);
+                await page
+                    .getByRole('button', {
+                        name: koMessage(
+                            'widgets.agent-chat.ChatShell.closeConversations'
+                        ),
+                    })
+                    .tap();
+                // vaul은 닫힌 서랍의 내용을 언마운트한다.
+                await expect(list).toHaveCount(0);
+                await expect(menu).toHaveAttribute('aria-expanded', 'false');
+            };
+            await openAndClose();
+            await openAndClose();
             await context.close();
         });
     }
+
+    test('390px: 대화가 시작되면 헤더 줄의 "새 대화"가 빈 화면으로 데려간다', async ({
+        browser,
+    }) => {
+        const context = await browser.newContext({
+            storageState: { cookies: [], origins: [] },
+            viewport: { width: 390, height: 664 },
+            isMobile: true,
+            hasTouch: true,
+        });
+        const page = await context.newPage();
+        await page.goto(`${AI}/`);
+        await expect(page).toHaveURL(/sso=none/);
+        const newChat = page
+            .locator('[data-agent-chat-bar]')
+            .getByRole('link', {
+                name: koMessage('widgets.agent-chat.Sidebar.newChat'),
+            });
+        await expect(newChat).toHaveCount(0);
+
+        await page
+            .getByRole('textbox', { name: /메시지 입력/ })
+            .fill('애플 지금 어때?');
+        // 터치 기기의 Enter는 줄바꿈이라 전송 버튼을 누른다.
+        await page
+            .getByRole('button', {
+                name: koMessage('widgets.agent-chat.Composer.4077ce'),
+                exact: true,
+            })
+            .tap();
+        await expect(
+            page.getByRole('button', { name: /다시 생성/ })
+        ).toBeVisible();
+
+        await newChat.tap();
+        await expect(newChat).toHaveCount(0);
+        await expect(page.locator('[data-role="assistant"]')).toHaveCount(0);
+        await context.close();
+    });
 
     // `/ai/ko`는 내부 라우트 모양이다. 기본 로케일은 ai 호스트에서도 접두사 없는 URL이
     // 정본이고(`/ko/*`는 301로 뗀다), 메인 호스트 프록시가 한 홉에 그 정본으로 보낸다.

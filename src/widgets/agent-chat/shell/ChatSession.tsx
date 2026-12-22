@@ -13,6 +13,7 @@ import type {
     ConversationListItem,
 } from '@/entities/chat-conversation/model';
 import { useAgentStream } from '@/features/agent-chat/hooks/useAgentStream';
+import { clearGuestChat } from '@/features/agent-chat/lib/guestChatStore';
 import { BELOW_LG_MEDIA_QUERY } from '@/shared/config/viewport';
 import { useHideOnScrollDown } from '@/shared/hooks/useHideOnScrollDown';
 import { useOnClickOutside } from '@/shared/hooks/useOnClickOutside';
@@ -35,7 +36,7 @@ import {
     livePath,
 } from '../utils/conversationRoute';
 import { GUEST_TURNS_PER_DAY } from '../utils/guestTurnLimit';
-import { loginHref } from '../utils/loginHref';
+import { loginHref, signupHref } from '../utils/loginHref';
 import { GuestNotice } from './GuestNotice';
 import { MobileChatBar } from './MobileChatBar';
 import { StreamErrorBanner } from './StreamErrorBanner';
@@ -88,6 +89,8 @@ interface ChatSessionProps {
     readonly initialDraft?: string;
     /** 서버가 지금 비회원 대화를 저장하는가(`isGuestChatLogActive`). 비회원 화면의 안내 문구를 정한다. */
     readonly guestChatLogActive?: boolean;
+    /** 모바일 서랍 아래에 둘 설정(비회원의 언어·테마). 회원은 헤더 아바타 메뉴에 있어 넘기지 않는다. */
+    readonly drawerSettings?: ReactNode;
 }
 
 /**
@@ -113,6 +116,7 @@ export function ChatSession({
     suggestions,
     initialDraft,
     guestChatLogActive = false,
+    drawerSettings,
 }: ChatSessionProps) {
     const t = useTranslations('widgets.agent-chat');
     const [drawerOpen, setDrawerOpen] = useState(false);
@@ -170,11 +174,12 @@ export function ChatSession({
     const [sinceEarlierAnchorId] = useState(() =>
         conversationId === null ? null : (stream.messages.at(-1)?.id ?? null)
     );
-    const login = loginHref(
-        siteUrl,
+    const returnPath = livePath(
         localePrefix,
-        livePath(localePrefix, currentPath, stream.conversationId)
+        currentPath,
+        stream.conversationId
     );
+    const login = loginHref(siteUrl, localePrefix, returnPath);
     const errorCopy = useAgentErrorCopy(stream.error, signedIn);
 
     useStripSsoParam();
@@ -217,6 +222,7 @@ export function ChatSession({
             localePrefix={localePrefix}
             signedIn={signedIn}
             loginHref={login}
+            signupHref={signupHref(siteUrl, localePrefix, returnPath)}
             siteUrl={siteUrl}
             onNavigationStart={handleNavigationStart}
             onNavigate={() => {
@@ -265,6 +271,11 @@ export function ChatSession({
                           }
                         : undefined
                 }
+                endNote={
+                    signedIn ? undefined : (
+                        <GuestNotice loginHref={login} stored={guestStored} />
+                    )
+                }
             />
         );
     };
@@ -283,6 +294,7 @@ export function ChatSession({
                     homeHref={`${siteUrl}${localePrefix}/`}
                     homeLabel={t('Sidebar.backToSiglens')}
                     closeLabel={t('ChatShell.closeConversations')}
+                    settings={drawerSettings}
                 >
                     {sidebar}
                 </SidebarDrawer>
@@ -295,6 +307,9 @@ export function ChatSession({
                     hidden={chromeHidden}
                     triggerRef={drawerTriggerRef}
                     onOpenDrawer={() => setDrawerOpen(true)}
+                    newChatHref={`${localePrefix}/`}
+                    onNewChat={signedIn ? undefined : clearGuestChat}
+                    hasMessages={hasMessages}
                 />
                 {renderBody()}
                 {errorCopy.message !== null &&
@@ -306,9 +321,6 @@ export function ChatSession({
                         loginHref={login}
                         onRetry={() => void stream.retry()}
                     />
-                ) : null}
-                {!signedIn && hasMessages ? (
-                    <GuestNotice loginHref={login} stored={guestStored} />
                 ) : null}
                 {/* 입력창은 빈 화면과 대화에서 같은 자리(형제 순서)에 둔다 — 첫 질문을 보내도 다시 마운트되지 않아
                     글·첨부·포커스가 그대로다. */}

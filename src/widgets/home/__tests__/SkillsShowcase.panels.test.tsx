@@ -34,7 +34,7 @@ describe('SkillsShowcase 탭 패널 마운트', () => {
     }
 
     it('기본 탭(전체)은 SSR 첫 렌더부터 스킬 카드를 그린다', () => {
-        render(<SkillsShowcase skills={SKILLS} />);
+        render(<SkillsShowcase skills={SKILLS} labelledBy="skills-heading" />);
 
         const [allPanel] = screen.getAllByRole('tabpanel', { hidden: true });
         expect(cardsIn(allPanel!)).toBe(SKILLS.length);
@@ -43,7 +43,7 @@ describe('SkillsShowcase 탭 패널 마운트', () => {
 
     it('숨은 패널도 자기 타입의 카드를 DOM에 유지한다(서버 HTML에 모든 탭 스킬)', async () => {
         const user = userEvent.setup();
-        render(<SkillsShowcase skills={SKILLS} />);
+        render(<SkillsShowcase skills={SKILLS} labelledBy="skills-heading" />);
 
         await user.click(screen.getByRole('tab', { name: '전략' }));
 
@@ -57,7 +57,7 @@ describe('SkillsShowcase 탭 패널 마운트', () => {
 
     it('스킬이 없는 타입 탭도 tabpanel은 남는다', async () => {
         const user = userEvent.setup();
-        render(<SkillsShowcase skills={SKILLS} />);
+        render(<SkillsShowcase skills={SKILLS} labelledBy="skills-heading" />);
 
         await user.click(
             screen.getByRole('tab', {

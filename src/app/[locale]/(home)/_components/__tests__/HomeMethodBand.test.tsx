@@ -34,15 +34,10 @@ function renderBand(guestDailySymbols = resolveMeterDailySymbols()) {
 }
 
 describe('HomeMethodBand', () => {
-    it('h2 하나가 섹션 이름이고 항목 제목은 h3다', () => {
+    it('제목(h2)은 접힌 줄이 그리고 항목 제목은 h3다', () => {
         renderBand();
 
-        expect(
-            screen.getByRole('region', {
-                name: koMessage('app.home.methodBand.heading'),
-            })
-        ).toBeInTheDocument();
-        expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
+        expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
         expect(
             screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent)
         ).toEqual(['지지선과 저항선', '흐름이 깨지는 가격', '지난 기록']);
@@ -127,7 +122,6 @@ describe('HomeMethodBand', () => {
             )
         );
 
-        expect(container.textContent).toContain('How we set the price levels');
         expect(container.textContent).toContain('up to 1 symbol a day');
         expect(container.textContent).not.toMatch(/[가-힣]/);
     });

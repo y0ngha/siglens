@@ -5,7 +5,7 @@
  * 붙일지 고른다. 스크롤 동작은 `useTranscriptScroll`, 턴 하나의 모양은 `message/*`가 맡는다.
  */
 import { useTranslations } from 'next-intl';
-import { Fragment, useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import {
     buildFeedbackContext,
     buildFeedbackTranscript,
@@ -50,6 +50,11 @@ interface Props {
         readonly conversationId: string;
         readonly afterMessageId: string;
     };
+    /**
+     * 끝난 마지막 답 아래에 붙는 한 줄(비회원 로그인 안내). 입력창 위에 고정하면 좁은 화면에서 읽는 자리를 늘 차지하므로 답과 함께
+     * 스크롤된다. 답의 상자(`minHeight`) 안에 있어 질문을 화면 위에 맞추는 계산이 그대로다.
+     */
+    readonly endNote?: ReactNode;
 }
 
 const COPIED_RESET_MS = 1_500;
@@ -69,6 +74,7 @@ export function MessageList({
     conversationId = null,
     guest = true,
     sinceEarlier,
+    endNote,
 }: Props) {
     const t = useTranslations('widgets.agent-chat');
     const [editingSeq, setEditingSeq] = useState<number | null>(null);
@@ -167,6 +173,9 @@ export function MessageList({
                     localePrefix={localePrefix}
                     minHeight={minHeight}
                     actions={actions}
+                    endNote={
+                        m === lastAssistant && !streaming ? endNote : undefined
+                    }
                 />
             );
         }

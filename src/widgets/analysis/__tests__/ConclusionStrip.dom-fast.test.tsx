@@ -213,6 +213,31 @@ describe('ConclusionStrip', () => {
         expect(stripOf(container).querySelectorAll('dl > div')).toHaveLength(3);
     });
 
+    it('가격대가 열려 있으면 첫 줄은 지금 가격의 자리이고 추세는 "지금" 줄의 배지가 말한다', () => {
+        renderStrip('ready', { currentPrice: 100 });
+
+        expect(
+            screen.getByText(
+                koMessage('widgets.analysis.conclusion.position.between')
+            )
+        ).toBeInTheDocument();
+        const badge = within(row('지금')).getByText('현재 추세 강세');
+        expect(screen.getAllByText(/강세/)).toHaveLength(1);
+        // 분석 패널은 240px까지 좁아진다. 배지가 줄어들지 않으면 오른쪽 가격 위에 겹친다.
+        expect(badge).toHaveClass('min-w-0', 'truncate');
+        expect(screen.getByText('지금')).toHaveClass('shrink-0');
+    });
+
+    it('가격대가 잠겼으면 첫 줄은 추세이고 "지금" 줄에 배지를 또 두지 않는다', () => {
+        renderStrip('ready', {
+            lockedInfoDepth: ['partial_detail', 'stoploss'],
+            currentPrice: 100,
+        });
+
+        expect(screen.getAllByText('강세')).toHaveLength(1);
+        expect(row('지금')).toHaveTextContent(/^지금 100\.00$/);
+    });
+
     it('현재가를 주면 "지금" 줄이 생기고 높은 가격부터 놓이며 거리를 적는다', () => {
         const { container } = renderStrip('ready', { currentPrice: 110 });
 
@@ -221,7 +246,7 @@ describe('ConclusionStrip', () => {
             dt => dt.textContent
         );
         expect(labels).toEqual([
-            '지금',
+            '지금 현재 추세 강세',
             '저항선',
             '지지선',
             '흐름이 깨지는 가격ⓘ',

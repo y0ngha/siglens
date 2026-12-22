@@ -1,14 +1,11 @@
 import 'server-only';
 import { loadMarketHubItemsStatic } from '@/entities/market-article/api/loadMarketHubItems';
-import type { MarketArticleListItem } from '@/entities/market-article/model';
 import { isOfflineBuild } from '@/shared/api/offlineBuild';
 import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
-import { selectRecentSessionReports } from './homeMarketReports';
-
-export interface HomeMarketReportsData {
-    readonly us: readonly MarketArticleListItem[];
-    readonly kr: readonly MarketArticleListItem[];
-}
+import {
+    selectRecentSessionReports,
+    type HomeMarketReportsData,
+} from './homeMarketReports';
 
 const EMPTY_HOME_MARKET_REPORTS: HomeMarketReportsData = { us: [], kr: [] };
 

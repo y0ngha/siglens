@@ -2,7 +2,7 @@ import { cn } from '@/shared/lib/cn';
 import type { HomeCardFacts } from '../_lib/homeCardFacts';
 
 const WIDTH = 300;
-const HEIGHT = 72;
+const HEIGHT = 56;
 /** 선 굵기가 위아래에서 잘리지 않게 두는 여백. */
 const PADDING = 4;
 
@@ -13,8 +13,11 @@ interface HomeCardChartProps {
     readonly className?: string;
 }
 
+/** 끝점 지름(px). */
+const LAST_POINT_SIZE = 7;
+
 /**
- * 카드의 3개월 흐름 선. 문장이 말하는 구간만 등락 색으로 짚고, 골든·데드크로스 카드는 두 평균선을 함께 그린다.
+ * 카드의 3개월 흐름 선. 문장이 말하는 구간만 등락 색으로 짚고, 골든·데드크로스 카드는 두 평균선을 함께 그린다. 마지막 봉에는 점을 찍는다.
  * 장식이라 보조기술에는 숨긴다 — 같은 내용을 문장과 수치가 말한다.
  */
 export function HomeCardChart({
@@ -48,6 +51,10 @@ export function HomeCardChart({
     };
     const start = closes.length - 1 - highlightBars;
     const rises = (closes.at(-1) ?? 0) >= (closes[start] ?? 0);
+    const isHighlighted = averages === null && highlightBars > 0 && start >= 0;
+    const highlightColor = rises
+        ? 'stroke-chart-bullish'
+        : 'stroke-chart-bearish';
     const line = {
         fill: 'none',
         strokeLinejoin: 'round',
@@ -59,7 +66,7 @@ export function HomeCardChart({
             aria-hidden="true"
             viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
             preserveAspectRatio="none"
-            className={cn('h-18 w-full', className)}
+            className={cn('h-14 w-full overflow-visible', className)}
         >
             <polyline
                 {...line}
@@ -83,16 +90,23 @@ export function HomeCardChart({
                     />
                 </>
             )}
-            {averages === null && highlightBars > 0 && start >= 0 && (
+            {isHighlighted && (
                 <polyline
                     {...line}
                     points={pointsOf(closes, start)}
                     strokeWidth={2.5}
-                    className={
-                        rises ? 'stroke-chart-bullish' : 'stroke-chart-bearish'
-                    }
+                    className={highlightColor}
                 />
             )}
+            {/* 원이 아니라 길이가 거의 없는 둥근 획이다 — 가로로 늘어난 그림에서도 점이 찌그러지지 않는다. */}
+            <path
+                {...line}
+                d={`M${pointsOf(closes, closes.length - 1)}h0.01`}
+                strokeWidth={LAST_POINT_SIZE}
+                className={
+                    isHighlighted ? highlightColor : 'stroke-secondary-300'
+                }
+            />
         </svg>
     );
 }

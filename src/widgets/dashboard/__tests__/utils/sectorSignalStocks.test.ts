@@ -4,6 +4,7 @@ import {
     countSubsectionStocks,
     isSectorViewEmpty,
     listDisplayedStocks,
+    openingSector,
     resolveDisplayedStocks,
     type SectorSignalView,
 } from '@/widgets/dashboard/utils/sectorSignalStocks';
@@ -192,5 +193,26 @@ describe('countSubsectionStocks', () => {
             bearishExpected: 0,
             bearishConfirmed: 3,
         });
+    });
+});
+
+describe('openingSector', () => {
+    const SECTORS = [{ symbol: 'XLK' }, { symbol: 'XLF' }, { symbol: 'XLE' }];
+
+    it('보일 종목이 있는 첫 섹터를 연다', () => {
+        const stocks = [
+            // 추세와 같은 방향의 예상 신호뿐이라 화면에는 보이지 않는다.
+            stock('HIDDEN', [signal('bullish', 'expected')], {
+                trend: 'uptrend',
+            }),
+            stock('E', [signal('bullish')], { sectorSymbol: 'XLE' }),
+            stock('F', [signal('bullish')], { sectorSymbol: 'XLF' }),
+        ];
+        expect(openingSector(SECTORS, stocks)).toEqual({ symbol: 'XLF' });
+    });
+
+    it('모든 섹터가 비었으면 첫 섹터다', () => {
+        expect(openingSector(SECTORS, [])).toEqual({ symbol: 'XLK' });
+        expect(openingSector([], [])).toBeUndefined();
     });
 });
