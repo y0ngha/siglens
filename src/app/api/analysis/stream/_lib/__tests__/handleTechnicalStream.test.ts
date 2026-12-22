@@ -14,6 +14,7 @@ import { resolveMeterGate } from '../../meteredRevealGate';
 import { runAnalysis } from '../../runAnalysisBridge';
 import { e2eTechnicalResponse } from '../e2eTechnicalResponse';
 import { handleTechnicalStream } from '../handleTechnicalStream';
+import { pastAnalysisWhileWaiting } from '../pastAnalysisWhileWaiting';
 import { schedulePersistAnalysisHistory } from '../persistAnalysisHistory';
 import { releaseCooldownQuietly } from '../releaseCooldown';
 
@@ -102,6 +103,9 @@ vi.mock('../persistAnalysisHistory', () => ({
 vi.mock('../readerViews', () => ({
     withReaderViews: (work: Promise<unknown>) => work,
 }));
+vi.mock('../pastAnalysisWhileWaiting', () => ({
+    pastAnalysisWhileWaiting: vi.fn(async () => null),
+}));
 vi.mock('../releaseCooldown', () => ({ releaseCooldownQuietly: vi.fn() }));
 vi.mock('../technicalPromptInputs', () => ({
     loadTechnicalPromptInputs: async () => ({
@@ -152,6 +156,51 @@ describe('handleTechnicalStream', () => {
             status: 'cached',
             result: { trend: 'bullish' },
         } as never);
+    });
+
+    describe('지난 분석 먼저 보내기', () => {
+        it('새 일봉 분석 요청이면 보는 사람의 등급으로 지난 분석을 찾는다', async () => {
+            const res = await handleTechnicalStream(request(), params);
+            await res.text();
+            expect(pastAnalysisWhileWaiting).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    symbol: 'AAPL',
+                    tier: 'free',
+                    meter: {},
+                })
+            );
+        });
+
+        it.each([
+            ['다시 분석', { reanalyze: true }],
+            ['캐시 전용', { cacheOnly: true }],
+            ['다른 봉 주기', { timeframe: '1Hour' as const }],
+        ])('%s 요청이면 찾지 않는다', async (_, overrides) => {
+            const res = await handleTechnicalStream(request(), {
+                ...params,
+                ...overrides,
+            });
+            await res.text();
+            expect(pastAnalysisWhileWaiting).not.toHaveBeenCalled();
+        });
+
+        it('지난 분석으로 가격대를 보여 줬으면 뒤에 실패해도 무료 공개를 되돌리지 않는다', async () => {
+            vi.mocked(resolveMeterGate).mockResolvedValue({
+                kind: 'revealed',
+                tierConfig: {} as never,
+                release: meterRelease,
+            });
+            vi.mocked(pastAnalysisWhileWaiting).mockImplementationOnce(
+                async ({ onReady }) => {
+                    onReady();
+                    return null;
+                }
+            );
+            vi.mocked(runAnalysis).mockRejectedValue(new Error('LLM down'));
+            const res = await handleTechnicalStream(request(), params);
+            await res.text();
+            expect(meterRelease).not.toHaveBeenCalled();
+        });
     });
 
     describe('진입', () => {

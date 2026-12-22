@@ -4,12 +4,16 @@
  */
 import {
     TIER_CONFIG,
+    type AnalysisResponse,
     type ModelId,
     type RunAnalysisResult,
     type TierInfoDepth,
     type Timeframe,
 } from '@y0ngha/siglens-core';
+import { normalizeAnalysisResponse } from '@/entities/analysis/lib/normalizeAnalysisResponse';
 import { MS_PER_MINUTE, MS_PER_SECOND } from '@/shared/config/time';
+import type { MeterState } from '@/shared/lib/funnel/funnelEvents';
+import { isPlainRecord } from '@/shared/lib/isPlainRecord';
 import type { StreamErrorMessages } from '@/shared/lib/sse/runAnalysisStream';
 import type {
     AnalysisGateBlockedResult,
@@ -55,6 +59,29 @@ export type AnalysisSubmitOutcome = Extract<
     RunAnalysisActionResult,
     { status: 'cached' | 'done' | 'reanalyze_cooldown' | 'miss_no_trigger' }
 >;
+
+/** 새 분석을 만드는 동안 먼저 보여 줄 지난 분석. */
+export interface PastAnalysis {
+    result: AnalysisResponse;
+    lockedInfoDepth: readonly TierInfoDepth[];
+    meter: MeterState | null;
+}
+
+/** `past` 이벤트의 본문을 화면이 쓰는 모양으로 바꾼다. 결과가 객체가 아니면 `null`이다. */
+export function toPastAnalysis(payload: unknown): PastAnalysis | null {
+    if (!isPlainRecord(payload) || !isPlainRecord(payload.result)) return null;
+    // safe: 서버(`pastAnalysisWhileWaiting`)가 보낸 같은 레포의 모양이다. 빠진 필드는 정규화가 채운다.
+    const past = payload as unknown as {
+        result: AnalysisResponse;
+        lockedInfoDepth?: readonly TierInfoDepth[];
+        meter?: AnalysisMeter;
+    };
+    return {
+        result: normalizeAnalysisResponse(past.result),
+        lockedInfoDepth: past.lockedInfoDepth ?? [],
+        meter: past.meter?.state ?? null,
+    };
+}
 
 /** `useAnalysis`의 mutation 변수. */
 export interface AnalyzeMutationVariables {

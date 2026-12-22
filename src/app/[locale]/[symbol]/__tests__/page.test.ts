@@ -3,6 +3,9 @@ const { mockGetSeoSnapshotsStatic } = vi.hoisted(() => ({
     mockGetSeoSnapshotsStatic: vi.fn(),
 }));
 
+vi.mock('@/entities/analysis/server/peekPastAnalysisStatic', () => ({
+    peekPastAnalysisStatic: vi.fn().mockResolvedValue(null),
+}));
 vi.mock('@/entities/seo-snapshot/server/getSnapshotStatic', () => ({
     getSeoSnapshotsStatic: mockGetSeoSnapshotsStatic,
 }));
@@ -166,6 +169,7 @@ import {
     generateMetadata,
     default as SymbolPage,
 } from '@/app/[locale]/[symbol]/page';
+import { peekPastAnalysisStatic } from '@/entities/analysis/server/peekPastAnalysisStatic';
 import { loadBarsData } from '@/entities/bars/server/loadBarsData';
 import { evaluateSymbolIndexability } from '@/entities/symbol-indexability/lib/evaluateSymbolIndexability';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
@@ -204,6 +208,7 @@ interface ClientSeedProps {
     initialAnalysis: unknown;
     initialAnalysisFailed: unknown;
     hasCachedSeed: unknown;
+    isPastSeed: unknown;
     initialLockedInfoDepth: unknown;
     seedHasFormingBarTrimmed: unknown;
     hasBarsSeed: unknown;
@@ -757,6 +762,35 @@ describe('Symbol page', () => {
             const props = await getClientProps();
 
             expect(props.hasCachedSeed).toBe(false);
+        });
+
+        it('peek MISS여도 지난 분석이 있으면 그것을 seed로 쓰고 hasCachedSeed=true를 넘긴다', async () => {
+            mockPeekAnalysisCache.mockResolvedValue(null);
+            vi.mocked(peekPastAnalysisStatic).mockResolvedValueOnce({
+                result: { summary: 'past analysis' },
+                lockedInfoDepth: ['partial_detail'],
+            } as never);
+
+            const props = await getClientProps();
+
+            expect(props.hasCachedSeed).toBe(true);
+            expect(props.isPastSeed).toBe(true);
+            expect(props.initialAnalysis).toMatchObject({
+                summary: 'past analysis',
+            });
+            expect(props.initialLockedInfoDepth).toEqual(['partial_detail']);
+        });
+
+        it('peek HIT이면 지난 분석을 읽지 않는다', async () => {
+            vi.mocked(peekPastAnalysisStatic).mockClear();
+            mockPeekAnalysisCache.mockResolvedValue({
+                result: { summary: 'cached analysis' },
+            } as never);
+
+            const props = await getClientProps();
+
+            expect(props.isPastSeed).toBe(false);
+            expect(peekPastAnalysisStatic).not.toHaveBeenCalled();
         });
 
         it('peek HIT의 lockedInfoDepth를 initialLockedInfoDepth로 그대로 전달한다', async () => {

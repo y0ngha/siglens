@@ -6,6 +6,10 @@
  * so both get the same CRLF-tolerant framing — the analysis copy once split on
  * a literal `\n\n` and hung behind CRLF-normalizing proxies.
  */
+
+/** 본 결과보다 먼저 보내는 지난 분석 이벤트의 이름. 서버(`heartbeatStream`)와 클라이언트(`runAnalysisStream`)가 함께 쓴다. */
+export const PAST_SSE_EVENT = 'past';
+
 export interface SseFrame {
     event: string;
     data: Record<string, unknown> | null;

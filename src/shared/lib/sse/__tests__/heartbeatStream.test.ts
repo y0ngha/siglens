@@ -694,3 +694,46 @@ describe('heartbeatStream', () => {
         });
     });
 });
+
+describe('지난 분석을 먼저 보내기(past)', () => {
+    const options = { genericErrorMessage: '오류' };
+
+    it('본 결과보다 먼저 오면 done 앞에 한 번 보낸다', async () => {
+        const work = Promise.withResolvers<string>();
+        const past = Promise.resolve({ summary: '지난' });
+        const stream = heartbeatStream(work.promise, { ...options, past });
+        await past;
+        work.resolve('새로');
+        const text = await new Response(stream).text();
+        expect(text.match(/event: (\w+)/g)).toEqual([
+            'event: open',
+            'event: past',
+            'event: done',
+        ]);
+    });
+
+    it.each([
+        ['값이 없으면', () => Promise.resolve(null)],
+        ['거절되면', () => Promise.reject(new Error('db'))],
+    ])('%s 보내지 않고 본 결과는 그대로 온다', async (_, makePast) => {
+        const stream = heartbeatStream(Promise.resolve('새로'), {
+            ...options,
+            past: makePast(),
+        });
+        const text = await new Response(stream).text();
+        expect(text).not.toContain('event: past');
+        expect(text).toContain('event: done');
+    });
+
+    it('본 결과가 먼저 끝났으면 늦게 온 지난 분석은 버린다', async () => {
+        const past = Promise.withResolvers<unknown>();
+        const stream = heartbeatStream(Promise.resolve('새로'), {
+            ...options,
+            past: past.promise,
+        });
+        const text = await new Response(stream).text();
+        past.resolve({ summary: '지난' });
+        await past.promise;
+        expect(text).not.toContain('event: past');
+    });
+});

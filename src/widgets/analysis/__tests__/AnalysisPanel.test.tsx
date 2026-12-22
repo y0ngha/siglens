@@ -563,6 +563,27 @@ describe('AnalysisPanel', () => {
         });
     });
 
+    it('뒤에서 새 분석을 받는 중이면 다시 분석하기를 막는다', () => {
+        const onReanalyze = vi.fn();
+        render(
+            <AnalysisPanel
+                showCopyReport
+                symbol="AAPL"
+                analysis={makeAnalysis()}
+                keyLevels={EMPTY_KEY_LEVELS}
+                timeframe="1Day"
+                onReanalyze={onReanalyze}
+                isReceiving
+            />
+        );
+        const button = screen.getByRole('button', {
+            name: koMessage('widgets.analysis.panel.analyzing'),
+        });
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+        fireEvent.click(button);
+        expect(onReanalyze).not.toHaveBeenCalled();
+    });
+
     it('renders the reanalyze button when onReanalyze is provided', () => {
         render(
             <AnalysisPanel

@@ -159,10 +159,12 @@ interface ChartContentProps {
     /** 서버에서 초기 AI 분석이 실패했는지 여부. true이면 마운트 시 자동으로 재분석을 실행한다. */
     initialAnalysisFailed: boolean;
     /**
-     * 서버가 캐시에 있던 진짜 분석을 seed로 그렸는가. 참이면 진행 화면 없이 seed를 결과로 보이고 최신 분석은
+     * 서버가 진짜 분석(캐시 또는 이력의 지난 분석)을 seed로 그렸는가. 참이면 진행 화면 없이 seed를 결과로 보이고 최신 분석은
      * 뒤에서 조용히 받는다(`useAnalysis`의 `hasCachedSeed`). 생략하면 `false`.
      */
     hasCachedSeed?: boolean;
+    /** seed가 지금 창의 분석이 아니라 지난 분석인가. 참이면 새 분석이 실패했을 때 알린다. 생략하면 `false`. */
+    isPastSeed?: boolean;
     /** 모바일 바텀시트에 렌더링할 콘텐츠가 변경될 때 호출된다. Suspense 경계 밖에서 시트를 유지하기 위해 상위로 끌어올린다. */
     onMobileSheetContent: (content: ReactNode) => void;
     fmpSymbol?: string;
@@ -212,6 +214,7 @@ export function ChartContent({
     initialLockedInfoDepth = [],
     initialAnalysisFailed,
     hasCachedSeed = false,
+    isPastSeed = false,
     onMobileSheetContent,
     fmpSymbol,
     marketProfile = 'us-equity',
@@ -347,6 +350,7 @@ export function ChartContent({
         initialLockedInfoDepth,
         initialAnalysisFailed,
         hasCachedSeed,
+        isPastSeed,
         fmpSymbol,
         timeframeChangeCount,
         modelId,
@@ -700,6 +704,7 @@ export function ChartContent({
                     timeframe={timeframe}
                     marketProfile={marketProfile}
                     isAnalyzing={isAnalyzing}
+                    isReceiving={isSeedRequestInFlight}
                     showProgress={displayAnalyzing}
                     progressPhaseIndex={progressPhaseIndex}
                     progressTipIndex={progressTipIndex}
@@ -785,6 +790,7 @@ export function ChartContent({
         isGuestTier,
         isConclusionPending,
         isSeedRefreshing,
+        isSeedRequestInFlight,
         refreshNotice,
         signupCtaShown,
         modelId,

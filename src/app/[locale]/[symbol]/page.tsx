@@ -13,6 +13,7 @@ import { buildSymbolWebPageJsonLd } from '@/app/[locale]/[symbol]/symbolWebPageJ
 import { buildFallbackAnalysis } from '@/entities/analysis/lib/fallbackAnalysis';
 import { normalizeAnalysisResponse } from '@/entities/analysis/lib/normalizeAnalysisResponse';
 import { peekAnalysisStatic } from '@/entities/analysis/server/peekAnalysisStaticCache';
+import { peekPastAnalysisStatic } from '@/entities/analysis/server/peekPastAnalysisStatic';
 import { hasFormingBar } from '@/entities/bars/lib/quantizeBars';
 import { getQuantizedBarsStatic } from '@/entities/bars/server/barsStaticCache';
 import { countSkillFiles } from '@/entities/skill/api';
@@ -139,23 +140,30 @@ export default async function SymbolPage({ params }: Props) {
     // render(배포마다 캐시 prefix가 바뀌어 롱테일은 사실상 매 크롤이 cold다)에서 TTFB에 직렬로 더해지지
     // 않게 한다.
     //
-    // peek은 읽기 전용(enqueue·생성 없음)이고 MISS·손상·읽기 실패를 전부 폴백 분석으로 흡수한다. 모델은
+    // peek은 읽기 전용(enqueue·생성 없음)이고 MISS·손상·읽기 실패는 지난 분석으로, 그것도 없으면 폴백 분석으로 이어진다. 모델은
     // 익명·SSR 기본 방문자가 캐시를 쓰는 키(`SymbolModelContext` 기본값 DeepSeek flash)와 같아야 HIT한다.
     // `.catch`를 즉시 붙여 봉이 먼저 throw해도 미처리 rejection이 생기지 않는다.
-    const cachedAnalysisPromise = peekAnalysisStatic(
+    const analysisSeedPromise = peekAnalysisStatic(
         ticker,
         DEFAULT_TIMEFRAME,
         assetInfo.fmpSymbol,
         DEEPSEEK_V4_1_FLASH_MODEL,
         locale,
         benchmarkFor(marketProfile, ticker)?.symbol
-    ).catch((error: unknown) => {
-        console.error(
-            '[SymbolPage] peekAnalysisStatic failed:',
-            redactDbErrorForLog(error)
-        );
-        return null;
-    });
+    )
+        .catch((error: unknown) => {
+            console.error(
+                '[SymbolPage] peekAnalysisStatic failed:',
+                redactDbErrorForLog(error)
+            );
+            return null;
+        })
+        // 지금 창의 분석이 없으면 최근 7일의 지난 분석을 seed로 쓴다. 클라이언트가 뒤에서 새 분석을 받아 갈아 끼운다.
+        .then(async cached => ({
+            seed: cached ?? (await peekPastAnalysisStatic(ticker, locale)),
+            isPast: cached === null,
+        }));
+    void analysisSeedPromise.catch(() => undefined);
     // 분석 카드 가격의 호가표(주식/ETF). 실패는 내부에서 'share'로 접히고 던지지 않으며, 한국 종목이
     // 아니면 I/O가 없다.
     const krxTickTablePromise = resolveKrxTickTableForDisplay(ticker);
@@ -226,19 +234,23 @@ export default async function SymbolPage({ params }: Props) {
     });
     // ISR이라 기본 타임프레임만 시드한다. `?tf=` 딥링크는 클라(`useUrlSearchParam`)가 하이드레이션 직후
     // 읽어 그 타임프레임 봉을 받는다.
-    const [hasBarsSeed, cachedAnalysis, headingBadge, krxTickTable] =
-        await Promise.all([
-            seedChartBars(queryClient, {
-                ticker,
-                segment,
-                marketProfile,
-                fmpSymbol: assetInfo.fmpSymbol,
-                quantizedBars: quantizedFactBars,
-            }),
-            cachedAnalysisPromise,
-            headingBadgePromise,
-            krxTickTablePromise,
-        ]);
+    const [
+        hasBarsSeed,
+        { seed: cachedAnalysis, isPast },
+        headingBadge,
+        krxTickTable,
+    ] = await Promise.all([
+        seedChartBars(queryClient, {
+            ticker,
+            segment,
+            marketProfile,
+            fmpSymbol: assetInfo.fmpSymbol,
+            quantizedBars: quantizedFactBars,
+        }),
+        analysisSeedPromise,
+        headingBadgePromise,
+        krxTickTablePromise,
+    ]);
     // 폴백 요약도 요청 로케일로 번역한다 — 상수였다면 `/en/AAPL`이 분석 실패 시 한국어 요약을 그린다.
     const initialAnalysis = normalizeAnalysisResponse(
         cachedAnalysis?.result ??
@@ -283,9 +295,10 @@ export default async function SymbolPage({ params }: Props) {
                                 // 캐시 시드 여부와 무관하게 항상 true — 클라는 마운트 시 useAnalysis가
                                 // 재분석을 트리거한다(봇은 enqueue가 skip되어 생성되지 않는다).
                                 initialAnalysisFailed={true}
-                                // 진짜 캐시 HIT인지는 따로 넘긴다 — 참이면 클라가 진행 화면 없이 seed를 결과로 보이고
+                                // 진짜 분석(캐시 HIT 또는 지난 분석)인지는 따로 넘긴다 — 참이면 클라가 진행 화면 없이 seed를 결과로 보이고
                                 // 위 재시도를 조용히 보낸다(`useAnalysis`의 `hasCachedSeed`). 폴백 seed는 거짓이다.
                                 hasCachedSeed={cachedAnalysis !== null}
+                                isPastSeed={cachedAnalysis !== null && isPast}
                                 indicatorCount={skillCounts.indicators}
                                 skillCount={chartSkillTotal(skillCounts)}
                                 marketProfile={marketProfile}

@@ -110,10 +110,12 @@ interface SymbolPageClientProps {
     /** 서버 초기 분석이 실패했는가 — 참이면 마운트 뒤 자동 재시도한다. */
     initialAnalysisFailed: boolean;
     /**
-     * `initialAnalysis`가 캐시에서 읽은 진짜 분석인가(폴백이 아닌가). 참이면 진행 화면 없이 바로 결과로 보이고
+     * `initialAnalysis`가 진짜 분석인가(캐시 또는 이력에서 읽었고 폴백이 아닌가). 참이면 진행 화면 없이 바로 결과로 보이고
      * 최신 분석은 뒤에서 조용히 받는다(`ChartContent`). 생략하면 `false`.
      */
     hasCachedSeed?: boolean;
+    /** seed가 지금 창의 분석이 아니라 지난 분석인가. 참이면 새 분석이 실패했을 때 알린다. 생략하면 `false`. */
+    isPastSeed?: boolean;
     /** 가입 유도 카드의 지표 수. */
     indicatorCount: number;
     /** 가입 유도 카드의 스킬 수. */
@@ -159,6 +161,7 @@ export function SymbolPageClient({
     initialLockedInfoDepth = [],
     initialAnalysisFailed,
     hasCachedSeed = false,
+    isPastSeed = false,
     indicatorCount,
     skillCount,
     marketProfile,
@@ -328,6 +331,7 @@ export function SymbolPageClient({
                                         initialAnalysisFailed
                                     }
                                     hasCachedSeed={hasCachedSeed}
+                                    isPastSeed={isPastSeed}
                                     onMobileSheetContent={setMobileSheetContent}
                                     seedHasFormingBarTrimmed={
                                         seedHasFormingBarTrimmed

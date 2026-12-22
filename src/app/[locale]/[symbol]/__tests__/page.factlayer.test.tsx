@@ -162,6 +162,9 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/entities/analysis/server/peekAnalysisStaticCache', () => ({
     peekAnalysisStatic: vi.fn().mockResolvedValue(null),
 }));
+vi.mock('@/entities/analysis/server/peekPastAnalysisStatic', () => ({
+    peekPastAnalysisStatic: vi.fn().mockResolvedValue(null),
+}));
 
 import { Suspense, isValidElement, type ReactNode } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';

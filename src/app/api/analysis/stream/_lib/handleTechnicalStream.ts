@@ -8,6 +8,7 @@ import { resolveKrxTickTable } from '@/entities/ticker/server/resolveKrxTickTabl
 import { isE2E } from '@/shared/api/e2eEnv';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
+import { DEFAULT_TIMEFRAME } from '@/shared/config/market';
 import { benchmarkFor } from '@/shared/config/marketProfile/benchmark';
 import { getDescriptor } from '@/shared/config/marketProfile/registry';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
@@ -28,10 +29,11 @@ import {
     shouldAttemptReanalyze,
     type GenerationGateSlot,
 } from '../generationQuota';
-import { resolveMeterGate } from '../meteredRevealGate';
+import { meterPayload, resolveMeterGate } from '../meteredRevealGate';
 import { attachModelFallback, resolveRequestModel } from '../modelFallback';
 import { runAnalysis, type SubmitAnalysisOptions } from '../runAnalysisBridge';
 import { e2eTechnicalResponse } from './e2eTechnicalResponse';
+import { pastAnalysisWhileWaiting } from './pastAnalysisWhileWaiting';
 import {
     DEFAULT_TECHNICAL_MODEL_ID,
     schedulePersistAnalysisHistory,
@@ -341,6 +343,23 @@ async function streamTechnical(
         // 실패·타임아웃·중단이라 저장할 게 없다. 실제 오류는 아래 클라이언트 가지로 이미 전달된다.
     });
 
+    // 새 분석을 만드는 동안 지난 일봉 분석을 먼저 보낸다. 다시 분석은 보던 결과가 화면에 있던 요청이고, 캐시 전용
+    // 요청은 만들지 않으므로 뺀다.
+    const past =
+        timeframe === DEFAULT_TIMEFRAME && !force && !options.skipEnqueueIfMiss
+            ? pastAnalysisWhileWaiting({
+                  work,
+                  symbol,
+                  locale: requestLocale,
+                  tier,
+                  tierConfig: options.tierConfig,
+                  meter: meterPayload(meterGate),
+                  onReady: () => {
+                      meterRelease.current = async () => {};
+                  },
+              })
+            : undefined;
+
     return sseResponse(
         attachModelFallback(
             withReaderViews(
@@ -351,6 +370,7 @@ async function streamTechnical(
             ),
             modelFallback
         ),
-        t('generic')
+        t('generic'),
+        past
     );
 }

@@ -171,6 +171,11 @@ export interface FindLatestShareableInput {
      * 무관한 필드만 쓰는 읽기는 생략한다(로케일 무관, `analysisHistory` 테이블 JSDoc).
      */
     locale?: Locale;
+    /**
+     * 참이면 읽기 실패를 빈 결과로 삼키지 않고 던진다. 결과를 오래 캐시하는 호출자가 "없음"과 "읽지 못함"을 갈라, 실패를
+     * 캐시하지 않게 한다(SERVER.md#DC-7).
+     */
+    throwOnError?: boolean;
 }
 
 /** `findLatestBefore` 입력. 일봉 기술 분석만 읽는다. */
@@ -525,6 +530,7 @@ export class DrizzleAnalysisHistoryRepository {
                 '[analysisHistoryRepository] findLatestShareable failed:',
                 redactDbErrorForLog(err)
             );
+            if (input.throwOnError === true) throw err;
             return new Map();
         }
         return found;
