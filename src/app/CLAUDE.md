@@ -3,16 +3,16 @@
 ## Core Principle
 
 Next.js App Router layer. Handles RSC (React Server Components) and Route Handlers.
-This folder is **routing only** — it composes widgets/features/entities/shared but does not implement business logic here. 재사용되는 UI 컴포넌트는 `widgets/`에 두고, 한 라우트 전용 조립 코드만 AP-5의 비공개 폴더(`_components/`·`_lib/`)에 둔다.
+This folder is **routing only** — it composes views/widgets/features/entities/shared but does not implement business logic here. 재사용되는 UI 컴포넌트는 `widgets/`에 두고, 한 라우트 전용 조립 코드만 AP-5의 비공개 폴더(`_components/`·`_lib/`)에 둔다.
 
-In FSD, `app/` is the **composition root**: it wires together widgets, features, entities, and shared layers via page-level RSC orchestration.
+In FSD, `app/` is the **composition root**: it wires together views, widgets, features, entities, and shared layers via page-level RSC orchestration.
 
 ---
 
 ## Dependency Rules
 
 ```
-✅ Allowed: widgets, features, entities, shared imports
+✅ Allowed: views, widgets, features, entities, shared imports
 ✅ Allowed: @y0ngha/siglens-core direct imports
 ❌ Forbidden: implementing business logic directly in route files
 ❌ Forbidden: exposing internal error details in a response — return a generic message to the client
@@ -76,18 +76,17 @@ on-demand ISR)를 함께 export해야 빌드에서 `● (SSG)`로 전환된다. 
 
 #### 페이지별 revalidate
 
-사용자 신선도는 ISR이 아니라 클라 refetch가 책임지므로, revalidate는 **크롤러 SSR 신선도 + Fast Origin
-Transfer/ISR 비용** 기준으로 정한다(Fast Data Transfer는 줄지 않음 — CF 앞단 캐시 몫).
+사용자 신선도는 ISR이 아니라 클라 refetch가 책임지므로, revalidate는 **크롤러 SSR 신선도 + 재생성 비용**(오리진 CPU,
+S3 PUT 요청비) 기준으로 정한다.
 
 현재 값은 각 `page.tsx`의 `export const revalidate` 리터럴이 원본이다(표를 여기 복사해 두지 않는다).
 
 news는 `ensureNewsCardsAnalyzedAction`이 새 기사 fetch 시 `revalidateTag('news:${symbol}', 'max')`로 on-demand
-무효화하므로 시간 기반은 상한선일 뿐. 종목 페이지 전수 cron은 도입하지 않는다(전수 재생성 = Fast Origin
-Transfer 폭증).
+무효화하므로 시간 기반은 상한선일 뿐. 종목 페이지 전수 cron은 도입하지 않는다(전수 재생성 = 오리진 CPU·S3 PUT 폭증).
 
 ### ISR 4축 규약 (`[symbol]` ISR+SEO)
 
-PPR(`cacheComponents`) 비활성 상태에서 동적 세그먼트를 ISR로 정상 캐시하려면 4가지를 모두 지켜야 한다:
+PPR(`cacheComponents`) 비활성 상태에서 동적 세그먼트를 ISR로 정상 캐시하려면 아래 축 0~4를 모두 지켜야 한다:
 
 1. **(축 0) 공유 셸에서 `cookies()`/`headers()` 금지.** root layout 등 모든 라우트가
    공유하는 셸이 `cookies()`/`headers()`를 직접 호출하면(Suspense 안이라도) PPR-off에선

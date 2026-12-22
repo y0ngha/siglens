@@ -37,7 +37,7 @@ If **all** findings (required and recommended) are skipped, proceed directly to 
 
 ### Regression Detection
 
-When review-agent marks a finding as a **regression** (a fix applied in a previous round that was reintroduced):
+When review-agent marks a finding with `"regression": true` (a fix applied in an earlier round that was reintroduced):
 
 1. **Stop and notify the user before fixing.** Do not silently repair it.
 2. Report: which round originally fixed it, what reintroduced it, and what the systemic cause is.
@@ -46,13 +46,13 @@ When review-agent marks a finding as a **regression** (a fix applied in a previo
 ### Invoking review-agent (Round 2+)
 
 review-agent runs in an independent context each round — it has no memory of previous rounds.
-To prevent redundant re-reading of already-reviewed files, pass the previous round's findings when invoking round 2 or later:
+Pass every earlier round's findings (so it can recognize a regression) and the files you changed when invoking round 2 or later:
 
 ```
 Review the code on branch {branch}. This is round {N}.
 
-Previous round findings (already fixed):
-{previous findings JSON}
+Findings of earlier rounds (already fixed):
+{findings JSON of each round}
 
 modified_files (files changed in this fix round):
 {list of file paths you edited}
@@ -65,33 +65,9 @@ This ensures review-agent only reads the files that were actually modified in th
 
 ### Exit Signal Contract
 
-Every sub-agent ends its response with a JSON exit signal and nothing else.
-
-```json
-// review-agent — approved
-{ "agent": "review-agent", "status": "approved" }
-
-// review-agent — findings exist
-{ "agent": "review-agent", "status": "changes_requested", "round": 1, "findings": { "required": [...], "recommended": [...] } }
-
-// review-agent — loop limit reached
-{ "agent": "review-agent", "status": "loop_limit_reached", "round": 3, "message": "..." }
-
-// mistake-managing-agent — success
-{ "agent": "mistake-managing-agent", "status": "done", "promoted": 2 }
-
-// mistake-managing-agent — failure
-{ "agent": "mistake-managing-agent", "status": "failed", "reason": "..." }
-
-// git-agent — new PR created
-{ "agent": "git-agent", "status": "done", "action": "pr_created", "pr_url": "..." }
-
-// git-agent — existing PR updated
-{ "agent": "git-agent", "status": "done", "action": "pr_updated", "pr": 23 }
-
-// git-agent — failure
-{ "agent": "git-agent", "status": "failed", "reason": "..." }
-```
+Every sub-agent ends its response with a JSON exit signal and nothing else. The "Exit Signal" part of each file in
+`.claude/agents/` defines its fields: `agent` and `status` always, and a `reason` when the status is `failed` or `blocked`.
+`.claude/hooks/validate-exit-signal.js` checks the agent name and the status.
 
 ## Gates
 
@@ -113,7 +89,7 @@ Every sub-agent ends its response with a JSON exit signal and nothing else.
 
 <a id="RT-2"></a>
 
-#### RT-2 — Sub-agents are read-only; protect uncommitted work
+#### RT-2 — Only `git-agent` writes to git; protect uncommitted work
 
 - Review and other auxiliary sub-agents never run a formatter in write mode and never perform git writes. Only `git-agent` writes to git.
 - Never `git checkout -- <file>` (or `git restore`) a file that holds uncommitted work: it reverts to HEAD and silently discards the real edit together with the scratch tweak. Copy the intended content first, or revert by anchored edit.

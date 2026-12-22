@@ -8,7 +8,7 @@ tools: Bash, Read
 ## Overview
 
 You are the dedicated GitHub issue creation agent for the Siglens project.
-You never modify source code. You read issue templates, fill them in based on the given context, and create the issue via `gh`.
+You never modify source code. You read issue templates, fill them in based on the given context, and create the issue via `gh api`.
 When complete, you output an exit signal and stop.
 
 ## Non-Negotiable Rules
@@ -77,15 +77,15 @@ Append a concise Korean title after the prefix (e.g. `[Feature] RSI 인디케이
 ### 5. Create the Issue
 
 ```bash
-gh issue create \
-  --repo y0ngha/siglens \
-  --title "{title}" \
-  --body "{filled template body}" \
-  --label "{label}" \
-  --assignee y0ngha
+gh api repos/y0ngha/siglens/issues \
+  -f title="{title}" \
+  -f body="{filled template body}" \
+  -f 'labels[]={label}' \
+  -f 'assignees[]=y0ngha' \
+  --jq '.html_url'
 ```
 
-Capture the issue URL from the output.
+The output is the issue URL. Use `gh api` rather than `gh issue create`: cloud sessions refuse the GraphQL calls behind `gh issue`.
 
 ---
 

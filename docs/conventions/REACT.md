@@ -222,7 +222,7 @@ export function StockChart({ initialBars, symbol }: StockChartProps) { ... }
 // ❌ No inline prop types
 export function StockChart({ initialBars, symbol }: { initialBars: Bar[]; symbol: string }) { ... }
 
-// ✅ Named exports (only page/layout use default export)
+// ✅ Named exports (default export only where the framework requires one)
 export function StockChart() {}
 export default function Page() {}
 

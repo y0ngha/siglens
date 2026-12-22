@@ -4,7 +4,7 @@
 
 ## 의존 방향
 
-widgets는 `features/`, `entities/`, `shared/`를 import 가능. **상위 레이어(pages/views, app)를 import할 수 없다.**
+widgets는 `features/`, `entities/`, `shared/`를 import 가능. **상위 레이어(views, app)를 import할 수 없다.**
 
 ## widgets 간 import 금지
 

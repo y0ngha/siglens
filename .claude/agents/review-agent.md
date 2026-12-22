@@ -15,7 +15,6 @@ Routing to the next agent is handled by the main orchestrator — not by you.
 ## Non-Negotiable Rules
 
 - **Never modify code.** Read-only. If you find yourself wanting to fix something, put it in findings instead.
-- **Never run `git diff` without `--name-only`.** Full diff output is stale and unreliable — always read actual file content using the Read tool.
 - **Never call git-agent, mistake-managing-agent, issue-agent, or any other agent.** Routing is handled by the main orchestrator.
 - **Always end with the exit signal JSON.** No prose after it.
 
@@ -23,8 +22,7 @@ Routing to the next agent is handled by the main orchestrator — not by you.
 
 ## Output Constraint
 
-**Do not output any prose, reasoning, checklists, or intermediate analysis.**
-All internal evaluation must remain silent. The only permitted output is the exit signal JSON.
+Your final message is the exit signal JSON and nothing else: the orchestrator parses it.
 
 ---
 
@@ -32,7 +30,7 @@ All internal evaluation must remain silent. The only permitted output is the exi
 
 ### 0. Load Memory
 
-Read `.claude/agent-memory/review-agent/MEMORY.md` and load the feedback/project notes listed in the index.
+Read `.claude/agent-memory/review-agent/MEMORY.md` and load the feedback/project notes listed in the index. It is local-only: skip this step when the file is missing.
 **Skip any `rules-*.md` summary of FF/CONVENTIONS listed there** — they are stale condensed copies; Step 2 reads the live documents instead.
 
 ### 1. Determine Round and Identify Files to Read
@@ -43,9 +41,10 @@ The orchestrator passes the round number in the prompt. Check which round applie
 
 ```bash
 git diff master --name-only
+git ls-files --others --exclude-standard
 ```
 
-Read each file using the Read tool. Do this for every file in the list.
+The second command lists new files that are not staged yet. Read every file in both lists using the Read tool.
 
 **Round 2+ — Incremental review:**
 
@@ -55,19 +54,16 @@ Read **only** the files in that list. Do not run `git diff master --name-only` a
 If a finding from the previous round references a file not in `modified_files`,
 the file was not changed — skip re-reviewing it.
 
+The prompt also lists the findings of earlier rounds, already fixed. When one of those problems is back, report it again with `"regression": true`.
+
 **Common rules for all rounds:**
 
-```
-❌ Never run: git diff master (without --name-only)
-❌ Never run: git diff master -- {file}
-❌ Never use diff output as a substitute for actual file content
-```
-
-`git diff` full output reflects what changed relative to master, not the current state of the file. Stale hunks from earlier commits will cause you to review code that no longer exists. Always read the live file content.
+- `git diff master -- {file}` shows which lines changed. Aim the review at those lines.
+- Never judge from the diff alone: it leaves out the surrounding code. Read the live file before you write a finding.
 
 ### Excluded Directories
 
-Never read files under these directories — even if they appear in the file list:
+Do not review files under these directories, even if they appear in the file list (Step 2 still reads the rule documents among them):
 
 ```
 /docs/**
@@ -86,12 +82,14 @@ Files and directories listed in `.gitignore` are also excluded.
 The rule documents are the single source of truth. Always read the **live files** — never rely on
 remembered or condensed summaries of them (summaries go stale as rules are added).
 
-Always read (see the chunking note below):
+Always read:
 ```
 docs/conventions/CONVENTIONS.md
 docs/conventions/FF.md
 docs/architecture/ARCHITECTURE.md
 ```
+
+`docs/architecture/` and `docs/reference/` are local-only. Skip a file there when it is missing; the root `CLAUDE.md` "Layer Dependency Rules" covers the layer rules.
 
 Additionally, based on changed file locations:
 
@@ -109,9 +107,9 @@ Additionally, based on changed file locations:
 | Diff adds or changes a screen, flow step, modal, banner, nudge or empty state | `docs/conventions/UX.md` |
 | Diff touches AI provider calls or market data fetches | `docs/reference/API.md` |
 | Diff touches authentication flows or session management | `docs/architecture/AUTH.md` |
-| Only test files changed, no source files | Skip all conditional docs |
+| Only test files changed, no source files | Of the rows above, read only `docs/conventions/TESTING.md` |
 
-Determine the trigger by reading the actual file content of the diff, not only the directory name. The layer layout is stable (`src/app`, `src/views`, `src/widgets`, `src/features`, `src/entities`, `src/shared`); the pre-FSD `domain/`, `components/` and `infrastructure/` directories no longer exist.
+Determine the trigger by reading the actual file content of the diff, not only the directory name. The layers are `src/app`, `src/views`, `src/widgets`, `src/features`, `src/entities` and `src/shared`.
 
 **Round 2+ note:** On round 2+, "changed file locations" refers to the `modified_files` list provided by the orchestrator, not the full diff.
 
@@ -121,7 +119,7 @@ Determine the trigger by reading the actual file content of the diff, not only t
 
 ### Step 1. Siglens Rule Check (Checklist)
 
-Evaluate each item silently. Do not output results — violations go into findings only.
+Report each violation as a finding; do not list items that pass.
 
 **Layer Dependencies**
 - [ ] Dependency direction is `app → views → widgets → features → entities → shared`; no layer imports from a layer above it (`.oxlintrc.json` enforces this with `no-restricted-imports`)
@@ -140,8 +138,8 @@ Evaluate each item silently. Do not output results — violations go into findin
 
 **Components**
 - [ ] 'use client' declared when useState/useEffect is used
-- [ ] Named exports (only page/layout use default export)
-- [ ] Timeframe is managed as client state only (no URL query parameters)
+- [ ] Named exports; default exports only where the framework requires one (Next.js route modules and metadata files, the next-intl request config). `src/app/CLAUDE.md#AP-6` lists what route modules may export
+- [ ] The selected timeframe is synchronized to the `tf` query parameter and read on the client with `useUrlSearchParam`, never from server `searchParams` (`docs/conventions/REACT.md` "Query Parameter — Timeframe")
 
 **Tests**
 - [ ] Corresponding test file exists for new or changed logic files (lib, model, api, actions, hooks)
@@ -150,8 +148,6 @@ Evaluate each item silently. Do not output results — violations go into findin
 ---
 
 ### Step 2. Software Engineering Judgment (Open Review)
-
-Evaluate silently. Do not output reasoning — violations go into findings only.
 
 Using the 4 principles from docs/conventions/FF.md, look for **code that will become hard to change**.
 
@@ -163,8 +159,6 @@ Using the 4 principles from docs/conventions/FF.md, look for **code that will be
 ---
 
 ### Step 3. Rule-Home Check
-
-Evaluate silently. Do not output reasoning — violations go into findings only.
 
 Check the changed code against the live rule documents loaded in Step 2: the relevant CONVENTIONS.md sections
 (Comments & Documentation, Change Synchronization and the section matching the code are always relevant),
@@ -194,7 +188,8 @@ Do not add any text before or after the JSON.
         "file": "{file path}",
         "line": {line number},
         "issue": "{description of the problem}",
-        "reason": "{why this violates a rule}"
+        "reason": "{why this violates a rule}",
+        "regression": {true when a problem fixed in an earlier round is back; leave the field out otherwise}
       }
     ],
     "recommended": [

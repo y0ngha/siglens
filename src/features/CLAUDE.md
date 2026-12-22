@@ -4,7 +4,7 @@
 
 ## 의존 방향
 
-features는 `entities/`와 `shared/`만 import 가능. **상위 레이어(widgets, pages, app)를 import할 수 없다.**
+features는 `entities/`와 `shared/`만 import 가능. **상위 레이어(widgets, views, app)를 import할 수 없다.**
 
 ## 의도적 예외 (cross-feature import)
 

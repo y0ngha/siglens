@@ -39,8 +39,7 @@ All keys are **snake_case**; the loader maps them to camelCase `Skill` fields.
 ## confidence_weight
 
 `confidence_weight` (0.0–1.0) is a **display weight** — it maps to a Low / Medium / High
-label shown in the Skills UI. It does **not** exclude a skill from the analysis prompt;
-all skills are injected regardless of value.
+label shown in the Skills UI. It never decides whether a skill is injected; `gating` does.
 
 | Range | Label | Prompt treatment |
 |---|---|---|
@@ -67,8 +66,8 @@ risk          # risk assessment or stop-loss guidance
 
 `yarn validate:skills` (CI gate) enforces: non-empty on `indicator_guide` with `tier != always_on`, forbidden on every
 other type, exact enum values in canonical order (`signal → confirmation → regime → measurement → risk`), no
-duplicates. **Exception:** an `always_on` indicator_guide (today only `skills/_core/indicator-core.md`, a compressed
-all-indicator reference injected unconditionally) carries no `usage_roles`; the validator enforces the exemption.
+duplicates. **Exception:** on an `always_on` indicator_guide the field is optional; when present, the same checks
+apply (the `_core/` references carry none).
 
 **Example:**
 
@@ -88,7 +87,8 @@ different things depending on which analysis type the skill belongs to:
 
 - **Chart skills** — chart-relevant, deliberately ungated (no detector, or used as
   an analysis lens): theory strategies (elliott-wave / fibonacci / multi-timeframe),
-  S/R, SMC. Chart-pattern skills are **not** in this list — each is
+  S/R, SMC, and the baseline indicator guides (ATR, EMA, MA, OBV, ADX, volume profile).
+  Chart-pattern skills are **not** in this list — each is
   event-gated on its own qualified chart-pattern candidate (see below); the
   always-on `_core/pattern-index.md` covers baseline pattern awareness for every
   chart prompt regardless of which individual pattern skills gate in. Ichimoku
@@ -242,8 +242,8 @@ leaves the index restating the old rule is the usual miss.
    - **state** — it's a persistent condition (overbought, band-proximity, etc.).
      Add `signal_kind: state` + a `state: { feature, predicate }` from the valid pairs.
 3. Leave `token_cost`, `digest_hash` and `digest_text_hash` to the digest tooling — never hand-set them.
-   If/when the skill gets a `PROMPT_DIGEST` section (see below), run
-   `yarn skills:digest-update` to compute both. Add `smc_full_guide: true` only on
+   If/when the skill gets a `PROMPT_DIGEST` section (see "PROMPT_DIGEST markers" above), run
+   `yarn skills:digest-update` to compute all three. Add `smc_full_guide: true` only on
    the SMC guide.
 4. **Run `yarn validate:skills`** (a CI gate; see "event triggers" and "state pairs" above for what it rejects).
 

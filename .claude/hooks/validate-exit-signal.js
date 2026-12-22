@@ -1,142 +1,110 @@
 #!/usr/bin/env node
 
 /**
- * SubagentStop hook — validates that sub-agents emit a proper exit signal.
+ * SubagentStop hook — checks that a project sub-agent ends with a valid exit signal.
  *
- * Claude Code passes hook input via stdin as JSON.
- * Input shape: { session_id, transcript_path, stop_hook_active, ... }
+ * Input (JSON on stdin): agent_type, stop_hook_active, last_assistant_message, agent_transcript_path, ...
+ * See https://code.claude.com/docs/en/hooks#subagentstop
  *
  * Exit codes:
- * 0 — valid exit signal found, allow the sub-agent to stop
- * 2 — no valid exit signal found, block the sub-agent from stopping
- * (stderr is fed back to the sub-agent as an error message)
+ * 0 — valid exit signal, or nothing to check (not a project agent, no readable report)
+ * 2 — no valid exit signal: the sub-agent keeps working and gets stderr as the reason
  */
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const fs = require('fs');
 
+// One name per file in .claude/agents. An agent missing here is never checked,
+// so src/__tests__/guards/exitSignalHook.test.ts compares the two (CONVENTIONS.md#CS-7).
 const KNOWN_AGENTS = [
-    'implementation-agent',
-    'review-agent',
-    'pr-fix-agent',
+    'general-writer',
     'git-agent',
+    'issue-agent',
+    'mistake-managing-agent',
+    'review-agent',
 ];
 
 const VALID_STATUSES = [
     'done',
     'failed',
+    'blocked',
     'approved',
     'changes_requested',
     'loop_limit_reached',
 ];
 
-function getHookInput() {
+function parseJson(text) {
     try {
-        const raw = fs.readFileSync('/dev/stdin', 'utf8');
-        return JSON.parse(raw);
+        return JSON.parse(text);
     } catch {
-        // If stdin is empty or unparseable, allow stop (don't block on hook errors)
-        process.exit(0);
+        return null;
     }
 }
 
-function getTranscript(transcriptPath) {
-    if (!transcriptPath) {
-        process.exit(0);
-    }
-
+function readFile(fileOrFd) {
     try {
-        return fs.readFileSync(transcriptPath, 'utf8');
+        return fs.readFileSync(fileOrFd, 'utf8');
     } catch {
-        process.exit(0);
+        return '';
     }
 }
 
-function getLastAssistantContent(transcript) {
-    const lines = transcript.trim().split('\n');
+/**
+ * The last report the sub-agent handed back through the `SubagentHandback` tool.
+ * Recent Claude Code versions deliver reports this way, and `last_assistant_message`
+ * then holds only the closing text after it.
+ */
+function findHandback(transcript) {
+    return transcript
+        .split('\n')
+        .flatMap(line => parseJson(line)?.message?.content ?? [])
+        .filter(
+            block =>
+                block.type === 'tool_use' && block.name === 'SubagentHandback'
+        )
+        .at(-1)?.input?.message;
+}
 
-    for (const line of [...lines].reverse()) {
-        try {
-            const entry = JSON.parse(line);
-            if (entry.role === 'assistant' || entry.type === 'assistant') {
-                return typeof entry.content === 'string'
-                    ? entry.content
-                    : JSON.stringify(entry.content);
-            }
-        } catch {}
+/** The JSON object in the report, from its first `{` to its last `}`. A code fence around it is fine. */
+function parseSignal(report) {
+    return parseJson(
+        report.slice(report.indexOf('{'), report.lastIndexOf('}') + 1)
+    );
+}
+
+/** What is wrong with the report, or null when it carries a valid exit signal. */
+function findProblem(report, agentType) {
+    const signal = parseSignal(report);
+
+    if (!signal) {
+        return `Your final message must be the exit signal JSON, for example { "agent": "${agentType}", "status": "done" }.`;
     }
-
+    if (signal.agent !== agentType) {
+        return `"agent" must be "${agentType}", got "${signal.agent}".`;
+    }
+    if (!VALID_STATUSES.includes(signal.status)) {
+        return `"status" must be one of ${VALID_STATUSES.join(', ')}, got "${signal.status}".`;
+    }
     return null;
 }
 
-function parseSignal(content) {
-    const jsonMatch = content.match(/\{[\s\S]*?"agent"[\s\S]*?}/);
-
-    if (!jsonMatch) {
-        exitWithError(
-            '[hook] ⚠️  Sub-agent did not emit a valid exit signal.\n' +
-                'Expected a JSON object with "agent" and "status" fields as the final output.\n' +
-                'Example: { "agent": "implementation-agent", "status": "done", "branch": "feat/#1/..." }'
-        );
-    }
-
-    try {
-        return JSON.parse(jsonMatch[0]);
-    } catch {
-        exitWithError(
-            '[hook] ⚠️  Exit signal JSON is malformed. Fix the JSON syntax and retry.'
-        );
-    }
-}
-
-function validateSignal(signal) {
-    if (!signal.agent || !signal.status) {
-        exitWithError(
-            '[hook] ⚠️  Exit signal is missing required fields: "agent" and/or "status".'
-        );
-    }
-
-    if (!KNOWN_AGENTS.includes(signal.agent)) {
-        exitWithError(
-            `[hook] ⚠️  Unknown agent name: "${signal.agent}". Expected one of: ${KNOWN_AGENTS.join(', ')}`
-        );
-    }
-
-    if (!VALID_STATUSES.includes(signal.status)) {
-        exitWithError(
-            `[hook] ⚠️  Invalid status: "${signal.status}". Expected one of: ${VALID_STATUSES.join(', ')}`
-        );
-    }
-}
-
-function exitWithError(message) {
-    console.error(message);
-    process.exit(2);
-}
-
 function main() {
-    const input = getHookInput();
+    // File descriptor 0, not '/dev/stdin': on Linux that path cannot be opened when stdin is a socket.
+    const input = parseJson(readFile(0));
 
-    // Prevent infinite loop: if SubagentStop was already triggered once, allow stop
-    if (input.stop_hook_active === true) {
-        process.exit(0);
+    // After one blocked stop, let the agent finish instead of looping.
+    if (input?.stop_hook_active || !KNOWN_AGENTS.includes(input?.agent_type)) {
+        return;
     }
 
-    const transcript = getTranscript(input.transcript_path);
-    const lastAssistantContent = getLastAssistantContent(transcript);
+    const report =
+        findHandback(readFile(input.agent_transcript_path)) ??
+        input.last_assistant_message;
+    const problem = report && findProblem(report, input.agent_type);
 
-    if (!lastAssistantContent) {
-        process.exit(0);
+    if (problem) {
+        console.error(`[hook] ${problem}`);
+        process.exitCode = 2;
     }
-
-    const signal = parseSignal(lastAssistantContent);
-
-    validateSignal(signal);
-
-    console.log(
-        `[hook] ✅ Exit signal valid: agent=${signal.agent} status=${signal.status}`
-    );
-    process.exit(0);
 }
 
 main();
