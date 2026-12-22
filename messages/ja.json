@@ -4615,7 +4615,8 @@
                 },
                 "reanalyze": "もう一度分析する",
                 "reanalyzeCooldown": "{minutes, plural, =0 {{seconds}秒} other {{seconds, plural, =0 {{minutes}分} other {{minutes}分{seconds}秒}}}}後にもう一度分析できます",
-                "signupSkillUpsell": "会員登録すると、{v0}個の分析手法をすべて適用した詳細分析を受け取れます。"
+                "signupSkillUpsell": "会員登録すると、{v0}個の分析手法をすべて適用した詳細分析を受け取れます。",
+                "lockedSentences": "サポートライン、レジスタンスライン、売買の価格が出てくる文は、会員にのみ表示されます。"
             },
             "planCheck": {
                 "aboveEntryZone": "現在値が推奨エントリー価格帯より {v0}% 高い状態です。この計画は押し目を待つことを前提にしています。",
@@ -7154,7 +7155,10 @@
                 "fd745f": "ファンダメンタルズ分析要約"
             },
             "IntegratedConclusion": {
-                "85f201": "統合結論"
+                "85f201": "統合結論",
+                "verdict": "判断",
+                "evidence": "一致する根拠と食い違う根拠",
+                "change": "判断が変わる条件"
             },
             "InvestorFlowsSummary": {
                 "listLabel": "需給の項目",

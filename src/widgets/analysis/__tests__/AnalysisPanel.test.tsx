@@ -200,6 +200,75 @@ describe('AnalysisPanel', () => {
         expect(screen.getByText('요약 텍스트')).toBeInTheDocument();
     });
 
+    it('비회원 글에서 가린 가격 문장을 빼고 한 줄로 알린다', () => {
+        render(
+            <AnalysisPanel
+                showCopyReport
+                symbol="AAPL"
+                analysis={makeAnalysis({
+                    summary: '흐름은 약해요. 지지선은 •••달러예요.',
+                    strategyResults: [
+                        makeStrategy({ summary: '저항은 •••달러예요.' }),
+                    ],
+                })}
+                keyLevels={EMPTY_KEY_LEVELS}
+                timeframe="1Day"
+                lockedInfoDepth={['partial_detail']}
+            />
+        );
+
+        expect(screen.getByText('흐름은 약해요.')).toBeInTheDocument();
+        expect(screen.queryByText(/•••/)).toBeNull();
+        const notice = koMessage('widgets.analysis.panel.lockedSentences');
+        expect(screen.getAllByText(notice)).toHaveLength(1);
+
+        // 설명이 통째로 빠진 카드는 빈칸 대신 같은 알림을 보인다.
+        fireEvent.click(screen.getByRole('button', { name: /Breakout/ }));
+        expect(screen.getAllByText(notice)).toHaveLength(2);
+    });
+
+    it('설명이 원래 빈 카드에는 회원 전용 알림을 두지 않는다', () => {
+        render(
+            <AnalysisPanel
+                showCopyReport
+                symbol="AAPL"
+                analysis={makeAnalysis({
+                    patternSummaries: [makePattern({ summary: '' })],
+                    strategyResults: [makeStrategy({ summary: '' })],
+                })}
+                keyLevels={EMPTY_KEY_LEVELS}
+                timeframe="1Day"
+            />
+        );
+        for (const name of [/상승 삼각형/, /Breakout/]) {
+            fireEvent.click(screen.getByRole('button', { name }));
+        }
+
+        expect(
+            screen.queryByText(
+                koMessage('widgets.analysis.panel.lockedSentences')
+            )
+        ).toBeNull();
+    });
+
+    it('가린 가격이 없으면 알림을 두지 않는다', () => {
+        render(
+            <AnalysisPanel
+                showCopyReport
+                symbol="AAPL"
+                analysis={makeAnalysis()}
+                keyLevels={EMPTY_KEY_LEVELS}
+                timeframe="1Day"
+            />
+        );
+
+        expect(
+            screen.queryByText(
+                koMessage('widgets.analysis.panel.lockedSentences')
+            )
+        ).toBeNull();
+    });
+
     /**
      * 스킬명은 `skills/**.md` front-matter라 36개가 한국어다. 아코디언 제목이라
      * 영어 페이지에서 눈에 바로 띈다. 문자열 자체는 dedupe 키로도 쓰여 못 바꾸므로

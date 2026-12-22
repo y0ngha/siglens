@@ -1,5 +1,6 @@
 import type { FearGreedLabel, OptionsSignalKind } from '@y0ngha/siglens-core';
 import { isRecord } from '@/shared/lib/isRecord';
+import { withoutLockedPrices } from '@/shared/lib/lockedPriceText';
 import { truncateWithEllipsis } from '@/shared/lib/truncate';
 import type { ShareableKind } from '../types';
 
@@ -128,7 +129,10 @@ export const SHARE_KIND_OG_BUILDERS = {
         t: OgTranslator
     ): OgText => {
         const direction = String(r.trend ?? 'neutral');
-        const summary = firstLine(String(r.summary ?? ''));
+        // 링크 미리보기에는 가린 가격(`•••`)이 든 문장을 싣지 않는다.
+        const summary = firstLine(
+            withoutLockedPrices(String(r.summary ?? '')).text
+        );
         // 기술 분석의 `trend`는 앞으로의 방향 예측이 아니라 지금까지의 추세다(백테스트에서
         // 직전 10거래일 방향과 89% 일치, 이후 10거래일과는 ~50%). 분석 화면 배지와 같이
         // "현재 추세"로 감싸 공유 카드가 전망처럼 읽히지 않게 한다.

@@ -451,6 +451,30 @@ describe('OverallSnapshotProse — FIX 2 (4축 bullet 배열)', () => {
 });
 
 describe('OverallSnapshotProse — FIX 4 (markdown marker 제거)', () => {
+    it('세 단락 결론은 라이브 위젯과 같은 제목을 붙인다', () => {
+        render(
+            <OverallSnapshotProse
+                content={buildFixture({
+                    integratedConclusionKo: '중립\n\n엇갈림\n\n200 돌파',
+                })}
+                symbol="AAPL"
+                displayName="Apple Inc."
+                marketProfile="us-equity"
+            />
+        );
+
+        const change = screen.getByRole('heading', {
+            name: koMessage('widgets.overall.IntegratedConclusion.change'),
+            level: 3,
+        });
+        expect(change.nextElementSibling).toHaveTextContent('200 돌파');
+        expect(
+            screen.getByRole('heading', {
+                name: koMessage('widgets.overall.IntegratedConclusion.verdict'),
+            })
+        ).toBeInTheDocument();
+    });
+
     it('headline/conclusion/bullet의 **bold**·- 목록 마커를 제거한다', () => {
         render(
             <OverallSnapshotProse

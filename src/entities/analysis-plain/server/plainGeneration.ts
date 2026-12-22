@@ -5,6 +5,7 @@ import { stripMarkdownCodeBlock } from '@/entities/llm-provider/lib/parseJsonRes
 import type { ProviderCallLimits } from '@/entities/llm-provider/model';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { Locale } from '@/shared/i18n/locales';
+import { withoutLockedPrices } from '@/shared/lib/lockedPriceText';
 import { buildPlainPrompt } from '../lib/buildPlainPrompt';
 import type { PlainFacts } from '../lib/collectFacts';
 import {
@@ -218,7 +219,8 @@ async function attempt(
         systemInstruction: plainSystemInstruction(locale),
         limits: PLAIN_CALL_LIMITS,
     });
-    const text = stripMarkdownCodeBlock(raw).trim();
+    // 가린 가격 표시를 옮긴 문장은 되묻지 않고 뺀다. 나머지 글은 멀쩡하고, 한 번 더 부르면 기다리는 시간만 는다.
+    const { text } = withoutLockedPrices(stripMarkdownCodeBlock(raw).trim());
     const failure = guardPlainText({ text, allowed: ctx.allowed, locale });
     if (failure === null) {
         ctx.writeStored(text);

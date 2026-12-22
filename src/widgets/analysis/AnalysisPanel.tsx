@@ -17,6 +17,7 @@ import type { AnalysisFeedbackContext } from '@/entities/feedback/types';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
 import type { MarketProfileId } from '@/shared/config/marketProfile/types';
 import type { MeterState } from '@/shared/lib/funnel/funnelEvents';
+import { withoutLockedPrices } from '@/shared/lib/lockedPriceText';
 import { MarkdownText } from '@/shared/ui/MarkdownText';
 import { PlainAnalysisSwitch } from '@/shared/ui/PlainAnalysisSwitch';
 import { AnalysisProgress } from './AnalysisProgress';
@@ -36,7 +37,9 @@ import { AnalysisStatsLine } from './sections/AnalysisStatsLine';
 import { CopyableAnalysisPanelHeader } from './sections/CopyableAnalysisPanelHeader';
 import { StaleAnalysisBanner } from './StaleAnalysisBanner';
 import { AnalysisPanelFeedback } from './ui/AnalysisPanelFeedback';
+import { LockedSentencesNotice } from './ui/LockedSentencesNotice';
 import { ReanalyzeButton } from './ui/ReanalyzeButton';
+import { hidesPriceSentences } from './utils/hidesPriceSentences';
 import { resolveLockedSections } from './utils/lockedSections';
 import { toOverlayCardControls } from './utils/overlayCardControls';
 import { selectPanelSkillResults } from './utils/panelSkillResults';
@@ -312,9 +315,13 @@ export function AnalysisPanel({
                     <>
                         {!isFallback && (
                             <MarkdownText className="text-sm text-secondary-300">
-                                {analysis.summary}
+                                {withoutLockedPrices(analysis.summary).text}
                             </MarkdownText>
                         )}
+                        {hidesPriceSentences(
+                            analysis.summary,
+                            skillResults
+                        ) && <LockedSentencesNotice />}
                         <AnalysisDetailSections
                             analysis={analysis}
                             keyLevels={keyLevels}

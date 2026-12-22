@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import type { OverallAnalysisResponse } from '@y0ngha/siglens-core';
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { OverallFactsSummary } from '@/widgets/overall/OverallFactsSummary';
 
 // 컴포넌트가 읽는 필드만 채운 부분 mock (OverallAnalysisResponse의 나머지 필드는 미사용).
@@ -39,6 +40,29 @@ describe('OverallFactsSummary', () => {
         expect(screen.getByText('매크로 이벤트 리스크')).toBeInTheDocument();
         // sr-only h2 — 종목 결합
         expect(screen.getByText('AAPL AI 종합 분석 요약')).toBeInTheDocument();
+    });
+
+    it('Happy: 세 단락 결론은 라이브 화면과 같은 제목을 붙인다', () => {
+        render(
+            <OverallFactsSummary
+                symbol="AAPL"
+                analysis={{
+                    ...baseAnalysis,
+                    integratedConclusionKo: '중립\n\n엇갈림\n\n200 돌파',
+                }}
+            />
+        );
+
+        expect(
+            screen
+                .getAllByRole('heading', { level: 3 })
+                .map(heading => heading.textContent)
+        ).toEqual([
+            koMessage('widgets.overall.IntegratedConclusion.verdict'),
+            koMessage('widgets.overall.IntegratedConclusion.evidence'),
+            koMessage('widgets.overall.IntegratedConclusion.change'),
+        ]);
+        expect(screen.getByText('200 돌파')).toBeInTheDocument();
     });
 
     it('Worst: scenarios/riskFactors가 비면 해당 목록을 렌더하지 않는다(크래시 없음)', () => {

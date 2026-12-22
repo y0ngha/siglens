@@ -3,6 +3,9 @@ import type {
     OverallScenario,
 } from '@y0ngha/siglens-core';
 import { useTranslations } from 'next-intl';
+import { HEADING_SUBSECTION } from '@/shared/lib/typographyStyles';
+import { useConclusionTitles } from './hooks/useConclusionTitles';
+import { splitConclusion } from './utils/splitConclusion';
 
 interface OverallFactsSummaryProps {
     symbol: string;
@@ -31,6 +34,8 @@ export function OverallFactsSummary({
 }: OverallFactsSummaryProps) {
     const t = useTranslations('widgets.overall');
     const tLabel = useTranslations('shared.enumLabel');
+    const titles = useConclusionTitles();
+    const conclusion = splitConclusion(analysis.integratedConclusionKo);
     return (
         <section
             aria-label={t('OverallFactsSummary.sectionLabel', { v0: symbol })}
@@ -42,9 +47,22 @@ export function OverallFactsSummary({
             <p className="text-sm leading-relaxed text-secondary-300">
                 {analysis.headlineKo}
             </p>
-            <p className="text-sm leading-relaxed text-secondary-400">
-                {analysis.integratedConclusionKo}
-            </p>
+            {conclusion === null ? (
+                <p className="text-sm leading-relaxed text-secondary-400">
+                    {analysis.integratedConclusionKo}
+                </p>
+            ) : (
+                conclusion.map(part => (
+                    <div key={part.id} className="space-y-1">
+                        <h3 className={HEADING_SUBSECTION}>
+                            {titles[part.id]}
+                        </h3>
+                        <p className="text-sm leading-relaxed text-secondary-400">
+                            {part.text}
+                        </p>
+                    </div>
+                ))
+            )}
             {analysis.scenarios.length > 0 && (
                 <ul className="space-y-2">
                     {analysis.scenarios.map(scenario => (
