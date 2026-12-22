@@ -185,6 +185,13 @@ describe('listPriceTokens', () => {
     it('두 자리 이하 정수와 연도는 가격으로 보지 않는다', () => {
         expect(listPriceTokens('2026년 12월 28일까지 6일, 3건')).toEqual([]);
     });
+
+    it('글자나 점에 붙은 숫자는 빼고, 쉼표 뒤의 숫자는 센다', () => {
+        expect(listPriceTokens('MA200 v1.500 (252)200,300')).toEqual([
+            '252',
+            '200,300',
+        ]);
+    });
 });
 
 describe('isExplainedBy', () => {

@@ -82,6 +82,13 @@ describe('stripSnapshotMarkdown', () => {
         );
     });
 
+    it('keeps the character before an italic marker and strips neighbouring pairs', () => {
+        expect(stripSnapshotMarkdown('(*가* *나*), _다_ _라 마_')).toBe(
+            '(가 나), 다 라 마'
+        );
+        expect(stripSnapshotMarkdown('* 가 * 나')).toBe('가 * 나');
+    });
+
     it('still strips italic markers directly attached to Korean text', () => {
         expect(stripSnapshotMarkdown('*강조*입니다')).toBe('강조입니다');
     });
