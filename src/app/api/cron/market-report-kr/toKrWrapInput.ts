@@ -219,7 +219,7 @@ function nullableValue(
 
 /**
  * 수집이 못 모은 항목을 core 이름으로 옮긴다. 한국 장 글에는 예정 실적·배당락 일정 소스가 없지만 여기에 적지 않는다 — 빈 실적·배당락
- * 목록을 core가 "한국 시장은 다루지 않음" 한 줄로 찍어(siglens-core #494 `KR_NO_CALENDAR_LINE`) 작성·검토 모두 그 일정을 쓰지도 따지지도
+ * 목록을 core가 "한국 시장은 다루지 않음" 한 줄로 찍어(core `KR_NO_CALENDAR_LINE`) 작성·검토 모두 그 일정을 쓰지도 따지지도
  * 않는다. "못 모음"으로 알리면 모델이 "일정이 없어요"를 쓰고 검토가 그 문장을 막아 글이 표만 나갔다. 이미 공시된 잠정 실적은
  * `todayEarnings`로 따로 싣고, 못 모았으면 수집이 `todayEarnings`를 `missing`에 적는다.
  */
