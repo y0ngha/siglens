@@ -154,6 +154,11 @@ interface AnalysisPanelProps {
      */
     hideLockedSignupCta?: boolean;
     /**
+     * 쉬운 글의 첫 문단만 펼치고 나머지를 접는다. 핵심 가격과 판정이 패널 위에 이미 있는 종목 화면이 켠다. 공유 화면은
+     * 위에 캔들 차트뿐이라 글을 다 펼친다.
+     */
+    foldPlainText?: boolean;
+    /**
      * 머리에 "리포트 복사" 버튼을 둘지. 공유 페이지는 `true`, 종목 페이지는 `false`다.
      * 기본값을 두지 않는다 — 한쪽 화면에 맞춘 기본값이 다른 화면의 동작을 조용히 바꾸지 않도록
      * 호출부가 항상 정한다. `false`면 복사 훅도 돌리지 않는다(`CopyableAnalysisPanelHeader`).
@@ -200,6 +205,7 @@ export function AnalysisPanel({
     feedbackSettings,
     hideTrendBadge = false,
     hideLockedSignupCta = false,
+    foldPlainText = false,
     showCopyReport,
     endActions,
 }: AnalysisPanelProps) {
@@ -284,6 +290,7 @@ export function AnalysisPanel({
                 plain={showProgress ? null : plain}
                 hasLockedDetails={locked.hasLockedDetails}
                 hideLockedSignupCta={hideLockedSignupCta}
+                foldRest={foldPlainText}
                 renderToggle={toggle =>
                     toggle !== null && (
                         <div className="flex justify-end">{toggle}</div>

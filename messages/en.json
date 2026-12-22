@@ -4854,6 +4854,7 @@
             },
             "viewToggle": {
                 "cta": "See indicators and patterns in detail",
+                "fullText": "Read the full text",
                 "label": "Analysis display mode",
                 "lockedCta": "Sign up to see everything",
                 "lockedNotice": "Entry, Stop Loss and target prices are shown to members only.",

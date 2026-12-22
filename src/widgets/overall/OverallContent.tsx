@@ -16,10 +16,11 @@ import type {
     AssetClass,
     MarketProfileId,
 } from '@/shared/config/marketProfile/types';
-import { PlainAnalysisSwitch } from '@/shared/ui/PlainAnalysisSwitch';
+import type { WithPlain } from '@/shared/lib/plainEnvelope';
 import { useOverallAnalysis } from './hooks/useOverallAnalysis';
 import { useRequestedOverallStart } from './hooks/useRequestedOverallStart';
 import { useTimeframeFromUrl } from './hooks/useTimeframeFromUrl';
+import { OverallPlainSwitch } from './OverallPlainSwitch';
 import { OverallView } from './OverallView';
 import { OverallNoticeBanner } from './ui/notice/OverallNoticeBanner';
 import { ReanalyzeButton } from './ui/reanalyze/ReanalyzeButton';
@@ -33,10 +34,10 @@ interface OverallContentProps {
     symbol: string;
     companyName: string;
     /**
-     * 서버에서 peek로 미리 읽은 캐시 종합 분석 서사(SSR seed). 주어지면 마운트 즉시
+     * 서버에서 peek로 미리 읽은 저장된 종합 분석과 그 쉬운 글(SSR seed). 주어지면 마운트 즉시
      * done 상태로 렌더한다(LLM 비용 0). 생성을 허락하지는 않는다.
      */
-    initialAnalysis?: OverallAnalysisResponse;
+    initialAnalysis?: WithPlain<OverallAnalysisResponse>;
     /**
      * SSR snapshot에서 enriched news card가 1개라도 있는지. `true`면 useWaitForNewsCards가
      * 폴링 없이 즉시 ready로 결정한다. `/news`와 동일 게이트 — 종합 분석 input과
@@ -178,14 +179,14 @@ export function OverallContent({
             {/* 결론부터 — 헤드라인 한 문장과 분석 시각. 쉽게보기·원본 어느 쪽이든 맨 위에 두고, 원본의
                 헤드라인 카드는 이 카드가 대신한다. */}
             <OverallSummaryCard result={state.result} />
-            <PlainAnalysisSwitch plain={state.plain}>
+            <OverallPlainSwitch result={state.result} plain={state.plain}>
                 <OverallView
                     result={state.result}
                     assetClass={assetClass}
                     hasOptions={hasOptions}
                     showHeadline={false}
                 />
-            </PlainAnalysisSwitch>
+            </OverallPlainSwitch>
             {state.notice !== null && (
                 <OverallNoticeBanner notice={state.notice} />
             )}

@@ -920,12 +920,15 @@ describe('OverallContent SSR seed', () => {
         mockUseOverallAnalysis.mockReset();
     });
 
-    it('initialAnalysis가 주어지면 done 서사(headline)를 즉시 렌더하고 생성을 트리거하지 않는다', () => {
+    it('initialAnalysis가 주어지면 done 서사(headline)를 저장된 쉬운 글과 함께 즉시 렌더하고 생성을 트리거하지 않는다', () => {
         render(
             <OverallContent
                 symbol="AAPL"
                 companyName="Apple Inc."
-                initialAnalysis={SEED_RESULT}
+                initialAnalysis={{
+                    data: SEED_RESULT,
+                    plain: '저장된 쉬운 글이에요.',
+                }}
                 hasEnrichedNews={true}
                 hasOptions={true}
                 marketProfile="us-equity"
@@ -934,6 +937,7 @@ describe('OverallContent SSR seed', () => {
         );
 
         expect(screen.getByText('AAPL 시드 헤드라인')).toBeInTheDocument();
+        expect(screen.getByText('저장된 쉬운 글이에요.')).toBeInTheDocument();
         expect(mockSubmit).not.toHaveBeenCalled();
     });
 

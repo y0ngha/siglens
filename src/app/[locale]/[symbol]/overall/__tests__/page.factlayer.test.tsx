@@ -15,6 +15,10 @@ const { mockGetSeoSnapshotsStatic } = vi.hoisted(() => ({
     mockGetSeoSnapshotsStatic: vi.fn(),
 }));
 
+// 저장된 쉬운 글 읽기는 DB와 시세 어댑터를 끌고 온다 — 이 페이지의 배선만 보므로 끊는다.
+vi.mock('@/entities/analysis-plain/server/readStoredPlainText', () => ({
+    readStoredPlainText: vi.fn(async () => null),
+}));
 vi.mock('@/entities/seo-snapshot/server/getSnapshotStatic', () => ({
     getSeoSnapshotsStatic: mockGetSeoSnapshotsStatic,
 }));
@@ -156,13 +160,13 @@ describe('OverallPage — FactLayer SSR integration', () => {
             riskFactorsKo: [],
         };
         // staticSymbolCache는 두 번 호출된다 — news:list(enrichment 게이트용)와
-        // peek:overall(SSR seed). key 기반 분기로 첫 호출(newsItems)은 빈 배열,
+        // peek:overall-v2(SSR seed). key 기반 분기로 첫 호출(newsItems)은 빈 배열,
         // 두 번째(peek)는 cached 반환을 시뮬레이션한다.
         mockStatic.mockImplementation(async (key: readonly unknown[]) => {
             if (key[0] === NEWS_LIST_CACHE_KEY) {
                 return [] as never;
             }
-            return cached as never;
+            return { data: cached, plain: null } as never;
         });
 
         const tree = await OverallPage({
@@ -281,7 +285,10 @@ describe('OverallPage — FactLayer SSR integration', () => {
             mockGetSeoSnapshotsStatic.mockResolvedValue([OVERALL_SNAPSHOT_ROW]);
             mockStatic.mockImplementation(async (key: readonly unknown[]) => {
                 if (key[0] === NEWS_LIST_CACHE_KEY) return [] as never;
-                return { headlineKo: 'peek 결과' } as never;
+                return {
+                    data: { headlineKo: 'peek 결과' },
+                    plain: null,
+                } as never;
             });
 
             const tree = await OverallPage({
@@ -296,11 +303,35 @@ describe('OverallPage — FactLayer SSR integration', () => {
             expect(findSuspenseFallback(tree)).toBeNull();
         });
 
+        it.each([
+            ['쉬운 글과 함께 있으면 접는다', '저장된 쉬운 글', true],
+            ['쉬운 글이 없으면 펼쳐 둔다', null, false],
+        ])('아래 위젯에 뜰 저장된 분석이 %s', async (_label, plain, folded) => {
+            mockGetSeoSnapshotsStatic.mockResolvedValue([OVERALL_SNAPSHOT_ROW]);
+            mockStatic.mockImplementation(async (key: readonly unknown[]) => {
+                if (key[0] === NEWS_LIST_CACHE_KEY) return [] as never;
+                return { data: { headlineKo: 'peek 결과' }, plain } as never;
+            });
+
+            const tree = await OverallPage({
+                params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
+            });
+
+            const prose = findElementByType(tree, OverallSnapshotProse);
+            expect(
+                (prose?.props as { duplicatesLiveWidget: boolean })
+                    .duplicatesLiveWidget
+            ).toBe(folded);
+        });
+
         it('스냅샷 없고 peek HIT이면 기존대로 OverallFactsSummary를 렌더한다(peek fallback 유지)', async () => {
             mockGetSeoSnapshotsStatic.mockResolvedValue([]);
             mockStatic.mockImplementation(async (key: readonly unknown[]) => {
                 if (key[0] === NEWS_LIST_CACHE_KEY) return [] as never;
-                return { headlineKo: 'peek 결과' } as never;
+                return {
+                    data: { headlineKo: 'peek 결과' },
+                    plain: null,
+                } as never;
             });
 
             const tree = await OverallPage({
@@ -350,7 +381,10 @@ describe('OverallPage — FactLayer SSR integration', () => {
             ]);
             mockStatic.mockImplementation(async (key: readonly unknown[]) => {
                 if (key[0] === NEWS_LIST_CACHE_KEY) return [] as never;
-                return { headlineKo: 'peek 결과' } as never;
+                return {
+                    data: { headlineKo: 'peek 결과' },
+                    plain: null,
+                } as never;
             });
 
             const tree = await OverallPage({

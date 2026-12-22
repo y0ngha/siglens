@@ -109,7 +109,7 @@ export function buildPriceAsOf(
 }
 
 /** ISO 문자열을 `Date`로. 문자열이 아니거나 해석할 수 없으면 `null`. */
-function parseInstant(value: unknown): Date | null {
+export function parseInstant(value: unknown): Date | null {
     if (typeof value !== 'string') return null;
     const parsed = new Date(value);
     return Number.isNaN(parsed.getTime()) ? null : parsed;

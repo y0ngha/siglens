@@ -4,6 +4,7 @@ import type { OverallAnalysisResponse } from '@y0ngha/siglens-core';
 import type { Mock } from 'vitest';
 import { createQueryClientWrapper } from '@/__tests__/utils/createQueryClientWrapper';
 import { QUERY_KEYS } from '@/shared/config/queryConfig';
+import type { WithPlain } from '@/shared/lib/plainEnvelope';
 import { runAnalysisStream } from '@/shared/lib/sse/runAnalysisStream';
 import { useOverallAnalysis } from '@/widgets/overall/hooks/useOverallAnalysis';
 import { fetchOverallPeek } from '@/widgets/overall/utils/fetchOverallPeek';
@@ -45,9 +46,10 @@ const OVERALL_RESULT: OverallAnalysisResponse = {
     riskFactorsKo: [],
 };
 
-const SEED_RESULT: OverallAnalysisResponse = {
-    ...OVERALL_RESULT,
-    headlineKo: 'SSR seed 종합 분석',
+/** 서버가 저장소에서 읽어 넘긴 분석과 그 쉬운 글. */
+const SEED: WithPlain<OverallAnalysisResponse> = {
+    data: { ...OVERALL_RESULT, headlineKo: 'SSR seed 종합 분석' },
+    plain: '저장된 쉬운 글',
 };
 
 const MEMBER_MODEL = 'claude-sonnet-5-5';
@@ -135,8 +137,11 @@ describe('useOverallAnalysis', () => {
             expect(mockStream).not.toHaveBeenCalled();
         });
 
-        it('저장된 분석이 있으면 클릭 없이 바로 done으로 보여 준다(평이화 없음)', async () => {
-            mockPeek.mockResolvedValue(OVERALL_RESULT);
+        it('저장된 분석이 있으면 클릭 없이 바로 done으로, 저장된 쉬운 글과 함께 보여 준다', async () => {
+            mockPeek.mockResolvedValue({
+                data: OVERALL_RESULT,
+                plain: '저장된 쉬운 글',
+            });
             const { result } = renderHook(
                 () => useOverallAnalysis(...hookArgs()),
                 { wrapper: makeWrapper() }
@@ -146,7 +151,7 @@ describe('useOverallAnalysis', () => {
                 expect(result.current.state).toEqual({
                     status: 'done',
                     result: OVERALL_RESULT,
-                    plain: null,
+                    plain: '저장된 쉬운 글',
                     reanalyzing: false,
                     notice: null,
                 })
@@ -252,7 +257,7 @@ describe('useOverallAnalysis', () => {
             );
             expect(mockPeek).toHaveBeenCalledTimes(1);
 
-            mockPeek.mockResolvedValue(OVERALL_RESULT);
+            mockPeek.mockResolvedValue({ data: OVERALL_RESULT, plain: null });
             rerender({ tier: 'member' });
 
             await waitFor(() =>
@@ -288,14 +293,14 @@ describe('useOverallAnalysis', () => {
     describe('SSR seed (initialResult)', () => {
         it('initialResult가 주어지면 마운트 즉시 done 상태이고 그 결과를 노출한다', () => {
             const { result } = renderHook(
-                () => useOverallAnalysis(...hookArgs(), SEED_RESULT),
+                () => useOverallAnalysis(...hookArgs(), SEED),
                 { wrapper: makeWrapper() }
             );
 
             expect(result.current.state).toEqual({
                 status: 'done',
-                result: SEED_RESULT,
-                plain: null,
+                result: SEED.data,
+                plain: SEED.plain,
                 reanalyzing: false,
                 notice: null,
             });
@@ -303,13 +308,180 @@ describe('useOverallAnalysis', () => {
         });
 
         it('seed가 있어도 마운트 key에서는 어떤 요청도 보내지 않는다 (캐시 읽기 포함)', async () => {
-            renderHook(() => useOverallAnalysis(...hookArgs(), SEED_RESULT), {
+            renderHook(() => useOverallAnalysis(...hookArgs(), SEED), {
                 wrapper: makeWrapper(),
             });
 
             await act(async () => {});
 
             expect(mockSubmit).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('쉬운 글 없이 온 저장된 분석', () => {
+        /** 분석은 저장됐지만 쉬운 글은 아직 만드는 중일 때 굳은 seed. */
+        const SEED_WITHOUT_PLAIN = { ...SEED, plain: null };
+
+        it('쉬운 글이 없는 seed는 그대로 보여 주면서 한 번 더 묻고, 쉬운 글이 오면 바꾼다', async () => {
+            mockPeek.mockResolvedValue({
+                data: SEED.data,
+                plain: '뒤늦게 저장된 쉬운 글',
+            });
+            const { result } = renderHook(
+                () => useOverallAnalysis(...hookArgs(), SEED_WITHOUT_PLAIN),
+                { wrapper: makeWrapper() }
+            );
+            expect(result.current.state).toMatchObject({
+                status: 'done',
+                result: SEED.data,
+                plain: null,
+            });
+
+            await waitFor(() =>
+                expect(result.current.state).toMatchObject({
+                    status: 'done',
+                    plain: '뒤늦게 저장된 쉬운 글',
+                })
+            );
+            expect(mockPeek).toHaveBeenCalledTimes(1);
+            expect(mockStream).not.toHaveBeenCalled();
+        });
+
+        it('다시 물어도 저장된 분석이 없으면 seed를 그대로 둔다', async () => {
+            mockPeek.mockResolvedValue(null);
+            const { result } = renderHook(
+                () => useOverallAnalysis(...hookArgs(), SEED_WITHOUT_PLAIN),
+                { wrapper: makeWrapper() }
+            );
+
+            await waitFor(() => expect(mockPeek).toHaveBeenCalledTimes(1));
+            await act(async () => {});
+
+            expect(result.current.state).toMatchObject({
+                status: 'done',
+                result: SEED.data,
+            });
+        });
+
+        /**
+         * 탭을 떠났다 돌아오면 쿼리에는 앞선 마운트의 seed가 남아 있고, 서버가 새로 내려준 seed는 다른 객체다.
+         */
+        it('다시 온 화면은 쿼리에 남은 옛 seed가 아니라 엿보기의 쉬운 글을 보여 준다', async () => {
+            mockPeek.mockResolvedValue({
+                data: SEED.data,
+                plain: '뒤늦게 저장된 쉬운 글',
+            });
+            const wrapper = makeWrapper();
+            const first = renderHook(
+                () => useOverallAnalysis(...hookArgs(), SEED_WITHOUT_PLAIN),
+                { wrapper }
+            );
+            await waitFor(() =>
+                expect(first.result.current.state).toMatchObject({
+                    plain: '뒤늦게 저장된 쉬운 글',
+                })
+            );
+            first.unmount();
+
+            const refetchedSeed = structuredClone(SEED_WITHOUT_PLAIN);
+            const second = renderHook(
+                () => useOverallAnalysis(...hookArgs(), refetchedSeed),
+                { wrapper }
+            );
+
+            expect(second.result.current.state).toMatchObject({
+                status: 'done',
+                plain: '뒤늦게 저장된 쉬운 글',
+            });
+        });
+
+        it('쉬운 글이 든 새 seed가 오면 앞서 담아 둔 엿보기와 옛 seed보다 새 seed를 보여 준다', async () => {
+            mockPeek.mockResolvedValue({ data: OVERALL_RESULT, plain: null });
+            const wrapper = makeWrapper();
+            const first = renderHook(
+                () => useOverallAnalysis(...hookArgs(), SEED_WITHOUT_PLAIN),
+                { wrapper }
+            );
+            await waitFor(() => expect(mockPeek).toHaveBeenCalledTimes(1));
+            first.unmount();
+
+            const newer: WithPlain<OverallAnalysisResponse> = {
+                data: { ...OVERALL_RESULT, headlineKo: '새로 저장된 분석' },
+                plain: '새 쉬운 글',
+            };
+            const second = renderHook(
+                () => useOverallAnalysis(...hookArgs(), newer),
+                { wrapper }
+            );
+            await act(async () => {});
+
+            expect(second.result.current.state).toMatchObject({
+                status: 'done',
+                result: newer.data,
+                plain: '새 쉬운 글',
+            });
+            expect(mockPeek).toHaveBeenCalledTimes(1);
+        });
+
+        it('이 세션에서 만든 결과는 다시 와도 seed와 엿보기보다 우선한다', async () => {
+            const generated = {
+                ...OVERALL_RESULT,
+                headlineKo: '방금 만든 분석',
+            };
+            mockSubmit.mockResolvedValue({
+                status: 'done',
+                result: generated,
+                plain: '방금 만든 쉬운 글',
+            });
+            const wrapper = makeWrapper();
+            const first = renderHook(
+                () => useOverallAnalysis(...hookArgs(), SEED),
+                { wrapper }
+            );
+            act(() => {
+                first.result.current.reanalyze();
+            });
+            await waitFor(() =>
+                expect(first.result.current.state).toMatchObject({
+                    result: generated,
+                    plain: '방금 만든 쉬운 글',
+                })
+            );
+            first.unmount();
+
+            const second = renderHook(
+                () => useOverallAnalysis(...hookArgs(), structuredClone(SEED)),
+                { wrapper }
+            );
+
+            expect(second.result.current.state).toMatchObject({
+                status: 'done',
+                result: generated,
+            });
+        });
+
+        it.each([
+            ['쉬운 글이 빠진 답은 탭에 다시 오면 다시 묻는다', null, 2],
+            ['쉬운 글이 있는 답은 다시 묻지 않는다', '저장된 쉬운 글', 1],
+        ] as const)('%s', async (_label, plain, expectedCalls) => {
+            mockPeek.mockResolvedValue({ data: OVERALL_RESULT, plain });
+            const wrapper = makeWrapper();
+            const first = renderHook(() => useOverallAnalysis(...hookArgs()), {
+                wrapper,
+            });
+            await waitFor(() =>
+                expect(first.result.current.state.status).toBe('done')
+            );
+            first.unmount();
+
+            const second = renderHook(() => useOverallAnalysis(...hookArgs()), {
+                wrapper,
+            });
+            await act(async () => {});
+
+            // 다시 묻는 동안에도 이미 받은 분석을 보여 준다.
+            expect(second.result.current.state.status).toBe('done');
+            expect(mockPeek).toHaveBeenCalledTimes(expectedCalls);
         });
     });
 
@@ -322,7 +494,7 @@ describe('useOverallAnalysis', () => {
                         'Apple Inc.',
                         '1Day',
                         modelId as never,
-                        SEED_RESULT,
+                        SEED,
                         false,
                         true
                     ),
@@ -360,7 +532,7 @@ describe('useOverallAnalysis', () => {
         });
 
         it('새 key의 엿보기가 적중하면 클릭 없이 그 결과를 보여 준다', async () => {
-            mockPeek.mockResolvedValue(OVERALL_RESULT);
+            mockPeek.mockResolvedValue({ data: OVERALL_RESULT, plain: null });
             const { result, rerender } = renderSeeded();
 
             rerender({ modelId: MEMBER_MODEL });

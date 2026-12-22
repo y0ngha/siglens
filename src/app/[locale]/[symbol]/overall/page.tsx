@@ -122,6 +122,9 @@ export default async function OverallPage({ params }: Props) {
     const overallSnapshot = findSnapshotForLocale(snapshots, 'overall', locale);
     const showSnapshotProse = hasOverallProse(overallSnapshot?.content);
 
+    // 아래 위젯이 저장된 분석을 쉬운 글과 함께 바로 보여 준다 — 스냅샷 산문까지 펼치면 같은 글이 두 번 나온다.
+    const hasStoredPlain = (cachedOverall?.plain ?? null) !== null;
+
     const displayName = buildDisplayName(assetInfo, upper, locale);
     const marketProfile = marketProfileOf(assetInfo);
     const descriptor = getDescriptor(marketProfile);
@@ -192,6 +195,7 @@ export default async function OverallPage({ params }: Props) {
                         marketProfile={marketProfile}
                         generatedAt={overallSnapshot?.generatedAt}
                         plain={overallSnapshot?.plain}
+                        duplicatesLiveWidget={hasStoredPlain}
                     />
                 )}
                 {/* `OverallContent`는 서버에서 렌더된다(`useUrlSearchParam`이라 CSR bailout 없음).

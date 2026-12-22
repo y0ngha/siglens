@@ -10,6 +10,10 @@ const { mockGetSeoSnapshotsStatic } = vi.hoisted(() => ({
 }));
 
 // vi.mock은 hoist되므로 가독성을 위해 모든 import 위에 둔다 (TESTING.md#TE-1).
+// 저장된 쉬운 글 읽기는 DB와 시세 어댑터를 끌고 온다 — 이 페이지의 배선만 보므로 끊는다.
+vi.mock('@/entities/analysis-plain/server/readStoredPlainText', () => ({
+    readStoredPlainText: vi.fn(async () => null),
+}));
 vi.mock('@/entities/seo-snapshot/server/getSnapshotStatic', () => ({
     getSeoSnapshotsStatic: mockGetSeoSnapshotsStatic,
 }));
@@ -244,7 +248,7 @@ describe('Overall page (narrative seed)', () => {
             'ko',
             {}
         );
-        expect(props.initialAnalysis).toEqual(cached);
+        expect(props.initialAnalysis).toEqual({ data: cached, plain: null });
     });
 
     it('peek MISS(null) 시 initialAnalysis로 undefined를 전달한다', async () => {

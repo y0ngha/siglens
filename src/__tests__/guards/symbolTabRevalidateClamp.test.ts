@@ -280,7 +280,7 @@ const PAGE_READS: Readonly<Record<string, readonly PageRead[]>> = {
     'overall/page.tsx': [
         { token: 'getNewsList', revalidate: NEWS_LIST_REVALIDATE_SECONDS },
         {
-            token: "'peek:overall'",
+            token: "'peek:overall-v2'",
             revalidate: OVERALL_PEEK_REVALIDATE_SECONDS,
         },
         {

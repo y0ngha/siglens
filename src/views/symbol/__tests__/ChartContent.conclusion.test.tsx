@@ -258,11 +258,14 @@ describe('ChartContent 결론 카드 배치', () => {
             expect(card.parentElement).toBe(panel.parentElement);
         });
 
-        it('패널에는 추세 배지를 숨기라고 알린다', () => {
+        it('패널에는 추세 배지를 숨기고 긴 글을 접으라고 알린다 — 판정과 가격이 위 카드에 이미 있다', () => {
             renderChart(REAL);
 
             expect(panelProps).toHaveBeenCalledWith(
-                expect.objectContaining({ hideTrendBadge: true })
+                expect.objectContaining({
+                    hideTrendBadge: true,
+                    foldPlainText: true,
+                })
             );
         });
 

@@ -698,6 +698,7 @@ export function ChartContent({
                     showCopyReport={false}
                     hideTrendBadge
                     hideLockedSignupCta={signupCtaShown}
+                    foldPlainText
                     symbol={symbol}
                     krxTickTable={krxTickTable}
                     analysis={analysis}

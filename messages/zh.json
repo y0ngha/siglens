@@ -4854,6 +4854,7 @@
             },
             "viewToggle": {
                 "cta": "查看指标与形态详情",
+                "fullText": "阅读全文",
                 "label": "分析显示方式",
                 "lockedCta": "注册后查看全部",
                 "lockedNotice": "入场价、止损价、目标价等部分内容仅向会员显示。",

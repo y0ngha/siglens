@@ -12,6 +12,7 @@ import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import { MoreDetails } from '@/shared/ui/MoreDetails';
 import { PlainAnalysisSwitch } from '@/shared/ui/PlainAnalysisSwitch';
+import type { PlainSection } from '@/shared/ui/PlainSectionList';
 import { AnalysisProvenanceNote } from './AnalysisProvenanceNote';
 import { SnapshotProseDisclosure } from './SnapshotProseDisclosure';
 
@@ -49,11 +50,13 @@ interface SnapshotSummarySectionProps {
      * (XOR 게이팅), 토글이 붙을 자리가 여기밖에 없다.
      */
     plain?: string | null;
+    /** 주제별로 나눈 쉬운 글(`PlainAnalysisSwitch`의 `sections`). 긴 종합 분석만 넘긴다. */
+    plainSections?: readonly PlainSection[] | null;
     /**
      * 같은 화면에 라이브 AI 위젯이 따로 있는가.
      *
-     * 차트 탭만 참이다 — 거기엔 `AnalysisPanel`이 스트림으로 평이화를 받아
-     * 토글까지 소유한다. 이 섹션은 그 위젯과 같은 내용을 SSR로 한 번 더 내는
+     * 두 곳에서 참이다. 차트 탭은 `AnalysisPanel`이 스트림으로 평이화를 받아 토글까지 소유하고, 종합 탭은 저장된 같은
+     * 분석이 바로 아래 위젯에 쉬운 글과 함께 뜰 때다. 이 섹션은 그 위젯과 같은 내용을 SSR로 한 번 더 내는
      * 자리이고, 존재 이유는 **크롤러에게 본문을 실어 보내는 것**이다.
      *
      * 참이면 두 가지가 달라진다.
@@ -128,6 +131,7 @@ export function SnapshotSummarySection({
     asOf,
     basis,
     plain,
+    plainSections,
     duplicatesLiveWidget = false,
     lead,
     children,
@@ -175,6 +179,7 @@ export function SnapshotSummarySection({
             */}
             <PlainAnalysisSwitch
                 plain={plain}
+                sections={plainSections}
                 hideToggle={duplicatesLiveWidget}
                 hasLockedDetails={false}
                 keepRawCollapsed

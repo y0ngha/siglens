@@ -32,7 +32,12 @@ export function overallServerFallback({
 }: OverallServerFallbackInput): ReactNode {
     if (showSnapshotProse) return null;
     if (cachedOverall) {
-        return <OverallFactsSummary symbol={symbol} analysis={cachedOverall} />;
+        return (
+            <OverallFactsSummary
+                symbol={symbol}
+                analysis={cachedOverall.data}
+            />
+        );
     }
     return (
         <OverallFactualFallback

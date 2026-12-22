@@ -7,7 +7,6 @@ import {
     LP_EXCERPT_MAX_CHARS,
     LP_TREND_LABEL,
     selectLpExcerpt,
-    splitPlainParagraphs,
 } from '../lib/realAnalysis';
 import { LP_ANALYSIS_SUBJECTS } from '../lib/stockAnalysisContent';
 
@@ -48,26 +47,6 @@ function row(overrides: Partial<LpAnalysisSource> = {}): LpAnalysisSource {
         ...overrides,
     };
 }
-
-describe('splitPlainParagraphs', () => {
-    it('splits on blank lines and trims', () => {
-        expect(splitPlainParagraphs('  가나다. \n\n 라마바. ')).toEqual([
-            '가나다.',
-            '라마바.',
-        ]);
-    });
-
-    it('treats whitespace-only lines as separators and drops empty parts', () => {
-        expect(splitPlainParagraphs('가.\n   \n나.\n\n\n   \n')).toEqual([
-            '가.',
-            '나.',
-        ]);
-    });
-
-    it('returns [] for blank input', () => {
-        expect(splitPlainParagraphs('  \n\n ')).toEqual([]);
-    });
-});
 
 describe('selectLpExcerpt', () => {
     it('keeps both paragraphs when the total fits the budget', () => {

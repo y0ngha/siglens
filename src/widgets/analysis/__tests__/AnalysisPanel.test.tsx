@@ -2346,6 +2346,29 @@ describe('AnalysisPanel — 차트 작도 켜기/끄기 토글 (설계 2026-09-2
         expect(onClear).toHaveBeenCalledWith('p1');
     });
 
+    it.each([
+        ['종목 화면은 첫 문단만 펼치고 나머지를 접는다', true],
+        ['공유 화면은 글을 다 펼친다', false],
+    ])('쉬운 글: %s', (_label, foldPlainText) => {
+        render(
+            <AnalysisPanel
+                showCopyReport
+                symbol="AAPL"
+                analysis={makeAnalysis()}
+                keyLevels={EMPTY_KEY_LEVELS}
+                timeframe="1Day"
+                foldPlainText={foldPlainText}
+                plain={'첫 문단입니다.\n\n둘째 문단입니다.\n\n셋째 문단입니다.'}
+            />
+        );
+
+        const second = screen.getByText('둘째 문단입니다.');
+        expect(second.closest('details') !== null).toBe(foldPlainText);
+        expect(
+            screen.getByText('첫 문단입니다.').closest('details')
+        ).toBeNull();
+    });
+
     it('plain 뷰에서는 카드 자체가 마운트되지 않아 버튼도 렌더되지 않는다', () => {
         render(
             <AnalysisPanel
