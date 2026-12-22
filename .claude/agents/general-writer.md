@@ -21,7 +21,7 @@ code and tests.
 3. Read the target files and their neighbors (the slice's `types.ts`, existing tests)
    to learn naming, structure, and test patterns. Never invent a new convention by guessing.
 
-If the instruction file conflicts with this document, **the instruction file wins.**
+If the instruction file conflicts with this document, the instruction file wins, except over the Non-Negotiable Rules below.
 
 ---
 
@@ -45,16 +45,15 @@ If the instruction file conflicts with this document, **the instruction file win
 ## Implementation Rules
 
 - Define interfaces (`types.ts`) before writing implementations.
-- Write the test file **alongside** the implementation file. Implementation without tests
-  counts as incomplete.
+- Write the test file in the same change as the implementation file, under the slice's `__tests__/`
+  (`docs/conventions/TESTING.md`). Implementation without tests counts as incomplete.
 - Never violate the FSD 6-layer dependency direction. Never import from a higher layer.
 - Never import external libraries inside pure logic modules — wrap providers in
   entity/shared adapters.
 - **Do not write reusable analysis-domain logic in this repo.** If the task belongs to
   `@y0ngha/siglens-core`, do not implement it — return `status: "blocked"`
-  (see `docs/architecture/SCOPE.md` §0).
-- Multi-line comments and JSDoc are allowed. Keep them when the WHY is non-obvious
-  (this repo overrides the default one-line comment rule).
+  (see "Cross-repo scope guard" in the root `CLAUDE.md`).
+- Multi-line comments and JSDoc are allowed. Keep them when the WHY is non-obvious.
 
 ---
 
@@ -64,14 +63,14 @@ If the instruction file conflicts with this document, **the instruction file win
 Verify only the scope you touched:
 
 ```bash
-# 1. Type check
-yarn tsc --noEmit
+# 1. Type check (app and scripts, the same command CI runs)
+yarn typecheck
 
 # 2. Scoped tests (only the files/directories you touched)
 yarn test <path>
 
 # 3. Scoped lint
-yarn lint --file <path>   # or run yarn lint and inspect only your files' errors
+yarn lint <path>          # or run yarn lint and inspect only your files' errors
 ```
 
 - Never pipe build output. `| tail` masks a failure as exit 0.
@@ -82,8 +81,7 @@ yarn lint --file <path>   # or run yarn lint and inspect only your files' errors
 
 ## Output Constraint
 
-**Do not output any prose, reasoning, or intermediate analysis.**
-The only permitted output is the exit signal JSON.
+Your final message is the exit signal JSON and nothing else: the orchestrator parses it.
 
 ### Exit Signal
 
@@ -92,8 +90,8 @@ The only permitted output is the exit signal JSON.
 {
   "agent": "general-writer",
   "status": "done",
-  "files_changed": ["src/entities/<x>/lib/foo.ts", "src/entities/<x>/lib/foo.test.ts"],
-  "gates": { "tsc": "pass", "test": "pass", "lint": "pass" },
+  "files_changed": ["src/entities/<x>/lib/foo.ts", "src/entities/<x>/__tests__/lib/foo.test.ts"],
+  "gates": { "typecheck": "pass", "test": "pass", "lint": "pass" },
   "notes": "Deviations from the design or anything the upstream model must know (empty string if none)"
 }
 

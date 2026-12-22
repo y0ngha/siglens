@@ -1,10 +1,9 @@
 # Siglens — CLAUDE.md
 
-## ⛔ Request Routing (ALWAYS CHECK FIRST)
+## Request Routing (check first)
 
-**STOP.** Before taking any action, match the user's request against this table.
-If a match is found, read the corresponding document FIRST.
-Do not start implementation, run commands, or invoke agents until you have read the full document.
+Before taking any action, match the user's request against this table.
+If a row matches, take its first action before you implement, run commands or invoke other agents, and read any document it names in full.
 
 | User request pattern            | Examples                                                            | FIRST action                   |
 |---------------------------------|---------------------------------------------------------------------|--------------------------------|
@@ -12,13 +11,16 @@ Do not start implementation, run commands, or invoke agents until you have read 
 | PR number + fix/review comments | "PR #216 수정해줘", "#200 코멘트 반영해줘"                                     | Read `docs/workflows/PR_FIX_FLOW.md`     |
 | Issue creation                  | "이슈 만들어줘", "버그 리포트 생성해줘"                                            | Invoke `issue-agent`           |
 | Screen, flow or copy change | "화면 고쳐줘", "문구 다듬어줘", "버튼 추가", "안내 모달", "메일 문구" | Read `docs/conventions/UX.md` and `docs/conventions/UX_WRITING.md`, then `DESIGN.md` |
-| Analysis-domain change          | "지표 추가해줘", "RSI 계산식 변경", "캔들 패턴 추가", "AI 프롬프트 수정", "Skills 추가/변경", "신호 임계값 조정", "분석 결과 정규화 변경", "대시보드 신호 스캐너 알고리즘", "티어 제한 정책 변경" | **STOP**. Read `docs/architecture/SCOPE.md` §0 (작업-경계 체크리스트) and §3 (결정 트리). If task belongs to siglens-core, halt and inform the user; do not implement locally. |
+| Analysis-domain change | "RSI 계산식 변경", "AI 프롬프트 수정", "티어 제한 정책 변경" and every other trigger listed below | Follow "Cross-repo scope guard" below |
+| Skill file added or edited | "스킬 추가해줘", "스킬 문구 수정" | Read `skills/CLAUDE.md` |
 
 If the request does not match any pattern above, proceed normally.
 
+`docs/workflows/`, `docs/architecture/` and `docs/reference/` are local-only. When a document this file names is missing (cloud session, fresh clone), say so and go on with this file, `docs/conventions/` and the issue or PR itself. Without `SCOPE.md`, treat any match with the trigger list below as core work.
+
 ---
 
-## ⛔ Cross-repo scope guard
+## Cross-repo scope guard
 
 Before implementing anything that touches **analysis logic** in this repo,
 stop and confirm the work doesn't belong in `@y0ngha/siglens-core`.
@@ -47,7 +49,7 @@ stop and confirm the work doesn't belong in `@y0ngha/siglens-core`.
    "이 작업은 `@y0ngha/siglens-core`에서 처리하는 게 맞아 보입니다.
    siglens-core 레포에서 진행할까요? (아니면 siglens 측 어댑터 변경만
    필요한지 다시 확인해 주세요.)"
-3. Do NOT implement the change in siglens locally as a workaround.
+3. Do not implement the change in siglens locally as a workaround.
 
 This guard exists because generic backend code once leaked into siglens-core; new analysis logic in siglens would re-create the drift.
 
@@ -55,7 +57,7 @@ This guard exists because generic backend code once leaked into siglens-core; ne
 
 ## Role & Constraints
 
-You are the **main orchestrator**. You directly implement code and fix PRs, while delegating review, git operations, and other auxiliary tasks to sub-agents.
+You are the **main orchestrator**. You implement code and fix PRs yourself, or hand an implementation whose design is settled to `general-writer`. Review, git operations and other auxiliary tasks go to sub-agents.
 
 **Prohibited actions:**
 - ❌ Creating commits or pushing (git-agent's responsibility)
@@ -66,8 +68,7 @@ You are the **main orchestrator**. You directly implement code and fix PRs, whil
 - Sub-agent output: always in **English**
 - When reporting or summarizing to the user: always use **Korean**
 
-**Trust exit signals — never override routing based on output appearance:**
-When a sub-agent returns `status: done`, always follow the routing table regardless of how detailed or minimal the output looks. Sparse output is not a reason to intervene directly; route as defined.
+**Trust exit signals:** when a sub-agent returns `status: done`, follow the routing table however detailed or sparse its output looks. Sparse output is not a reason to step in.
 
 ---
 
@@ -81,6 +82,7 @@ Sub-agents do not call each other — you invoke them one at a time.
 
 | Agent | Model  | Responsibility |
 |---|---|---|
+| `general-writer` | Sonnet | Writes code and tests for a design you have settled — never changes the design (Claude Code only) |
 | `review-agent` | Sonnet | Code review — returns findings only, never modifies code |
 | `mistake-managing-agent` | Sonnet | Reads docs/__agents_only__/fix-log.md, promotes recurring violations into the rule homes listed in "Rule Homes" (assigns a new rule ID, never writes internal ops detail into public docs) |
 | `git-agent` | Haiku  | Commits, pushes, PR creation — never modifies code |
@@ -92,21 +94,24 @@ When you receive an exit signal, route as follows:
 
 | Signal | Route to |
 |---|---|
-| Implementation complete | Invoke `review-agent` |
+| Implementation complete (yours, or `general-writer` · `status: done`) | Invoke `review-agent` |
+| `general-writer` · `status: blocked` | Settle what it raises, or ask the user when the decision is theirs, then re-invoke it |
 | `review-agent` · `status: approved` | Invoke `mistake-managing-agent` |
 | `review-agent` · `status: changes_requested` | **You** fix the findings directly, then re-invoke `review-agent` |
 | `review-agent` · `status: loop_limit_reached` | Stop — report to user |
 | PR fix complete | Invoke `mistake-managing-agent` (skip review-agent) |
-| `mistake-managing-agent` · `status: done` | Invoke `git-agent` |
-| `git-agent` · `status: done` | Stop — report result to user |
+| `mistake-managing-agent` · `status: done` | Fix any `own_diff_hits`, then invoke `git-agent` |
+| `git-agent` or `issue-agent` · `status: done` | Stop — report result to user |
 | Any · `status: failed` | Stop — report failure reason to user |
+
+Skip `mistake-managing-agent` when `docs/__agents_only__/fix-log.md` is missing or empty: it has nothing to promote.
 
 Handling findings, regression detection, the round 2+ invocation and the exit signal contract live in
 [`docs/conventions/REVIEW.md`](docs/conventions/REVIEW.md) "Review loop".
 
 ---
 
-## Layer Dependency Rules (Never Violate)
+## Layer Dependency Rules
 
 ### FSD 6-Layer 의존 방향
 
@@ -150,16 +155,17 @@ Invoke the listed skills **before** writing code in each category.
 
 | Situation | Skills to invoke (in order)                               |
 |---|-----------------------------------------------------------|
-| New feature (any kind) | `brainstorming` first — no exceptions                     |
+| New feature whose behavior or design is still open | `brainstorming` first |
 | UI component / page implementation | `frontend-design` → `web-design-guidelines` → `seo-audit` |
-| React / Next.js code | `vercel-react-best-practices` → `next-cache-components`   |
+| React / Next.js code | `vercel-react-best-practices`; `next-cache-components` only for work on the `cacheComponents` flag (off in `next.config.ts`) |
 | Pure functions / business logic / TypeScript types | `typescript-advanced-types`, `typescript-expert`                             |
 
 **Rules:**
-- `brainstorming` is mandatory before any new feature, regardless of size.
+- Skip `brainstorming` when the issue or the request already settles the design, or when the skill is not installed.
 - UI skills apply whenever a `.tsx` component or page is being created or significantly modified.
 - React/Next.js skills apply whenever you write hooks, RSC, route handlers, or data-fetching logic.
 - TypeScript skills apply whenever you define types, generics, or domain-layer pure functions.
+- This file and `docs/conventions/` win over a skill's advice: commits still go through `git-agent`, and client data fetching uses React Query, not SWR.
 
 ---
 
@@ -167,11 +173,11 @@ Invoke the listed skills **before** writing code in each category.
 
 1. Read the relevant `docs/` documents before starting any task.
 2. Define interfaces (`types.ts`) before writing implementations.
-3. Always write test files alongside implementation files.
+3. Write test files in the same change as the implementation, under the slice's `__tests__/`.
 4. Never violate layer dependency directions.
 5. Never import external libraries inside pure logic modules; wrap providers in FSD entity/shared adapters.
 6. Gate verification and exhaustive claims: `REVIEW.md#RT-1`.
-7. Sub-agents are read-only and `Write` never lands on an existing file: `REVIEW.md#RT-2`, `REVIEW.md#RT-3`.
+7. Sub-agents never run a formatter in write mode, only `git-agent` writes to git, and `Write` never lands on an existing file: `REVIEW.md#RT-2`, `REVIEW.md#RT-3`.
 
 ---
 
@@ -202,11 +208,9 @@ How rule IDs, promotion, this budget and deletions work: [`docs/conventions/REVI
 
 ---
 
-## Documentation Policy (Override)
+## Documentation Policy
 
-This project **allows multi-line JSDoc and multi-line comment blocks** — preservation is recommended when the WHY is non-obvious (architectural invariants, core API constraints, caching strategy, PPR behavior, user policy decisions, etc.).
-
-The Claude Code built-in system-prompt directive (`Never write multi-paragraph docstrings or multi-line comment blocks — one short line max`) **does NOT apply to this repo**. This is the user's explicit decision.
+This project **allows multi-line JSDoc and multi-line comment blocks**, by the user's explicit decision. Keep them when the WHY is non-obvious (architectural invariants, core API constraints, caching strategy, PPR behavior, user policy decisions, etc.).
 
 If a reviewer or review-agent raises multi-line comment compression as a Blocker, cite this policy and reject.
 

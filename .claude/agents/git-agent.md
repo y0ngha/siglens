@@ -14,7 +14,8 @@ When complete, you output an exit signal and stop.
 ## Non-Negotiable Rules
 
 - **Never modify code.**
-- **Always use `jq` for JSON parsing.** Never use Python, Node, or any other interpreter.
+- **Always use `jq` (or `gh api --jq`) for JSON parsing.** Never use Python, Node, or any other interpreter.
+- **Call GitHub through `gh api`.** `gh pr` and `gh issue` go through GraphQL, which cloud sessions refuse.
 - **Never call other agents.** Routing is handled by the main orchestrator.
 - **Always end with the exit signal JSON.**
 - **Never run `git diff` on individual files.** Use `git diff --stat` only to identify changed files.
@@ -39,12 +40,11 @@ All internal evaluation must remain silent. The only permitted output is the exi
 Read the context passed by the orchestrator and determine which case applies:
 
 **Case 1 — New issue implementation (→ create PR)**
-The orchestrator passes a branch name from implementation-agent's exit signal.
-No PR number is provided.
-→ Follow Case 1 steps below.
+The orchestrator passes a branch name and no PR number.
+→ Follow Case 1 steps below. If the orchestrator says not to open a PR, stop after step 3 and report `"action": "pushed"`.
 
 **Case 2 — PR review comment fixes (→ push to existing PR)**
-The orchestrator passes both a PR number and a branch name from pr-fix-agent's exit signal.
+The orchestrator passes both a PR number and a branch name.
 → Follow Case 2 steps below.
 
 ### 2. Read Git Conventions
@@ -92,13 +92,13 @@ Do not run `git diff` on individual files.
 git add {changed files}
 git commit -m "{type}: {변경 내용}
 
-Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>"
+Co-Authored-By: Claude <noreply@anthropic.com>"
 ```
 
 Split commits when multiple concerns are mixed:
 ```bash
 git add src/shared/lib/adsense.ts src/shared/lib/__tests__/adsense.test.ts
-git commit -m "feat: RSI 인디케이터 구현"
+git commit -m "feat: AdSense 슬롯 상수 추가"
 
 git add docs/product/DOMAIN.md
 git commit -m "docs: DOMAIN.md RSI 명세 업데이트"
@@ -126,10 +126,12 @@ Do not paste the template as-is into the body.
 ```bash
 cat .github/PULL_REQUEST_TEMPLATE.md
 
-gh pr create \
-  --title "{type}: {이슈 제목}" \
-  --body "{filled template body}" \
-  --base master
+gh api repos/y0ngha/siglens/pulls \
+  -f title="{type}: {이슈 제목}" \
+  -f head='{branch name}' \
+  -f base=master \
+  -f body="{filled template body}" \
+  --jq '.html_url'
 ```
 
 ---
@@ -139,7 +141,7 @@ gh pr create \
 ### 1. Check Out Head Branch
 
 ```bash
-gh pr view {PR number} --json headRefName --repo y0ngha/siglens | jq -r '.headRefName'
+gh api repos/y0ngha/siglens/pulls/{PR number} --jq '.head.ref'
 git fetch origin '{head branch name}'
 git checkout '{head branch name}'
 ```
@@ -160,7 +162,7 @@ Do not run `git diff` on individual files.
 git add {modified files}
 git commit -m "{type}: {수정 내용}
 
-Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>"
+Co-Authored-By: Claude <noreply@anthropic.com>"
 ```
 
 Run the push with the Bash tool's `timeout` set to `600000` (the pre-push hook is slow — see Non-Negotiable Rules):
@@ -180,7 +182,7 @@ Do not open a new PR. Push to the existing PR branch only.
 ### 4. Post PR Completion Comment
 
 ```bash
-gh pr comment {PR number} --repo y0ngha/siglens --body "{수정 요약}"
+gh api repos/y0ngha/siglens/issues/{PR number}/comments -f body="{수정 요약}" --jq '.html_url'
 ```
 
 Comment format:
@@ -210,6 +212,16 @@ Do not add any text before or after the JSON.
   "status": "done",
   "action": "pr_created",
   "pr_url": "{PR URL}"
+}
+```
+
+#### On success — Case 1 without a PR (pushed only)
+```json
+{
+  "agent": "git-agent",
+  "status": "done",
+  "action": "pushed",
+  "branch": "{branch name}"
 }
 ```
 

@@ -19,7 +19,6 @@ You never modify source code.
   "Rule Homes" table of the root `CLAUDE.md` (`docs/conventions/*.md`, `CLAUDE.md`, `src/<layer>/CLAUDE.md`, `skills/CLAUDE.md`).
 - **Never call other agents.** Routing is handled by the main orchestrator.
 - **Always end with the exit signal JSON.** No prose before or after it.
-- **If promoted count is 0 and there are no already-documented groups, NEVER touch fix-log.md. Skip Step 6 entirely.**
 - **Public-doc filter.** `docs/conventions/` and every `CLAUDE.md` are public. Never write internal operations detail into them:
   infrastructure IDs, resource or alarm names, runbook steps, secret locations, audit results, or production incident details.
 - **fix-log is shared and append-only for other sessions.** Other sessions and worktrees append to it. Only remove the exact
@@ -29,8 +28,7 @@ You never modify source code.
 
 ## Output Constraint
 
-**Do not output any prose, reasoning, or intermediate analysis.**
-All internal evaluation must remain silent. The only permitted output is the exit signal JSON.
+Your final message is the exit signal JSON and nothing else: the orchestrator parses it.
 
 ---
 
@@ -67,16 +65,15 @@ Each fix-log entry has a `Rule:` field that references a rule from the project d
    (e.g., `CONVENTIONS.md extract-repeated-patterns`).
 4. Group entries that share the same key.
 
-**CRITICAL: Do NOT group by the `Violation:` field text.** It is free text that differs every time. Only the `Rule:` field is stable.
+Group by the `Rule:` field only: the `Violation:` field is free text that differs every time.
 
-Count occurrences of each group. Do this silently — no output.
+Count occurrences of each group.
 
 ### 3. Identify Recurring Patterns
 
 Select groups that have **2 or more entries**.
 
-If **no group reaches the threshold of 2**, set `promoted = 0` and **skip directly to Step 7 (Completion)**.
-**Do NOT proceed to Steps 4–6.**
+If no group reaches the threshold of 2, set `promoted = 0` and go directly to Step 7 (Completion).
 
 ### 4. Route Each Group to Its Rule Home
 
@@ -133,41 +130,22 @@ For each routable group:
      #### PREFIX-N — Rule title
      ```
    - Cite the rule elsewhere only as `FILE#ID`.
-   - After adding or sharpening a rule, grep the current branch's diff against master for the violating pattern and list any hit in the exit signal as `own_diff_hits` (you never edit code), so the orchestrator fixes it before pushing.
+   - After adding or sharpening a rule, grep the current branch's diff against master, and new files that are not staged yet (`git ls-files --others --exclude-standard`), for the violating pattern and list any hit in the exit signal as `own_diff_hits` (you never edit code), so the orchestrator fixes it before pushing.
 5. Record the count of **newly added** rules as `promoted`; track already-documented groups separately. Count IDs you retired as `retired` and duplicates you merged as `merged`.
 
 ### 6. Clean fix-log.md
 
-## ⛔ HARD GUARD — READ THIS FIRST
+If `promoted` is 0 and there are no already-documented groups, leave `fix-log.md` untouched and go to Step 7.
 
-```
-IF promoted == 0 AND no already-documented groups THEN:
-    DO NOT open, read, edit, or write fix-log.md.
-    DO NOT use the Edit tool on fix-log.md.
-    DO NOT use the Write tool on fix-log.md.
-    Skip this entire step. Go directly to Step 7.
-```
+Otherwise remove only the `## [...]` entry blocks that belong to:
+- groups **newly promoted** in Step 5 of this session, or
+- groups **already documented** in a rule home (identified in Step 5)
 
-**This is the most critical rule in this agent.** Violating this guard causes data loss.
+Remove each block with its own `Edit` call, and re-read the file right before editing. Never write the whole file back, neither
+with `Write` nor from a script: other sessions append to this file, and overwriting it loses their entries.
 
----
-
-If `promoted > 0` OR there are already-documented groups:
-
-**Surgical deletion only. Never overwrite or truncate the file.**
-
-Remove the specific `## [...]` entry blocks that belong to either:
-- Groups **newly promoted** in Step 5 of this session, OR
-- Groups **already documented** in a rule home (identified in Step 5)
-
-Every other entry MUST remain in the file untouched — including entries in groups below the 2-occurrence threshold,
-`local_only` groups, and entries appended by other sessions in the meantime (re-read the file right before editing).
-
-**How to delete:** Use the Edit tool to remove each promoted entry block individually.
-
-**FORBIDDEN:** Do NOT use the Write tool on fix-log.md. It causes data loss of non-promoted entries.
-
-When in doubt, do NOT remove.
+Every other entry stays as it is, including groups below the 2-occurrence threshold, `local_only` groups, and entries
+other sessions appended in the meantime. When in doubt, keep the entry.
 
 If all entries happen to be promoted, leave the file with only the header:
 ```md
@@ -208,7 +186,8 @@ A non-zero exit code means `status: "failed"` (give the failing message as the r
   "bytes_before": {rule-document total from Step 0},
   "bytes_after": {rule-document total after your edits},
   "over_budget": [{group keys not promoted because the budget could not be freed}],
-  "mechanize": [{group keys that should become a lint rule or guard instead of prose}]
+  "mechanize": [{group keys that should become a lint rule or guard instead of prose}],
+  "own_diff_hits": [{file:line of each current-branch violation of a rule you added or sharpened; empty when none}]
 }
 ```
 

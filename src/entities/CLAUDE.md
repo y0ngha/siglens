@@ -4,7 +4,7 @@
 
 ## 의존 방향
 
-entities는 `shared/`만 import 가능. **상위 레이어(features, widgets, pages, app)를 import할 수 없다.**
+entities는 `shared/`만 import 가능. **상위 레이어(features, widgets, views, app)를 import할 수 없다.**
 
 ## 의도적 예외 (cross-slice import)
 
