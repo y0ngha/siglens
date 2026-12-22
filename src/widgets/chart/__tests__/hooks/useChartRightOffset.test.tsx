@@ -6,7 +6,10 @@ describe('useChartRightOffset', () => {
     const fakeChart = () => {
         const applyOptions = vi.fn();
         return {
-            chart: { applyOptions } as unknown as IChartApi,
+            chart: {
+                applyOptions,
+                timeScale: () => ({ scrollPosition: () => 0 }),
+            } as unknown as IChartApi,
             applyOptions,
         };
     };

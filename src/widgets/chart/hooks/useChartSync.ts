@@ -7,6 +7,11 @@
 import type { IChartApi, LogicalRange } from 'lightweight-charts';
 import { useCallback, useRef } from 'react';
 import { applyRightOffsetPixels } from '../utils/rightOffset';
+import {
+    hasViewMoved,
+    readViewPosition,
+    type ViewPosition,
+} from '../utils/viewMovement';
 
 interface ChartSyncHandlers {
     handleStockChartReady: (chart: IChartApi) => void;
@@ -21,12 +26,15 @@ interface ChartSyncHandlers {
      */
     setRightOffsetPixels: (pixels: number) => void;
     /**
-     * 사용자가 **두 차트 중 어느 쪽이든** 직접 밀거나 확대했는가(포인터·휠·터치 입력). 시간외 봉이
-     * 나중에 도착했을 때 보던 자리를 지킬지 정하는 근거다(`StockChart`). 차트 하나의 입력만 보면
-     * 거래량 pane을 밀어 본 사용자의 보기가 시간외 봉 도착에 날아간다.
+     * 사용자가 **두 차트 중 어느 쪽이든** 직접 밀거나 확대했는가. 봉이 새로 오거나 시간외 봉이 나중에 도착하거나 선 이름
+     * 자리가 바뀔 때 보던 자리를 지킬지 정하는 근거다(`StockChart`). 차트 하나의 입력만 보면 거래량 pane을 밀어 본 사용자의
+     * 보기가 그때 날아간다.
+     *
+     * 입력(포인터·휠·터치)이 있었는지가 아니라 **처음 건드린 뒤로 보기가 달라졌는지**로 가린다. 모바일에서는 페이지를 넘기는
+     * 손가락이 차트를 스치기만 해도 입력이 생긴다.
      */
     isUserAdjustedView: () => boolean;
-    /** 맞춤이 새로 일어나 조정 기록을 지운다(다음 시간외 봉 도착은 사용자가 다시 건드려야 보존된다). */
+    /** 맞춤이 새로 일어나 조정 기록을 지운다. 맞출 때마다 불러야 다음 입력부터 새로 견준다. */
     resetUserAdjustedView: () => void;
     /**
      * 거래량 차트의 데이터 갱신을 감싼다. 갱신 중 거래량 차트가 내는 보이는 범위 변경은 가격 차트로
@@ -41,18 +49,22 @@ const USER_VIEW_INPUT_EVENTS = ['pointerdown', 'wheel', 'touchstart'] as const;
 
 /**
  * 요소의 밀기·확대 입력(포인터·휠·터치)을 듣고 `onInput`을 부른다. 해제 함수를 돌려준다. 리스너를 걸고 푸는
- * 쌍을 한 함수에 둔다(훅 본문에서 try/finally·이벤트 등록을 섞지 않는다).
+ * 쌍을 한 함수에 둔다(훅 본문에서 try/finally·이벤트 등록을 섞지 않는다). 차트가 입력을 처리하기 **전**의 보기를
+ * 읽도록 캡처 단계에서 듣는다.
  */
 function listenForViewInput(
     element: HTMLElement,
     onInput: () => void
 ): () => void {
     USER_VIEW_INPUT_EVENTS.forEach(type =>
-        element.addEventListener(type, onInput, { passive: true })
+        element.addEventListener(type, onInput, {
+            passive: true,
+            capture: true,
+        })
     );
     return () => {
         USER_VIEW_INPUT_EVENTS.forEach(type =>
-            element.removeEventListener(type, onInput)
+            element.removeEventListener(type, onInput, { capture: true })
         );
     };
 }
@@ -107,20 +119,31 @@ export function useChartSync(): ChartSyncHandlers {
     // 차트마다 마지막으로 입힌 가격축 최소 폭 — 같은 값을 다시 입히지 않는다.
     const appliedScaleWidthRef = useRef(new Map<IChartApi, number>());
     const scaleFrameRef = useRef<number | null>(null);
-    const userAdjustedViewRef = useRef(false);
+    // 맞춘 뒤 사용자가 처음 차트를 건드린 순간의 보기. 아직 건드리지 않았으면 `null`이다.
+    const viewAtTouchRef = useRef<ViewPosition | null>(null);
     // 거래량 데이터 갱신 중에는 거래량 차트의 범위 변경을 가격 차트로 보내지 않는다(runVolumeDataUpdate).
     const volumeDataUpdatingRef = useRef(false);
     // 차트마다 건 입력 리스너의 해제 함수.
     const inputCleanupRef = useRef(new Map<IChartApi, () => void>());
 
-    const listenForUserAdjustment = useCallback((chart: IChartApi): void => {
-        inputCleanupRef.current.set(
-            chart,
-            listenForViewInput(chart.chartElement(), () => {
-                userAdjustedViewRef.current = true;
-            })
-        );
+    // 보기의 주인은 가격 차트다. 거래량 차트만 있으면 그것을 읽는다.
+    const currentView = useCallback((): ViewPosition | null => {
+        const chart = stockChartRef.current ?? volumeChartRef.current;
+        return chart === null ? null : readViewPosition(chart);
     }, []);
+
+    const listenForUserAdjustment = useCallback(
+        (chart: IChartApi): void => {
+            inputCleanupRef.current.set(
+                chart,
+                listenForViewInput(chart.chartElement(), () => {
+                    if (viewAtTouchRef.current === null)
+                        viewAtTouchRef.current = currentView();
+                })
+            );
+        },
+        [currentView]
+    );
 
     const stopListeningForUserAdjustment = useCallback(
         (chart: IChartApi | null): void => {
@@ -266,14 +289,6 @@ export function useChartSync(): ChartSyncHandlers {
         releaseScaleWidthFloor(stockChartRef.current);
     }, [detachChart, releaseScaleWidthFloor, stopListeningForUserAdjustment]);
 
-    const isUserAdjustedView = useCallback(
-        (): boolean => userAdjustedViewRef.current,
-        []
-    );
-    const resetUserAdjustedView = useCallback((): void => {
-        userAdjustedViewRef.current = false;
-    }, []);
-
     const runVolumeDataUpdate = useCallback((update: () => void): void => {
         runWithFlag(volumeDataUpdatingRef, update);
         const stock = stockChartRef.current;
@@ -284,13 +299,32 @@ export function useChartSync(): ChartSyncHandlers {
         }
     }, []);
 
-    const setRightOffsetPixels = useCallback((pixels: number): void => {
-        if (rightOffsetPixelsRef.current === pixels) return;
-        rightOffsetPixelsRef.current = pixels;
-        for (const chart of [stockChartRef.current, volumeChartRef.current]) {
-            if (chart !== null) applyRightOffsetPixels(chart, pixels);
-        }
+    const isUserAdjustedView = useCallback((): boolean => {
+        const before = viewAtTouchRef.current;
+        if (before === null) return false;
+        const now = currentView();
+        return now !== null && hasViewMoved(before, now);
+    }, [currentView]);
+    const resetUserAdjustedView = useCallback((): void => {
+        viewAtTouchRef.current = null;
     }, []);
+
+    const setRightOffsetPixels = useCallback(
+        (pixels: number): void => {
+            if (rightOffsetPixelsRef.current === pixels) return;
+            rightOffsetPixelsRef.current = pixels;
+            // 여백은 보기를 옮긴다. 옮기기 전에 견줘, 누르기만 한 기록은 지운다 — 남겨 두면 여백이 옮긴 만큼을 사용자가 민
+            // 것으로 읽는다.
+            if (!isUserAdjustedView()) resetUserAdjustedView();
+            for (const chart of [
+                stockChartRef.current,
+                volumeChartRef.current,
+            ]) {
+                if (chart !== null) applyRightOffsetPixels(chart, pixels);
+            }
+        },
+        [isUserAdjustedView, resetUserAdjustedView]
+    );
 
     return {
         handleStockChartReady,

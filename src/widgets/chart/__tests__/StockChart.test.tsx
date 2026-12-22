@@ -14,6 +14,7 @@ import { useChartOverlays } from '@/widgets/chart/hooks/useChartOverlays';
 import { useLinePaneChart } from '@/widgets/chart/hooks/useLinePaneChart';
 import { LINE_PANE_SPECS } from '@/widgets/chart/model/linePaneSpecs';
 import { StockChart } from '@/widgets/chart/StockChart';
+import { READABLE_BAR_SPACING_PX } from '@/widgets/chart/utils/initialView';
 
 const INACTIVE_PANES = Object.fromEntries(
     [
@@ -62,15 +63,21 @@ const {
     mockDetachPrimitive,
     mockUseIchimokuOverlay,
     mockSetVisibleLogicalRange,
+    mockApplyTimeScaleOptions,
+    mockResetTimeScale,
     viewMock,
 } = vi.hoisted(() => {
     const mockSetVisibleLogicalRange = vi.fn();
+    const mockApplyTimeScaleOptions = vi.fn();
+    const mockResetTimeScale = vi.fn();
     /*
      * 시간축이 "보던 자리"를 어떻게 답하는지 테스트가 바꾼다. `phase`는 캔들 `setData` 전/후를 가른다 —
      * 데이터가 바뀌면 같은 시각이 다른 논리 인덱스를 가리키는 것을 흉내 낸다.
      */
     const viewMock = {
         phase: 'before' as 'before' | 'after',
+        /** 마지막 봉에서 화면 오른쪽 끝까지의 봉 수. 음수면 지난 봉을 보는 중이다. */
+        scrollPosition: 0,
         visibleRange: null as { from: number; to: number } | null,
         logicalRange: null as { from: number; to: number } | null,
         indexBefore: {} as Record<number, number>,
@@ -122,6 +129,8 @@ const {
         setMarkers: vi.fn(),
         attachPrimitive: mockAttachPrimitive,
         detachPrimitive: mockDetachPrimitive,
+        createPriceLine: vi.fn(),
+        removePriceLine: vi.fn(),
         seriesType: () => 'Line',
         options: () => ({ color: '#c', crosshairMarkerBackgroundColor: '' }),
     }));
@@ -152,8 +161,12 @@ const {
             removeSeries: vi.fn(),
             timeScale: vi.fn(() => ({
                 fitContent: mockFitContent,
+                applyOptions: mockApplyTimeScaleOptions,
+                resetTimeScale: mockResetTimeScale,
+                options: () => ({}),
                 scrollToRealTime: vi.fn(),
                 setVisibleLogicalRange: mockSetVisibleLogicalRange,
+                scrollPosition: () => viewMock.scrollPosition,
                 getVisibleRange: () => viewMock.visibleRange,
                 getVisibleLogicalRange: () => viewMock.logicalRange,
                 timeToIndex: (time: number) =>
@@ -162,7 +175,10 @@ const {
                         : viewMock.indexAfter)[time] ?? null,
             })),
             subscribeCrosshairMove: vi.fn(),
-            priceScale: vi.fn(() => ({ applyOptions: vi.fn() })),
+            priceScale: vi.fn(() => ({
+                applyOptions: vi.fn(),
+                width: () => 60,
+            })),
             panes: vi.fn(() => panes),
         })
     );
@@ -179,6 +195,8 @@ const {
         mockDetachPrimitive,
         mockUseIchimokuOverlay,
         mockSetVisibleLogicalRange,
+        mockApplyTimeScaleOptions,
+        mockResetTimeScale,
         viewMock,
     };
 });
@@ -558,6 +576,7 @@ describe('StockChart', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         viewMock.phase = 'before';
+        viewMock.scrollPosition = 0;
         viewMock.visibleRange = null;
         viewMock.logicalRange = null;
         viewMock.indexBefore = {};
@@ -1443,6 +1462,78 @@ describe('StockChart', () => {
             });
         });
     });
+    describe('처음 보이는 구간', () => {
+        const manyBars: Bar[] = Array.from({ length: 300 }, (_, i) => ({
+            time: (i + 1) * 100,
+            open: 10,
+            high: 12,
+            low: 9,
+            close: 11,
+            volume: 1000,
+        }));
+
+        beforeEach(() => {
+            // 시간축 맨 끝 자리를 묻는 질문(아주 먼 시각)에 마지막 봉의 순번으로 답한다.
+            viewMock.indexAfter = {
+                [Number.MAX_SAFE_INTEGER]: manyBars.length - 1,
+            };
+        });
+
+        it('initialView가 recent면 봉이 읽히는 간격으로 최근 봉에 맞춘다', () => {
+            const restore = stubClientWidth(390);
+            try {
+                render(
+                    <StockChart
+                        bars={manyBars}
+                        timeframe="1Day"
+                        initialView="recent"
+                    />
+                );
+                expect(mockApplyTimeScaleOptions).toHaveBeenLastCalledWith({
+                    barSpacing: READABLE_BAR_SPACING_PX,
+                });
+                expect(mockResetTimeScale).toHaveBeenCalled();
+                expect(mockFitContent).not.toHaveBeenCalled();
+            } finally {
+                restore();
+            }
+        });
+
+        it('기본은 받은 봉 전부다(답변 속 차트)', () => {
+            const restore = stubClientWidth(390);
+            try {
+                render(<StockChart bars={manyBars} timeframe="1Day" />);
+                expect(mockFitContent).toHaveBeenCalled();
+                expect(mockResetTimeScale).not.toHaveBeenCalled();
+            } finally {
+                restore();
+            }
+        });
+
+        it('폭을 잰 뒤에는 선 이름 자리까지 빼고 다시 맞춘다', async () => {
+            const restore = stubClientWidth(390);
+            try {
+                render(
+                    <StockChart
+                        bars={manyBars}
+                        timeframe="1Day"
+                        initialView="recent"
+                        keyLevels={{
+                            resistance: 12,
+                            support: 9,
+                            invalidation: 8,
+                        }}
+                    />
+                );
+                mockResetTimeScale.mockClear();
+                await flushFrame();
+                expect(mockResetTimeScale).toHaveBeenCalledTimes(1);
+            } finally {
+                restore();
+            }
+        });
+    });
+
     describe('프리·애프터마켓(시간외) 봉', () => {
         // 정규장 봉(mockBars: 100·200·300)과 같은 ET 거래일(2026-10-14, EDT)의 확장 봉으로 쓰려고 시각을 맞춘다.
         const REGULAR_OPEN = Date.parse('2026-10-14T13:30:00Z') / 1000;
@@ -1806,7 +1897,44 @@ describe('StockChart', () => {
                 add.mockRestore();
             });
 
-            it('정규장 봉이 바뀌면(새 타임프레임·새로고침) 사용자가 밀었어도 기존처럼 맞춘다', () => {
+            it.each([
+                ['봉 주기', { timeframe: '15Min' }],
+                ['종목', { ticker: 'MSFT' }],
+            ])('%s가 바뀌면 사용자가 밀었어도 새로 맞춘다', (_, next) => {
+                setUserView();
+                const { state, props } = syncStub();
+                const { rerender } = renderBare(props);
+                state.adjusted = true;
+                mockFitContent.mockClear();
+
+                arrive(rerender, { ...props, bars: [...regular], ...next });
+
+                expect(mockFitContent).toHaveBeenCalled();
+                expect(mockSetVisibleLogicalRange).not.toHaveBeenCalled();
+            });
+
+            // 첫 조작이 봉을 다시 불러온다. 그 조작이 차트를 민 것이면 도착한 봉이 민 자리를 되돌려 놓으면 안 된다.
+            it('같은 종목·봉 주기의 봉이 새로 오면 지난 봉을 보던 자리를 지킨다', () => {
+                setUserView();
+                viewMock.scrollPosition = -30;
+                const { state, props } = syncStub();
+                const { rerender } = renderBare(props);
+                state.adjusted = true;
+                mockFitContent.mockClear();
+                props.onViewAdjustmentReset.mockClear();
+
+                arrive(rerender, { ...props, bars: [...regular] });
+
+                expect(mockFitContent).not.toHaveBeenCalled();
+                expect(props.onViewAdjustmentReset).not.toHaveBeenCalled();
+                expect(mockSetVisibleLogicalRange).toHaveBeenLastCalledWith({
+                    from: 64,
+                    to: 69,
+                });
+            });
+
+            // 시각으로 되돌리면 방금 온 봉이 화면 오른쪽 밖으로 밀린다.
+            it('확대한 채 마지막 봉을 보고 있었으면 새 마지막 봉을 따라간다', () => {
                 setUserView();
                 const { state, props } = syncStub();
                 const { rerender } = renderBare(props);
@@ -1815,20 +1943,20 @@ describe('StockChart', () => {
 
                 arrive(rerender, { ...props, bars: [...regular] });
 
-                expect(mockFitContent).toHaveBeenCalled();
+                expect(mockFitContent).not.toHaveBeenCalled();
                 expect(mockSetVisibleLogicalRange).not.toHaveBeenCalled();
             });
 
-            it('정규장 봉이 바뀌어 맞추면 조정 기록 초기화를 요청하고, 그 뒤 새 입력 없이 도착한 시간외 봉에는 맞춘다', () => {
+            it('봉 주기가 바뀌어 맞추면 조정 기록 초기화를 요청하고, 그 뒤 새 입력 없이 도착한 시간외 봉에는 맞춘다', () => {
                 setUserView();
                 const { state, props } = syncStub();
                 const { rerender } = renderBare(props);
                 state.adjusted = true;
-                // 정규장 봉이 바뀐다(맞춤 + 조정 기록 초기화 요청)
+                // 봉 주기가 바뀐다(맞춤 + 조정 기록 초기화 요청)
                 const refreshed = [...regular];
                 props.onViewAdjustmentReset.mockClear();
                 rerender(
-                    <StockChart bars={refreshed} timeframe="5Min" {...props} />
+                    <StockChart bars={refreshed} timeframe="15Min" {...props} />
                 );
                 expect(props.onViewAdjustmentReset).toHaveBeenCalledTimes(1);
                 expect(state.adjusted).toBe(false);
@@ -1842,7 +1970,7 @@ describe('StockChart', () => {
                         bars={refreshed}
                         displayBars={display}
                         extendedBars={extended}
-                        timeframe="5Min"
+                        timeframe="15Min"
                         {...props}
                     />
                 );

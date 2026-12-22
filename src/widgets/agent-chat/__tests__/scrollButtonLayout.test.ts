@@ -12,7 +12,7 @@ describe('scrollButtonLayout', () => {
         expect(SCROLL_BUTTON_ZONE_PX).toBeGreaterThan(
             SCROLL_BUTTON_BOTTOM_PX + SCROLL_BUTTON_SIZE_PX
         );
-        expect(SCROLL_BUTTON_ZONE_PX).toBe(68);
+        expect(SCROLL_BUTTON_ZONE_PX).toBe(56);
     });
 
     it('버튼 클래스가 px 상수와 같은 크기를 쓴다(Tailwind 간격 1단위 = 4px)', () => {

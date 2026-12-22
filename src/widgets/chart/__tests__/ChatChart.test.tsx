@@ -162,7 +162,12 @@ describe('ChatChart', () => {
             onChartReady: (chart: unknown) => void;
         };
         act(() => props.onRightGutterChange(48));
-        act(() => props.onChartReady({ applyOptions }));
+        act(() =>
+            props.onChartReady({
+                applyOptions,
+                timeScale: () => ({ scrollPosition: () => 0 }),
+            })
+        );
         expect(applyOptions).toHaveBeenLastCalledWith({
             timeScale: { rightOffsetPixels: 48 },
         });

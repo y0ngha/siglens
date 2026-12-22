@@ -61,6 +61,18 @@ describe('useKeyLevelLines', () => {
         expect(createPriceLine).toHaveBeenCalledTimes(1);
     });
 
+    it('그은 선의 이름만 돌려준다(오른쪽 여백을 재는 데 쓴다)', () => {
+        const { result } = setup({
+            resistance: 120,
+            support: null,
+            invalidation: 95,
+        });
+        expect(result.current).toEqual([
+            koMessage('widgets.chart.keyLevelLines.resistance'),
+            koMessage('widgets.chart.keyLevelLines.invalidation'),
+        ]);
+    });
+
     it('값이 바뀌면 앞서 그은 선을 지운다', () => {
         const { removePriceLine, rerender } = setup({
             resistance: 120,

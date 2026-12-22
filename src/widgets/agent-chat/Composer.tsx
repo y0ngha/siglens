@@ -273,8 +273,8 @@ export function Composer({
     const turnsText = turnsNote();
     return (
         // The fade lets the transcript scroll under the composer instead of
-        // being cut by a hard edge.
-        <div className="sticky bottom-0 bg-gradient-to-t from-secondary-900 from-70% to-transparent px-4 pt-6 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
+        // being cut by a hard edge. 모바일은 위 여백을 반으로 줄여 읽는 자리에 넘긴다.
+        <div className="sticky bottom-0 bg-gradient-to-t from-secondary-900 from-70% to-transparent px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] sm:pt-6">
             <div
                 className={cn(
                     // Documented exception to "input boundary = border-control"

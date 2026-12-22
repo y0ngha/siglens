@@ -921,6 +921,7 @@ export function ChartContent({
                          */}
                         <StockChart
                             key={themeVersion}
+                            initialView="recent"
                             bars={bars}
                             displayBars={displayBars}
                             extendedBars={extendedBars}

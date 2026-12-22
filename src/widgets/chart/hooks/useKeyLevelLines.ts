@@ -9,7 +9,7 @@ import type {
 import { LineStyle } from 'lightweight-charts';
 import { useTranslations } from 'next-intl';
 import type { RefObject } from 'react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { CHART_COLORS } from '@/shared/lib/chartColors';
 import { DEFAULT_LINE_WIDTH } from '../constants';
 import type { ChartKeyLevels } from '../types';
@@ -25,11 +25,13 @@ interface UseKeyLevelLinesParams {
  * 받는다(가려졌거나 없는 값은 `null`이라 선이 없다). 나머지 작도는 "차트 작도" 메뉴에서 켠다.
  *
  * 가격 눈금도 가까운 선까지 넓힌다(`extendToNearLevels`). 카드에 적힌 저항선이 화면 밖이라 차트에 안 보이는 일을 줄인다.
+ *
+ * @returns 그린 선의 이름. 이름이 마지막 캔들을 덮지 않게 오른쪽 여백(`useRightGutter`)을 재는 데 쓴다.
  */
 export function useKeyLevelLines({
     seriesRef,
     keyLevels: { resistance, support, invalidation },
-}: UseKeyLevelLinesParams): void {
+}: UseKeyLevelLinesParams): readonly string[] {
     const t = useTranslations('widgets.chart.keyLevelLines');
 
     const linesRef = useRef<IPriceLine[]>([]);
@@ -76,4 +78,13 @@ export function useKeyLevelLines({
             ),
         ];
     }, [seriesRef, resistance, support, invalidation, t]);
+
+    return useMemo(
+        () => [
+            ...(resistance === null ? [] : [t('resistance')]),
+            ...(support === null ? [] : [t('support')]),
+            ...(invalidation === null ? [] : [t('invalidation')]),
+        ],
+        [resistance, support, invalidation, t]
+    );
 }

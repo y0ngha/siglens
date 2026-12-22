@@ -13,13 +13,15 @@ import {
  * 제목은 **강조를 뺀 전체** 목록으로 잰다(`useChartOverlaySpecs.levelTitles`) — hover로 여백이
  * 흔들리지 않게 최대 폭으로 고정한다. 소비처는 이 값을 두 차트의 시간축 `rightOffsetPixels`로
  * 적용한다(`useChartSync.setRightOffsetPixels`).
+ *
+ * @returns 알린 여백(px).
  */
 export function useRightGutter(
     levelTitles: readonly string[],
     measureText: TextMeasurer,
     paneWidthPx: number,
     onRightGutterChange: ((pixels: number) => void) | undefined
-): void {
+): number {
     const callbackRef = useRef(onRightGutterChange);
     useEffect(() => {
         callbackRef.current = onRightGutterChange;
@@ -36,4 +38,6 @@ export function useRightGutter(
         // react-doctor-disable-next-line react-doctor/no-pass-data-to-parent
         callbackRef.current?.(rightGutterPx);
     }, [rightGutterPx]);
+
+    return rightGutterPx;
 }
