@@ -35,6 +35,11 @@ vi.mock('@/entities/ticker/server/fmpTickerApi', () => ({
     toTickerSearchResult: vi.fn((r: unknown) => r),
 }));
 
+vi.mock('@/entities/ticker/server/activelyTradingSymbols', () => ({
+    activelyTradingSymbolsNow: () => null,
+    isInactiveUsListing: () => false,
+}));
+
 vi.mock('@/entities/ticker/server/koreanNameStore', () => ({
     getKoreanNames: vi.fn().mockResolvedValue({}),
     setKoreanTickers: vi.fn().mockResolvedValue(undefined),
@@ -48,6 +53,7 @@ vi.mock('@/entities/ticker/server/koreanTranslator', () => ({
 vi.mock('@/entities/ticker/lib/cacheKeys', () => ({
     buildTickerSearchCacheKey: vi.fn((q: string) => `search:${q}`),
     TICKER_SEARCH_CACHE_TTL: 300,
+    API_UNTRANSLATED_CACHE_TTL: 60,
     buildAssetInfoProvisionalCacheKey: vi.fn((s: string) => `asset:${s}`),
     ASSET_INFO_CACHE_TTL_WITHOUT_KOREAN: 43200,
 }));

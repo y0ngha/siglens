@@ -13,6 +13,11 @@ vi.mock('@/shared/db/client', () => ({
     getDatabaseClient: vi.fn(() => ({ db: {}, sql: () => null })),
 }));
 vi.mock('@/features/ticker-search/hooks/useAutocomplete');
+vi.mock('@/features/watchlist/ui/SearchWatchlistStar', () => ({
+    SearchWatchlistStar: () => (
+        <button type="button" aria-label="star" data-testid="star" />
+    ),
+}));
 
 const mockUseAutocomplete = vi.mocked(useAutocomplete);
 
@@ -147,6 +152,42 @@ describe('TickerAutocomplete', () => {
         const options = screen.getAllByRole('option');
         expect(options[0]).toHaveAttribute('aria-selected', 'true');
         expect(options[1]).toHaveAttribute('aria-selected', 'false');
+    });
+
+    it('★가 붙으면 호버·선택 강조를 ★까지 포함한 행 전체에 칠한다', () => {
+        setupAutocomplete({
+            query: 'A',
+            isOpen: true,
+            results: MOCK_RESULTS,
+            selectedIndex: 0,
+        });
+        render(<TickerAutocomplete showWatchlistStar />);
+        const [selected, other] = screen.getAllByRole('option');
+        const row = defined(defined(selected).parentElement);
+        expect(row).toContainElement(screen.getAllByTestId('star')[0] ?? null);
+        expect(row).toHaveClass('hover:bg-secondary-700', 'bg-secondary-700');
+        expect(defined(other).parentElement).not.toHaveClass(
+            'bg-secondary-700'
+        );
+        // 옵션 자신은 칠하지 않는다 — 칠하면 ★ 칸만 강조 밖에 남는다
+        expect(selected).not.toHaveClass('hover:bg-secondary-700');
+        expect(selected).not.toHaveClass('bg-secondary-700');
+    });
+
+    it('★가 없으면 옵션 자신이 행이라 거기에 칠한다', () => {
+        setupAutocomplete({
+            query: 'A',
+            isOpen: true,
+            results: MOCK_RESULTS,
+            selectedIndex: 0,
+        });
+        render(<TickerAutocomplete />);
+        const [selected, other] = screen.getAllByRole('option');
+        expect(selected).toHaveClass(
+            'hover:bg-secondary-700',
+            'bg-secondary-700'
+        );
+        expect(other).not.toHaveClass('bg-secondary-700');
     });
 
     it('calls handleSearchClick when search button is clicked', async () => {
