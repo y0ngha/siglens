@@ -225,10 +225,6 @@ export function ChatSession({
             }}
         />
     );
-    const activeTitle =
-        conversationItems.find(c => c.id === stream.conversationId)?.title ??
-        '';
-
     // 본문: 대화 전환 중엔 골격, 메시지가 없으면 빈 화면(소개와 질문 카드), 그 밖엔 대화 기록.
     const renderBody = (): ReactNode => {
         if (switchingConversation) return <ConversationSkeleton />;
@@ -295,7 +291,6 @@ export function ChatSession({
                 갈 곳이 없다(대화 목록은 `<aside>`, 사이트 헤더는 `<header>`). */}
             <main className="flex min-w-0 flex-1 flex-col">
                 <MobileChatBar
-                    title={activeTitle}
                     drawerOpen={drawerOpen}
                     hidden={chromeHidden}
                     triggerRef={drawerTriggerRef}

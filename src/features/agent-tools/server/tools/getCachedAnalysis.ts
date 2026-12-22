@@ -815,8 +815,8 @@ async function peekTechnicalResult(
 }
 
 /**
- * 모델이 이 결과를 받고 `run_fresh_analysis`로 넘어갈지. core의 규칙(에이전트 시스템 프롬프트와 `run_fresh_analysis`
- * 도구 설명의 "found:false 또는 stale:true일 때만")을 그대로 옮긴 판정이라, core가 그 규칙을 바꾸면 여기도 함께 바꾼다.
+ * 바로 답할 신선한 결과가 아닌가. 없거나 낡은 overall은 새 생성으로 이어지거나(없음) 지난 날짜의 답이 되므로(낡음, `spec/ruleLines.ts`)
+ * 신선한 technical이 있으면 그것으로 대신한다.
  */
 function needsFreshRun(result: Record<string, unknown>): boolean {
     return result.found === false || result.stale === true;
@@ -825,7 +825,7 @@ function needsFreshRun(result: Record<string, unknown>): boolean {
 type OverallStatus = 'missing' | 'stale';
 
 /**
- * 대체 응답의 hint. core의 `run_fresh_analysis` 설명은 "found:false 또는 stale:true일 때만 부르라"고 하므로, 명시적인
+ * 대체 응답의 hint. `run_fresh_analysis` 설명은 "found:false이거나, stale:true이고 사용자가 새 분석을 청했을 때만 부르라"고 하므로, 명시적인
  * 종합 분석 요청에서는 이 결과를 overall 기준 found:false로 보라고 직접 적는다 — 그래야 found:true인 대체 응답이
  * 그 규칙과 충돌하지 않는다.
  *

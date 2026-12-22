@@ -87,6 +87,7 @@ function renderContent(
 ) {
     return render(
         <InvestorFlowsContent
+            interpretation={null}
             snapshot={snapshot}
             scorecard={evaluate(snapshot, finraEnabled)}
             finraEnabled={finraEnabled}

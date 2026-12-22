@@ -17,6 +17,19 @@ interface WatchlistQuickSheetProps {
  * 누르면 닫힌다. 시트 높이는 항목 수와 무관하게 고정이고 **목록 영역만** 스크롤한다. 아래로
  * 끌어 닫기는 vaul이 스크롤 영역의 `scrollTop`을 보고 맨 위일 때만 허용한다 — 목록 중간에서
  * 끌면 스크롤이 된다.
+ *
+ * ## vaul 패치
+ *
+ * vaul 1.1.2는 `modal` prop을 내부 Radix `DialogPrimitive.Root`에 전달하지 않는 회귀가 있다(업스트림 이슈
+ * https://github.com/emilkowalski/vaul/issues/496). `modal={false}` 시트는 Radix가 modal 모드로 돌아 시트 밖
+ * 입력의 포커스를 빼앗고 `body`에 `pointer-events: none`을 건다. 그래서 `.yarn/patches/vaul-npm-1.1.2-*.patch`가
+ * passthrough를 복구하고, `src/shared/lib/__tests__/vaulPatchIntegrity.test.ts`가 패치 유실을 감시한다.
+ *
+ * 패치 제거 조건: 위 이슈가 closed되고 vaul이 `modal` passthrough를 정식으로 릴리스하면 다음을 전부 제거한다 —
+ * (1) `.yarn/patches/vaul-npm-1.1.2-*.patch` 파일, (2) `package.json` `dependencies.vaul`의
+ * `patch:vaul@npm%3A1.1.2#~/.yarn/patches/...` 지정자를 평범한 semver 지정자로 되돌리기, (3)
+ * `vaulPatchIntegrity.test.ts`. vaul을 업그레이드하는 순간 그 테스트는 설계상 실패한다 — 그것이 이 제거를
+ * 검토할 신호다.
  */
 export function WatchlistQuickSheet({
     open,

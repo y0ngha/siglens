@@ -2800,8 +2800,6 @@
                 "f97073": "(在新标签页中打开)"
             },
             "CrossLinkCards": {
-                "7863c7": "您正在查看的页面",
-                "be1af0": "其他分析选项卡",
                 "next": "接着查看"
             },
             "InfoTooltip": {
@@ -2820,6 +2818,9 @@
                 "regionLabel": "选择地区",
                 "regionUs": "美国",
                 "summary": "摘要"
+            },
+            "MoreDetails": {
+                "label": "查看详情"
             },
             "NewsCardShell": {
                 "074b02": "(新标签页)"
@@ -3536,6 +3537,9 @@
                 "quoteAsOfLoad": "行情以打开页面时为准。",
                 "quoteDelayed": "行情约延迟{v0}分钟。"
             },
+            "ChartMobileActionBar": {
+                "open": "查看完整分析"
+            },
             "CongressSnapshotProse": {
                 "739702": "{v0} 国会交易趋势: {v1}",
                 "9a15c9": "值得关注的人物",
@@ -3570,11 +3574,6 @@
                 "8a9040": "{v0} 基本面综合评估: {v1}",
                 "af0480": "风险因素",
                 "categoryListLabel": "{v0}分类评估列表"
-            },
-            "MobileAnalysisSheet": {
-                "1ce2db": "向上拖动查看分析内容",
-                "2f1956": "AI 分析面板",
-                "3298a7": "调整AI分析面板大小"
             },
             "NewsSnapshotProse": {
                 "0e9c3d": "{v0} 新闻综合情绪: {v1}",
@@ -3711,8 +3710,8 @@
                 "extremeZoneMethodLink": "查看记录的归并规则",
                 "extremeZonePeriodMarket": "统计期间：{v0}至{v1}（该指数有分数的日期）。"
             },
-            "mobileSheet": {
-                "aiAnalysis": "AI 分析"
+            "headerPrice": {
+                "asOf": "{date} 收盘价"
             },
             "relatedGroup": {
                 "aiSemiValueChain": "AI半导体价值链",
@@ -4869,6 +4868,9 @@
                 "label": "查看含义"
             },
             "conclusion": {
+                "above": "高 {v0}",
+                "below": "低 {v0}",
+                "current": "现在",
                 "refreshed": "刚刚已重新分析",
                 "refreshing": "正在重新分析，当前是上次的分析",
                 "sinceLastTitle": "自上次分析（{date}）以来的变化",
@@ -4924,9 +4926,6 @@
             },
             "RecordEntryLink": {
                 "entry": "看看过往分析准不准"
-            },
-            "peekBar": {
-                "open": "查看完整分析"
             }
         },
         "backtesting": {
@@ -5173,6 +5172,9 @@
                 "referenceDistance": "参考目标",
                 "referenceDistanceOf": "{v0}参考目标"
             },
+            "TimeframeSelect": {
+                "label": "K线周期"
+            },
             "TimeframeSelector": {
                 "a4632e": "会员专属时间范围。",
                 "fd0418": "正在验证权限。",
@@ -5279,6 +5281,11 @@
                 "portfolioGroup": "{currency} 持仓",
                 "portfolioTitle": "我的持仓比重与盈亏",
                 "yearPartial": "{year}年 (进行中)"
+            },
+            "keyLevelLines": {
+                "invalidation": "趋势失效价",
+                "resistance": "阻力位",
+                "support": "支撑位"
             }
         },
         "ask-ai-fab": {
@@ -6948,13 +6955,11 @@
             "NewsList": {
                 "850458": "查看原文 →",
                 "17ecc6": "正在确认最新新闻…",
-                "3ea27a": "摘要",
                 "8e5a3a": "查看更多 (剩余 {v0} 条)",
                 "a61f43": "先显示现有新闻，如有新文章将自动添加。",
                 "ac2367": "最新新闻",
                 "b514aa": "新闻收集中…",
                 "b75118": "{v0} 期间没有新消息。",
-                "c67b87": "正文",
                 "d12df8": "AI分析中…"
             },
             "NewsListErrorBoundary": {

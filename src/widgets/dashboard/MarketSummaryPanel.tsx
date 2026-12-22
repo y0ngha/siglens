@@ -12,6 +12,7 @@ import { useState, type ReactNode } from 'react';
 import type { ClientDashboardScope } from '@/shared/config/dashboardScope';
 import { useIsClosedSessionDate } from '@/shared/hooks/useIsClosedSessionDate';
 import { cn } from '@/shared/lib/cn';
+import { firstSentence } from '@/shared/lib/firstSentence';
 import {
     HEADING_SECTION,
     HEADING_SUBSECTION,
@@ -83,6 +84,10 @@ export function MarketSummaryPanel({
     const sectorChanges = sectorChangesOf(sectorMap.values());
     const heading = headingKey ? t(headingKey) : scope.marketLabel;
 
+    // 오늘 시장을 한 문장으로 먼저 말한다 — 서버가 읽어 온 저장된 브리핑의 첫 문장이다. 스트림으로 늦게 온 결과로는
+    // 바꾸거나 새로 넣지 않는다(숫자 카드를 읽는 중에 화면이 밀린다). 없는 날은 자리도 없다.
+    const lead = firstSentence(peekSeed?.summary ?? '');
+
     if (isPending) return <MarketSummaryPanelSkeleton scope={scope} />;
 
     const showNotice = !noticeDismissed && (isTotalFailure || hasMissingQuotes);
@@ -129,6 +134,14 @@ export function MarketSummaryPanel({
             aria-label={heading}
             className="page-container scroll-mt-20 py-10"
         >
+            {lead !== '' && (
+                <p
+                    data-market-lead=""
+                    className="mb-6 text-lg leading-7 font-semibold text-pretty break-keep text-secondary-50"
+                >
+                    {lead}
+                </p>
+            )}
             <h2 className={cn('mb-6', HEADING_SECTION)}>{heading}</h2>
             {showNotice && (
                 <MarketDataErrorNotice

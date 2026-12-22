@@ -1,46 +1,19 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import type { AnalysisResponse, Timeframe } from '@y0ngha/siglens-core';
-import type { ComponentType } from 'react';
 import { renderToString } from 'react-dom/server';
 import { useAssetInfo } from '@/entities/ticker/hooks/useAssetInfo';
 import { aiAskUrl } from '@/shared/config/aiHost';
 import { useHydrated } from '@/shared/hooks/useHydrated';
-import { useIsMobileViewport } from '@/shared/hooks/useIsMobileViewport';
 import { timeframeLabel } from '@/shared/lib/timeframeLabel';
 import type { AssetInfo } from '@/shared/lib/types';
 import { catalogTranslator } from '@/shared/test-utils/catalogTranslator';
 import { IntlTestProvider } from '@/shared/test-utils/intlRenderWrapper';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
-import { SNAP_FULL, SNAP_PEEK } from '@/views/symbol/constants/mobileSheet';
-import { useMobileSheet } from '@/views/symbol/hooks/useMobileSheet';
 import { useTimeframeChange } from '@/views/symbol/hooks/useTimeframeChange';
 import { SymbolPageClient } from '@/views/symbol/SymbolPageClient';
 import { ChartAlertLevelsProvider } from '@/views/symbol/ui/chart/ChartAlertLevelsContext';
-
-// Mock MobileAnalysisSheet so the dynamic() factory's import resolves cheaply.
-vi.mock('@/views/symbol/MobileAnalysisSheet', () => ({
-    MobileAnalysisSheet: () => <div data-testid="mobile-analysis-sheet" />,
-}));
-
-vi.mock('next/dynamic', () => ({
-    /**
-     * Invoke the loader factory synchronously so the dynamic-import loader
-     * (`() => import('./MobileAnalysisSheet')`) and its `.then` mapper actually
-     * execute (and are thus covered). The returned component is a simple stub
-     * renderable in tests.
-     */
-    default: (loader: () => Promise<{ default: ComponentType }>) => {
-        // Fire-and-forget: coverage only needs the factory to be called once.
-        // .catch swallows any rejection so a failed import can't destabilize the run.
-        void loader().catch(() => {});
-        const Stub = () => <div data-testid="mobile-sheet" />;
-        Stub.displayName = 'MobileSheetStub';
-        return Stub;
-    },
-}));
 
 vi.mock('react-error-boundary', () => ({
     ErrorBoundary: ({
@@ -80,10 +53,6 @@ vi.mock('@/shared/hooks/useHydrated', () => ({
     useHydrated: vi.fn(() => true),
 }));
 
-vi.mock('@/shared/hooks/useIsMobileViewport', () => ({
-    useIsMobileViewport: vi.fn(() => false),
-}));
-
 vi.mock('@/views/symbol/ChartContent', () => ({
     ChartContent: (props: Record<string, unknown>) => (
         <div data-testid="chart-content">
@@ -91,21 +60,15 @@ vi.mock('@/views/symbol/ChartContent', () => ({
             <div data-testid="panel-end-slot">
                 {props.panelEndSlot as React.ReactNode}
             </div>
+            <div data-testid="mobile-ask-ai">
+                {props.mobileAskAiLink as React.ReactNode}
+            </div>
         </div>
     ),
 }));
 
 vi.mock('@/entities/ticker/hooks/useAssetInfo', () => ({
     useAssetInfo: vi.fn(() => undefined),
-}));
-
-vi.mock('@/views/symbol/hooks/useMobileSheet', () => ({
-    useMobileSheet: vi.fn(() => ({
-        sheetSnap: 0.2,
-        setSheetSnap: vi.fn(),
-        mobileSheetContent: null,
-        setMobileSheetContent: vi.fn(),
-    })),
 }));
 
 vi.mock('@/views/symbol/hooks/useTimeframeChange', () => ({
@@ -144,44 +107,19 @@ describe('SymbolPageClient', () => {
         expect(container.firstElementChild).toBeDefined();
     });
 
-    /*
-     * 시트를 여는 유일한 방법이 PEEK 띠 드래그뿐이면, 툴바 접힘으로 띠가 얇아졌을 때
-     * AI 분석 패널에 접근할 수 없게 된다(띠 = snap − PEEK_VISIBLE_OFFSET이고 vaul은 innerHeight,
-     * 시트는 svh 기준이라 두 단위가 벌어지면 띠가 줄어든다). 그래서 시트 **밖**에
-     * 항상 살아 있는 버튼을 둔다. 이 버튼이 사라지면 그 안전장치가 사라진다.
-     */
-    it('시트를 여는 버튼이 시트 밖에 있고, 누르면 전체 스냅으로 연다', async () => {
-        const setSheetSnap = vi.fn();
-        vi.mocked(useMobileSheet).mockReturnValue({
-            sheetSnap: SNAP_PEEK,
-            setSheetSnap,
-            mobileSheetContent: null,
-            setMobileSheetContent: vi.fn(),
-        });
-        // 시트가 실제로 렌더링되는 조건(모바일 + hydrated)이어야 "시트 밖"이라는
-        // closest() 단언이 의미를 갖는다. 데스크탑 모킹(모듈 기본값 false)으로 두면
-        // 시트 자체가 렌더링되지 않아 두 closest() 호출이 공허하게 null을 반환한다.
-        vi.mocked(useIsMobileViewport).mockReturnValue(true);
-        vi.mocked(useHydrated).mockReturnValue(true);
-
+    it('액션 바의 "AI에게 묻기"는 패널 끝과 같은 링크를 ChartContent에 넘긴다', () => {
         render(<SymbolPageClient {...defaultProps} />);
 
-        // 시트가 실제로 존재함을 먼저 확인 — 이게 없으면 아래 closest() 단언이
-        // 다시 공허해질 수 있다(시트가 렌더링을 멈춰도 테스트는 그린으로 남는다).
-        expect(screen.getByTestId('mobile-sheet')).toBeInTheDocument();
-
-        const openButton = screen.getByRole('button', {
-            name: koMessage('widgets.analysis.peekBar.open'),
-        });
-        // 시트 밖이어야 한다 — 시트 안에 있으면 띠가 사라질 때 같이 사라진다.
-        expect(openButton.closest('[data-testid="mobile-sheet"]')).toBeNull();
-        expect(
-            openButton.closest('[data-testid="mobile-analysis-sheet"]')
-        ).toBeNull();
-
-        await userEvent.click(openButton);
-
-        expect(setSheetSnap).toHaveBeenCalledWith(SNAP_FULL);
+        const name = new RegExp(koMessage('widgets.ask-ai-fab.label'));
+        const bar = within(screen.getByTestId('mobile-ask-ai')).getByRole(
+            'link',
+            { name }
+        );
+        const panel = within(screen.getByTestId('panel-end-slot')).getByRole(
+            'link',
+            { name }
+        );
+        expect(bar.getAttribute('href')).toBe(panel.getAttribute('href'));
     });
 
     it('wraps content in SymbolPageProvider', () => {
@@ -400,27 +338,6 @@ describe('SymbolPageClient', () => {
         });
     });
 
-    it('does not render MobileAnalysisSheet when isMobileViewport is false', () => {
-        vi.mocked(useIsMobileViewport).mockReturnValue(false);
-        vi.mocked(useHydrated).mockReturnValue(true);
-        render(<SymbolPageClient {...defaultProps} />);
-        expect(screen.queryByTestId('mobile-sheet')).toBeNull();
-    });
-
-    it('renders MobileAnalysisSheet when hydrated and isMobileViewport is true', () => {
-        vi.mocked(useHydrated).mockReturnValue(true);
-        vi.mocked(useIsMobileViewport).mockReturnValue(true);
-        render(<SymbolPageClient {...defaultProps} />);
-        expect(screen.getByTestId('mobile-sheet')).toBeInTheDocument();
-    });
-
-    it('does not render MobileAnalysisSheet when not hydrated even if mobile', () => {
-        vi.mocked(useHydrated).mockReturnValue(false);
-        vi.mocked(useIsMobileViewport).mockReturnValue(true);
-        render(<SymbolPageClient {...defaultProps} />);
-        expect(screen.queryByTestId('mobile-sheet')).toBeNull();
-    });
-
     /**
      * 이 컴포넌트는 이제 서버에서도 렌더된다(`useUrlSearchParam` — CSR bailout 없음).
      * 봉 seed가 없는 채로 ChartContent를 서버 렌더하면 그 안의 `useSuspenseQuery`가
@@ -438,10 +355,6 @@ describe('SymbolPageClient', () => {
                 </IntlTestProvider>
             );
         }
-
-        beforeEach(() => {
-            vi.mocked(useIsMobileViewport).mockReturnValue(false);
-        });
 
         describe('서버·하이드레이션 렌더(useHydrated=false)', () => {
             beforeEach(() => {

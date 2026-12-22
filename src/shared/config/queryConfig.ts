@@ -67,11 +67,11 @@ export const QUERY_KEYS = {
     symbolFearGreed: (symbol: string, fmpSymbol?: string) =>
         ['symbol-fear-greed', upper(symbol), fmpSymbol] as const,
     /**
-     * 헤더 공포·탐욕 칩의 새 세션 값(`getSymbolFearGreedChipAction`). 세션 날짜가 키라 세션이 넘어가면
+     * 종목 머리(공포·탐욕 칩, 마지막 종가)의 새 세션 값(`getSymbolHeaderSnapshotAction`). 세션 날짜가 키라 세션이 넘어가면
      * 새 항목이 되고, 같은 세션 안에서는 탭을 옮겨도 다시 부르지 않는다.
      */
-    symbolFearGreedChip: (symbol: string, sessionDate: string) =>
-        ['symbol-fear-greed-chip', upper(symbol), sessionDate] as const,
+    symbolHeaderSnapshot: (symbol: string, sessionDate: string) =>
+        ['symbol-header-snapshot', upper(symbol), sessionDate] as const,
     /**
      * 프리·애프터마켓 봉(표시 전용). `bars` 키와 **접두사부터 다르다** — `barsPrefix` 취소·무효화가
      * 확장 봉을 건드리지 않고, 정규장 봉의 캐시 항목과 섞이지 않는다.

@@ -561,7 +561,6 @@ describe('공유 등록 plain 배선', () => {
             timeframeChangeCount: 0,
             initialAnalysis: {} as AnalysisResponse,
             initialAnalysisFailed: false,
-            onMobileSheetContent: vi.fn(),
         };
 
         const baseAnalysisMock = {

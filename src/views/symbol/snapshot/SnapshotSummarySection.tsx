@@ -10,6 +10,7 @@ import {
 } from '@/shared/lib/formatSnapshotAsOf';
 import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
+import { MoreDetails } from '@/shared/ui/MoreDetails';
 import { PlainAnalysisSwitch } from '@/shared/ui/PlainAnalysisSwitch';
 import { AnalysisProvenanceNote } from './AnalysisProvenanceNote';
 import { SnapshotProseDisclosure } from './SnapshotProseDisclosure';
@@ -64,6 +65,11 @@ interface SnapshotSummarySectionProps {
      *    봇은 그 위젯의 평이화를 받지 못하므로(봇 가드) 접히지도 않는다.
      */
     duplicatesLiveWidget?: boolean;
+    /**
+     * 펼쳐 두는 결론 문장. 주면 산문과 출처 고지를 "자세히 보기"로 접는다(HTML에는 그대로 있다). 뉴스 탭처럼 산문보다
+     * 그 아래 목록을 보러 오는 화면이 쓴다.
+     */
+    lead?: string;
     children: ReactNode;
 }
 
@@ -123,6 +129,7 @@ export function SnapshotSummarySection({
     basis,
     plain,
     duplicatesLiveWidget = false,
+    lead,
     children,
 }: SnapshotSummarySectionProps) {
     const t = useTranslations('views.symbol');
@@ -151,6 +158,38 @@ export function SnapshotSummarySection({
         formattedAsOf === null
             ? `${displayName} | ${t(captionKey.fallback)}`
             : `${displayName} | ${formattedAsOf} ${t(captionKey.suffix)}`;
+
+    const prose = (
+        <>
+            {/*
+                `renderToggle`을 넘기지 않는다 — 이 컴포넌트는 서버 컴포넌트라
+                함수 prop이 클라이언트 경계를 넘지 못한다("Functions cannot be
+                passed directly to Client Components"). 기본 레이아웃이 이미
+                토글을 우측 정렬로 올리므로 결과도 같다.
+            */}
+            {/*
+                `keepRawCollapsed` — 쉽게보기가 기본이라도 전문가 분석 원문을 닫힌
+                `<details>`로 DOM에 남긴다. 이 섹션은 크롤러에게 본문을 싣는 자리라 원문(지표·
+                패턴 고유명)이 SSR HTML에서 빠지면 안 되고, 사람도 같은 토글로 펼쳐 볼 수
+                있어 클로킹이 아니다(`PlainAnalysisSwitch` JSDoc).
+            */}
+            <PlainAnalysisSwitch
+                plain={plain}
+                hideToggle={duplicatesLiveWidget}
+                hasLockedDetails={false}
+                keepRawCollapsed
+            >
+                {children}
+            </PlainAnalysisSwitch>
+            {/*
+                출처 고지는 이 셸이 **한 번만** 그린다 — 일곱 개 산문 렌더러가 모두
+                이 셸을 감싸므로 렌더러마다 넣으면 일곱 곳을 고쳐야 하고 하나를
+                빠뜨리면 그 탭만 고지 없이 나간다. `body` 안이라 `duplicatesLiveWidget`일
+                때는 접히는 `<details>` 안에 들어간다(고지는 산문에 딸린 것이다).
+            */}
+            <AnalysisProvenanceNote marketProfile={marketProfile} />
+        </>
+    );
 
     const body = (
         <>
@@ -183,33 +222,16 @@ export function SnapshotSummarySection({
                     )}
                 </p>
             </div>
-            {/*
-                `renderToggle`을 넘기지 않는다 — 이 컴포넌트는 서버 컴포넌트라
-                함수 prop이 클라이언트 경계를 넘지 못한다("Functions cannot be
-                passed directly to Client Components"). 기본 레이아웃이 이미
-                토글을 우측 정렬로 올리므로 결과도 같다.
-            */}
-            {/*
-                `keepRawCollapsed` — 쉽게보기가 기본이라도 전문가 분석 원문을 닫힌
-                `<details>`로 DOM에 남긴다. 이 섹션은 크롤러에게 본문을 싣는 자리라 원문(지표·
-                패턴 고유명)이 SSR HTML에서 빠지면 안 되고, 사람도 같은 토글로 펼쳐 볼 수
-                있어 클로킹이 아니다(`PlainAnalysisSwitch` JSDoc).
-            */}
-            <PlainAnalysisSwitch
-                plain={plain}
-                hideToggle={duplicatesLiveWidget}
-                hasLockedDetails={false}
-                keepRawCollapsed
-            >
-                {children}
-            </PlainAnalysisSwitch>
-            {/*
-                출처 고지는 이 셸이 **한 번만** 그린다 — 일곱 개 산문 렌더러가 모두
-                이 셸을 감싸므로 렌더러마다 넣으면 일곱 곳을 고쳐야 하고 하나를
-                빠뜨리면 그 탭만 고지 없이 나간다. `body` 안이라 `duplicatesLiveWidget`일
-                때는 접히는 `<details>` 안에 들어간다(고지는 산문에 딸린 것이다).
-            */}
-            <AnalysisProvenanceNote marketProfile={marketProfile} />
+            {lead === undefined ? (
+                prose
+            ) : (
+                <>
+                    <p className="text-base leading-relaxed text-secondary-200">
+                        {lead}
+                    </p>
+                    <MoreDetails>{prose}</MoreDetails>
+                </>
+            )}
         </>
     );
 

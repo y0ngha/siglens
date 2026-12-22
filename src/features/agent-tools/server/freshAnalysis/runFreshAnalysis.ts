@@ -211,7 +211,7 @@ function resolveGeneratedAt(kind: string, raw: unknown): string | null {
  * `stale:false`로 찍으면 **몇 시간 전 분석을 방금 만든 것처럼** 보고하게 된다.
  *
  * 이게 특히 나쁜 이유: 시스템 프롬프트는 `get_cached_analysis`가 `stale:true`를
- * 돌려줬을 때 모델을 이 툴로 보낸다. 그런데 같은 저장 분석이 `stale:false`로
+ * 돌려줬고 사용자가 새 분석을 청했을 때 모델을 이 툴로 보낸다. 그런데 같은 저장 분석이 `stale:false`로
  * 되돌아오면, 모델은 자기가 방금 갱신했다고 믿고 그 값을 단정적으로 말한다.
  *
  * 그래서 `cached`일 때는 **모르는 것을 모른다고 말한다**:

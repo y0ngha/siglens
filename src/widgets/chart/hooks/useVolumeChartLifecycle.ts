@@ -52,6 +52,8 @@ export function useVolumeChartLifecycle({
 
         const chart = createChart(containerRef.current, {
             autoSize: true,
+            // 세로 터치 드래그는 페이지 스크롤이다(모바일 차트 탭은 페이지 한 장이 스크롤한다).
+            handleScroll: { vertTouchDrag: false },
             layout: {
                 background: { color: chrome.background },
                 textColor: chrome.text,

@@ -71,8 +71,7 @@ async function openHomeAndSendFirstInput(page: Page): Promise<void> {
  * `seedReturnVisit` before `goto`, and a second case (no seed) pins that nothing
  * appears on a first visit.
  *
- * The home page (`/`) carries no MobileAnalysisSheet, so unlike symbol pages
- * there is no Radix aria-hidden trap and role queries resolve normally.
+ * The home page (`/`) has no always-open sheet, so role queries resolve normally.
  *
  * The `@webkit` tag is repeated on BOTH the describe and the test title because
  * the webkit Playwright project selects specs via `grep: /@webkit/` against the

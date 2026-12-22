@@ -18,7 +18,6 @@ describe('useUserBusyElsewhere', () => {
 
     it.each([
         ['열린 네이티브 dialog', '<dialog open></dialog>'],
-        ['펼친 vaul 시트', '<div data-vaul-drawer data-sheet-expanded></div>'],
         ['모달 시트', '<div data-vaul-drawer data-modal-sheet></div>'],
         [
             '다른 aria-modal 대화상자',
@@ -41,7 +40,7 @@ describe('useUserBusyElsewhere', () => {
         expect(result.current).toBe(false);
     });
 
-    it('접힌(peek) vaul 시트는 세지 않는다', () => {
+    it('모달 표식이 없는 vaul 시트는 세지 않는다', () => {
         mount('<div data-vaul-drawer></div>');
         const { result } = renderHook(() => useUserBusyElsewhere(true));
         expect(result.current).toBe(false);

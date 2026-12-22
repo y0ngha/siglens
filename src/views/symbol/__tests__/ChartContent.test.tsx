@@ -191,7 +191,6 @@ describe('ChartContent', () => {
         timeframeChangeCount: 0,
         initialAnalysis: {} as AnalysisResponse,
         initialAnalysisFailed: false,
-        onMobileSheetContent: vi.fn(),
     };
 
     it('renders without crashing', () => {
@@ -238,7 +237,7 @@ describe('ChartContent', () => {
         vi.mocked(useAnalysis).mockReset();
     });
 
-    // 종목 페이지(데스크톱 aside·모바일 시트 모두)는 리포트 복사를 두지 않는다.
+    // 종목 페이지는 리포트 복사를 두지 않는다.
     // 공유 페이지는 `ChartSharePanel`이 `true`로 넘긴다.
     it('분석 패널에 리포트 복사를 끄라고 명시적으로 넘긴다', () => {
         render(<ChartContent {...defaultProps} />);

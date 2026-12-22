@@ -204,8 +204,7 @@ export function AnalysisPanel({
     endActions,
 }: AnalysisPanelProps) {
     // showProgress·progressPhaseIndex·progressTipIndex는 ChartContent가 관리한다.
-    // useAnalysisProgress 훅이 타이머/상태를 소유하므로 데스크톱·모바일 두 인스턴스가
-    // 동일한 진행 상태를 표시하고 모바일 시트의 remount에도 상태가 유지된다.
+    // useAnalysisProgress 훅이 타이머/상태를 소유해 호출부가 넘긴 값을 그대로 보인다.
     const isBusy = showProgress || isAnalyzing;
     const locked = resolveLockedSections(lockedInfoDepth);
     const isFallback = useIsFallbackAnalysis(analysis);

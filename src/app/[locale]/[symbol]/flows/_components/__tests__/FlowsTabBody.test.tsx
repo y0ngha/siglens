@@ -16,11 +16,18 @@ vi.mock('@/widgets/investor-flows/InvestorFlowsEmpty', () => ({
     ),
 }));
 vi.mock('@/widgets/investor-flows/KrInvestorFlowsContent', () => ({
-    KrInvestorFlowsContent: () => <div data-testid="kr-content" />,
+    KrInvestorFlowsContent: (props: { interpretation: ReactNode }) => (
+        <div data-testid="kr-content">{props.interpretation}</div>
+    ),
 }));
 vi.mock('@/widgets/investor-flows/InvestorFlowsContent', () => ({
-    InvestorFlowsContent: (props: { finraEnabled: boolean }) => (
-        <div data-testid="us-content" data-finra={String(props.finraEnabled)} />
+    InvestorFlowsContent: (props: {
+        finraEnabled: boolean;
+        interpretation: ReactNode;
+    }) => (
+        <div data-testid="us-content" data-finra={String(props.finraEnabled)}>
+            {props.interpretation}
+        </div>
     ),
 }));
 vi.mock('@/widgets/investor-flows/InvestorFlowsSummary', () => ({
@@ -30,6 +37,7 @@ vi.mock('@/widgets/investor-flows/InvestorFlowsSummary', () => ({
 }));
 
 import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { FlowsTabBody } from '@/app/[locale]/[symbol]/flows/_components/FlowsTabBody';
 import { isKrDisclosureCollecting } from '@/entities/investor-flows/lib/investorFlowsReadiness';
@@ -97,7 +105,7 @@ describe('FlowsTabBody', () => {
         expect(empty.dataset.shortCollecting).toBe('true');
     });
 
-    it('한국 종목은 표를 먼저, AI 해석을 마지막에 그린다', () => {
+    it('한국 종목은 AI 해석을 본문의 점수 카드 아래 자리에 넘긴다', () => {
         const { container } = render(
             <FlowsTabBody flows={flows({})} symbol="005930.KS" krListing />
         );
@@ -108,12 +116,12 @@ describe('FlowsTabBody', () => {
         );
     });
 
-    it('미국 종목은 AI 해석을 맨 위에, 수급 표를 그 아래에 그린다', () => {
+    it('미국 종목도 AI 해석을 본문의 점수 카드 아래 자리에 넘긴다', () => {
         const { container } = render(
             <FlowsTabBody flows={flows({})} symbol="AAPL" krListing={false} />
         );
 
-        expect(order(container)).toEqual(['ai-summary', 'us-content']);
+        expect(order(container)).toEqual(['us-content', 'ai-summary']);
         expect(screen.getByTestId('us-content').dataset.finra).toBe('true');
     });
 });

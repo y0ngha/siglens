@@ -10,7 +10,6 @@ function bar(hidden: boolean) {
     return (
         <NextIntlClientProvider locale="ko" messages={ko}>
             <MobileChatBar
-                title="대화"
                 drawerOpen={false}
                 hidden={hidden}
                 triggerRef={createRef<HTMLButtonElement>()}

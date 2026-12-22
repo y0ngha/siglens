@@ -162,9 +162,7 @@ describe('ConclusionStrip', () => {
     });
 
     it('잠긴 줄은 갱신 중이면 자리표시, 끝나면 회원 전용이다', () => {
-        const locked = {
-            lockedInfoDepth: ['partial_detail', 'stoploss'] as const,
-        };
+        const locked = { lockedInfoDepth: ['stoploss'] as const };
         const { rerender } = renderStrip('ready', {
             ...locked,
             lockedPending: true,
@@ -184,20 +182,72 @@ describe('ConclusionStrip', () => {
         );
         expect(
             screen.getAllByText(koMessage('widgets.analysis.conclusion.locked'))
-        ).toHaveLength(3);
+        ).toHaveLength(1);
     });
 
-    it('잠금 안내와 가입 링크는 싣지 않는다', () => {
-        renderStrip('ready', {
+    it('저항선과 지지선이 모두 잠기면 잠긴 줄 대신 "지금" 줄, 이유 한 줄, 가입 링크를 보인다', () => {
+        const { container } = renderStrip('ready', {
             lockedInfoDepth: ['partial_detail', 'stoploss'],
+            currentPrice: 100,
+        });
+
+        expect(stripOf(container).querySelectorAll('dl > div')).toHaveLength(1);
+        expect(within(row('지금')).getByText('100.00')).toBeInTheDocument();
+        expect(
+            screen.queryByText(koMessage('widgets.analysis.conclusion.locked'))
+        ).toBeNull();
+        expect(
+            screen.getByRole('link', {
+                name: koMessage('widgets.analysis.conclusion.lockedCta'),
+            })
+        ).toBeInTheDocument();
+    });
+
+    it('갱신 중(lockedPending)에는 가입 링크 없이 자리표시 줄을 둔다', () => {
+        const { container } = renderStrip('ready', {
+            lockedInfoDepth: ['partial_detail', 'stoploss'],
+            lockedPending: true,
         });
 
         expect(screen.queryByRole('link')).toBeNull();
+        expect(stripOf(container).querySelectorAll('dl > div')).toHaveLength(3);
+    });
+
+    it('현재가를 주면 "지금" 줄이 생기고 높은 가격부터 놓이며 거리를 적는다', () => {
+        const { container } = renderStrip('ready', { currentPrice: 110 });
+
+        const labels = Array.from(
+            stripOf(container).querySelectorAll('dl > div dt'),
+            dt => dt.textContent
+        );
+        expect(labels).toEqual([
+            '지금',
+            '저항선',
+            '지지선',
+            '흐름이 깨지는 가격ⓘ',
+        ]);
         expect(
-            screen.queryByText(
-                koMessage('widgets.analysis.conclusion.lockedCta')
-            )
-        ).toBeNull();
+            within(row('저항선')).getByText('4.5% 아래')
+        ).toBeInTheDocument();
+        expect(
+            within(row('지지선')).getByText('13.6% 아래')
+        ).toBeInTheDocument();
+    });
+
+    it('계획 이탈 배지가 붙은 줄에는 거리를 적지 않는다', () => {
+        renderStrip('ready', {
+            currentPrice: 80,
+            analysis: {
+                trend: 'bullish',
+                actionRecommendation: {
+                    stopLoss: 88,
+                    planCheck: { belowStopLoss: true },
+                },
+            } as unknown as AnalysisResponse,
+        });
+
+        expect(row('흐름이 깨지는 가격')).not.toHaveTextContent('%');
+        expect(row('저항선')).toHaveTextContent('31.3% 위');
     });
 
     it('띠의 알림 문구는 추세 머리말 옆 폭에 들도록 짧게 유지한다', () => {
@@ -206,7 +256,7 @@ describe('ConclusionStrip', () => {
         ).toBeLessThanOrEqual(14);
     });
 
-    it('조용한 갱신 알림을 추세 줄에 보이되, 읽어 주는 일은 시트의 카드에 맡긴다', () => {
+    it('조용한 갱신 알림을 추세 줄에 보이되, 읽어 주는 일은 분석 영역의 카드에 맡긴다', () => {
         renderStrip('ready', { refreshNotice: 'receiving' });
 
         const line = screen.getByText(

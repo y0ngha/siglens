@@ -85,7 +85,7 @@ describe('NewsList', () => {
         expect(screen.getByText('애플, 신제품 발표')).toBeInTheDocument();
     });
 
-    it('분석 완료 뉴스는 본문과 요약을 구분해 표시한다', () => {
+    it('분석 완료 뉴스는 요약을 앞세운 두 줄만 보인다', () => {
         mockUseNewsPollingWithInvalidation.mockReturnValue({
             items: [READY_ITEM],
             isPolling: false,
@@ -94,18 +94,10 @@ describe('NewsList', () => {
 
         renderWithClient(<NewsList items={[READY_ITEM]} symbol="AAPL" />);
 
-        expect(screen.getByText('본문')).toBeInTheDocument();
-        expect(
-            screen.getByText(
-                '애플은 신제품 발표 이후 수요 기대가 커졌다고 밝혔습니다.'
-            )
-        ).toBeInTheDocument();
-        expect(screen.getByText('요약')).toBeInTheDocument();
-        expect(
-            screen.getByText(
-                '신제품 발표가 투자심리에 긍정적으로 작용했습니다.'
-            )
-        ).toBeInTheDocument();
+        const excerpt = screen.getByText(
+            /신제품 발표가 투자심리에 긍정적으로 작용했습니다\..*애플은 신제품 발표 이후 수요 기대가 커졌다고 밝혔습니다\./
+        );
+        expect(excerpt).toHaveClass('line-clamp-2');
     });
 
     it('제목이 원문 새 탭 링크이고 하단 "원문 보기 →"는 링크가 아닌 시각 단서다', () => {
@@ -321,7 +313,7 @@ describe('NewsList', () => {
             ).toHaveLength(3);
         });
 
-        it('로딩 카드는 본문 섹션 골격(구분선 + 라벨 + 문단 3줄)을 장식으로만 그린다', () => {
+        it('로딩 카드는 두 줄 요약 골격을 장식으로만 그린다', () => {
             mockUseNewsPollingWithInvalidation.mockReturnValue({
                 items: [],
                 isPolling: true,
@@ -331,9 +323,7 @@ describe('NewsList', () => {
             renderWithClient(<NewsList items={[]} symbol="AAPL" />);
 
             const card = document.querySelector('article[aria-hidden="true"]');
-            const body = card?.querySelector('.border-t');
-            expect(body).not.toBeNull();
-            expect(body?.querySelectorAll('.h-5\\.5')).toHaveLength(3);
+            expect(card?.querySelectorAll('.h-5\\.75')).toHaveLength(2);
             expect(card?.textContent).toBe('');
         });
 
@@ -384,13 +374,9 @@ describe('NewsList', () => {
             screen.getByText(koMessage('widgets.news.NewsList.d12df8'))
         ).toBeInTheDocument();
         // Ready-state badges/body must not render while pending.
-        expect(screen.queryByText('본문')).not.toBeInTheDocument();
-        // 본문 자리는 도착할 본문 섹션과 같은 골격으로 잡아 둔다(구분선 + 라벨 + 문단 3줄) —
-        // 도착 순간 카드가 섹션 하나만큼 자라 아래 카드들을 미는 것을 줄인다.
+        // 요약 자리는 도착할 두 줄과 같은 높이로 잡아 둔다 — 도착해도 아래 카드들이 밀리지 않는다.
         const card = screen.getByRole('article');
-        const bodySkeleton = card.querySelector('.border-t');
-        expect(bodySkeleton).not.toBeNull();
-        expect(bodySkeleton?.querySelectorAll('.h-5\\.5')).toHaveLength(3);
+        expect(card.querySelectorAll('.h-5\\.75')).toHaveLength(2);
         // 하단 "원문 보기 →" 단서는 ready 카드에만 그린다. 하지만 제목은 분석 중에도
         // 원문으로 가는 링크다(예전에는 하단 링크가 통째로 없어 눌러도 반응이 없었다).
         expect(

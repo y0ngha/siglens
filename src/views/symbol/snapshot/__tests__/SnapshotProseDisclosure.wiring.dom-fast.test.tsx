@@ -105,7 +105,7 @@ describe('SnapshotProseDisclosure — 모바일 뷰포트', () => {
         delete document.documentElement.dataset.analysisView;
     });
 
-    it('라이브 분석 표식이 없어도 모바일이면 접힌다(시트와 본문의 중복 분석 방지)', async () => {
+    it('라이브 분석 표식이 없어도 모바일이면 접힌다(라이브 분석과 스냅샷 산문의 중복 방지)', async () => {
         stubViewport(true);
         render(
             <SnapshotProseDisclosure summaryLabel="지난 AI 분석 보기">

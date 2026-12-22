@@ -2800,8 +2800,6 @@
                 "f97073": "(新しいタブで開く)"
             },
             "CrossLinkCards": {
-                "7863c7": "現在表示中のページです",
-                "be1af0": "他の分析タブ",
                 "next": "続けて見る分析"
             },
             "InfoTooltip": {
@@ -2820,6 +2818,9 @@
                 "regionLabel": "地域選択",
                 "regionUs": "米国",
                 "summary": "サマリー"
+            },
+            "MoreDetails": {
+                "label": "詳しく見る"
             },
             "NewsCardShell": {
                 "074b02": "(新しいタブ)"
@@ -3536,6 +3537,9 @@
                 "quoteAsOfLoad": "相場はページを開いた時点のものです。",
                 "quoteDelayed": "相場は約{v0}分遅れて表示されます。"
             },
+            "ChartMobileActionBar": {
+                "open": "分析をすべて見る"
+            },
             "CongressSnapshotProse": {
                 "739702": "{v0} 議会取引動向: {v1}",
                 "9a15c9": "注目すべき人物",
@@ -3570,11 +3574,6 @@
                 "8a9040": "{v0} ファンダメンタルズ総合評価: {v1}",
                 "af0480": "リスク要因",
                 "categoryListLabel": "{v0}のカテゴリー別評価リスト"
-            },
-            "MobileAnalysisSheet": {
-                "1ce2db": "上にドラッグして分析内容を確認してください",
-                "2f1956": "AI分析パネル",
-                "3298a7": "AI分析パネルサイズ調整"
             },
             "NewsSnapshotProse": {
                 "0e9c3d": "{v0} ニュース総合心理: {v1}",
@@ -3711,8 +3710,8 @@
                 "extremeZoneMethodLink": "記録のまとめ方を見る",
                 "extremeZonePeriodMarket": "集計期間：{v0}〜{v1}（この指数のスコアが計算された日）。"
             },
-            "mobileSheet": {
-                "aiAnalysis": "AI分析"
+            "headerPrice": {
+                "asOf": "{date} 終値"
             },
             "relatedGroup": {
                 "aiSemiValueChain": "AI半導体バリューチェーン",
@@ -4869,6 +4868,9 @@
                 "label": "意味を見る"
             },
             "conclusion": {
+                "above": "{v0} 上",
+                "below": "{v0} 下",
+                "current": "現在",
                 "refreshed": "たった今分析を更新しました",
                 "refreshing": "新しく分析中です。今は前回の分析です",
                 "sinceLastTitle": "前回の分析（{date}）以降の変更点",
@@ -4924,9 +4926,6 @@
             },
             "RecordEntryLink": {
                 "entry": "過去の分析がどれだけ当たったか見る"
-            },
-            "peekBar": {
-                "open": "分析をすべて見る"
             }
         },
         "backtesting": {
@@ -5173,6 +5172,9 @@
                 "referenceDistance": "参考目標",
                 "referenceDistanceOf": "{v0} 参考目標"
             },
+            "TimeframeSelect": {
+                "label": "足の期間"
+            },
             "TimeframeSelector": {
                 "a4632e": "会員専用の時間枠です。",
                 "fd0418": "権限を確認中です。",
@@ -5279,6 +5281,11 @@
                 "portfolioGroup": "{currency} 保有銘柄",
                 "portfolioTitle": "保有銘柄の比重と損益",
                 "yearPartial": "{year}年 (進行中)"
+            },
+            "keyLevelLines": {
+                "invalidation": "トレンド無効化価格",
+                "resistance": "レジスタンスライン",
+                "support": "サポートライン"
             }
         },
         "ask-ai-fab": {
@@ -6948,13 +6955,11 @@
             "NewsList": {
                 "850458": "原文を見る →",
                 "17ecc6": "最新ニュース確認中…",
-                "3ea27a": "要約",
                 "8e5a3a": "さらに表示 (残り{v0}件)",
                 "a61f43": "既存のニュースを先に表示し、新しい記事があれば\n                    自動的に追加します。",
                 "ac2367": "最近のニュース",
                 "b514aa": "ニュース収集中…",
                 "b75118": "{v0}の間ニュースはありません。",
-                "c67b87": "本文",
                 "d12df8": "AI分析中…"
             },
             "NewsListErrorBoundary": {

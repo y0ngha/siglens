@@ -21,7 +21,7 @@ test.describe('chart overlays menu', () => {
 
     // 비로그인(free) tier는 `full_detail`이 없어 추세선 오버레이가 core
     // filterAnalysisResult에서 걸러진다 — 메뉴에는 차트 패턴만 남아야 한다.
-    test('opens the panel: 차트 패턴 pressed by default, 추세선 hidden for the anonymous tier', async ({
+    test('opens the panel: 차트 패턴 off by default, 추세선 hidden for the anonymous tier', async ({
         page,
     }) => {
         await page.goto('/AAPL');
@@ -36,13 +36,13 @@ test.describe('chart overlays menu', () => {
         const pattern = panel.getByRole('button', { name: /차트 패턴/ });
         const trendline = panel.getByRole('button', { name: /추세선/ });
         await expect(pattern).toBeVisible();
-        await expect(pattern).toHaveAttribute('aria-pressed', 'true');
+        await expect(pattern).toHaveAttribute('aria-pressed', 'false');
         await expect(trendline).toHaveCount(0);
     });
 
-    // 설계 2026-09-29: on/off는 저장하지 않는다 — 새로고침·새 분석이면 전부 켜진
+    // 설계 2026-09-29: on/off는 저장하지 않는다 — 새로고침·새 분석이면 전부 꺼진
     // 기본 상태로 돌아간다(예전 localStorage 종류별 영속은 제거됐다).
-    test('toggling the 차트 패턴 group turns its items off, and a reload restores the all-on default', async ({
+    test('toggling the 차트 패턴 group turns its items on, and a reload restores the all-off default', async ({
         page,
     }) => {
         await page.goto('/AAPL');
@@ -52,9 +52,9 @@ test.describe('chart overlays menu', () => {
 
         const panel = page.getByRole('group', { name: TRIGGER });
         const group = panel.getByRole('button', { name: /차트 패턴/ });
-        await expect(group).toHaveAttribute('aria-pressed', 'true');
-        await group.click();
         await expect(group).toHaveAttribute('aria-pressed', 'false');
+        await group.click();
+        await expect(group).toHaveAttribute('aria-pressed', 'true');
 
         await page.reload();
         const triggerAfterReload = page.getByRole('button', {
@@ -66,7 +66,7 @@ test.describe('chart overlays menu', () => {
             page
                 .getByRole('group', { name: TRIGGER })
                 .getByRole('button', { name: /차트 패턴/ })
-        ).toHaveAttribute('aria-pressed', 'true');
+        ).toHaveAttribute('aria-pressed', 'false');
     });
 
     // core 2.5.0: 어느 카드도 소유하지 않는 전략 종류 작도(엘리어트 카드만 인용한 피보나치
@@ -86,14 +86,14 @@ test.describe('chart overlays menu', () => {
             exact: true,
         });
         await expect(item).toBeVisible();
-        await expect(item).toHaveAttribute('aria-pressed', 'true');
-        await item.click();
         await expect(item).toHaveAttribute('aria-pressed', 'false');
+        await item.click();
+        await expect(item).toHaveAttribute('aria-pressed', 'true');
         // 원시 출처 문자열이 라벨로 새지 않는다.
         await expect(panel.getByText('kind:fibonacci')).toHaveCount(0);
     });
 
-    // 메뉴와 AI 패널 카드의 "차트에서 보기"는 같은 상태다 — 한쪽에서 끄면 다른 쪽도 꺼진다.
+    // 메뉴와 AI 패널 카드의 "차트에서 보기"는 같은 상태다 — 한쪽에서 켜면 다른 쪽도 켜진다.
     test('the menu and the AI panel card toggle share one state', async ({
         page,
     }) => {
@@ -104,7 +104,7 @@ test.describe('chart overlays menu', () => {
         await expect(cardToggle.first()).toBeVisible({ timeout: 15_000 });
         await expect(cardToggle.first()).toHaveAttribute(
             'aria-pressed',
-            'true'
+            'false'
         );
 
         const trigger = page.getByRole('button', { name: TRIGGER });
@@ -113,10 +113,10 @@ test.describe('chart overlays menu', () => {
             .getByRole('group', { name: TRIGGER })
             .getByRole('button', { name: /차트 패턴/ });
         await group.click();
-        await expect(group).toHaveAttribute('aria-pressed', 'false');
+        await expect(group).toHaveAttribute('aria-pressed', 'true');
         await expect(cardToggle.first()).toHaveAttribute(
             'aria-pressed',
-            'false'
+            'true'
         );
 
         // 패널에서 다시 켜면 메뉴도 켜진다.
@@ -124,13 +124,13 @@ test.describe('chart overlays menu', () => {
         await cardToggle.first().click();
         await expect(cardToggle.first()).toHaveAttribute(
             'aria-pressed',
-            'true'
+            'false'
         );
         await trigger.click();
         await expect(
             page
                 .getByRole('group', { name: TRIGGER })
                 .getByRole('button', { name: /차트 패턴/ })
-        ).toHaveAttribute('aria-pressed', 'true');
+        ).toHaveAttribute('aria-pressed', 'false');
     });
 });

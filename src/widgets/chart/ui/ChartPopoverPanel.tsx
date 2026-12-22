@@ -26,7 +26,7 @@ interface ChartPopoverPanelProps {
 /**
  * 차트 헤더 띠 메뉴의 패널. **`document.body`로 포털하고 뷰포트 좌표(`fixed`)로 놓는다** — 차트 열이
  * `overflow-hidden`이라 앵커 안의 `absolute` 패널은 좁은 열에서 왼쪽이 잘리고, 모바일에서는 아래가 잘리거나
- * AI 시트 밑에 깔렸다. 좌표 계산은 `computePopoverPlacement`(뷰포트 안으로 clamp)가 하고, 리사이즈·스크롤마다
+ * 화면 아래 떠 있는 표면 밑에 깔렸다. 좌표 계산은 `computePopoverPlacement`(뷰포트 안으로 clamp)가 하고, 리사이즈·스크롤마다
  * 다시 놓는다. 좌표는 state가 아니라 DOM 스타일로 직접 쓴다 — 스크롤 중 리렌더를 만들지 않고, 레이아웃
  * 이펙트라 첫 페인트와 `useFocusTrap`의 첫 포커스 전에 이미 자리가 잡힌다.
  *

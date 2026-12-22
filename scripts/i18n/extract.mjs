@@ -174,7 +174,8 @@ function keysForFiles(graph, files) {
     const wideNamespaces = new Set();
     for (const relPath of files) {
         const code = graph.sources.get(relPath) ?? '';
-        if (!/\bt\w*\(/.test(code)) continue;
+        // 이름 형태로 미리 거르지 않는다. `t(`만 찾던 거름은 `t.rich(`만 부르는 파일을 통째로 건너뛰어, 종목 화면 h1이
+        // 키 이름 그대로 나갔다(타입·테스트·빌드는 통과). 번역자를 선언하지 않은 파일은 아래에서 바로 끝난다.
 
         /**
          * 번역자 변수 → 그 변수가 묶인 네임스페이스.

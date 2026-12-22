@@ -50,8 +50,8 @@ import { loadMarketSignals } from './loadMarketSignals';
 
 /**
  * `/market`·`/market/kr` 본문 끝의 "신호별 종목" 링크 묶음 — 신호 페이지(`/market/signals/*`)로 가는
- * 문맥상 가장 가까운 입구다(고아 페이지 금지, `src/app/CLAUDE.md#AP-4`). `id="signals"`는 헤더 "신호 종목" 링크
- * (`/market#signals`)의 도착점이다.
+ * 문맥상 가장 가까운 입구다(고아 페이지 금지, `src/app/CLAUDE.md#AP-4`). `id="signals"`는 이미 퍼진
+ * `/market#signals` 링크의 도착점이다.
  */
 async function MarketSignalHubLinks(): Promise<ReactElement> {
     const [t, tLabel] = await Promise.all([

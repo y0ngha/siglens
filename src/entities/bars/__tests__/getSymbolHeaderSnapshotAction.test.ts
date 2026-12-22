@@ -6,15 +6,18 @@ vi.mock('@/entities/ticker/server/getAssetInfoStatic', () => ({
     getAssetInfoStatic: mockGetAssetInfoStatic,
 }));
 vi.mock('@/entities/bars/server/sessionBarsStaticCache', () => ({
-    getSymbolFearGreedChipStatic: mockGetChipStatic,
+    getSymbolHeaderSnapshotStatic: mockGetChipStatic,
 }));
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getSymbolFearGreedChipAction } from '../actions/getSymbolFearGreedChipAction';
+import { getSymbolHeaderSnapshotAction } from '../actions/getSymbolHeaderSnapshotAction';
 
-const SNAPSHOT = { score: 34, label: 'FEAR', confidence: 'full' } as const;
+const SNAPSHOT = {
+    fearGreed: { score: 34, label: 'FEAR', confidence: 'full' },
+    close: { price: 100, changePercent: 1, date: '2026-10-06' },
+} as const;
 
-describe('getSymbolFearGreedChipAction', () => {
+describe('getSymbolHeaderSnapshotAction', () => {
     beforeEach(() => {
         mockGetAssetInfoStatic.mockReset();
         mockGetChipStatic.mockReset();
@@ -29,7 +32,7 @@ describe('getSymbolFearGreedChipAction', () => {
         });
         mockGetChipStatic.mockResolvedValue(SNAPSHOT);
 
-        await expect(getSymbolFearGreedChipAction('005930')).resolves.toEqual(
+        await expect(getSymbolHeaderSnapshotAction('005930')).resolves.toEqual(
             SNAPSHOT
         );
         expect(mockGetChipStatic).toHaveBeenCalledWith(
@@ -46,7 +49,7 @@ describe('getSymbolFearGreedChipAction', () => {
         });
         mockGetChipStatic.mockResolvedValue(SNAPSHOT);
 
-        await getSymbolFearGreedChipAction('nvda');
+        await getSymbolHeaderSnapshotAction('nvda');
 
         expect(mockGetAssetInfoStatic).toHaveBeenCalledWith('NVDA');
         expect(mockGetChipStatic).toHaveBeenCalledWith(
@@ -61,7 +64,7 @@ describe('getSymbolFearGreedChipAction', () => {
         ['너무 김', 'A'.repeat(17)],
         ['형식이 어긋남', '../etc'],
     ])('%s이면 I/O 없이 null이다', async (_label, input) => {
-        await expect(getSymbolFearGreedChipAction(input)).resolves.toBeNull();
+        await expect(getSymbolHeaderSnapshotAction(input)).resolves.toBeNull();
         expect(mockGetAssetInfoStatic).not.toHaveBeenCalled();
         expect(mockGetChipStatic).not.toHaveBeenCalled();
     });
@@ -69,7 +72,7 @@ describe('getSymbolFearGreedChipAction', () => {
     it('실재하지 않는 종목이면 칩을 읽지 않고 null이다', async () => {
         mockGetAssetInfoStatic.mockResolvedValue(null);
 
-        await expect(getSymbolFearGreedChipAction('ZZZZ')).resolves.toBeNull();
+        await expect(getSymbolHeaderSnapshotAction('ZZZZ')).resolves.toBeNull();
         expect(mockGetChipStatic).not.toHaveBeenCalled();
     });
 
@@ -83,7 +86,7 @@ describe('getSymbolFearGreedChipAction', () => {
             .spyOn(console, 'error')
             .mockImplementation(() => {});
 
-        await expect(getSymbolFearGreedChipAction('NVDA')).resolves.toBeNull();
+        await expect(getSymbolHeaderSnapshotAction('NVDA')).resolves.toBeNull();
         errorSpy.mockRestore();
     });
 });

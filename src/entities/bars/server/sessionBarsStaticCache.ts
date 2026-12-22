@@ -1,4 +1,4 @@
-import type { BarsData, FearGreedSnapshot } from '@y0ngha/siglens-core';
+import type { BarsData } from '@y0ngha/siglens-core';
 import { unstable_cache } from 'next/cache';
 import { cache } from 'react';
 import { isCuratedSymbol } from '@/entities/symbol-indexability/lib/isCuratedSymbol';
@@ -20,7 +20,9 @@ import {
     type SessionCoverage,
 } from '@/shared/lib/sessionCoverage';
 import { lastBarSessionDate, toSessionBarsData } from '../lib/sessionBars';
+import { sessionCloseOf } from '../lib/sessionClose';
 import { symbolFearGreedSnapshot } from '../lib/symbolFearGreed';
+import type { SymbolHeaderSnapshot } from '../lib/symbolHeaderSnapshot';
 import { loadBarsData } from './loadBarsData';
 
 /**
@@ -188,24 +190,24 @@ export const getSessionBarsStatic = cache(
 );
 
 /**
- * 헤더 공포·탐욕 칩의 스냅샷 — 레이아웃이 **9개 탭 전부**에서 읽는다.
+ * 종목 머리의 공포·탐욕 칩과 마지막 종가 — 레이아웃이 **9개 탭 전부**에서 읽는다.
  *
  * 값은 수십 바이트라 cache-handler의 메모리 계층에 남는다(S3 왕복 없음). 원본 봉 엔트리(~700KB, 6h)
  * 대신 이 값을 읽으므로 그 6h가 12h·24h 탭을 clamp하지 않는다.
  *
  * 공포·탐욕 탭 본문과 **같은 축소 봉·같은 세션 키**에서 계산하므로 그 탭에서 칩과 게이지 요약이
- * 갈리지 않는다. `null`은 점수를 낼 수 없다는 뜻(봉 부족)이고, provider 예외는 던진다.
+ * 갈리지 않는다. `fearGreed`가 `null`이면 점수를 낼 수 없다는 뜻(봉 부족)이고, provider 예외는 던진다.
  */
-export const getSymbolFearGreedChipStatic = cache(
+export const getSymbolHeaderSnapshotStatic = cache(
     async (
         ticker: string,
         marketProfile: MarketProfileId,
         fmpSymbol?: string
-    ): Promise<FearGreedSnapshot | null> => {
+    ): Promise<SymbolHeaderSnapshot> => {
         const upper = ticker.toUpperCase();
         const session = requestSessionWindow(marketProfile);
         return cacheSessionValue(
-            ['symbol-fg-chip-v1', upper, fmpSymbol ?? '', session.current],
+            ['symbol-header-v1', upper, fmpSymbol ?? '', session.current],
             upper,
             async () => {
                 const data = await loadSessionBars(
@@ -216,7 +218,10 @@ export const getSymbolFearGreedChipStatic = cache(
                 // 5년 계산은 `symbolFearGreed`의 React.cache라 같은 `data` 객체(=같은 요청의
                 // `loadSessionBars` 메모)면 본문·`generateMetadata`와 한 번만 돈다.
                 return {
-                    value: symbolFearGreedSnapshot(data),
+                    value: {
+                        fearGreed: symbolFearGreedSnapshot(data),
+                        close: sessionCloseOf(data.bars),
+                    },
                     coverage: coverageOf(data, session),
                 };
             }

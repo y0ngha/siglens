@@ -35,7 +35,9 @@ vi.mock('@/widgets/investor-flows/InvestorFlowsContent', () => ({
         finraEnabled,
         regShoEnabled,
         readiness,
+        interpretation,
     }: {
+        interpretation: React.ReactNode;
         finraEnabled: boolean;
         regShoEnabled: boolean;
         readiness: { institutional: string; short: string };
@@ -46,7 +48,9 @@ vi.mock('@/widgets/investor-flows/InvestorFlowsContent', () => ({
             data-regsho={String(regShoEnabled)}
             data-institutional={readiness.institutional}
             data-short={readiness.short}
-        />
+        >
+            {interpretation}
+        </div>
     ),
 }));
 vi.mock('@/widgets/investor-flows/InvestorFlowsEmpty', () => ({
@@ -70,13 +74,17 @@ vi.mock('@/widgets/investor-flows/InvestorFlowsEmpty', () => ({
 vi.mock('@/widgets/investor-flows/KrInvestorFlowsContent', () => ({
     KrInvestorFlowsContent: ({
         krCompany,
+        interpretation,
     }: {
+        interpretation: React.ReactNode;
         krCompany: { viaCommonShare: boolean } | null;
     }) => (
         <div
             data-testid="kr-content"
             data-via-common={String(krCompany?.viaCommonShare)}
-        />
+        >
+            {interpretation}
+        </div>
     ),
 }));
 vi.mock('@/widgets/investor-flows/InvestorFlowsSummary', () => ({
@@ -262,26 +270,19 @@ describe('flows page 본문', () => {
         );
     });
 
-    it('AI 해석이 본문(점수 카드·표)보다 위, 크로스링크는 맨 아래다 — 다른 분석 탭과 같은 순서', async () => {
+    it('AI 해석은 본문 안(점수 카드 아래 자리)에, 크로스링크는 맨 아래에 둔다', async () => {
         arrange({
             snapshot: { asOf: 'x' },
             scorecard: { composite: {} },
             finraEnabled: true,
         });
         render(await FlowsPage({ params: params() }));
-        const order = ['summary', 'content', 'cross'].map(id =>
-            screen.getByTestId(id)
-        );
-        const [summary, content, cross] = order;
+        const content = screen.getByTestId('content');
+        expect(content).toContainElement(screen.getByTestId('summary'));
         const before = Node.DOCUMENT_POSITION_FOLLOWING;
-        expect(summary!.compareDocumentPosition(content!) & before).toBe(
-            before
-        );
-        expect(content!.compareDocumentPosition(cross!) & before).toBe(before);
         expect(
-            screen
-                .getByRole('heading', { level: 1 })
-                .compareDocumentPosition(summary!) & before
+            content.compareDocumentPosition(screen.getByTestId('cross')) &
+                before
         ).toBe(before);
     });
 

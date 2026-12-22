@@ -80,7 +80,7 @@ describe('AskAiFab', () => {
         ).toBe('1');
     });
 
-    it('모바일 시트가 펼쳐질 때 CSS가 숨길 수 있게 data-ask-ai-fab 속성을 단다', async () => {
+    it('차트 팝오버나 모달 시트가 열릴 때 CSS가 숨길 수 있게 data-ask-ai-fab 속성을 단다', async () => {
         await renderFab('애플', '/');
 
         expect(screen.getByRole('link')).toHaveAttribute('data-ask-ai-fab');

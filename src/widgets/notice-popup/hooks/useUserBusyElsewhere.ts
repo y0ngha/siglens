@@ -9,15 +9,12 @@ import { useSyncExternalStore } from 'react';
 const OWN_DIALOG_SELECTOR = '[data-testid="notice-modal-content"]';
 
 /**
- * 열린 다른 대화상자. 모달 표식(`aria-modal`), 네이티브 `<dialog open>`, 펼친 vaul 시트와 모달 시트를 센다.
- * 차트 탭의 분석 시트는 접힌(peek) 채 늘 붙어 있어 vaul 시트 전체를 세면 그 탭에서 공지가 영영 안 뜬다 —
- * `globals.css`가 Ask-AI 버튼을 숨길 때 쓰는 두 표식(`data-sheet-expanded`·`data-modal-sheet`)만 센다.
+ * 열린 다른 대화상자. 모달 표식(`aria-modal`), 네이티브 `<dialog open>`, 모달 시트(vaul)를 센다.
  * 스크롤을 잠그는 표면(검색 오버레이·메뉴 드로어)은 `usePageScrollLocked`가 따로 본다.
  */
 const OTHER_DIALOG_SELECTOR = [
     `[aria-modal="true"]:not(${OWN_DIALOG_SELECTOR})`,
     'dialog[open]',
-    '[data-vaul-drawer][data-sheet-expanded]',
     '[data-vaul-drawer][data-modal-sheet]',
 ].join(', ');
 
@@ -78,12 +75,7 @@ function subscribe(onChange: () => void): () => void {
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: [
-            'aria-modal',
-            'open',
-            'data-sheet-expanded',
-            'data-modal-sheet',
-        ],
+        attributeFilter: ['aria-modal', 'open', 'data-modal-sheet'],
     });
     return () => {
         clearTimeout(timer);

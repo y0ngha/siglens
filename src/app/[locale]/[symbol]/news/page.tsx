@@ -246,20 +246,6 @@ export default async function NewsPage({ params }: Props) {
                     symbol={upper}
                     marketProfile={marketProfile}
                 />
-                <NewsFactsSummary
-                    displayName={displayName}
-                    headingName={
-                        <SymbolHeadingName
-                            {...symbolHeadingName(
-                                displayName,
-                                upper,
-                                assetInfo?.koreanName
-                            )}
-                        />
-                    }
-                    assetClass={assetClass}
-                    items={newsItems}
-                />
                 {/* 스냅샷 산문은 SSR sibling이다. 아래 AI 위젯은 클라 훅으로 데이터를 받아 ISR HTML에
                     골격만 남기므로, 크롤러가 읽는 AI 문장은 이 산문뿐이다. 스냅샷이 없으면 null. */}
                 <NewsSnapshotProse
@@ -285,13 +271,6 @@ export default async function NewsPage({ params }: Props) {
                         />
                     </Suspense>
                 </NewsAiSummaryErrorBoundary>
-                {/* 광고 — AI 요약을 읽고 목록으로 내려가는 길목. 목록 안(기사 사이)은 링크 사이라 실수 클릭
-                    위험이 커서 쓰지 않는다. 받은 기사가 없는 화면에는 넣지 않고 레이아웃 공통 하단 광고도 끈다. */}
-                {newsItems.length > 0 ? (
-                    <AdSlot placement="news" />
-                ) : (
-                    <SuppressSymbolBottomAd />
-                )}
 
                 {/*
                  * `NewsList`는 지속 폴링 오류를 다시 던진다 — 바운더리가 없으면 `[symbol]/error.tsx`까지
@@ -304,6 +283,29 @@ export default async function NewsPage({ params }: Props) {
                 <NewsListErrorBoundary>
                     <NewsListSection symbol={upper} locale={locale} />
                 </NewsListErrorBoundary>
+
+                {/* 광고 — 목록을 다 본 뒤. AI 결론과 목록 사이에 두면 보러 온 뉴스가 그만큼 밀린다. 목록 안(기사 사이)은 링크 사이라 실수 클릭
+                    위험이 커서 쓰지 않는다. 받은 기사가 없는 화면에는 넣지 않고 레이아웃 공통 하단 광고도 끈다. */}
+                {newsItems.length > 0 ? (
+                    <AdSlot placement="news" />
+                ) : (
+                    <SuppressSymbolBottomAd />
+                )}
+
+                <NewsFactsSummary
+                    displayName={displayName}
+                    headingName={
+                        <SymbolHeadingName
+                            {...symbolHeadingName(
+                                displayName,
+                                upper,
+                                assetInfo?.koreanName
+                            )}
+                        />
+                    }
+                    assetClass={assetClass}
+                    items={newsItems}
+                />
 
                 {isEquity && (
                     <EventCalendarSection

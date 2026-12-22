@@ -87,7 +87,7 @@ describe('PlainAnalysisSwitch', () => {
         ).toContain('raw');
     });
 
-    /** 데스크톱 패널과 모바일 시트가 동시에 마운트되는 구조라 함께 갱신돼야 한다. */
+    /** 한 화면에 둘 이상(라이브 분석과 스냅샷 산문)이 있을 수 있어 함께 갱신돼야 한다. */
     it('같은 상태를 쓰는 두 인스턴스가 함께 전환된다', () => {
         render(
             <NextIntlClientProvider locale="ko" messages={messages}>

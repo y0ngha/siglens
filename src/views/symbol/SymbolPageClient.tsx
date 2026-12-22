@@ -5,8 +5,7 @@ import type {
     KrxTickTable,
     TierInfoDepth,
 } from '@y0ngha/siglens-core';
-import dynamic from 'next/dynamic';
-import { Suspense, useCallback, useMemo, type ReactNode } from 'react';
+import { Suspense, useMemo, type ReactNode } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { alertMarketOf } from '@/entities/mail-alert/lib/chartPriceAlert';
 import { useAssetInfo } from '@/entities/ticker/hooks/useAssetInfo';
@@ -18,9 +17,7 @@ import {
     marketProfileOf,
 } from '@/shared/config/marketProfile/registry';
 import { type MarketProfileId } from '@/shared/config/marketProfile/types';
-import { MOBILE_VIEWPORT_MEDIA_QUERY } from '@/shared/config/viewport';
 import { useHydrated } from '@/shared/hooks/useHydrated';
-import { useIsMobileViewport } from '@/shared/hooks/useIsMobileViewport';
 import { localePath } from '@/shared/i18n/locales';
 import { useResolvedLocale } from '@/shared/i18n/useResolvedLocale';
 import { timeframeLabel } from '@/shared/lib/timeframeLabel';
@@ -31,66 +28,13 @@ import { ChartErrorFallback } from '@/widgets/chart/ChartErrorFallback';
 import { ChartSkeleton } from '@/widgets/chart/ChartSkeleton';
 import { ExtendedHoursQuoteLine } from '@/widgets/extended-hours/ui/ExtendedHoursQuoteLine';
 import { ChartContent } from './ChartContent';
-import { SNAP_FULL } from './constants/mobileSheet';
-import { useMobileSheet } from './hooks/useMobileSheet';
 import { useTimeframeChange } from './hooks/useTimeframeChange';
-import type { MobileAnalysisSheet as MobileAnalysisSheetComponent } from './MobileAnalysisSheet';
 import { SymbolPageProvider } from './SymbolPageContext';
 import { ChartAnalysisNextActions } from './ui/chart/ChartAnalysisNextActions';
 import { ChartTimeframeBar } from './ui/chart/ChartTimeframeBar';
 import { symbolFactsSubject } from './utils/factsSubject';
 import type { HeaderDisplayName } from './utils/headerDisplayName';
 import { assetCategoryOf, tabsFor } from './utils/symbolTabsConfig';
-
-/**
- * `dynamic()`이 기대하는 default-export 모듈 형태. `MobileAnalysisSheet`는 named
- * export라 로더가 default로 감싸 넘겨야 한다.
- */
-type MobileAnalysisSheetModule = {
-    default: typeof MobileAnalysisSheetComponent;
-};
-
-/**
- * 시트 청크 로더. `dynamic()`과 아래 워밍이 **같은** 함수를 공유해야 webpack이
- * 동일 청크로 취급하고, 워밍으로 받아둔 모듈을 `dynamic()`이 재사용한다.
- */
-const importMobileAnalysisSheet = (): Promise<MobileAnalysisSheetModule> =>
-    import('./MobileAnalysisSheet').then(m => ({
-        default: m.MobileAnalysisSheet,
-    }));
-
-// vaul의 aria-hidden 주입이 hydration과 겹쳐 mismatch 발생 — ssr: false로 hydration 완료 후 마운트.
-const MobileAnalysisSheet = dynamic(importMobileAnalysisSheet, { ssr: false });
-
-/**
- * 시트 청크 **선인출**. 렌더 게이트(`isHydrated && isMobileViewport`)와 무관하게,
- * 이 모듈이 평가되는 즉시 청크를 받아둔다.
- *
- * 이게 없으면 청크 요청이 하이드레이션 완료 이후로 밀린다 — `ssr: false`라 초기
- * 번들에 없고, 조건부 렌더라 Next가 미리 당기지도 못하기 때문이다. iPhone 390×844 /
- * CPU 4배 실측에서 요청 시작이 **4,593ms**였고 다운로드는 190ms뿐이었다. 즉 병목은
- * 네트워크가 아니라 **요청이 시작되기까지의 대기**다.
- *
- * `useHydrated`가 `startTransition`으로 플래그를 올리는 점도 겹친다 — 저우선순위
- * 업데이트라 차트 렌더가 무거우면 React가 시트 마운트를 더 미룬다. 워밍은 그
- * 스케줄링과 독립적으로 네트워크를 먼저 진행시킨다.
- *
- * 모바일 폭에서만 받는다 — 데스크톱은 `md:hidden`으로 시트를 쓰지 않으므로 그냥
- * 낭비다. 실패는 삼킨다: 어차피 `dynamic()`이 렌더 시점에 다시 시도하고, 그때의
- * 실패는 Next의 기존 경로가 처리한다.
- *
- * `matchMedia` 존재 여부까지 확인하는 이유: 이 코드는 컴포넌트 밖 **모듈 최상위**라
- * 여기서 throw하면 모듈 평가 자체가 실패해 페이지 전체가 죽는다. jsdom처럼
- * `matchMedia`가 없는 환경이 실재한다. 워밍은 순수 최적화이므로 판정이 불가능하면
- * 조용히 건너뛰고 렌더 시점 `dynamic()`에 맡긴다.
- */
-if (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia(MOBILE_VIEWPORT_MEDIA_QUERY).matches
-) {
-    void importMobileAnalysisSheet().catch(() => {});
-}
 
 interface SymbolPageClientProps {
     symbol: string;
@@ -171,17 +115,7 @@ export function SymbolPageClient({
     headingBadge,
 }: SymbolPageClientProps) {
     const { tier, isTierHydrated, openTimeframeNudge } = useSymbolModel();
-    const {
-        sheetSnap,
-        setSheetSnap,
-        mobileSheetContent,
-        setMobileSheetContent,
-    } = useMobileSheet();
     const assetInfo = useAssetInfo(symbol);
-    const openMobileSheet = useCallback(
-        () => setSheetSnap(SNAP_FULL),
-        [setSheetSnap]
-    );
     // 서버가 넘긴 프로필이 우선이고, 없으면 자산 정보로 해석한다(미도착이면 undefined).
     // 프리·애프터마켓 한 줄은 미국 주식에만 붙는다 — 프로필을 확정할 수 없으면 붙이지
     // 않는다(서버 액션도 같은 판정을 다시 하지만 호출 자체를 아낀다).
@@ -210,7 +144,6 @@ export function SymbolPageClient({
     );
     const locale = useResolvedLocale();
     const isHydrated = useHydrated();
-    const isMobileViewport = useIsMobileViewport();
     // seed가 없으면 서버·하이드레이션 렌더에서 차트를 그리지 않는다(`hasBarsSeed` JSDoc).
     const canRenderChart = hasBarsSeed || isHydrated;
     // 차트 탭의 "AI에게 묻기" 링크는 떠 있는 버튼 대신 AI 패널 맨 아래에 흐른다(`globals.css`가
@@ -240,18 +173,23 @@ export function SymbolPageClient({
                 : { symbol: symbol.toUpperCase(), market: alertMarket },
         [alertMarket, symbol, timeframe]
     );
+    // 패널 끝과 모바일 액션 바가 같은 링크를 쓴다.
+    const askAiLink = useMemo(
+        () => (
+            <AskAiInlineLink
+                name={symbolAssetName}
+                localePrefix={localePath(locale, '/')}
+                timeframeLabel={timeframeLabel(timeframe, locale)}
+            />
+        ),
+        [symbolAssetName, locale, timeframe]
+    );
     const panelEndSlot = useMemo(
         () => (
             <ChartAnalysisNextActions
                 symbol={symbol.toUpperCase()}
                 overallHref={overallHref}
-                askAiLink={
-                    <AskAiInlineLink
-                        name={symbolAssetName}
-                        localePrefix={localePath(locale, '/')}
-                        timeframeLabel={timeframeLabel(timeframe, locale)}
-                    />
-                }
+                askAiLink={askAiLink}
                 alert={alertTarget}
                 questionChips={
                     <AskAiQuestionChips
@@ -261,7 +199,7 @@ export function SymbolPageClient({
                 }
             />
         ),
-        [symbol, overallHref, symbolAssetName, locale, timeframe, alertTarget]
+        [symbol, overallHref, askAiLink, symbolAssetName, locale, alertTarget]
     );
 
     return (
@@ -269,13 +207,9 @@ export function SymbolPageClient({
             indicatorCount={indicatorCount}
             skillCount={skillCount}
         >
-            {/* 모바일: page의 wrapper가 확정한 첫 뷰포트 높이를 flex-1로 받아
-                타임프레임 바와 차트 행이 나눈다.
-                데스크톱(md+): 높이를 놓는다(`md:flex-none`). 차트 컬럼과 AI 패널이
-                각자 `--symbol-chart-h`로 높이를 확정하고 패널은 내부 스크롤하므로
-                여기서 확정할 필요가 없다(배경은 ChartContent의 aside 주석). footer는
-                jail 형제로 push되어 스크롤 내려야 보인다. */}
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-secondary-900 text-secondary-200 md:flex-none md:overflow-visible">
+            {/* 모바일은 높이를 잡지 않고 페이지 한 장이 스크롤한다. md+: 차트 컬럼과 AI 패널이 각자
+                `--symbol-chart-h`로 높이를 확정하고 패널은 내부 스크롤한다(배경은 ChartContent의 분석 영역 주석). */}
+            <div className="flex flex-col bg-secondary-900 text-secondary-200">
                 {/* Chart-only timeframe controls live inside this chart container
                     so the layout header stays free of URL reads. */}
                 <ChartTimeframeBar
@@ -289,21 +223,19 @@ export function SymbolPageClient({
                     isTierHydrated={isTierHydrated}
                     timeframes={allowedTimeframes}
                     onLockedTimeframeClick={openTimeframeNudge}
-                    onOpenAnalysisSheet={openMobileSheet}
                 />
-                {/* md+: 높이를 놓는다(`md:flex-none`) — 높이는 ChartContent의 차트
-                    컬럼과 AI 패널이 `--symbol-chart-h`로 직접 들고 있다. 대신
-                    `md:min-h-(--symbol-chart-h)`를 남긴다 — Suspense
-                    중에는 자식이 `absolute inset-0` 스켈레톤뿐이라 이 행이 0으로
-                    접히고, 그러면 차트가 도착할 때 통째로 CLS가 난다. */}
+                {/* 높이는 ChartContent의 차트 영역이 직접 들고 있다. 대신 min-height를 남긴다 — Suspense
+                    중에는 자식이 `absolute inset-0` 스켈레톤뿐이라 이 행이 0으로 접히고, 그러면 차트가 도착할 때
+                    통째로 CLS가 난다. 모바일은 판정 띠 + 차트 상자 높이다. */}
                 <div
                     aria-busy={isTimeframeSwitching || undefined}
-                    className="relative flex min-h-0 flex-1 overflow-hidden md:min-h-(--symbol-chart-h) md:flex-none md:overflow-visible"
+                    className="relative flex min-h-[calc(var(--symbol-glance-h)+var(--symbol-mobile-chart-h))] md:min-h-(--symbol-chart-h)"
                 >
                     {/* 타임프레임 전환 중엔 새 봉이 올 때까지 이전 차트를 그대로 두고
                         (transition) 그 위를 덮어 "바뀌는 중"임을 즉시 보여준다. */}
                     {isTimeframeSwitching && (
-                        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-secondary-900/40">
+                        // 모바일은 행이 분석 본문까지 길어, 띠 + 차트 높이만 덮는다(스피너가 화면 밖으로 가지 않게).
+                        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-[calc(var(--symbol-glance-h)+var(--symbol-mobile-chart-h))] items-center justify-center bg-secondary-900/40 md:bottom-0 md:h-auto">
                             <Spinner size="xl" />
                         </div>
                     )}
@@ -332,13 +264,12 @@ export function SymbolPageClient({
                                     }
                                     hasCachedSeed={hasCachedSeed}
                                     isPastSeed={isPastSeed}
-                                    onMobileSheetContent={setMobileSheetContent}
                                     seedHasFormingBarTrimmed={
                                         seedHasFormingBarTrimmed
                                     }
                                     fmpSymbol={assetInfo?.fmpSymbol}
                                     panelEndSlot={panelEndSlot}
-                                    onOpenMobileSheet={openMobileSheet}
+                                    mobileAskAiLink={askAiLink}
                                     // 프리·애프터마켓 시세(표시 전용)는 `StockChart` 헤더 띠 안의
                                     // flex 칸(왼쪽, 메뉴 셋 앞)으로 렌더한다 — 제목 `h1` 행에 형제로
                                     // 두면 캡션이 나타날 때 h1 폭이 줄어 줄바꿈이 바뀐다. 호출은 사용자 입력이 있은 뒤에만 나간다
@@ -359,15 +290,6 @@ export function SymbolPageClient({
                         </Suspense>
                     </ErrorBoundary>
                 </div>
-                {/* Suspense 경계 밖에서 렌더링하여 타임프레임 전환 시 바텀시트가 사라지지 않도록 한다 */}
-                {isHydrated && isMobileViewport && (
-                    <MobileAnalysisSheet
-                        activeSnap={sheetSnap}
-                        onActiveSnapChange={setSheetSnap}
-                    >
-                        {mobileSheetContent}
-                    </MobileAnalysisSheet>
-                )}
             </div>
         </SymbolPageProvider>
     );

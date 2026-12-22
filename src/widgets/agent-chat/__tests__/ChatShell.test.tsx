@@ -500,16 +500,11 @@ describe('ChatShell chrome', () => {
         expect(trigger).toHaveAttribute('aria-expanded', 'false');
         fireEvent.click(trigger);
         expect(trigger).toHaveAttribute('aria-expanded', 'true');
-        // vaul renders `Drawer.Content` into a portal once open; assert the
-        // drawer's own (sr-only) title becomes reachable rather than relying
-        // on any particular internal vaul DOM structure.
-        await waitFor(() =>
-            expect(
-                screen.getAllByText(
-                    koMessage('widgets.agent-chat.ChatShell.9a7569')
-                ).length
-            ).toBeGreaterThanOrEqual(2)
-        ); // mobile-bar button label + drawer title
+        // vaul renders `Drawer.Content` into a portal once open; its (sr-only)
+        // title names the dialog.
+        expect(await findDrawer()).toHaveAccessibleName(
+            koMessage('widgets.agent-chat.ChatShell.9a7569')
+        );
     });
 
     /** 서랍은 화면 전체 높이라 사이트 헤더를 가린다 — 맨 위에서 홈으로 가거나 닫을 수 있어야 한다. */

@@ -117,9 +117,9 @@ function fitTextareaHeight(el: HTMLTextAreaElement): void {
 }
 
 /**
- * One surface holds the attached thumbnails, the textarea, and a toolbar row
- * below it (attach on the left, send while idle or stop while streaming on
- * the right) — the chat-product grammar users already know. The
+ * One surface holds the attached thumbnails and one row: attach, the textarea,
+ * then send while idle or stop while streaming. The box is one line high until
+ * the text needs more, so a phone keeps the screen for the answer. The
  * surface, not the textarea, carries the focus ring so the ring wraps the
  * whole control instead of drawing a box inside a box.
  */
@@ -337,28 +337,8 @@ export function Composer({
                         ))}
                     </ul>
                 )}
-                <textarea
-                    ref={textareaRef}
-                    name="message"
-                    value={text}
-                    onChange={e => setText(e.target.value)}
-                    onKeyDown={onKeyDown}
-                    onPaste={onPaste}
-                    rows={1}
-                    disabled={disabled}
-                    autoComplete="off"
-                    enterKeyHint={isTouch ? 'enter' : 'send'}
-                    aria-label={t('Composer.fdad68')}
-                    aria-invalid={overLimit || undefined}
-                    placeholder={t('Composer.placeholder')}
-                    className={cn(
-                        'block max-h-40 min-h-11 w-full resize-none bg-transparent px-2.5 py-2.5 text-[15px] leading-6 text-secondary-100 placeholder:text-secondary-400 focus-visible:outline-none',
-                        AI_FIELD_TOUCH_TEXT
-                    )}
-                    onInput={e => fitTextareaHeight(e.currentTarget)}
-                />
-                {/* 버튼은 입력칸과 다른 줄에 둔다. 줄 수와 상관없이 버튼 자리가 고정되고 입력칸이 전체 폭을 쓴다. */}
-                <div className="flex items-center justify-between gap-1">
+                {/* 첨부, 입력칸, 전송이 한 줄에 선다. 글이 길어지면 입력칸만 위로 자라고 버튼은 아래 끝에 남는다. */}
+                <div className="flex items-end gap-1">
                     <input
                         ref={fileInputRef}
                         type="file"
@@ -385,6 +365,26 @@ export function Composer({
                     >
                         <ImageIcon className="size-5" />
                     </button>
+                    <textarea
+                        ref={textareaRef}
+                        name="message"
+                        value={text}
+                        onChange={e => setText(e.target.value)}
+                        onKeyDown={onKeyDown}
+                        onPaste={onPaste}
+                        rows={1}
+                        disabled={disabled}
+                        autoComplete="off"
+                        enterKeyHint={isTouch ? 'enter' : 'send'}
+                        aria-label={t('Composer.fdad68')}
+                        aria-invalid={overLimit || undefined}
+                        placeholder={t('Composer.placeholder')}
+                        className={cn(
+                            'block max-h-40 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2.5 py-2.5 text-[15px] leading-6 text-secondary-100 placeholder:text-secondary-400 focus-visible:outline-none',
+                            AI_FIELD_TOUCH_TEXT
+                        )}
+                        onInput={e => fitTextareaHeight(e.currentTarget)}
+                    />
                     {streaming ? (
                         <button
                             type="button"

@@ -1,6 +1,5 @@
 import { render, screen } from '@testing-library/react';
 import type { AnalysisResponse, Timeframe } from '@y0ngha/siglens-core';
-import type { ComponentType } from 'react';
 import { useAssetInfo } from '@/entities/ticker/hooks/useAssetInfo';
 import { SymbolPageClient } from '@/views/symbol/SymbolPageClient';
 
@@ -10,15 +9,6 @@ vi.mock('@/widgets/extended-hours/ui/ExtendedHoursQuoteLine', () => ({
     ),
 }));
 
-vi.mock('@/views/symbol/MobileAnalysisSheet', () => ({
-    MobileAnalysisSheet: () => <div />,
-}));
-vi.mock('next/dynamic', () => ({
-    default: (loader: () => Promise<{ default: ComponentType }>) => {
-        void loader().catch(() => {});
-        return () => <div />;
-    },
-}));
 vi.mock('react-error-boundary', () => ({
     ErrorBoundary: ({ children }: { children: React.ReactNode }) => (
         <div>{children}</div>
@@ -34,9 +24,6 @@ vi.mock('@/widgets/chart/TimeframeSelector', () => ({
     TimeframeSelector: () => <div />,
 }));
 vi.mock('@/shared/hooks/useHydrated', () => ({ useHydrated: () => true }));
-vi.mock('@/shared/hooks/useIsMobileViewport', () => ({
-    useIsMobileViewport: () => false,
-}));
 vi.mock('@/views/symbol/ChartContent', () => ({
     ChartContent: ({
         chartHeaderStartSlot,
@@ -46,14 +33,6 @@ vi.mock('@/views/symbol/ChartContent', () => ({
 }));
 vi.mock('@/entities/ticker/hooks/useAssetInfo', () => ({
     useAssetInfo: vi.fn(() => undefined),
-}));
-vi.mock('@/views/symbol/hooks/useMobileSheet', () => ({
-    useMobileSheet: () => ({
-        sheetSnap: 0.2,
-        setSheetSnap: vi.fn(),
-        mobileSheetContent: null,
-        setMobileSheetContent: vi.fn(),
-    }),
 }));
 vi.mock('@/views/symbol/hooks/useTimeframeChange', () => ({
     useTimeframeChange: () => ({

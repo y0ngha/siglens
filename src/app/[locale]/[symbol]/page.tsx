@@ -36,7 +36,6 @@ import { resolveSymbolSeoContent } from '@/shared/lib/seoSymbol';
 import { chartSkillTotal } from '@/shared/lib/skillStats';
 import { symbolMetadataFromSeo } from '@/shared/lib/symbolMetadata';
 import { JsonLd } from '@/shared/ui/JsonLd';
-import { MobileSheetPlaceholder } from '@/views/symbol/MobileSheetPlaceholder';
 import { SymbolPageClient } from '@/views/symbol/SymbolPageClient';
 import { TechnicalFactsSummary } from '@/views/symbol/TechnicalFactsSummary';
 import { symbolFactsSubject } from '@/views/symbol/utils/factsSubject';
@@ -116,7 +115,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * 차트 탭 본문 — 차트·AI 패널(`SymbolPageClient`, 서버에서도 렌더)과 크롤용 서버 사본들(기술적 사실
- * 요약·모바일 시트 껍데기).
+ * 요약).
  *
  * `SymbolPageClient`는 Suspense로 감싸지 않는다. URL `tf`를 `useUrlSearchParam`으로 읽어 CSR bailout이
  * 없으므로 차트·AI 패널·가시 h1이 SSR HTML에 바로 박힌다. 경계를 두면 스트림 타이밍에 따라 fallback h1과
@@ -125,9 +124,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function SymbolPage({ params }: Props) {
     const { locale, ticker, segment } = await enterSymbolTabPage(params);
     // 번역·자산·스킬 수는 서로 독립이다.
-    const [tViews, tSeo, tFallback, { assetInfo, degraded }, skillCounts] =
+    const [tSeo, tFallback, { assetInfo, degraded }, skillCounts] =
         await Promise.all([
-            getTranslations('views.symbol'),
             getTranslations('shared.seo'),
             getTranslations('entities.analysis.fallback'),
             requireResolvableAsset(ticker),
@@ -269,15 +267,12 @@ export default async function SymbolPage({ params }: Props) {
                     있고 프로즈보다 DOM에서 먼저 와 heading 위계(WCAG 1.3.1)가 유지된다. 다른 탭으로 가는
                     교차 링크는 레이아웃 헤더의 탭 바(anchor라 크롤러도 따라간다)가 맡는다.
 
-                    jail도 main도 스크롤 컨테이너가 아니다 — 차트 높이만 차트 컬럼이 `--symbol-chart-h`로
-                    잡고(ChartContent), 그 위 모든 단은 콘텐츠만큼 자란다. 스크롤러는 문서와 AI 패널 둘이다. */}
+                    main은 스크롤 컨테이너가 아니다 — 차트 높이만 차트 컬럼이 직접 잡고(ChartContent), 그 위 모든
+                    단은 콘텐츠만큼 자란다. 스크롤러는 문서와 데스크톱 AI 패널 둘이다. */}
                 <main className="flex flex-1 flex-col">
-                    {/* 모바일에서는 이 wrapper가 첫 뷰포트 높이를 확정하고 안쪽 flex 체인이 그 잔여를
-                        나눈다. 높이는 차트 높이(`--symbol-chart-h`)에 차트 위 판정 띠(`ConclusionStrip`,
-                        `--symbol-glance-h`)를 더한 값이다 — 띠가 차트를 줄이지 않고 아래로 내린다(UX-10).
-                        데스크톱(md+)에서는 높이를 놓고, 차트 컬럼과 AI 패널이 각자 `--symbol-chart-h`로 확정 높이를
-                        든다. */}
-                    <div className="flex h-[calc(var(--symbol-chart-h)+var(--symbol-glance-h))] shrink-0 flex-col md:h-auto">
+                    {/* 높이는 안쪽이 정한다: 모바일은 페이지 한 장이 스크롤하고, md+는 차트 컬럼과 AI 패널이 각자
+                        `--symbol-chart-h`로 확정 높이를 든다. */}
+                    <div className="flex shrink-0 flex-col">
                         <HydrationBoundary state={dehydrate(queryClient)}>
                             <SymbolPageClient
                                 symbol={segment}
@@ -350,13 +345,6 @@ export default async function SymbolPage({ params }: Props) {
                                 />
                             </div>
                         )}
-                    {/* 모바일 바텀시트 SSR 껍데기 — 아래 산문과 같은 이유로 영구 서버 sibling이다. Suspense
-                        fallback에 두면 경계가 풀리는 순간(하이드레이션) React가 이 서브트리를 지우는데 실제
-                        시트는 그보다 늦게 마운트돼 그 사이 화면 하단이 빈다. 실제 시트가 DOM에 들어오면
-                        `body:has([data-vaul-drawer])` 규칙으로 CSS만 사라진다(`MobileSheetPlaceholder` JSDoc). */}
-                    <MobileSheetPlaceholder
-                        label={tViews('mobileSheet.aiAnalysis')}
-                    />
                 </main>
             </RouteMessages>
         </>

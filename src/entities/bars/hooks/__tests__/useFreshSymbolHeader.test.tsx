@@ -1,5 +1,5 @@
-vi.mock('@/entities/bars/actions/getSymbolFearGreedChipAction', () => ({
-    getSymbolFearGreedChipAction: vi.fn(),
+vi.mock('@/entities/bars/actions/getSymbolHeaderSnapshotAction', () => ({
+    getSymbolHeaderSnapshotAction: vi.fn(),
 }));
 
 import { renderHook, waitFor } from '@testing-library/react';
@@ -7,27 +7,31 @@ import type { FearGreedSnapshot } from '@y0ngha/siglens-core';
 import { act } from 'react';
 import type { Mock } from 'vitest';
 import { createQueryClientWrapper } from '@/__tests__/utils/createQueryClientWrapper';
-import { getSymbolFearGreedChipAction } from '@/entities/bars/actions/getSymbolFearGreedChipAction';
-import { useFreshFearGreedChip } from '@/entities/bars/hooks/useFreshFearGreedChip';
+import { getSymbolHeaderSnapshotAction } from '@/entities/bars/actions/getSymbolHeaderSnapshotAction';
+import { useFreshSymbolHeader } from '@/entities/bars/hooks/useFreshSymbolHeader';
+import type { SymbolHeaderSnapshot } from '@/entities/bars/lib/symbolHeaderSnapshot';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
 import {
     lastClosedSessionDate,
     previousSessionDate,
 } from '@/shared/lib/marketSessionDate';
 
-const mockAction = getSymbolFearGreedChipAction as Mock;
+const mockAction = getSymbolHeaderSnapshotAction as Mock;
 
 function snapshot(
     score: number,
     label: FearGreedSnapshot['label']
-): FearGreedSnapshot {
+): SymbolHeaderSnapshot {
     return {
-        score,
-        label,
-        groups: [],
-        confidence: 'normal',
-        sampleSize: 500,
-        warning: null,
+        fearGreed: {
+            score,
+            label,
+            groups: [],
+            confidence: 'normal',
+            sampleSize: 500,
+            warning: null,
+        },
+        close: { price: score, changePercent: 1, date: '2026-10-06' },
     };
 }
 
@@ -43,7 +47,7 @@ function currentSession(): string {
 function renderChip(snapshotSessionDate: string) {
     return renderHook(
         () =>
-            useFreshFearGreedChip({
+            useFreshSymbolHeader({
                 symbol: 'NVDA',
                 marketProfile: 'us-equity',
                 snapshot: SERVER_SNAPSHOT,
@@ -53,7 +57,7 @@ function renderChip(snapshotSessionDate: string) {
     );
 }
 
-describe('useFreshFearGreedChip', () => {
+describe('useFreshSymbolHeader', () => {
     beforeEach(() => {
         mockAction.mockReset();
     });
@@ -85,5 +89,19 @@ describe('useFreshFearGreedChip', () => {
         await waitFor(() => expect(mockAction).toHaveBeenCalled());
         await act(async () => {});
         expect(result.current).toEqual(SERVER_SNAPSHOT);
+    });
+
+    it('새 값에 칩이 없으면(봉 부족) 칩만 서버 값을 두고 종가는 바꾼다', async () => {
+        mockAction.mockResolvedValue({ ...FRESH_SNAPSHOT, fearGreed: null });
+        const older = previousSessionDate(US_SPEC, currentSession());
+
+        const { result } = renderChip(older);
+
+        await waitFor(() =>
+            expect(result.current).toEqual({
+                fearGreed: SERVER_SNAPSHOT.fearGreed,
+                close: FRESH_SNAPSHOT.close,
+            })
+        );
     });
 });

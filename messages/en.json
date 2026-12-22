@@ -2800,8 +2800,6 @@
                 "f97073": "(Opens in new tab)"
             },
             "CrossLinkCards": {
-                "7863c7": "Current Page",
-                "be1af0": "Other Analysis Tabs",
                 "next": "Read next"
             },
             "InfoTooltip": {
@@ -2820,6 +2818,9 @@
                 "regionLabel": "Select Region",
                 "regionUs": "US",
                 "summary": "Summary"
+            },
+            "MoreDetails": {
+                "label": "See details"
             },
             "NewsCardShell": {
                 "074b02": "(New tab)"
@@ -3536,6 +3537,9 @@
                 "quoteAsOfLoad": "Prices are as of when you opened the page.",
                 "quoteDelayed": "Prices are delayed by about {v0} minutes."
             },
+            "ChartMobileActionBar": {
+                "open": "See full analysis"
+            },
             "CongressSnapshotProse": {
                 "739702": "{v0} Congressional Trades Trend: {v1}",
                 "9a15c9": "Notable Figures",
@@ -3570,11 +3574,6 @@
                 "8a9040": "{v0} Fundamentals Overall Assessment: {v1}",
                 "af0480": "Risk Factors",
                 "categoryListLabel": "{v0} assessment by category"
-            },
-            "MobileAnalysisSheet": {
-                "1ce2db": "Drag up to view analysis details",
-                "2f1956": "AI Analysis Panel",
-                "3298a7": "Resize AI Analysis Panel"
             },
             "NewsSnapshotProse": {
                 "0e9c3d": "{v0} News Overall Sentiment: {v1}",
@@ -3711,8 +3710,8 @@
                 "extremeZoneMethodLink": "How records are grouped",
                 "extremeZonePeriodMarket": "Period: {v0} to {v1} (days with a score for this index)."
             },
-            "mobileSheet": {
-                "aiAnalysis": "AI analysis"
+            "headerPrice": {
+                "asOf": "Close, {date}"
             },
             "relatedGroup": {
                 "aiSemiValueChain": "AI semiconductor value chain",
@@ -4869,6 +4868,9 @@
                 "label": "Meaning"
             },
             "conclusion": {
+                "above": "{v0} above",
+                "below": "{v0} below",
+                "current": "Now",
                 "refreshed": "Just re-analyzed",
                 "refreshing": "New analysis running. Showing the last one.",
                 "sinceLastTitle": "Changes since last analysis ({date})",
@@ -4924,9 +4926,6 @@
             },
             "RecordEntryLink": {
                 "entry": "See how past analyses turned out"
-            },
-            "peekBar": {
-                "open": "See full analysis"
             }
         },
         "backtesting": {
@@ -5173,6 +5172,9 @@
                 "referenceDistance": "Reference target",
                 "referenceDistanceOf": "{v0} reference target"
             },
+            "TimeframeSelect": {
+                "label": "Timeframe"
+            },
             "TimeframeSelector": {
                 "a4632e": "Member-exclusive timeframe.",
                 "fd0418": "Checking permissions.",
@@ -5279,6 +5281,11 @@
                 "portfolioGroup": "{currency} Holdings",
                 "portfolioTitle": "My Holdings (Weight and P&L)",
                 "yearPartial": "{year} (Partial)"
+            },
+            "keyLevelLines": {
+                "invalidation": "Invalidation Price",
+                "resistance": "Resistance",
+                "support": "Support"
             }
         },
         "ask-ai-fab": {
@@ -6948,13 +6955,11 @@
             "NewsList": {
                 "850458": "View Original →",
                 "17ecc6": "Checking for latest news...",
-                "3ea27a": "Summary",
                 "8e5a3a": "Show more ({v0} remaining)",
                 "a61f43": "Existing news is displayed first, and new articles are automatically added as they arrive.",
                 "ac2367": "Recent News",
                 "b514aa": "Collecting news...",
                 "b75118": "No news in {v0}.",
-                "c67b87": "Body",
                 "d12df8": "AI analyzing..."
             },
             "NewsListErrorBoundary": {

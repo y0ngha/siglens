@@ -150,7 +150,6 @@ const props = {
     companyName: 'Apple',
     timeframe: '1Day' as const,
     timeframeChangeCount: 0,
-    onMobileSheetContent: vi.fn(),
     fmpSymbol: 'AAPL',
 };
 
@@ -363,7 +362,7 @@ describe('ChartContent', () => {
                 handleProgressFinished: vi.fn(),
             });
             renderChart();
-            // 모바일 바텀시트에서도 진행 상태가 보이도록, 작은 텍스트 배너 대신
+            // 진행 상태가 분명히 보이도록, 작은 텍스트 배너 대신
             // 스피너·페이즈를 갖춘 AnalysisProgress를 노출한다(이 PR의 핵심 동작).
             const progress = screen.getByTestId('analysis-progress');
             expect(progress).toBeInTheDocument();

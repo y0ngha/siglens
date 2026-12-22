@@ -58,11 +58,12 @@ vi.mock('@/entities/bars/server/loadBarsData', () => ({
 import type { BarsData } from '@y0ngha/siglens-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toSessionBarsData } from '@/entities/bars/lib/sessionBars';
+import { sessionCloseOf } from '@/entities/bars/lib/sessionClose';
 import { symbolFearGreedSnapshot } from '@/entities/bars/lib/symbolFearGreed';
 import { loadBarsData } from '@/entities/bars/server/loadBarsData';
 import {
     getSessionBarsStatic,
-    getSymbolFearGreedChipStatic,
+    getSymbolHeaderSnapshotStatic,
 } from '@/entities/bars/server/sessionBarsStaticCache';
 import { SESSION_KEYED_CACHE_REVALIDATE_SECONDS } from '@/shared/config/time';
 
@@ -122,11 +123,11 @@ describe('세션 키 — revalidate는 길게, 신선도는 키가 책임진다'
     it('키에 시장의 마지막 마감 세션 날짜가 들어가고 revalidate는 24h 이상이다', async () => {
         mockLoad.mockResolvedValue(dailyBars('2026-10-06', 120));
 
-        await getSymbolFearGreedChipStatic('AAPL', 'us-equity', 'AAPL');
+        await getSymbolHeaderSnapshotStatic('AAPL', 'us-equity', 'AAPL');
         await getSessionBarsStatic('AAPL', 'us-equity', 'AAPL');
 
         expect(cacheCalls.map(c => c.keyParts)).toEqual([
-            ['symbol-fg-chip-v1', 'AAPL', 'AAPL', '2026-10-06'],
+            ['symbol-header-v1', 'AAPL', 'AAPL', '2026-10-06'],
             ['session-bars-v1', 'AAPL', 'AAPL', '2026-10-06'],
         ]);
         for (const { options } of cacheCalls) {
@@ -141,7 +142,7 @@ describe('세션 키 — revalidate는 길게, 신선도는 키가 책임진다'
 
     it('세션이 넘어가면 새 키를 읽는다 — revalidate(24h)를 기다리지 않고 칩이 갱신된다', async () => {
         mockLoad.mockResolvedValueOnce(dailyBars('2026-10-06', 120));
-        const before = await getSymbolFearGreedChipStatic(
+        const before = await getSymbolHeaderSnapshotStatic(
             'AAPL',
             'us-equity',
             'AAPL'
@@ -151,7 +152,7 @@ describe('세션 키 — revalidate는 길게, 신선도는 키가 책임진다'
         vi.setSystemTime(new Date('2026-10-08T12:00:00Z'));
         nextRequest();
         mockLoad.mockResolvedValueOnce(dailyBars('2026-10-07', 121));
-        const after = await getSymbolFearGreedChipStatic(
+        const after = await getSymbolHeaderSnapshotStatic(
             'AAPL',
             'us-equity',
             'AAPL'
@@ -165,9 +166,9 @@ describe('세션 키 — revalidate는 길게, 신선도는 키가 책임진다'
     it('같은 세션 안의 다음 요청은 저장된 값을 읽는다 (provider 왕복 없음)', async () => {
         mockLoad.mockResolvedValue(dailyBars('2026-10-06', 120));
 
-        await getSymbolFearGreedChipStatic('AAPL', 'us-equity', 'AAPL');
+        await getSymbolHeaderSnapshotStatic('AAPL', 'us-equity', 'AAPL');
         nextRequest();
-        await getSymbolFearGreedChipStatic('AAPL', 'us-equity', 'AAPL');
+        await getSymbolHeaderSnapshotStatic('AAPL', 'us-equity', 'AAPL');
 
         expect(mockLoad).toHaveBeenCalledTimes(1);
     });
@@ -177,10 +178,10 @@ describe('세션 키 — revalidate는 길게, 신선도는 키가 책임진다'
         vi.setSystemTime(new Date('2026-10-06T01:00:00Z'));
         mockLoad.mockResolvedValue(dailyBars('2026-10-02', 120));
 
-        await getSymbolFearGreedChipStatic('005930', 'kr-equity', '005930.KS');
+        await getSymbolHeaderSnapshotStatic('005930', 'kr-equity', '005930.KS');
 
         expect(cacheCalls[0]?.keyParts).toEqual([
-            'symbol-fg-chip-v1',
+            'symbol-header-v1',
             '005930',
             '005930.KS',
             '2026-10-02',
@@ -190,10 +191,10 @@ describe('세션 키 — revalidate는 길게, 신선도는 키가 책임진다'
     it('크립토는 UTC 어제가 키다', async () => {
         mockLoad.mockResolvedValue(dailyBars('2026-10-06', 120));
 
-        await getSymbolFearGreedChipStatic('BTCUSD', 'crypto');
+        await getSymbolHeaderSnapshotStatic('BTCUSD', 'crypto');
 
         expect(cacheCalls[0]?.keyParts).toEqual([
-            'symbol-fg-chip-v1',
+            'symbol-header-v1',
             'BTCUSD',
             '',
             '2026-10-06',
@@ -207,16 +208,19 @@ describe('값 — 세션 날짜까지로 자른 봉에서 계산한다', () => {
         const raw = dailyBars('2026-10-07', 121);
         mockLoad.mockResolvedValue(raw);
 
-        const chip = await getSymbolFearGreedChipStatic(
+        const chip = await getSymbolHeaderSnapshotStatic(
             'AAPL',
             'us-equity',
             'AAPL'
         );
 
-        expect(chip).not.toBeNull();
-        expect(chip).toEqual(
-            symbolFearGreedSnapshot(toSessionBarsData(raw, '2026-10-06'))
-        );
+        const sessionBars = toSessionBarsData(raw, '2026-10-06');
+        expect(chip.fearGreed).not.toBeNull();
+        expect(chip).toEqual({
+            fearGreed: symbolFearGreedSnapshot(sessionBars),
+            close: sessionCloseOf(sessionBars.bars),
+        });
+        expect(chip.close?.date).toBe('2026-10-06');
     });
 
     it('공포·탐욕 탭 본문의 축소 봉과 칩은 같은 입력이다 (한 요청의 provider 왕복도 하나)', async () => {
@@ -224,7 +228,7 @@ describe('값 — 세션 날짜까지로 자른 봉에서 계산한다', () => {
         mockLoad.mockResolvedValue(raw);
 
         const [chip, bars] = await Promise.all([
-            getSymbolFearGreedChipStatic('AAPL', 'us-equity', 'AAPL'),
+            getSymbolHeaderSnapshotStatic('AAPL', 'us-equity', 'AAPL'),
             getSessionBarsStatic('AAPL', 'us-equity', 'AAPL'),
         ]);
 
@@ -233,7 +237,7 @@ describe('값 — 세션 날짜까지로 자른 봉에서 계산한다', () => {
         expect(bars.bars.at(-1)?.time).toBe(
             Date.parse('2026-10-06T00:00:00Z') / 1000
         );
-        expect(chip).toEqual(symbolFearGreedSnapshot(bars));
+        expect(chip.fearGreed).toEqual(symbolFearGreedSnapshot(bars));
     });
 
     it('소문자 ticker도 대문자로 키잉한다', async () => {
@@ -267,7 +271,7 @@ describe('저장하지 않는 값', () => {
     it('롱테일 종목도 lagging이면 1h 핀을 건다 (큐레이션 여부 무관)', async () => {
         mockLoad.mockResolvedValue(dailyBars('2026-10-05', 120));
 
-        await getSymbolFearGreedChipStatic('ZZZZQ', 'us-equity');
+        await getSymbolHeaderSnapshotStatic('ZZZZQ', 'us-equity');
 
         expect(mockShortenIncomplete).toHaveBeenCalledTimes(1);
         expect(cacheStore.size).toBe(0);
@@ -279,9 +283,9 @@ describe('저장하지 않는 값', () => {
         vi.setSystemTime(new Date('2026-10-07T01:00:00Z'));
         mockLoad.mockResolvedValue(dailyBars('2026-10-02', 120));
 
-        await getSymbolFearGreedChipStatic('005930', 'kr-equity', '005930.KS');
+        await getSymbolHeaderSnapshotStatic('005930', 'kr-equity', '005930.KS');
         nextRequest();
-        await getSymbolFearGreedChipStatic('005930', 'kr-equity', '005930.KS');
+        await getSymbolHeaderSnapshotStatic('005930', 'kr-equity', '005930.KS');
 
         expect(cacheCalls.at(-1)?.keyParts.at(-1)).toBe('2026-10-06');
         // 저장되지 않으므로 렌더마다 다시 읽는다 — 1h 핀이 그 빈도를 시간당 1회로 묶는다.
@@ -292,7 +296,7 @@ describe('저장하지 않는 값', () => {
         vi.setSystemTime(new Date('2026-10-07T12:00:00Z'));
         nextRequest();
         mockLoad.mockResolvedValue(dailyBars('2026-10-07', 121));
-        await getSymbolFearGreedChipStatic('005930', 'kr-equity', '005930.KS');
+        await getSymbolHeaderSnapshotStatic('005930', 'kr-equity', '005930.KS');
         expect(cacheCalls.at(-1)?.keyParts.at(-1)).toBe('2026-10-07');
         expect(cacheStore.size).toBe(1);
     });
@@ -329,19 +333,19 @@ describe('저장하지 않는 값', () => {
         expect(mockShortenIncomplete).not.toHaveBeenCalled();
     });
 
-    it('봉 0개면 칩은 null이다', async () => {
+    it('봉 0개면 칩과 종가가 비어 있다', async () => {
         mockLoad.mockResolvedValue(dailyBars('2026-10-06', 0));
 
         await expect(
-            getSymbolFearGreedChipStatic('AAPL', 'us-equity', 'AAPL')
-        ).resolves.toBeNull();
+            getSymbolHeaderSnapshotStatic('AAPL', 'us-equity', 'AAPL')
+        ).resolves.toEqual({ fearGreed: null, close: null });
     });
 
     it('provider 예외는 그대로 던지고 큐레이션 종목은 revalidate를 낮춘다', async () => {
         mockLoad.mockRejectedValue(new Error('FMP 402'));
 
         await expect(
-            getSymbolFearGreedChipStatic('AAPL', 'us-equity', 'AAPL')
+            getSymbolHeaderSnapshotStatic('AAPL', 'us-equity', 'AAPL')
         ).rejects.toThrow('FMP 402');
         expect(mockShortenRevalidate).toHaveBeenCalledTimes(1);
     });

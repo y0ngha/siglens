@@ -4,9 +4,10 @@ import {
     QueryClient,
 } from '@tanstack/react-query';
 import { getTranslations } from 'next-intl/server';
-import { FreshChipSymbolLayoutHeader } from '@/app/[locale]/[symbol]/_components/FreshChipSymbolLayoutHeader';
+import { FreshSymbolLayoutHeader } from '@/app/[locale]/[symbol]/_components/FreshSymbolLayoutHeader';
 import type { SymbolTabParams } from '@/app/[locale]/[symbol]/_lib/symbolTabEntry';
-import { getSymbolFearGreedChipStatic } from '@/entities/bars/server/sessionBarsStaticCache';
+import type { SymbolHeaderSnapshot } from '@/entities/bars/lib/symbolHeaderSnapshot';
+import { getSymbolHeaderSnapshotStatic } from '@/entities/bars/server/sessionBarsStaticCache';
 import { requestSessionWindow } from '@/shared/api/market/requestSessionWindow';
 import { assetInfoSeedUpdatedAt } from '@/shared/config/assetInfoSeed';
 import { marketProfileOf } from '@/shared/config/marketProfile/registry';
@@ -18,6 +19,12 @@ import {
     SYMBOL_SUB_TAB_KEYS,
     type SymbolSubTabKey,
 } from '@/views/symbol/utils/symbolTabsConfig';
+
+/** 조회가 실패한 머리. 칩은 "데이터 부족"이고 가격 줄은 없다. */
+const EMPTY_HEADER_SNAPSHOT: SymbolHeaderSnapshot = {
+    fearGreed: null,
+    close: null,
+};
 
 interface SymbolLayoutChromeProps {
     /** `[locale]/[symbol]` 세그먼트 파라미터(레이아웃이 받은 그대로). */
@@ -63,7 +70,7 @@ export async function SymbolLayoutChrome({
     //
     // Next 16.3은 렌더 중 읽힌 `unstable_cache` revalidate의 최솟값으로 라우트를 clamp한다. 레이아웃은
     // 9개 탭 전부가 읽으므로, 6h 봉 캐시를 여기서 읽으면 12h·24h를 선언한 탭이 전부 6h로 재생성된다.
-    // `getSymbolFearGreedChipStatic`은 스냅샷만 담고 키에 시장의 마지막 마감 세션 날짜를 넣어
+    // `getSymbolHeaderSnapshotStatic`은 스냅샷만 담고 키에 시장의 마지막 마감 세션 날짜를 넣어
     // revalidate를 24h로 둔다 — 세션이 넘어가면 다음 재생성이 새 키를 읽어 칩이 묵지 않는다
     // (`sessionBarsStaticCache.ts` JSDoc). 값은 공포·탐욕 탭 본문과 같은 축소 봉·같은 세션 키에서
     // 계산한다. 탭들의 revalidate 관계는 `src/__tests__/guards/symbolTabRevalidateClamp.test.ts`가 고정한다.
@@ -79,19 +86,19 @@ export async function SymbolLayoutChrome({
     // 탭 페이지의 `BreadcrumbList` JSON-LD와 같은 `shared.symbolTab` 키라 둘이 글자까지 같다.
     // 칩 값은 탭마다 ISR HTML에 박힌다. 거의 찾지 않는 탭은 며칠 묵은 HTML이 stale로 나가 CDN에 머물러
     // 지난 세션 값이 보였다 — 계산한 세션 날짜를 함께 넘겨, 브라우저가 더 새 세션을 보면 칩만 다시 받게
-    // 한다(`FreshChipSymbolLayoutHeader`). 날짜는 칩 캐시 키와 같은 요청 단위 값이다.
+    // 한다(`FreshSymbolLayoutHeader`). 날짜는 칩 캐시 키와 같은 요청 단위 값이다.
     const marketProfile = marketProfileOf(assetInfo);
-    const [fearGreedSnapshot, tUi, tTab] = await Promise.all([
-        getSymbolFearGreedChipStatic(
+    const [snapshot, tUi, tTab] = await Promise.all([
+        getSymbolHeaderSnapshotStatic(
             symbol.toUpperCase(),
             marketProfile,
             assetInfo.fmpSymbol
         ).catch((e: unknown) => {
             console.error(
-                '[SymbolLayout] getSymbolFearGreedChipStatic failed:',
+                '[SymbolLayout] getSymbolHeaderSnapshotStatic failed:',
                 redactDbErrorForLog(e)
             );
-            return null;
+            return EMPTY_HEADER_SNAPSHOT;
         }),
         getTranslations({ locale, namespace: 'shared.ui' }),
         getTranslations({ locale, namespace: 'shared.symbolTab' }),
@@ -104,11 +111,13 @@ export async function SymbolLayoutChrome({
 
     return (
         <HydrationBoundary state={dehydrate(queryClient)}>
-            <FreshChipSymbolLayoutHeader
+            <FreshSymbolLayoutHeader
                 symbol={symbol}
                 marketProfile={marketProfile}
-                chipSessionDate={requestSessionWindow(marketProfile).current}
-                fearGreedSnapshot={fearGreedSnapshot}
+                snapshotSessionDate={
+                    requestSessionWindow(marketProfile).current
+                }
+                snapshot={snapshot}
                 breadcrumbLabel={tUi('Breadcrumb.46c31f')}
                 tabCrumbLabels={tabCrumbLabels}
             />

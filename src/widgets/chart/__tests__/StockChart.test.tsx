@@ -654,6 +654,17 @@ describe('StockChart', () => {
         expect(options?.timeScale).toEqual({ visible: false });
     });
 
+    it('lets vertical touch drags scroll the page', () => {
+        render(<StockChart bars={mockBars} timeframe="1Day" />);
+
+        expect(mockCreateChart).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({
+                handleScroll: { vertTouchDrag: false },
+            })
+        );
+    });
+
     it('adds a candlestick series', () => {
         render(<StockChart bars={mockBars} timeframe="1Day" />);
 

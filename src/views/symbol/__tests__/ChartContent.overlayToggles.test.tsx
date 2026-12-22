@@ -219,7 +219,6 @@ const props = {
     companyName: 'Apple',
     timeframe: '1Day' as const,
     timeframeChangeCount: 0,
-    onMobileSheetContent: vi.fn(),
     fmpSymbol: 'AAPL',
 };
 
@@ -249,7 +248,23 @@ describe('ChartContent — StockChart·AnalysisPanel 차트 작도 상태 배선
         ).toBe(true);
     });
 
-    it('메뉴(StockChart.onSetOverlayVisible)로 끄면 패널의 hiddenOverlayKeys에 반영된다', async () => {
+    it('처음에는 작도와 매매 가격선이 모두 꺼져 있다', async () => {
+        render(
+            <ChartContent
+                {...props}
+                initialAnalysis={FALLBACK_ANALYSIS}
+                initialAnalysisFailed={true}
+            />
+        );
+        await screen.findByTestId('stock-chart');
+
+        expect(
+            stockChartProps.current.hiddenOverlayKeys?.has('pattern-1')
+        ).toBe(true);
+        expect(stockChartProps.current.actionPricesVisible).toBe(false);
+    });
+
+    it('메뉴(StockChart.onSetOverlayVisible)로 켜면 패널의 hiddenOverlayKeys에 반영된다', async () => {
         render(
             <ChartContent
                 {...props}
@@ -260,15 +275,15 @@ describe('ChartContent — StockChart·AnalysisPanel 차트 작도 상태 배선
         await screen.findByTestId('stock-chart');
 
         act(() => {
-            stockChartProps.current.onSetOverlayVisible?.(['pattern-1'], false);
+            stockChartProps.current.onSetOverlayVisible?.(['pattern-1'], true);
         });
 
         expect(
             analysisPanelProps.current.hiddenOverlayKeys?.has('pattern-1')
-        ).toBe(true);
+        ).toBe(false);
     });
 
-    it('패널(AnalysisPanel.onToggleOverlay)로 다시 켜면 메뉴의 hiddenOverlayKeys에서 빠진다', async () => {
+    it('패널(AnalysisPanel.onToggleOverlay)로 켜면 메뉴의 hiddenOverlayKeys에서 빠진다', async () => {
         render(
             <ChartContent
                 {...props}
@@ -278,9 +293,6 @@ describe('ChartContent — StockChart·AnalysisPanel 차트 작도 상태 배선
         );
         await screen.findByTestId('stock-chart');
 
-        act(() => {
-            stockChartProps.current.onSetOverlayVisible?.(['pattern-1'], false);
-        });
         expect(
             stockChartProps.current.hiddenOverlayKeys?.has('pattern-1')
         ).toBe(true);
@@ -294,7 +306,7 @@ describe('ChartContent — StockChart·AnalysisPanel 차트 작도 상태 배선
         ).toBe(false);
     });
 
-    it('매매 가격선: 메뉴에서 끄면 StockChart·AnalysisPanel 둘 다 꺼지고, 패널에서 다시 켜면 둘 다 켜진다', async () => {
+    it('매매 가격선: 메뉴에서 켜면 StockChart·AnalysisPanel 둘 다 켜지고, 패널에서 끄면 둘 다 꺼진다', async () => {
         render(
             <ChartContent
                 {...props}
@@ -303,24 +315,83 @@ describe('ChartContent — StockChart·AnalysisPanel 차트 작도 상태 배선
             />
         );
         await screen.findByTestId('stock-chart');
-        expect(stockChartProps.current.actionPricesVisible).toBe(true);
-        expect(analysisPanelProps.current.actionPricesVisible).toBe(true);
-
-        act(() => {
-            stockChartProps.current.onSetOverlayVisible?.(
-                [ACTION_PRICES_ITEM_KEY],
-                false
-            );
-        });
-
         expect(stockChartProps.current.actionPricesVisible).toBe(false);
         expect(analysisPanelProps.current.actionPricesVisible).toBe(false);
 
         act(() => {
-            analysisPanelProps.current.onActionPricesVisibilityChange?.(true);
+            stockChartProps.current.onSetOverlayVisible?.(
+                [ACTION_PRICES_ITEM_KEY],
+                true
+            );
         });
 
         expect(stockChartProps.current.actionPricesVisible).toBe(true);
         expect(analysisPanelProps.current.actionPricesVisible).toBe(true);
+
+        act(() => {
+            analysisPanelProps.current.onActionPricesVisibilityChange?.(false);
+        });
+
+        expect(stockChartProps.current.actionPricesVisible).toBe(false);
+        expect(analysisPanelProps.current.actionPricesVisible).toBe(false);
+    });
+
+    describe('모바일에서 카드로 작도를 켤 때', () => {
+        const scrollIntoView = vi.fn();
+        beforeEach(() => {
+            scrollIntoView.mockClear();
+            Element.prototype.scrollIntoView = scrollIntoView;
+        });
+        afterEach(() => {
+            vi.unstubAllGlobals();
+        });
+
+        const renderAt = async (mobile: boolean): Promise<void> => {
+            vi.stubGlobal('matchMedia', (query: string) => ({
+                matches: mobile,
+                media: query,
+                addEventListener: vi.fn(),
+                removeEventListener: vi.fn(),
+            }));
+            render(
+                <ChartContent
+                    {...props}
+                    initialAnalysis={FALLBACK_ANALYSIS}
+                    initialAnalysisFailed={true}
+                />
+            );
+            await screen.findByTestId('stock-chart');
+        };
+
+        it.each([
+            [
+                '패턴 카드',
+                () => analysisPanelProps.current.onToggleOverlay?.('pattern-1'),
+            ],
+            [
+                '매매 가격선 버튼',
+                () =>
+                    analysisPanelProps.current.onActionPricesVisibilityChange?.(
+                        !analysisPanelProps.current.actionPricesVisible
+                    ),
+            ],
+        ])(
+            '%s는 차트로 데려가고, 끌 때는 그대로 둔다',
+            async (_name, press) => {
+                await renderAt(true);
+                act(() => press());
+                expect(scrollIntoView).toHaveBeenCalledTimes(1);
+                act(() => press());
+                expect(scrollIntoView).toHaveBeenCalledTimes(1);
+            }
+        );
+
+        it('데스크톱에서는 차트가 옆에 있어 움직이지 않는다', async () => {
+            await renderAt(false);
+            act(() =>
+                analysisPanelProps.current.onToggleOverlay?.('pattern-1')
+            );
+            expect(scrollIntoView).not.toHaveBeenCalled();
+        });
     });
 });

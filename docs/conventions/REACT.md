@@ -481,7 +481,7 @@ onSignal(() => { if (!claimSessionSlot()) return; setTimeout(open, delay); });
 
 #### CR-9 — A DOM id in a reusable component comes from `useId`
 
-A hard-coded `id` (for `htmlFor`, `aria-describedby`, `aria-controls`) is duplicated whenever the component renders twice on one page (desktop plus mobile sheet, list rows). Generate it with `useId()` and derive related ids from it; an id nothing references is removed.
+A hard-coded `id` (for `htmlFor`, `aria-describedby`, `aria-controls`) is duplicated whenever the component renders twice on one page (responsive copies, list rows). Generate it with `useId()` and derive related ids from it; an id nothing references is removed.
 
 ```tsx
 // ❌

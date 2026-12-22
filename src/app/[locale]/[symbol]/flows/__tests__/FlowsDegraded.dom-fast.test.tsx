@@ -13,7 +13,7 @@ describe('FlowsDegraded', () => {
         );
     });
 
-    it('일시 장애 안내와 크로스링크(flows가 현재 페이지)를 그린다', () => {
+    it('일시 장애 안내와 크로스링크를 그린다', () => {
         render(
             <FlowsDegraded displayName="애플" symbol="AAPL" krListing={false} />
         );
@@ -21,7 +21,9 @@ describe('FlowsDegraded', () => {
             screen.getByText(koMessage('app.symbol.flows.degradedTitle'))
         ).toBeInTheDocument();
         expect(
-            screen.getByText(koMessage('shared.ui.CrossLinkCards.7863c7'))
+            screen.getByRole('region', {
+                name: koMessage('shared.ui.CrossLinkCards.next'),
+            })
         ).toBeInTheDocument();
     });
 

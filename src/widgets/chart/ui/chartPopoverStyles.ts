@@ -2,7 +2,7 @@
  * 차트 헤더 띠(`StockChart`의 h-8 줄)의 팝오버 패널 공통 클래스 — "보조지표"(`IndicatorMenu`)·"차트 작도"(`ChartOverlayMenu`)·
  * 톱니바퀴 "차트 설정"(`ChartSettingsMenu`)이 `ChartPopoverPanel`로 같은 표면을 쓴다.
  * 좌표(`top`·`left`·`width`·`maxHeight`)는 `ChartPopoverPanel`이 인라인으로 정한다 — 여기에는 모양만 둔다.
- * `z-60`은 모바일 AI 시트(z-50) 위다. Tailwind가 클래스를 찾도록 리터럴로 둔다.
+ * `z-60`은 차트 액션 바(z-40)와 헤더(z-50) 위다. Tailwind가 클래스를 찾도록 리터럴로 둔다.
  */
 export const CHART_POPOVER_PANEL =
     'fixed z-60 flex flex-col overflow-y-auto overscroll-contain rounded-lg border border-secondary-700 bg-secondary-900 p-1.5 shadow-2xl outline-none';

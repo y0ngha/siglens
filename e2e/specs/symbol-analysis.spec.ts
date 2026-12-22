@@ -33,7 +33,7 @@ import { signupThrowawayUser } from '../support/signupThrowawayUser';
  *     clock would stall those timers and the summary would never appear).
  *   - The analysis lives in the desktop `<aside>` (`md:flex`, hidden on mobile);
  *     Desktop Chrome's default 1280px viewport keeps it visible, so we never
- *     need the mobile bottom-sheet path here.
+ *     need the mobile layout here.
  *
  * Fixture anchors asserted on:
  *   - `fixture.technical.summary` starts with "E2E 고정 분석 결과" — a stable
@@ -53,8 +53,8 @@ test.describe('symbol analysis: cached-fixture short-circuit renders', () => {
         // progress-finishing animation has elapsed — its presence proves the
         // submit short-circuit fired and the deterministic fixture (not a
         // placeholder / real LLM output) drove the render. Scope to the desktop
-        // analysis panel (named `<section>` → role="region", "AI 차트 분석") so the off-screen mobile-sheet
-        // copy of the same text never triggers a strict-mode violation.
+        // analysis panel (named `<section>` → role="region", "AI 차트 분석") so other
+        // copies of the same text never trigger a strict-mode violation.
         await expect(
             page
                 .getByRole('region', {
@@ -64,7 +64,7 @@ test.describe('symbol analysis: cached-fixture short-circuit renders', () => {
         ).toBeVisible({ timeout: ANALYSIS_RENDER_TIMEOUT_MS });
     });
 
-    test('shows the "한눈에 보기" card above the panel with its three rows', async ({
+    test('shows the "한눈에 보기" card above the panel with its price rows', async ({
         page,
     }) => {
         test.skip(
@@ -89,7 +89,7 @@ test.describe('symbol analysis: cached-fixture short-circuit renders', () => {
             })
         ).toBeVisible();
 
-        // 픽스처 분석이 렌더된 뒤: 헤드라인은 픽스처의 추세(neutral)를 읽고, 행 셋의 라벨이 있다.
+        // 픽스처 분석이 렌더된 뒤: 헤드라인은 픽스처의 추세(neutral)를 읽고, 행 넷(저항선, 지금, 지지선, 흐름이 깨지는 가격)이 있다.
         // 비회원은 값 칸이 "회원 전용"이거나 가격이라 내용은 단언하지 않고 비어 있지 않음만 본다.
         await expect(
             panel.getByText(ANALYSIS_FIXTURE_SUMMARY_PREFIX, { exact: false })
@@ -105,6 +105,7 @@ test.describe('symbol analysis: cached-fixture short-circuit renders', () => {
             )
         ).toBeVisible();
         await expect(card.locator('dl > div > dd')).toHaveText([
+            /\S/,
             /\S/,
             /\S/,
             /\S/,

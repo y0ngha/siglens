@@ -1,0 +1,63 @@
+'use client';
+
+import type { IPriceLine, ISeriesApi, UTCTimestamp } from 'lightweight-charts';
+import { LineStyle } from 'lightweight-charts';
+import { useTranslations } from 'next-intl';
+import type { RefObject } from 'react';
+import { useEffect, useRef } from 'react';
+import { CHART_COLORS } from '@/shared/lib/chartColors';
+import { DEFAULT_LINE_WIDTH } from '../constants';
+import type { ChartKeyLevels } from '../types';
+
+interface UseKeyLevelLinesParams {
+    seriesRef: RefObject<ISeriesApi<'Candlestick', UTCTimestamp> | null>;
+    keyLevels: ChartKeyLevels;
+}
+
+/**
+ * 차트가 기본으로 그리는 세 가격선: 저항선, 지지선, 흐름이 깨지는 가격. "한눈에 보기" 카드가 가격으로 보여 주는 값만
+ * 받는다(가려졌거나 없는 값은 `null`이라 선이 없다). 나머지 작도는 "차트 작도" 메뉴에서 켠다.
+ */
+export function useKeyLevelLines({
+    seriesRef,
+    keyLevels: { resistance, support, invalidation },
+}: UseKeyLevelLinesParams): void {
+    const t = useTranslations('widgets.chart.keyLevelLines');
+
+    const linesRef = useRef<IPriceLine[]>([]);
+
+    // 앞서 그은 선은 다음 실행이 지운다. 정리 함수에서 지우면 차트가 먼저 사라진 뒤 지운 시리즈를 건드린다
+    // (`useActionRecommendationOverlay`와 같은 방식).
+    useEffect(() => {
+        const series = seriesRef.current;
+        for (const line of linesRef.current) series?.removePriceLine(line);
+        linesRef.current = [];
+        if (series === null) return;
+        const draw = (
+            price: number | null,
+            color: string,
+            title: string
+        ): IPriceLine[] =>
+            price === null
+                ? []
+                : [
+                      series.createPriceLine({
+                          price,
+                          color,
+                          lineWidth: DEFAULT_LINE_WIDTH,
+                          lineStyle: LineStyle.Solid,
+                          axisLabelVisible: true,
+                          title,
+                      }),
+                  ];
+        linesRef.current = [
+            ...draw(resistance, CHART_COLORS.resistanceLine, t('resistance')),
+            ...draw(support, CHART_COLORS.supportLine, t('support')),
+            ...draw(
+                invalidation,
+                CHART_COLORS.invalidationLine,
+                t('invalidation')
+            ),
+        ];
+    }, [seriesRef, resistance, support, invalidation, t]);
+}

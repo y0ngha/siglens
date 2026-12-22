@@ -2897,8 +2897,6 @@
                 "f97073": "(새 탭에서 열림)"
             },
             "CrossLinkCards": {
-                "7863c7": "지금 보는 페이지예요",
-                "be1af0": "다른 분석 탭",
                 "next": "이어서 볼 분석"
             },
             "InfoTooltip": {
@@ -2921,6 +2919,9 @@
             "ModelAccessBadge": {
                 "byok": "내 키 필요",
                 "member": "회원"
+            },
+            "MoreDetails": {
+                "label": "자세히 보기"
             },
             "NewsCardShell": {
                 "074b02": "(새 탭)"
@@ -4245,6 +4246,9 @@
                 "quoteAsOfLoad": "시세는 페이지를 연 시점 기준이에요.",
                 "quoteDelayed": "시세는 약 {v0}분 늦게 나와요."
             },
+            "ChartMobileActionBar": {
+                "open": "분석 전체 보기"
+            },
             "CongressSnapshotProse": {
                 "739702": "{v0} 의회 거래 동향: {v1}",
                 "9a15c9": "주목할 인물",
@@ -4279,11 +4283,6 @@
                 "8a9040": "{v0} 펀더멘털 종합 평가: {v1}",
                 "af0480": "위험 요인",
                 "categoryListLabel": "{v0} 카테고리별 평가 목록"
-            },
-            "MobileAnalysisSheet": {
-                "1ce2db": "위로 끌어올리면 분석 전체를 볼 수 있어요",
-                "2f1956": "AI 분석 패널",
-                "3298a7": "AI 분석 패널 크기 조절"
             },
             "NewsSnapshotProse": {
                 "0e9c3d": "{v0} 뉴스 종합 심리: {v1}",
@@ -4424,8 +4423,8 @@
                 "topFactor": "{v0}개 지표 중 {v1} 지표가 평소와 가장 달라요. 과거 값의 {v2}% 지점으로 평소보다 {v3} 나와 있어요.",
                 "vsAnchor": "{v0} 대비 {v1}점 "
             },
-            "mobileSheet": {
-                "aiAnalysis": "AI 분석"
+            "headerPrice": {
+                "asOf": "{date} 종가"
             },
             "relatedGroup": {
                 "aiSemiValueChain": "AI 반도체 밸류체인",
@@ -4775,8 +4774,11 @@
                 "verdictNoEdge": "다른 날에 같은 폭으로 잡은 목표보다 더 잘 닿지는 않았어요."
             },
             "conclusion": {
+                "above": "{v0} 위",
                 "analyzedAt": "분석 시각",
+                "below": "{v0} 아래",
                 "caveat": "분석 시점까지의 흐름을 정리한 내용이며, 예측이 아니에요.",
+                "current": "지금",
                 "htfAligned": "{v0} 추세는 {v1} 흐름이고, 이 차트와 같은 방향이에요.",
                 "htfMixed": "{v0} 추세는 {v1} 흐름이고, 이 차트와 방향이 뚜렷하게 겹치지 않아요.",
                 "htfOpposed": "{v0} 추세는 {v1} 흐름이고, 이 차트와 반대 방향이에요.",
@@ -4878,9 +4880,6 @@
                 "reanalyze": "다시 분석하기",
                 "reanalyzeCooldown": "{minutes, plural, =0 {{seconds}초} other {{seconds, plural, =0 {{minutes}분} other {{minutes}분 {seconds}초}}}} 뒤에 다시 분석할 수 있어요",
                 "signupSkillUpsell": "회원가입하면 {v0}개 분석 기법을 모두 적용한 상세 분석을 받아볼 수 있어요."
-            },
-            "peekBar": {
-                "open": "분석 전체 보기"
             },
             "planCheck": {
                 "aboveEntryZone": "현재가가 권장 진입 구간보다 {v0}% 높아요. 이 계획은 눌림을 기다리는 것을 전제로 해요.",
@@ -5485,6 +5484,9 @@
                 "referenceDistance": "참고 목표",
                 "referenceDistanceOf": "{v0} 참고 목표"
             },
+            "TimeframeSelect": {
+                "label": "봉 주기"
+            },
             "TimeframeSelector": {
                 "a4632e": "회원 전용 시간 프레임입니다.",
                 "fd0418": "권한을 확인하는 중입니다.",
@@ -5510,6 +5512,11 @@
                 "trend": "추세",
                 "volatility": "변동성",
                 "volume": "거래량"
+            },
+            "keyLevelLines": {
+                "invalidation": "흐름이 깨지는 가격",
+                "resistance": "저항선",
+                "support": "지지선"
             }
         },
         "congress": {
@@ -7169,13 +7176,11 @@
             "NewsList": {
                 "850458": "원문 보기 →",
                 "17ecc6": "최신 뉴스 확인 중…",
-                "3ea27a": "요약",
                 "8e5a3a": "더보기 ({v0}개 남음)",
                 "a61f43": "기존 뉴스를 먼저 보여 드리고, 새로 들어온 기사가 있으면 자동으로 더해요.",
                 "ac2367": "최근 뉴스",
                 "b514aa": "뉴스 수집 중…",
                 "b75118": "{v0} 동안 들어온 뉴스가 없어요.",
-                "c67b87": "본문",
                 "d12df8": "AI 분석 중…"
             },
             "NewsListErrorBoundary": {

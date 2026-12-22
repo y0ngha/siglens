@@ -44,7 +44,7 @@ export function MobileDrawerPanel({
 
     return createPortal(
         <>
-            {/* z-70: 모바일 분석 시트(z-50)·AI 버튼(z-60) 위에 떠야 한다. 검색 오버레이(z-70)와는
+            {/* z-70: 차트 액션 바(z-40)·AI 버튼(z-60) 위에 떠야 한다. 검색 오버레이(z-70)와는
                 동시에 열리지 않는다. */}
             {isOpen && (
                 <div

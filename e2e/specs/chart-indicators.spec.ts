@@ -3,8 +3,7 @@ import { test, expect } from '../support/fixtures';
 
 /**
  * 차트 보조지표 설정 팝오버 — 헤더 띠 "보조지표" 메뉴 → 카테고리 체크박스/period 칩 → 닫기("차트 작도" 메뉴와 같은 앵커드 팝오버).
- * 데스크톱(chromium)만 실행(@webkit 미태깅): 모바일 시트의 Radix aria-hidden이
- * role 쿼리를 방해하는 이슈를 피한다(symbol-tabs.spec.ts 참조). canvas 반영 대신
+ * 데스크톱(chromium)만 실행(@webkit 미태깅): 보조지표 메뉴는 데스크톱 배치로 검증한다. canvas 반영 대신
  * 모달 UI 흐름을 검증한다 — 차트 데이터에 비의존이라 안정적이다.
  */
 test.describe('chart indicator settings popover', () => {

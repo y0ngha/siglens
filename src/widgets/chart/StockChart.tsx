@@ -39,6 +39,7 @@ import { useExtendedGapTimes } from './hooks/useExtendedGapTimes';
 import { useExtendedSessionBand } from './hooks/useExtendedSessionBand';
 import { useIndicatorPaneCharts } from './hooks/useIndicatorPaneCharts';
 import { useIndicatorVisibility } from './hooks/useIndicatorVisibility';
+import { useKeyLevelLines } from './hooks/useKeyLevelLines';
 import { useOverlayLegend } from './hooks/useOverlayLegend';
 import { usePaneLabels } from './hooks/usePaneLabels';
 import { usePaneResizeOnToggle } from './hooks/usePaneResizeOnToggle';
@@ -49,7 +50,7 @@ import { useRightGutter } from './hooks/useRightGutter';
 import { useSmcZones } from './hooks/useSmcZones';
 import type { IndicatorHookParams } from './model/chartHookParams';
 import { OverlayLegend } from './OverlayLegend';
-import type { ToggleSetting } from './types';
+import type { ChartKeyLevels, ToggleSetting } from './types';
 import { ChartHeaderBar } from './ui/ChartHeaderBar';
 import { ExtendedHoursLegendBadge } from './ui/ExtendedHoursLegendBadge';
 import { withChartOnlyMaPeriods } from './utils/chartMaPeriods';
@@ -62,6 +63,11 @@ import {
 } from './utils/levelLabelGutter';
 import { buildPaneLabels } from './utils/paneLabelUtils';
 
+const NO_KEY_LEVELS: ChartKeyLevels = {
+    resistance: null,
+    support: null,
+    invalidation: null,
+};
 const EMPTY_CHART_OVERLAYS: ChartOverlay[] = [];
 const EMPTY_OVERLAY_ITEMS: readonly OverlayMenuItem[] = [];
 const EMPTY_REFERENCE_ONLY_KEYS: ReadonlySet<string> = new Set();
@@ -102,6 +108,8 @@ interface StockChartProps {
     actionPrices?: ValidatedActionPrices;
     reconciledActionPrices?: ReconciledActionLineData;
     actionPricesVisible?: boolean;
+    /** 늘 그리는 세 가격선(저항선, 지지선, 흐름이 깨지는 가격). 없으면 그리지 않는다. */
+    keyLevels?: ChartKeyLevels;
     /** 차트 인스턴스가 준비되면 호출된다. 거래량 차트와 visible range 동기화에 사용된다. */
     onChartReady?: (chart: IChartApi) => void;
     /** 차트가 제거되기 직전에 호출된다. 구독 해제에 사용된다. */
@@ -162,6 +170,7 @@ export function StockChart({
     actionPrices,
     reconciledActionPrices,
     actionPricesVisible = true,
+    keyLevels = NO_KEY_LEVELS,
     onChartReady,
     onChartRemove,
     ticker,
@@ -268,6 +277,8 @@ export function StockChart({
         isVisible: actionPricesVisible,
         lineWidth: DEFAULT_LINE_WIDTH,
     });
+
+    useKeyLevelLines({ seriesRef, keyLevels });
 
     useSmcZones({ seriesRef, smc: indicators.smc, isVisible: visible.smc });
 

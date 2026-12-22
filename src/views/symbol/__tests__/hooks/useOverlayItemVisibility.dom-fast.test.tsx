@@ -1,91 +1,64 @@
 import { renderHook, act } from '@testing-library/react';
 import { useOverlayItemVisibility } from '@/views/symbol/hooks/useOverlayItemVisibility';
 
+const ITEMS = ['p1', 'p2'];
+const ANALYZED_AT = '2026-09-29T00:00:00.000Z';
+
+function renderVisibility(resetKey = ANALYZED_AT) {
+    return renderHook(({ key }) => useOverlayItemVisibility(key, ITEMS), {
+        initialProps: { key: resetKey },
+    });
+}
+
 describe('useOverlayItemVisibility', () => {
-    it('starts with everything visible and no highlight', () => {
-        const { result } = renderHook(() =>
-            useOverlayItemVisibility('2026-09-29T00:00:00.000Z')
-        );
-        expect(result.current.hiddenKeys.size).toBe(0);
+    it('처음에는 모든 항목이 꺼져 있고 강조도 없다', () => {
+        const { result } = renderVisibility();
+        expect([...result.current.hiddenKeys]).toEqual(ITEMS);
         expect(result.current.highlightedKey).toBeNull();
     });
 
-    it('setVisible(keys, false) hides multiple keys at once; setVisible(keys, true) shows them again', () => {
-        const { result } = renderHook(() =>
-            useOverlayItemVisibility('2026-09-29T00:00:00.000Z')
-        );
+    it('여러 항목을 한 번에 켜고 하나만 다시 끌 수 있다', () => {
+        const { result } = renderVisibility();
 
-        act(() => {
-            result.current.setVisible(['p1', 'p2'], false);
-        });
-        expect(result.current.hiddenKeys.has('p1')).toBe(true);
-        expect(result.current.hiddenKeys.has('p2')).toBe(true);
+        act(() => result.current.setVisible(['p1', 'p2'], true));
+        expect(result.current.hiddenKeys.size).toBe(0);
 
+        act(() => result.current.setVisible(['p1'], false));
+        expect([...result.current.hiddenKeys]).toEqual(['p1']);
+    });
+
+    it('강조는 같은 key를 풀 때만 풀린다', () => {
+        const { result } = renderVisibility();
+
+        act(() => result.current.setHighlighted('p1'));
+        expect(result.current.highlightedKey).toBe('p1');
+
+        act(() => result.current.clearHighlighted('p2'));
+        expect(result.current.highlightedKey).toBe('p1');
+
+        act(() => result.current.clearHighlighted('p1'));
+        expect(result.current.highlightedKey).toBeNull();
+    });
+
+    it('분석이 바뀌면 켠 항목과 강조가 기본 상태로 돌아간다', () => {
+        const { result, rerender } = renderVisibility();
         act(() => {
             result.current.setVisible(['p1'], true);
-        });
-        expect(result.current.hiddenKeys.has('p1')).toBe(false);
-        expect(result.current.hiddenKeys.has('p2')).toBe(true);
-    });
-
-    it('setHighlighted sets the highlighted key; clearHighlighted only clears when it matches (idempotent)', () => {
-        const { result } = renderHook(() =>
-            useOverlayItemVisibility('2026-09-29T00:00:00.000Z')
-        );
-
-        act(() => {
             result.current.setHighlighted('p1');
         });
-        expect(result.current.highlightedKey).toBe('p1');
 
-        // 다른 key를 clear해도 아무 일도 없다(멱등 해제).
-        act(() => {
-            result.current.clearHighlighted('p2');
-        });
-        expect(result.current.highlightedKey).toBe('p1');
+        rerender({ key: '2026-09-29T01:00:00.000Z' });
 
-        act(() => {
-            result.current.clearHighlighted('p1');
-        });
-        expect(result.current.highlightedKey).toBeNull();
-
-        // 이미 해제된 key를 다시 clear해도 에러 없이 그대로 null.
-        act(() => {
-            result.current.clearHighlighted('p1');
-        });
+        expect([...result.current.hiddenKeys]).toEqual(ITEMS);
         expect(result.current.highlightedKey).toBeNull();
     });
 
-    it('resets hiddenKeys and highlightedKey to defaults when analyzedAt changes', () => {
-        const { result, rerender } = renderHook(
-            ({ analyzedAt }) => useOverlayItemVisibility(analyzedAt),
-            { initialProps: { analyzedAt: '2026-09-29T00:00:00.000Z' } }
-        );
+    it('같은 분석이 다시 렌더되면 켠 항목을 유지한다', () => {
+        const { result, rerender } = renderVisibility();
+        act(() => result.current.setVisible(['p1'], true));
 
-        act(() => {
-            result.current.setVisible(['p1'], false);
-            result.current.setHighlighted('p1');
-        });
-        expect(result.current.hiddenKeys.has('p1')).toBe(true);
-        expect(result.current.highlightedKey).toBe('p1');
+        rerender({ key: ANALYZED_AT });
 
-        rerender({ analyzedAt: '2026-09-29T01:00:00.000Z' });
-
-        expect(result.current.hiddenKeys.size).toBe(0);
-        expect(result.current.highlightedKey).toBeNull();
-    });
-
-    it('does not reset state when re-rendered with the same analyzedAt', () => {
-        const { result, rerender } = renderHook(
-            ({ analyzedAt }) => useOverlayItemVisibility(analyzedAt),
-            { initialProps: { analyzedAt: '2026-09-29T00:00:00.000Z' } }
-        );
-
-        act(() => {
-            result.current.setVisible(['p1'], false);
-        });
-        rerender({ analyzedAt: '2026-09-29T00:00:00.000Z' });
-
-        expect(result.current.hiddenKeys.has('p1')).toBe(true);
+        expect([...result.current.hiddenKeys]).toEqual(['p2']);
     });
 });

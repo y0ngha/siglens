@@ -182,10 +182,13 @@ test.describe('home page', () => {
      * 실제 홈은 시황 구역이 최대 12줄까지 늘어나지만 E2E 픽스처에는 발행된 글이 한 편뿐이라(`support/marketDailySeed.ts`)
      * CI 실측은 그보다 짧다. 운영자 요청은 상한을 늘리는 쪽이어서 낮추지 않고 직전 값(모바일 5,700px·데스크톱 3,740px)을
      * 그대로 둔다. 더 풍성해진 구역을 위한 여유로 의도한 값이다.
+     *
+     * 2026-12-22 운영자 요청: 예시 카드 한 장을 넘겨 보는 종목 카드 10장으로 바꿨다. 로컬 실측 데스크톱 3,974px이라 데스크톱
+     * 상한만 4,000px로 올린다. 모바일은 인기 종목을 접어 그대로다.
      */
     for (const { name, width, height, ceiling } of [
         { name: 'mobile 390x844', width: 390, height: 844, ceiling: 5700 },
-        { name: 'desktop 1440x900', width: 1440, height: 900, ceiling: 3740 },
+        { name: 'desktop 1440x900', width: 1440, height: 900, ceiling: 4000 },
     ]) {
         test(`페이지 길이가 ${name}에서 상한 이하다`, async ({
             page,

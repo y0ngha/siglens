@@ -16,7 +16,7 @@ export interface CategoryCardProps {
      * 카드(`/news/us` 등)처럼 카테고리 slug로 표현되지 않는 목적지가 있다.
      */
     href: string;
-    /** One-sentence category intro shown below the heading. Differentiates each card from thin-duplicate content. */
+    /** One-sentence category intro shown below the headlines. Differentiates each card from thin-duplicate content. */
     description: string;
     /**
      * Pre-fetched headline strings for the preview list. The caller is
@@ -38,9 +38,9 @@ export interface CategoryCardProps {
 /**
  * Server component: hub card linking to `href`.
  *
- * Renders a linked heading, the description, an optional digest line, up to
+ * Renders a linked heading, an optional digest line, up to
  * `PREVIEW_HEADLINE_LIMIT` truncated headline previews (or a fallback line when
- * none remain), and a decorative "더보기" link to the same destination.
+ * none remain), the description (headlines are what people came for), and a decorative "더보기" link to the same destination.
  *
  * No `'use client'` — this is an RSC-safe pure presentation component with
  * no client-side state or browser-only APIs.
@@ -60,15 +60,15 @@ export function CategoryCard({
             )}
         >
             <CardTitleLink label={label} href={href} />
-            <p className="mb-3 text-xs leading-relaxed text-secondary-400">
-                {description}
-            </p>
             {digestLine !== null && (
                 <p className="mb-3 text-sm leading-relaxed text-secondary-300">
                     {digestLine}
                 </p>
             )}
             <PreviewHeadlineList label={label} headlines={previewHeadlines} />
+            <p className="mt-auto mb-2 text-xs leading-relaxed text-secondary-400">
+                {description}
+            </p>
             <CardMoreLink href={href} />
         </article>
     );

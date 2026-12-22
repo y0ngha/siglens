@@ -189,7 +189,6 @@ function renderChart(
             timeframeChangeCount={0}
             initialAnalysis={{} as AnalysisResponse}
             initialAnalysisFailed={false}
-            onMobileSheetContent={vi.fn()}
             marketProfile={marketProfile}
         />
     );
