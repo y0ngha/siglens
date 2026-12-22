@@ -17,18 +17,33 @@ describe('fetchOverallPeek', () => {
     afterEach(() => fetchSpy.mockReset());
     afterAll(() => fetchSpy.mockRestore());
 
-    it('GET 쿼리로 묻고 결과를 돌려준다', async () => {
+    it('GET 쿼리로 묻고 분석과 쉬운 글을 함께 돌려준다', async () => {
         fetchSpy.mockResolvedValueOnce(
-            Response.json({ result: { headlineKo: '저장된 종합' } })
+            Response.json({
+                result: { headlineKo: '저장된 종합' },
+                plain: '쉬운 글',
+            })
         );
 
         await expect(fetchOverallPeek(REQUEST)).resolves.toEqual({
-            headlineKo: '저장된 종합',
+            data: { headlineKo: '저장된 종합' },
+            plain: '쉬운 글',
         });
         expect(fetchSpy).toHaveBeenCalledWith(
             '/api/analysis/overall-peek?symbol=AAPL&tf=1Day&model=deepseek-v4.1-flash&locale=ko',
             expect.objectContaining({})
         );
+    });
+
+    it('롤링 배포 중 옛 서버처럼 plain이 없으면 null로 읽는다', async () => {
+        fetchSpy.mockResolvedValueOnce(
+            Response.json({ result: { headlineKo: '저장된 종합' } })
+        );
+
+        await expect(fetchOverallPeek(REQUEST)).resolves.toEqual({
+            data: { headlineKo: '저장된 종합' },
+            plain: null,
+        });
     });
 
     it('깊은 생각을 켰으면 reasoning=1을 싣는다', async () => {

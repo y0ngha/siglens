@@ -14,6 +14,7 @@ import { RailFooter } from './RailFooter';
 
 interface GuestRailProps {
     readonly loginHref: string;
+    readonly signupHref: string;
     readonly siteUrl: string;
     readonly localePrefix: string;
 }
@@ -21,6 +22,7 @@ interface GuestRailProps {
 /** 로그인 안내 카드와 레일 푸터를 그린다. */
 export function GuestRail({
     loginHref,
+    signupHref,
     siteUrl,
     localePrefix,
 }: GuestRailProps) {
@@ -49,15 +51,24 @@ export function GuestRail({
                 <p className="mt-1.5 text-xs leading-5 text-secondary-400">
                     {t('Sidebar.guestBody')}
                 </p>
-                <a
-                    href={loginHref}
-                    className={cn(
-                        BUTTON_OUTLINE,
-                        'mt-3 min-h-11 rounded-lg px-4 text-sm'
-                    )}
-                >
-                    {t('Sidebar.guestCta')}
-                </a>
+                <div className="mt-3 flex items-center gap-1">
+                    <a
+                        href={loginHref}
+                        className={cn(
+                            BUTTON_OUTLINE,
+                            'min-h-11 rounded-lg px-4 text-sm'
+                        )}
+                    >
+                        {t('Sidebar.guestCta')}
+                    </a>
+                    {/* 모바일 대화 화면은 헤더 햄버거를 감추므로 가입도 여기서 간다. `lg`부터는 헤더에 회원가입이 있다. */}
+                    <a
+                        href={signupHref}
+                        className="inline-flex min-h-11 items-center rounded px-3 text-sm font-medium text-primary-400 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none lg:hidden"
+                    >
+                        {t('Sidebar.guestSignup')}
+                    </a>
+                </div>
             </div>
             <div className="flex-1" />
             <RailFooter siteUrl={siteUrl} localePrefix={localePrefix} />

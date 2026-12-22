@@ -45,8 +45,8 @@ export function AiAnalysisAwaitingSection({
             aria-labelledby={headingId}
             className={cn(SURFACE_CARD, 'p-4 sm:p-6', className)}
         >
-            {/* 제목과 시작 버튼을 한 줄에 둔다. 모바일 분석 시트의 접힌 띠(화면 아래 약 17%)에서도 버튼이 보여야
-                한다 — 예전처럼 설명 문장 아래에 두면 버튼이 띠 밖으로 밀려, 버튼을 누르라는 문장만 보였다. */}
+            {/* 제목과 시작 버튼을 한 줄에 둔다 — 설명 문장 아래에 두면 좁고 낮은 화면에서 버튼이 밀려나
+                버튼을 누르라는 문장만 보였다. */}
             <div className="flex items-center justify-between gap-3">
                 <h2
                     id={headingId}

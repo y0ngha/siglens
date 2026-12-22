@@ -33,6 +33,7 @@ import {
     cooldownUntilFromNow,
     rethrowStreamError,
     toAnalysisOutcome,
+    toPastAnalysis,
     type AnalysisSubmitOutcome,
     type AnalyzeMutationVariables,
     type RunAnalysisActionResult,
@@ -51,15 +52,17 @@ interface UseAnalysisOptions {
      */
     initialAnalysisFailed: boolean;
     /**
-     * 서버가 캐시에서 읽은 진짜 분석을 seed로 그렸는가(`page.tsx`의 `peekAnalysisStatic` HIT). 생략하면 `false`.
+     * 서버가 읽은 진짜 분석(캐시 HIT 또는 최근 7일의 지난 분석)을 seed로 그렸는가(`page.tsx`). 생략하면 `false`.
      *
      * 참이면 seed를 결과로 바로 보인다. 마운트 재시도는 그대로 보내되 조용한 제출(`background`)이라 진행 화면을
-     * 띄우지 않고 seed를 비우지 않으며, 결과가 오면 갈아 끼운다. seed는 늘 무료 등급·reasoning 끔·포지션 버킷
-     * 없음의 캐시라(`peekAnalysisStaticCache`) 회원 결과나 비회원의 하루 무료 공개와 다를 수 있다 — 그래서
+     * 띄우지 않고 seed를 비우지 않으며, 결과가 오면 갈아 끼운다. seed는 늘 무료 등급으로 거른, 보유 맞춤이
+     * 아닌 값이라(`peekAnalysisStatic`, 없으면 이력의 `peekPastAnalysisStatic`) 회원 결과나 비회원의 하루 무료 공개와 다를 수 있다 — 그래서
      * 조용한 요청이 끝날 때까지 `isSeedRefreshing`을 세워 잠긴 가격 줄을 자리표시로 두게 한다.
      * `initialAnalysisFailed`처럼 마운트 때 한 번만 읽는다.
      */
     hasCachedSeed?: boolean;
+    /** seed가 지금 창의 분석이 아니라 지난 분석인가. 참이면 새 분석이 실패했을 때 알린다. 생략하면 `false`. */
+    isPastSeed?: boolean;
     fmpSymbol?: string;
     /**
      * 타임프레임이 변경된 누적 횟수. SymbolPageClient에서 추적하여 전달한다.
@@ -185,6 +188,7 @@ export function useAnalysis({
     initialLockedInfoDepth = [],
     initialAnalysisFailed,
     hasCachedSeed = false,
+    isPastSeed = false,
     fmpSymbol,
     timeframeChangeCount,
     modelId,
@@ -226,6 +230,11 @@ export function useAnalysis({
     const [meter, setMeter] = useState<MeterState | null>(null);
     const [isAwaitingInteraction, setIsAwaitingInteraction] = useState(false);
     /**
+     * 도는 제출이 먼저 보내 준 지난 분석을 보이는 중인가. 참이면 화면에 볼 결과가 있으므로 진행 화면을 띄우지 않고,
+     * 가격대가 이미 보는 사람의 등급으로 걸러져 있어 자리표시도 두지 않는다. 다음 제출이 시작되면 내려간다.
+     */
+    const [isPastShown, setIsPastShown] = useState(false);
+    /**
      * onMutate가 화면을 비우기 직전의 상태 스냅샷.
      *
      * 서버가 `reanalyze_cooldown`으로 거절하면 새 결과가 오지 않으므로, 이 값으로
@@ -246,6 +255,7 @@ export function useAnalysis({
     // (갱신은 아래 useLayoutEffect에서 — 렌더 중 ref 쓰기는 금지).
     const analysisResultRef = useRef<AnalysisResponse | null>(analysisResult);
     const isPersonalizedRef = useRef(isPersonalized);
+    const isPastShownRef = useRef(isPastShown);
     const plainRef = useRef<string | null>(plain);
     // 초기 마운트 시 서버 분석 실패 여부를 캡처한다.
     // useState 초기화로 마운트 시 1회만 평가되며, 이후 prop 변경이 있어도 갱신되지 않는다.
@@ -372,6 +382,16 @@ export function useAnalysis({
                     ...(mutCacheOnly ? { cacheOnly: true } : {}),
                 },
                 signal: controller.signal,
+                onPast: payload => {
+                    // 그사이 새 제출이 시작됐으면 그 화면의 값이 아니다.
+                    if (streamAbortRef.current !== controller) return;
+                    const past = toPastAnalysis(payload);
+                    if (past === null) return;
+                    setAnalysisResult(past.result);
+                    setLockedInfoDepth(past.lockedInfoDepth);
+                    setMeter(past.meter);
+                    setIsPastShown(true);
+                },
             })
                 .then(result => toAnalysisOutcome(result, streamMessages))
                 .catch((err: unknown) =>
@@ -383,6 +403,7 @@ export function useAnalysis({
             // 제출보다 오래 남으면 안 된다. 여기서 내리지 않으면 뒤이은 제출이 실패했을 때
             // 오류 배너 대신 이미 열린 게이트의 "AI 분석 시작" 버튼이 남는다.
             setIsAwaitingInteraction(false);
+            setIsPastShown(false);
             // 조용한 제출은 서버가 그린 캐시 seed 위에서 돈다. 보고 있는 결과·쉽게보기·배지·미터를 비우지 않고,
             // 결과가 오면 onSuccess가 갈아 끼운다(비우면 seed가 사라졌다가 같은 분석으로 다시 그려진다).
             if (variables.background === true) return;
@@ -435,7 +456,7 @@ export function useAnalysis({
                 // 조용한 갱신이 새로 만든 분석으로 seed를 바꿨다 — 화면이 한 번 알린다. 캐시 히트는 시각이 달라도
                 // 방금 만든 분석이 아니므로(회원 키의 오래된 항목 등) 알리지 않는다.
                 if (
-                    variables.background === true &&
+                    (variables.background === true || isPastShownRef.current) &&
                     data.status === 'done' &&
                     nextResult.analyzedAt !== undefined &&
                     nextResult.analyzedAt !== latestSeedAnalyzedAtRef.current
@@ -476,8 +497,8 @@ export function useAnalysis({
             }
         },
         onError: (error, { force, background }) => {
-            // 조용한 갱신의 실패는 화면에 오류로 띄우지 않는다(아래 `analysisError`) — 보고 있는 캐시 seed는 여전히 맞는
-            // 분석이다. 대신 서버 로그로 보낸다(`reportClientError`, 페이지 로드당 상한이 있다). 다른 제출이 끊고 들어와
+            // 조용한 갱신의 실패는 보고 있는 것이 지금 창의 분석이면 화면에 띄우지 않고, 지난 분석이면 띄운다(아래
+            // `analysisError`). 어느 쪽이든 서버 로그로 보낸다(`reportClientError`, 페이지 로드당 상한이 있다). 다른 제출이 끊고 들어와
             // 중단된 경우(AbortError)는 실패가 아니라 보내지 않는다.
             if (background === true && error.name !== 'AbortError') {
                 reportClientError(error, 'useAnalysis.backgroundRefresh');
@@ -595,7 +616,10 @@ export function useAnalysis({
     // 캐시 미스 대기 화면이 그만큼 늦게 뜬다. 캐시 seed가 있으면 그 구간도 분석 중이 아니다 — 그 뒤에 오는 것은
     // 조용한 제출이고, 진행 화면이 seed를 가리면 이미 받은 분석을 기다리게 된다.
     const isAnalyzing =
-        (isSubmitting && !isCacheOnlySubmit && !isBackgroundSubmit) ||
+        (isSubmitting &&
+            !isCacheOnlySubmit &&
+            !isBackgroundSubmit &&
+            !isPastShown) ||
         (!hasCachedSeedAtMount && isMountRetryWaiting);
     // seed가 있는 마운트는 반드시 재시도를 보내므로(`initialAnalysisFailed`) 첫 제출이 끝날 때까지가 갱신 구간이다.
     // 재시도가 없는 마운트(`initialAnalysisFailed=false`)에 세우면 잠긴 줄이 영원히 자리표시로 남는다.
@@ -607,13 +631,22 @@ export function useAnalysis({
     const isSeedRefreshing =
         hasCachedSeedAtMount &&
         initialAnalysisFailedAtMount &&
-        !isFirstSubmitSettled;
-    const isSeedRequestInFlight = isSubmitting && isBackgroundSubmit;
-    // 조용한 갱신(캐시 seed 위의 마운트 재시도)이 실패해도 seed는 그대로 맞는 분석이라 오류 배너를 띄우지 않는다.
-    const analysisError = isBackgroundSubmit
-        ? null
-        : (submitError?.message ?? null);
+        !isPastShown &&
+        // 입력을 기다리는 동안(캐시 전용 조회가 미스)에도 가격대는 아직 정해지지 않았다 — 입력이 오면 새로 받는다.
+        (!isFirstSubmitSettled ||
+            isAwaitingInteraction ||
+            (isSubmitting && isBackgroundSubmit));
+    const isSeedRequestInFlight =
+        isSubmitting && (isBackgroundSubmit || isPastShown);
+    // 조용한 갱신이 실패해도 지금 창의 seed는 맞는 분석이라 오류 배너를 띄우지 않는다. 보이는 것이 지난 분석이면 새로
+    // 만들지 못했다고 알린다 — 말없이 두면 며칠 전 분석을 새 결과로 읽는다.
+    const analysisError =
+        isBackgroundSubmit && !isPastSeed && !isPastShown
+            ? null
+            : (submitError?.message ?? null);
+    // 지난 분석이 먼저 떠 진행 화면을 내릴 때도 마무리 애니메이션으로 가리지 않는다.
     const isInstantResponse =
+        isPastShown ||
         submitData?.status === 'cached' ||
         submitData?.status === 'reanalyze_cooldown';
     // 쿨다운은 종목·타임프레임별이다. 서버 조회는 버튼에 다가갈 때로 미뤘으므로
@@ -677,6 +710,7 @@ export function useAnalysis({
         latestSeedAnalyzedAtRef.current = initialAnalysis.analyzedAt;
         analysisResultRef.current = analysisResult;
         isPersonalizedRef.current = isPersonalized;
+        isPastShownRef.current = isPastShown;
         plainRef.current = plain;
         if (currentCooldownKeyRef.current !== cooldownKey) {
             currentCooldownKeyRef.current = cooldownKey;
@@ -715,10 +749,10 @@ export function useAnalysis({
             // 닫혀 있던 동안의 캐시 전용 조회가 이미 HIT — 같은 분석을 다시 받지 않는다.
             return;
         }
-        // 캐시 seed가 화면에 있으면 조용히 보낸다. 닫혔던 게이트가 열린 뒤의 제출(`cache_only` 단계에서 미스)은
-        // 사용자 입력으로 시작한 생성이라 지금처럼 진행 화면을 띄운다.
+        // seed가 화면에 있으면 조용히 보낸다. 닫혔던 게이트가 열린 뒤의 제출도 같다 — 보고 있는 지난 분석을 비우고
+        // 진행 화면을 띄울 이유가 없다.
         const background =
-            hasCachedSeedAtMount && autoRunAllowed && phase === 'pending';
+            hasCachedSeedAtMount && autoRunAllowed && phase !== 'done';
         // 초기 실패 재시도는 이미 reset/cancel 없이 진행 — 진행 중인 작업이 없는 상태에서만
         // 도달한다(게이트가 열린 뒤의 일반 제출은 앞선 캐시 전용 스트림을 mutationFn이 끊는다).
         mutate({

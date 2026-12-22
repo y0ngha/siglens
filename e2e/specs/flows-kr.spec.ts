@@ -125,7 +125,7 @@ test.describe('flows(한국): DART 지분공시', () => {
         ).toHaveCount(0);
     });
 
-    test('AI 해석은 표 아래에 온다', async ({ page }) => {
+    test('AI 해석은 점수 카드와 표 사이에 온다', async ({ page }) => {
         await page.goto(`/${KR_SYMBOL}/flows`);
         const ai = page.getByRole('heading', {
             level: 2,
@@ -135,11 +135,8 @@ test.describe('flows(한국): DART 지분공시', () => {
         const order = await page
             .locator('main h2')
             .evaluateAll(nodes => nodes.map(node => node.textContent ?? ''));
-        expect(
-            order.findIndex(text => text.includes('AI 수급 해석'))
-        ).toBeGreaterThan(
-            order.findIndex(text => /거래계획 보고서/.test(text))
-        );
+        expect(order[0]).toMatch(/지분 공시 점수/);
+        expect(order[1]).toContain('AI 수급 해석');
     });
 
     test('항상 noindex이고 JSON-LD가 SSR에 있다', async ({ page }) => {

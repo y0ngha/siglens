@@ -68,7 +68,7 @@ function readBarTime(analysis: unknown): unknown {
 }
 
 /** 분석을 만든 시각(core `analyzedAt`, ISO 문자열). 없으면 `undefined`. */
-function readAnalyzedAt(analysis: unknown): unknown {
+export function readAnalyzedAt(analysis: unknown): unknown {
     if (typeof analysis !== 'object' || analysis === null) return undefined;
     return (analysis as { analyzedAt?: unknown }).analyzedAt;
 }

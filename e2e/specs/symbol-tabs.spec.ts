@@ -21,15 +21,13 @@ import { settlePwaBanner } from '../support/pwaBanner';
  *     a visible, RSC-emitted `<h1>` via `SymbolPageHeading` BEFORE any
  *     client-side analysis hydration, so it is present in the SSR HTML and is
  *     viewport-independent (no `md:` gating, not inside the desktop analysis
- *     `<aside>` nor the mobile sheet). The chart route (`/[symbol]`) renders an
+ *     `<aside>` nor the mobile flow). The chart route (`/[symbol]`) renders an
  *     inline `<h1>{displayName} 차트 분석` in SymbolPageClient's timeframe bar.
  *     These page h1s are the most reliable per-tab content markers because they
  *     do NOT depend on FMP/Yahoo/LLM data (which is faked/short-circuited under
  *     E2E) — they render from the seeded asset row alone.
  *
- *   - We deliberately AVOID asserting the analysis body (which on webkit lives
- *     in the `MobileAnalysisSheet` bottom sheet, not the desktop panel
- *     `role="region"` named "AI 차트 분석" that is hidden below `md`) and FMP/Yahoo-backed
+ *   - We deliberately AVOID asserting the analysis body and FMP/Yahoo-backed
  *     section content (fundamental cards, options metrics) for the navigation
  *     test, since their presence is data-dependent under E2E. The page h1 +
  *     active-tab state are the stable, always-present outcomes.
@@ -102,20 +100,8 @@ test.describe('@webkit symbol tabs', () => {
         // 있어 기본 30s를 넘길 수 있다. 넉넉히 상향한다.
         test.setTimeout(90_000);
 
-        // 모바일(webkit)에서는 MobileAnalysisSheet(vaul Drawer)가 분석 캐시 픽스처
-        // 로드 직후 열린다. HISTORICAL: vaul 1.1.2는 modal={false}에도 내부 Radix
-        // Dialog에 modal을 넘기지 않는 회귀가 있어(업스트림 이슈 #496), 예전에는
-        // Radix가 시트 외부 본문(상단 탭 nav·h1 포함)에 aria-hidden을 부여하고 body에
-        // pointer-events:none을 걸었다. `.yarn/patches/vaul-npm-1.1.2-*.patch`가 그
-        // passthrough를 복구한 뒤로는(자세한 배경은 MobileAnalysisSheet.tsx 참고)
-        // 둘 다 더 이상 일어나지 않는다 — role 쿼리도 모바일에서 정상 동작한다.
-        // 아래 URL-직접-이동 + CSS locator 경로는 그 회귀를 우회하려고 남아 있던
-        // 것으로, 더 이상 우회가 필요하진 않지만 여전히 유효한 검증 경로라 유지한다:
-        //   - 데스크톱(chromium): 실제 탭 링크 클릭 → URL 전환 → aria-current 활성
-        //     상태 + h1 마커까지 a11y로 검증(시트가 <aside>라 본문이 inert되지 않음).
-        //   - 모바일(webkit): URL 직접 이동으로 각 탭 라우트를 로드하고, 뷰포트
-        //     독립 h1 마커를 CSS locator로 검증한다. 클릭/active 상태 커버리지는
-        //     데스크톱 실행이 보장.
+        // 데스크톱(chromium)은 실제 탭 링크 클릭 → URL 전환 → aria-current 활성 상태 + h1 마커를 검증하고,
+        // 모바일(webkit)은 URL 직접 이동으로 각 탭 라우트의 h1 마커를 CSS locator로 검증한다.
         const isMobile = test.info().project.name === 'webkit';
 
         await page.goto('/AAPL');

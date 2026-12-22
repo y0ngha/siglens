@@ -1,7 +1,13 @@
-const { mockPeek, mockResolveTier, mockIsE2E } = vi.hoisted(() => ({
-    mockPeek: vi.fn(),
-    mockResolveTier: vi.fn(),
-    mockIsE2E: vi.fn(() => false),
+const { mockPeek, mockResolveTier, mockIsE2E, mockReadPlain } = vi.hoisted(
+    () => ({
+        mockPeek: vi.fn(),
+        mockReadPlain: vi.fn(),
+        mockResolveTier: vi.fn(),
+        mockIsE2E: vi.fn(() => false),
+    })
+);
+vi.mock('@/entities/analysis-plain/server/readStoredPlainText', () => ({
+    readStoredPlainText: mockReadPlain,
 }));
 vi.mock('server-only', () => ({}));
 const { mockPeekOptions } = vi.hoisted(() => ({
@@ -40,6 +46,7 @@ const PEEK_OPTIONS = {
     assetClass: 'equity' as const,
 };
 const RESULT = { headlineKo: '저장된 종합' };
+const MISS = { result: null, plain: null };
 const VALID = {
     symbol: 'aapl',
     timeframe: '1Day',
@@ -52,6 +59,8 @@ describe('peekOverallForCaller', () => {
     beforeEach(() => {
         mockPeek.mockReset();
         mockResolveTier.mockReset();
+        mockReadPlain.mockReset();
+        mockReadPlain.mockResolvedValue(null);
         mockIsE2E.mockReturnValue(false);
     });
 
@@ -59,7 +68,10 @@ describe('peekOverallForCaller', () => {
         mockResolveTier.mockResolvedValue('member');
         mockPeek.mockResolvedValue(RESULT);
 
-        await expect(peekOverallForCaller(VALID)).resolves.toBe(RESULT);
+        await expect(peekOverallForCaller(VALID)).resolves.toEqual({
+            result: RESULT,
+            plain: null,
+        });
         expect(mockPeek).toHaveBeenCalledWith(
             'AAPL',
             'AAPL',
@@ -71,6 +83,27 @@ describe('peekOverallForCaller', () => {
             'ko',
             {}
         );
+    });
+
+    it('저장된 분석이 있으면 함께 저장된 쉬운 글도 돌려준다', async () => {
+        mockResolveTier.mockResolvedValue('free');
+        mockPeek.mockResolvedValue(RESULT);
+        mockReadPlain.mockResolvedValue('쉬운 글');
+
+        await expect(peekOverallForCaller(VALID)).resolves.toEqual({
+            result: RESULT,
+            plain: '쉬운 글',
+        });
+        // 저장할 때와 같은 심볼·로케일이어야 같은 키로 찾는다.
+        expect(mockReadPlain).toHaveBeenCalledWith(RESULT, 'AAPL', 'ko');
+    });
+
+    it('저장된 분석이 없으면 쉬운 글을 찾지 않는다', async () => {
+        mockResolveTier.mockResolvedValue('free');
+        mockPeek.mockResolvedValue(null);
+
+        await expect(peekOverallForCaller(VALID)).resolves.toEqual(MISS);
+        expect(mockReadPlain).not.toHaveBeenCalled();
     });
 
     it('맥락이 있으면 대문자 심볼로 만든 맥락·자산 종류를 core에 넘긴다', async () => {
@@ -141,7 +174,7 @@ describe('peekOverallForCaller', () => {
     ])('%s가 어긋나면 I/O 없이 null이다', async (_label, patch) => {
         await expect(
             peekOverallForCaller({ ...VALID, ...patch })
-        ).resolves.toBeNull();
+        ).resolves.toEqual(MISS);
         expect(mockResolveTier).not.toHaveBeenCalled();
         expect(mockPeek).not.toHaveBeenCalled();
     });
@@ -149,7 +182,7 @@ describe('peekOverallForCaller', () => {
     it('E2E는 엿보지 않는다(받기 버튼 시나리오 유지)', async () => {
         mockIsE2E.mockReturnValue(true);
 
-        await expect(peekOverallForCaller(VALID)).resolves.toBeNull();
+        await expect(peekOverallForCaller(VALID)).resolves.toEqual(MISS);
         expect(mockPeek).not.toHaveBeenCalled();
     });
 
@@ -160,7 +193,7 @@ describe('peekOverallForCaller', () => {
             .spyOn(console, 'error')
             .mockImplementation(() => {});
 
-        await expect(peekOverallForCaller(VALID)).resolves.toBeNull();
+        await expect(peekOverallForCaller(VALID)).resolves.toEqual(MISS);
         expect(errorSpy).toHaveBeenCalledWith(
             '[peekOverallForCaller] degraded to null',
             expect.objectContaining({ name: 'Error' })

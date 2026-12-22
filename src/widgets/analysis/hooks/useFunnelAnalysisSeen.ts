@@ -7,19 +7,19 @@ import { trackFunnelEvent } from '@/shared/lib/funnel/trackFunnelEvent';
 import { isUsageEventsEffective } from '@/shared/lib/funnel/usageEvents';
 
 /**
- * 가격 줄 묶음이 이만큼 보여야 "보였다"로 친다. 모바일 시트의 PEEK 띠에 카드 머리만 걸친 상태는 세지 않는다.
+ * 가격 줄 묶음이 이만큼 보여야 "보였다"로 친다. 묶음이 화면 끝에 조금만 걸친 상태는 세지 않는다.
  */
 const SEEN_THRESHOLD = 0.5;
 
 /**
- * 결론 카드의 가격 줄 묶음(`<dl>`)이 실제 값으로 **사람에게** 보였을 때 `analysis_seen`을 보낸다. 돌려받는 ref
+ * 결론 카드·판정 띠의 가격 줄 묶음(`<dl>`)이 실제 값으로 **사람에게** 보였을 때 `analysis_seen`을 보낸다. 돌려받는 ref
  * 콜백을 그 요소에 붙인다.
  *
  * - `eligible`은 카드가 판정한다: 결과가 있고(`ready`), 잠금 안내가 없고, 가격 값인 행이 하나 이상이다.
  * - 보내는 순간에 두 조건이 함께 참이어야 한다: 묶음이 절반 이상 화면 안에 있고, 첫 신뢰 입력이 있었다
  *   (`sendOnHumanInteraction`, 종목 조회수와 같은 봇 필터). 순서는 상관없다 — 이미 입력이 있었으면 보이는 순간,
  *   먼저 보이고 있었으면 첫 입력 순간에 보낸다. 보였다가 화면 밖으로 나간 뒤의 첫 입력은 세지 않는다.
- * - (종목, KST 날짜)당 한 번이다(`claimShownToday`의 `seen`). 데스크톱 패널과 모바일 시트가 카드를 한 벌씩
+ * - (종목, KST 날짜)당 한 번이다(`claimShownToday`의 `seen`). 판정 띠와 카드가 가격 줄을 한 벌씩
  *   마운트해도 숨은 쪽은 교차하지 않고, 둘 다 보여도 한 번만 나간다.
  * - 방침 v19 시행 전에는 관찰조차 시작하지 않는다.
  * - `IntersectionObserver`가 없는 환경은 보인 것으로 친다(`useFunnelMeterShown`과 같다).

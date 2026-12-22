@@ -84,7 +84,7 @@ describe('NewsSnapshotProse', () => {
         );
 
         expect(container.textContent ?? '').not.toContain('[object Object]');
-        expect(screen.getByText(DRIVER_TEXT)).toBeInTheDocument();
+        expect(screen.getAllByText(DRIVER_TEXT)).not.toHaveLength(0);
     });
 
     it('모든 프로즈 필드가 비어있거나 content가 비객체면 아무것도 렌더하지 않는다', () => {
@@ -137,9 +137,51 @@ describe('NewsSnapshotProse', () => {
             />
         );
 
-        expect(screen.getByText('신제품 판매 호조 소식')).toBeInTheDocument();
+        expect(screen.getAllByText('신제품 판매 호조 소식')).not.toHaveLength(
+            0
+        );
         expect(screen.getByText('신제품 출시 발표')).toBeInTheDocument();
         expect(screen.getByText('실적 발표 2주 후')).toBeInTheDocument();
+    });
+
+    it('첫 문장만 펼쳐 두고 나머지는 닫힌 접기 안에 남긴다', () => {
+        const { container } = render(
+            <NewsSnapshotProse
+                content={buildFixture({
+                    currentDriverKo: '신제품 기대가 커졌어요. 공급도 늘었어요.',
+                })}
+                symbol="AAPL"
+                displayName="Apple Inc."
+                marketProfile="us-equity"
+            />
+        );
+        const details = container.querySelector('details');
+        expect(details).not.toHaveAttribute('open');
+        expect(details).toHaveTextContent('공급도 늘었어요.');
+        expect(
+            screen.getByText('신제품 기대가 커졌어요.').closest('details')
+        ).toBeNull();
+    });
+
+    it('쉬운 말 글이 있으면 펼쳐 두는 문장을 그 첫 문장에서 뽑는다', () => {
+        render(
+            <NewsSnapshotProse
+                content={buildFixture({
+                    currentDriverKo:
+                        'RSI 과매수 구간이에요. 거래량도 늘었어요.',
+                })}
+                symbol="AAPL"
+                displayName="Apple Inc."
+                marketProfile="us-equity"
+                plain="많이 올라 쉬어 갈 수 있어요. 거래도 활발해요."
+            />
+        );
+
+        expect(
+            screen.getByText('많이 올라 쉬어 갈 수 있어요.').closest('details')
+        ).toBeNull();
+        // 원문 첫 문장은 결론 자리에 따로 나오지 않는다(접기 안의 문단에만 있다).
+        expect(screen.queryByText('RSI 과매수 구간이에요.')).toBeNull();
     });
 
     it('현재 동인만 있고 핵심 이벤트·다가오는 일정이 비어있으면 동인만 렌더하고 빈 목록은 렌더하지 않는다', () => {
@@ -155,7 +197,7 @@ describe('NewsSnapshotProse', () => {
             />
         );
 
-        expect(screen.getByText(DRIVER_TEXT)).toBeInTheDocument();
+        expect(screen.getAllByText(DRIVER_TEXT)).not.toHaveLength(0);
         expect(
             screen.queryByText(
                 koMessage('views.symbol.NewsSnapshotProse.d65c2f')

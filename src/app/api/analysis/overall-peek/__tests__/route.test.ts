@@ -13,7 +13,10 @@ describe('GET /api/analysis/overall-peek', () => {
     });
 
     it('쿼리를 그대로 넘기고 결과를 private·no-store로 돌려준다', async () => {
-        mockPeekForCaller.mockResolvedValue({ headlineKo: '저장된 종합' });
+        mockPeekForCaller.mockResolvedValue({
+            result: { headlineKo: '저장된 종합' },
+            plain: '쉬운 글',
+        });
 
         const response = await GET(
             new Request(
@@ -30,13 +33,14 @@ describe('GET /api/analysis/overall-peek', () => {
         });
         await expect(response.json()).resolves.toEqual({
             result: { headlineKo: '저장된 종합' },
+            plain: '쉬운 글',
         });
         // tier마다 결과가 달라 공유 캐시에 두지 않는다.
         expect(response.headers.get('Cache-Control')).toBe('private, no-store');
     });
 
     it('reasoning이 없으면 끈 값이고, 미스는 result: null이다', async () => {
-        mockPeekForCaller.mockResolvedValue(null);
+        mockPeekForCaller.mockResolvedValue({ result: null, plain: null });
 
         const response = await GET(
             new Request(
@@ -47,6 +51,9 @@ describe('GET /api/analysis/overall-peek', () => {
         expect(mockPeekForCaller).toHaveBeenCalledWith(
             expect.objectContaining({ reasoning: false, timeframe: null })
         );
-        await expect(response.json()).resolves.toEqual({ result: null });
+        await expect(response.json()).resolves.toEqual({
+            result: null,
+            plain: null,
+        });
     });
 });

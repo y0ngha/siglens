@@ -133,6 +133,8 @@ export const CHART_COLORS_RAW_DARK = {
     // 지지/저항선
     supportLine: '#26a69a',
     resistanceLine: '#ef5350',
+    /** 흐름이 깨지는 가격. 저항선(레드), 지지선(틸)과 색으로 갈린다. */
+    invalidationLine: '#f59e0b',
 
     // Action Recommendation 가격선
     actionEntry: '#60a5fa', // 진입가 (primary-400)
@@ -298,6 +300,7 @@ export const CHART_COLORS_LIGHT = {
     vpVal: '#1d966a',
     trendlineAscending: '#1e9388',
     supportLine: '#1e9388',
+    invalidationLine: '#b87403',
     actionEntry: '#0782fd',
     actionTakeProfit: '#1e9388',
     ichimokuSenkouA: '#1e9388',

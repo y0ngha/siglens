@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { expect } from 'vitest';
 import type { FaqItem } from '@/shared/lib/seo';
+import { FaqDisclosureList } from '@/shared/ui/FaqDisclosureList';
 import { FaqSection } from '@/shared/ui/FaqSection';
 import { collectJsonLdData } from './collectJsonLdData';
 import { findAllElementsByType } from './findElementByType';
@@ -10,13 +11,19 @@ interface FaqQuestionNode {
     acceptedAnswer: { text: string };
 }
 
+/** 화면의 FAQ 자리 — 제목이 있는 구역(`FaqSection`)이거나, 접힌 줄 안의 문항 목록(`FaqDisclosureList`, 홈)이다. */
+const visibleFaqs = (tree: ReactNode) => [
+    ...findAllElementsByType(tree, FaqSection),
+    ...findAllElementsByType(tree, FaqDisclosureList),
+];
+
 /**
  * 두 가드가 공유하는 부분 — 화면 FAQ가 **한 벌** 있고 항목이 비어 있지 않은지.
  * 어느 쪽이든 여기서 실패하면 마크업 유무를 따질 필요가 없다.
  */
 function expectSingleVisibleFaq(tree: ReactNode): readonly FaqItem[] {
-    const sections = findAllElementsByType(tree, FaqSection);
-    expect(sections, 'FaqSection은 한 번만 렌더돼야 한다').toHaveLength(1);
+    const sections = visibleFaqs(tree);
+    expect(sections, '화면 FAQ는 한 번만 렌더돼야 한다').toHaveLength(1);
     const items = (sections[0]?.props as { items: readonly FaqItem[] }).items;
     expect(items.length).toBeGreaterThan(0);
     return items;
@@ -61,8 +68,8 @@ export function expectFaqSingleSource(tree: ReactNode): void {
  */
 export function expectNoFaq(tree: ReactNode): void {
     expect(
-        findAllElementsByType(tree, FaqSection),
-        '종목 탭에는 FaqSection을 두지 않는다'
+        visibleFaqs(tree),
+        '종목 탭에는 화면 FAQ를 두지 않는다'
     ).toHaveLength(0);
 
     const faqBlocks = collectJsonLdData(tree).filter(

@@ -1,13 +1,24 @@
 'use client';
 
 import type { Bar, ImpulseColor } from '@y0ngha/siglens-core';
-import type { IChartApi, ISeriesApi, UTCTimestamp } from 'lightweight-charts';
+import type {
+    IChartApi,
+    ISeriesApi,
+    ITimeScaleApi,
+    Time,
+    UTCTimestamp,
+} from 'lightweight-charts';
 /**
- * 캔들 시리즈 데이터 동기화와 시간축 맞춤 훅 — 봉이 바뀌면 캔들을 다시 채우고, 정규장 봉이
- * 바뀔 때만 맞춘다(시간외 봉만 늦게 도착하면 사용자가 보던 자리를 지킨다).
+ * 캔들 시리즈 데이터 동기화와 시간축 맞춤 훅 — 봉이 바뀌면 캔들을 다시 채우고 시간축을 맞춘다. 같은 종목·봉 주기의 봉이
+ * 새로 오거나 시간외 봉이 늦게 도착한 것이면 사용자가 보던 자리를 지킨다.
  */
 import { type RefObject, useEffect, useRef } from 'react';
 import { buildCandlestickDataWithExtended } from '../utils/extendedBarsDisplay';
+import {
+    fitInitialView,
+    type DrawnStarts,
+    type InitialView,
+} from '../utils/initialView';
 import {
     restoreVisibleView,
     snapshotVisibleView,
@@ -16,7 +27,14 @@ import {
 
 interface UseCandlestickDataParams {
     chartRef: RefObject<IChartApi | null>;
+    containerRef: RefObject<HTMLDivElement | null>;
     seriesRef: RefObject<ISeriesApi<'Candlestick', UTCTimestamp> | null>;
+    /** 어떤 봉들인가(종목과 봉 주기). 같은 값이면 봉이 새로 와도 새 차트가 아니라 갱신이다. */
+    seriesKey: string;
+    /** 맞출 때 보일 구간. */
+    initialView: InitialView;
+    /** 켜진 작도의 시작 시각. 맞출 때 그 시작점까지 보인다. */
+    drawnStarts: DrawnStarts;
     /** 정규장 봉. */
     bars: Bar[];
     /** 프리·애프터마켓 봉. */
@@ -30,10 +48,29 @@ interface UseCandlestickDataParams {
     onViewAdjustmentReset?: () => void;
 }
 
-/** 캔들 데이터를 채우고, 정규장 봉이 바뀔 때만 시간축을 맞춘다(아니면 보던 자리 복원). */
+/**
+ * 사용자가 밀거나 확대해 둔 자리를 지킨다. 못 지키면 `false`다(호출부가 새로 맞춘다).
+ *
+ * 마지막 봉을 보던 중에 정규장 봉이 새로 오면 라이브러리가 새 마지막 봉을 같은 자리에 놓으므로 그대로 둔다 — 시각으로 되돌리면 새
+ * 봉이 화면 밖으로 밀린다. 그 밖에는(지난 봉을 보는 중, 시간외 봉이 끼어듦) 같은 봉이 계속 보이게 시각으로 되돌린다.
+ */
+function keepUserView(
+    timeScale: ITimeScaleApi<Time>,
+    before: VisibleViewSnapshot | null,
+    isRegularRefresh: boolean
+): boolean {
+    if (isRegularRefresh && timeScale.scrollPosition() >= 0) return true;
+    return before !== null && restoreVisibleView(timeScale, before);
+}
+
+/** 캔들 데이터를 채우고 시간축을 맞춘다. 사용자가 밀거나 확대한 뒤의 갱신이면 보던 자리를 지킨다. */
 export function useCandlestickData({
     chartRef,
+    containerRef,
     seriesRef,
+    seriesKey,
+    initialView,
+    drawnStarts,
     bars,
     extendedBars,
     elderImpulse,
@@ -43,10 +80,22 @@ export function useCandlestickData({
 }: UseCandlestickDataParams): void {
     // 데이터를 바꾸기 직전의 보던 자리(`snapshotVisibleView` JSDoc).
     const viewBeforeDataRef = useRef<VisibleViewSnapshot | null>(null);
-    const lastFitBarsRef = useRef<Bar[] | null>(null);
-    const callbacksRef = useRef({ isViewAdjusted, onViewAdjustmentReset });
+    const lastFitRef = useRef<{ bars: Bar[]; seriesKey: string } | null>(null);
+    const latestRef = useRef({
+        isViewAdjusted,
+        onViewAdjustmentReset,
+        initialView,
+        drawnStarts,
+        seriesKey,
+    });
     useEffect(() => {
-        callbacksRef.current = { isViewAdjusted, onViewAdjustmentReset };
+        latestRef.current = {
+            isViewAdjusted,
+            onViewAdjustmentReset,
+            initialView,
+            drawnStarts,
+            seriesKey,
+        };
     });
 
     useEffect(() => {
@@ -73,31 +122,35 @@ export function useCandlestickData({
         showElderImpulse,
     ]);
 
-    // 시간축 맞춤. 정규장 봉(`bars`)이 바뀌거나(데이터 로드·심볼·타임프레임·새로고침) 첫 렌더면 맞춘다 — Elder
-    // Impulse 토글로 setData가 재실행돼도 줌·스크롤이 초기화되지 않도록 의존성은 봉 배열뿐이다.
-    // 시간외 봉만 **나중에** 도착·토글된 경우(`bars` 동일)에는, 사용자가 이미 밀거나 확대했다면 맞추지 않고
-    // 보던 시간 범위를 그대로 복원한다(같은 정규장 봉이 계속 화면에 있다). 사용자가 건드리지 않았다면 맞춘다.
+    // 시간축 맞춤. 첫 렌더, 종목·봉 주기 전환, 봉 갱신, 시간외 봉의 도착·토글에서 돈다 — Elder Impulse 토글로 setData가
+    // 재실행돼도 줌·스크롤이 초기화되지 않도록 의존성은 봉 배열뿐이다.
+    // 같은 종목·봉 주기에서 봉만 새로 온 것이면(첫 조작 뒤의 재조회, 시간외 봉 도착) 사용자가 이미 밀거나 확대했을 때 맞추지 않는다.
+    // 처음 화면이 최근 봉만 보이므로, 지난 봉을 보려고 민 자리가 첫 조작 직후의 재조회로 튀면 안 된다.
     useEffect(() => {
         const chart = chartRef.current;
         if (!chart) return;
-        const previous = lastFitBarsRef.current;
-        const regularChanged = previous !== bars;
-        lastFitBarsRef.current = bars;
-        const view = viewBeforeDataRef.current;
-        const { isViewAdjusted: isAdjusted, onViewAdjustmentReset: reset } =
-            callbacksRef.current;
+        const previous = lastFitRef.current;
+        const latest = latestRef.current;
+        lastFitRef.current = { bars, seriesKey: latest.seriesKey };
         if (
-            previous !== null &&
-            !regularChanged &&
-            isAdjusted?.() === true &&
-            view !== null &&
-            restoreVisibleView(chart.timeScale(), view)
+            previous?.seriesKey === latest.seriesKey &&
+            latest.isViewAdjusted?.() === true &&
+            keepUserView(
+                chart.timeScale(),
+                viewBeforeDataRef.current,
+                previous.bars !== bars
+            )
         ) {
             return;
         }
-        if (regularChanged) reset?.();
-        chart.timeScale().fitContent();
+        latest.onViewAdjustmentReset?.();
+        fitInitialView(chart, {
+            view: latest.initialView,
+            barCount: bars.length + extendedBars.length,
+            containerWidth: containerRef.current?.clientWidth ?? 0,
+            drawnStarts: latest.drawnStarts,
+        });
         // 의존성은 **그려지는 봉을 바꾸는 두 입력**이다: 정규장 봉(`bars`)과 시간외 봉(`extendedBars`, 도착·토글).
-        // `extendedBars`는 본문이 읽지 않고 재실행 트리거로만 쓴다.
-    }, [chartRef, bars, extendedBars]);
+        // 나머지는 실행 시점의 값만 있으면 되어 ref로 읽는다.
+    }, [chartRef, containerRef, bars, extendedBars]);
 }

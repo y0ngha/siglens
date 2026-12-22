@@ -2,7 +2,7 @@ import { globSync } from 'glob';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildPlainPrompt } from '../lib/buildPlainPrompt';
-import { findUnsupportedNumbers } from '../lib/guardPlainText';
+import { findUnsupportedNumbers } from '../lib/plainNumbers';
 
 const entries = [
     { path: 'summary', text: 'MACD 골든크로스 발생' },

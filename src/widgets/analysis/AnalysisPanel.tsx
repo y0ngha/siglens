@@ -61,6 +61,8 @@ interface AnalysisPanelProps {
      */
     marketProfile?: MarketProfileId;
     isAnalyzing?: boolean;
+    /** 보이는 분석은 그대로 두고 뒤에서 새 분석을 받는 중인가. 그동안 다시 분석하기와 오래됨 안내를 막는다. */
+    isReceiving?: boolean;
     /** 마무리 애니메이션을 포함해 "사용자에게 분석이 진행 중인 것처럼 보이는" 상태.
      *  AnalysisProgress 표시·본문 섹션 숨김에 사용된다. ChartContent가 소유한다. */
     showProgress?: boolean;
@@ -152,6 +154,11 @@ interface AnalysisPanelProps {
      */
     hideLockedSignupCta?: boolean;
     /**
+     * 쉬운 글의 첫 문단만 펼치고 나머지를 접는다. 핵심 가격과 판정이 패널 위에 이미 있는 종목 화면이 켠다. 공유 화면은
+     * 위에 캔들 차트뿐이라 글을 다 펼친다.
+     */
+    foldPlainText?: boolean;
+    /**
      * 머리에 "리포트 복사" 버튼을 둘지. 공유 페이지는 `true`, 종목 페이지는 `false`다.
      * 기본값을 두지 않는다 — 한쪽 화면에 맞춘 기본값이 다른 화면의 동작을 조용히 바꾸지 않도록
      * 호출부가 항상 정한다. `false`면 복사 훅도 돌리지 않는다(`CopyableAnalysisPanelHeader`).
@@ -174,6 +181,7 @@ export function AnalysisPanel({
     timeframe,
     marketProfile,
     isAnalyzing = false,
+    isReceiving = false,
     showProgress = false,
     progressPhaseIndex = 0,
     progressTipIndex = 0,
@@ -197,12 +205,12 @@ export function AnalysisPanel({
     feedbackSettings,
     hideTrendBadge = false,
     hideLockedSignupCta = false,
+    foldPlainText = false,
     showCopyReport,
     endActions,
 }: AnalysisPanelProps) {
     // showProgress·progressPhaseIndex·progressTipIndex는 ChartContent가 관리한다.
-    // useAnalysisProgress 훅이 타이머/상태를 소유하므로 데스크톱·모바일 두 인스턴스가
-    // 동일한 진행 상태를 표시하고 모바일 시트의 remount에도 상태가 유지된다.
+    // useAnalysisProgress 훅이 타이머/상태를 소유해 호출부가 넘긴 값을 그대로 보인다.
     const isBusy = showProgress || isAnalyzing;
     const locked = resolveLockedSections(lockedInfoDepth);
     const isFallback = useIsFallbackAnalysis(analysis);
@@ -217,7 +225,7 @@ export function AnalysisPanel({
             marketProfile === undefined
                 ? undefined
                 : sessionSpecFor(marketProfile),
-        enabled: !isBusy && onReanalyze !== undefined,
+        enabled: !isBusy && !isReceiving && onReanalyze !== undefined,
     });
     const skillResults = selectPanelSkillResults(analysis);
     const headerProps: AnalysisPanelHeaderBaseProps = {
@@ -282,6 +290,7 @@ export function AnalysisPanel({
                 plain={showProgress ? null : plain}
                 hasLockedDetails={locked.hasLockedDetails}
                 hideLockedSignupCta={hideLockedSignupCta}
+                foldRest={foldPlainText}
                 renderToggle={toggle =>
                     toggle !== null && (
                         <div className="flex justify-end">{toggle}</div>
@@ -350,7 +359,7 @@ export function AnalysisPanel({
             {onReanalyze !== undefined && (
                 <div className="-mt-2">
                     <ReanalyzeButton
-                        isAnalyzing={isBusy}
+                        isAnalyzing={isBusy || isReceiving}
                         reanalyzeCooldownUntil={reanalyzeCooldownUntil}
                         onReanalyze={onReanalyze}
                         onIntent={onReanalyzeIntent}

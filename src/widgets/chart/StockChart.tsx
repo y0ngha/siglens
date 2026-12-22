@@ -39,6 +39,7 @@ import { useExtendedGapTimes } from './hooks/useExtendedGapTimes';
 import { useExtendedSessionBand } from './hooks/useExtendedSessionBand';
 import { useIndicatorPaneCharts } from './hooks/useIndicatorPaneCharts';
 import { useIndicatorVisibility } from './hooks/useIndicatorVisibility';
+import { useKeyLevelLines } from './hooks/useKeyLevelLines';
 import { useOverlayLegend } from './hooks/useOverlayLegend';
 import { usePaneLabels } from './hooks/usePaneLabels';
 import { usePaneResizeOnToggle } from './hooks/usePaneResizeOnToggle';
@@ -47,14 +48,16 @@ import { usePricePaneSize } from './hooks/usePricePaneSize';
 import { usePricePaneStretch } from './hooks/usePricePaneStretch';
 import { useRightGutter } from './hooks/useRightGutter';
 import { useSmcZones } from './hooks/useSmcZones';
+import { useViewRefit } from './hooks/useViewRefit';
 import type { IndicatorHookParams } from './model/chartHookParams';
 import { OverlayLegend } from './OverlayLegend';
-import type { ToggleSetting } from './types';
+import type { ChartKeyLevels, ToggleSetting } from './types';
 import { ChartHeaderBar } from './ui/ChartHeaderBar';
 import { ExtendedHoursLegendBadge } from './ui/ExtendedHoursLegendBadge';
 import { withChartOnlyMaPeriods } from './utils/chartMaPeriods';
 import { createExtendedGapController } from './utils/extendedGapChart';
 import { buildIndicatorBindings } from './utils/indicatorBindings';
+import type { InitialView } from './utils/initialView';
 import {
     createCanvasTextMeasurer,
     LEVEL_TITLE_FONT,
@@ -62,6 +65,11 @@ import {
 } from './utils/levelLabelGutter';
 import { buildPaneLabels } from './utils/paneLabelUtils';
 
+const NO_KEY_LEVELS: ChartKeyLevels = {
+    resistance: null,
+    support: null,
+    invalidation: null,
+};
 const EMPTY_CHART_OVERLAYS: ChartOverlay[] = [];
 const EMPTY_OVERLAY_ITEMS: readonly OverlayMenuItem[] = [];
 const EMPTY_REFERENCE_ONLY_KEYS: ReadonlySet<string> = new Set();
@@ -84,8 +92,8 @@ interface StockChartProps {
     extendedBars?: Bar[];
     /**
      * 사용자가 **두 차트 중 어느 쪽이든** 밀거나 확대했는가(`useChartSync.isUserAdjustedView` — 입력 리스너는
-     * 거기 한 곳에만 있다). 시간외 봉이 나중에 도착했을 때 보던 자리를 지킬지 정한다. 생략하면 조정 기록이 없는
-     * 것으로 보고 항상 맞춘다.
+     * 거기 한 곳에만 있다). 봉이 새로 오거나 시간외 봉이 나중에 도착했을 때, 선 이름 자리나 폭이 바뀌었을 때 보던 자리를
+     * 지킬지 정한다. 생략하면 봉이 올 때마다 맞추고, 이름 자리와 폭은 처음 잰 때만 맞춘다(`useViewRefit`).
      */
     isViewAdjusted?: () => boolean;
     /** 맞춤이 새로 일어나 조정 기록을 지울 때 부른다(`useChartSync.resetUserAdjustedView`). */
@@ -102,6 +110,8 @@ interface StockChartProps {
     actionPrices?: ValidatedActionPrices;
     reconciledActionPrices?: ReconciledActionLineData;
     actionPricesVisible?: boolean;
+    /** 늘 그리는 세 가격선(저항선, 지지선, 흐름이 깨지는 가격). 없으면 그리지 않는다. */
+    keyLevels?: ChartKeyLevels;
     /** 차트 인스턴스가 준비되면 호출된다. 거래량 차트와 visible range 동기화에 사용된다. */
     onChartReady?: (chart: IChartApi) => void;
     /** 차트가 제거되기 직전에 호출된다. 구독 해제에 사용된다. */
@@ -144,6 +154,8 @@ interface StockChartProps {
     showIndicatorMenu?: boolean;
     /** 헤더의 차트 설정(톱니) 메뉴를 그릴지 — 시간외 봉을 받지 않는 차트는 끈다. 기본 `true`. */
     showSettingsMenu?: boolean;
+    /** 처음 보일 구간(`InitialView`). 기본은 받은 봉 전부다. */
+    initialView?: InitialView;
 }
 
 // 모듈 단위로 하나 — 캔버스·컨텍스트를 인스턴스마다 만들지 않는다.
@@ -162,6 +174,7 @@ export function StockChart({
     actionPrices,
     reconciledActionPrices,
     actionPricesVisible = true,
+    keyLevels = NO_KEY_LEVELS,
     onChartReady,
     onChartRemove,
     ticker,
@@ -178,6 +191,7 @@ export function StockChart({
     measureText = defaultMeasureText,
     showIndicatorMenu = true,
     showSettingsMenu = true,
+    initialView = 'all',
 }: StockChartProps) {
     const t = useTranslations('widgets.chart');
     const tMisc = useTranslations('shared.ui.misc');
@@ -215,9 +229,25 @@ export function StockChart({
         onChartRemove,
     });
 
+    const overlaySpecs = useChartOverlaySpecs({
+        chartOverlays,
+        overlayColors,
+        overlayItems,
+        hiddenOverlayKeys,
+        highlightedOverlayKey,
+        bars,
+        rsiPaneIndex: visible.rsi ? paneIndices.rsi : null,
+        extendLevelsRight: levelRightExtend,
+        referenceOnlyKeys: referenceOnlyOverlayKeys,
+    });
+
     useCandlestickData({
         chartRef,
+        containerRef,
         seriesRef,
+        seriesKey: `${ticker ?? ''}|${timeframe}`,
+        initialView,
+        drawnStarts: overlaySpecs.drawnStarts,
         bars,
         extendedBars,
         elderImpulse: indicators.elderImpulse,
@@ -269,19 +299,9 @@ export function StockChart({
         lineWidth: DEFAULT_LINE_WIDTH,
     });
 
-    useSmcZones({ seriesRef, smc: indicators.smc, isVisible: visible.smc });
+    const keyLevelTitles = useKeyLevelLines({ seriesRef, keyLevels });
 
-    const overlaySpecs = useChartOverlaySpecs({
-        chartOverlays,
-        overlayColors,
-        overlayItems,
-        hiddenOverlayKeys,
-        highlightedOverlayKey,
-        bars,
-        rsiPaneIndex: visible.rsi ? paneIndices.rsi : null,
-        extendLevelsRight: levelRightExtend,
-        referenceOnlyKeys: referenceOnlyOverlayKeys,
-    });
+    useSmcZones({ seriesRef, smc: indicators.smc, isVisible: visible.smc });
 
     useChartOverlays({
         chartRef,
@@ -309,12 +329,27 @@ export function StockChart({
     usePricePaneStretch(chartRef, paneIndices);
     const pricePaneSize = usePricePaneSize(chartRef, wrapperRef, paneIndices);
 
-    useRightGutter(
-        overlaySpecs.levelTitles,
+    const labelTitles = useMemo(
+        () => [...overlaySpecs.levelTitles, ...keyLevelTitles],
+        [overlaySpecs.levelTitles, keyLevelTitles]
+    );
+    const rightGutter = useRightGutter(
+        labelTitles,
         measureText,
         pricePaneSize.width,
         onRightGutterChange
     );
+    useViewRefit({
+        chartRef,
+        initialView,
+        barCount: bars.length + extendedBars.length,
+        containerWidth: pricePaneSize.width,
+        drawnStarts: overlaySpecs.drawnStarts,
+        rightGutter,
+        hasFutureCloud: bindingOverrides.ichimoku?.active === true,
+        isViewAdjusted,
+        onViewAdjustmentReset,
+    });
 
     // deps에 visible 객체 전체를 둔다 — 한 지표 토글 시 전체 binding이 재조립되지만
     // 항목 수가 적어 비용은 무시할 만하며, 개별 visible 키를 나열하는 것보다 명료하다.

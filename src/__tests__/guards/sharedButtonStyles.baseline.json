@@ -40,7 +40,6 @@
     "src/widgets/agent-chat/SidebarDrawer.tsx",
     "src/widgets/agent-chat/ToolActivity.tsx",
     "src/widgets/agent-chat/message/MessageActions.tsx",
-    "src/widgets/agent-chat/shell/MobileChatBar.tsx",
     "src/widgets/agent-chat/sidebar/ConversationRow.tsx",
     "src/widgets/analysis/ModelSelector.tsx",
     "src/widgets/analysis/StaleAnalysisBanner.tsx",

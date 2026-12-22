@@ -114,7 +114,17 @@ describe('HoldingForm', () => {
         expect(
             screen.queryByText('AAPL 표시명 (AAPL)')
         ).not.toBeInTheDocument();
-        expect(screen.getByLabelText('종목 티커 검색')).toBeInTheDocument();
+        expect(screen.getByLabelText('종목 티커 검색')).toHaveFocus();
+    });
+
+    it('add mode: 종목을 고르면 바로 수량 칸으로 포커스를 옮긴다', async () => {
+        const user = userEvent.setup();
+        render(<HoldingForm onSubmit={vi.fn()} />);
+
+        await user.type(screen.getByLabelText('종목 티커 검색'), 'AAPL');
+        await user.click(document.body);
+
+        expect(screen.getByLabelText('수량')).toHaveFocus();
     });
 
     it('edit mode: shows the symbol as read-only text, pre-fills quantity/averagePrice, and calls onCancel on a successful submit', async () => {

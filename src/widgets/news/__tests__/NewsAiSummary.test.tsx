@@ -244,9 +244,40 @@ describe('NewsAiSummary', () => {
                 hasEnrichedNews={true}
             />
         );
-        expect(screen.getByText('Strong earnings')).toBeInTheDocument();
-        expect(screen.getByText('Earnings beat')).toBeInTheDocument();
+        // 결론 문장은 펼쳐져 있고 사건 목록은 접기 안에 있다.
+        const [lead] = screen.getAllByText('Strong earnings');
+        expect(lead?.closest('details')).toBeNull();
+        expect(screen.getByText('Earnings beat').closest('details')).not.toBe(
+            null
+        );
         expect(screen.getByText('Fed meeting')).toBeInTheDocument();
+    });
+
+    it('쉬운 말 글이 있으면 결론 문장을 그 첫 문장에서 뽑는다', () => {
+        mockWaitResult.mockReturnValue({
+            isReady: true,
+            pollError: null,
+        });
+        mockAnalysisResult.mockReturnValue({
+            status: 'done',
+            result: RESULT,
+            plain: '실적이 좋아 기대가 커졌어요. 다음 발표도 봐요.',
+            trigger: vi.fn(),
+        });
+
+        render(
+            <NewsAiSummary
+                symbol="AAPL"
+                companyName="Apple"
+                hasEnrichedNews={true}
+            />
+        );
+
+        expect(
+            screen.getByText('실적이 좋아 기대가 커졌어요.').closest('details')
+        ).toBeNull();
+        // 기본 보기가 쉬운 말이라 전문가 원문은 어디에도 나오지 않는다.
+        expect(screen.queryByText('Strong earnings')).toBeNull();
     });
 
     it('renders error state with retry', () => {

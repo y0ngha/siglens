@@ -13,14 +13,6 @@ vi.mock('../ChartContent', () => ({ ChartContent: () => null }));
 vi.mock('@/entities/ticker/hooks/useAssetInfo', () => ({
     useAssetInfo: () => undefined,
 }));
-vi.mock('../hooks/useMobileSheet', () => ({
-    useMobileSheet: () => ({
-        sheetSnap: 0,
-        setSheetSnap: vi.fn(),
-        mobileSheetContent: null,
-        setMobileSheetContent: vi.fn(),
-    }),
-}));
 vi.mock('../hooks/useTimeframeChange', () => ({
     useTimeframeChange: () => ({
         timeframe: '1D',

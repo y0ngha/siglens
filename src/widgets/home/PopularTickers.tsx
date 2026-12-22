@@ -1,5 +1,5 @@
 /**
- * 홈 인기 종목 섹션 — 미국 주식·한국 주식·암호화폐를 시장 탭 하나로 묶는다.
+ * 홈의 접힌 "인기 종목" 줄 안 — 미국 주식·한국 주식·암호화폐를 시장 탭 하나로 묶는다.
  *
  * 세 섹션(약 5,000px)을 한 영역으로 줄이되 **종목 링크는 하나도 빼지 않는다**: 패널을 전부 서버에서
  * 그려 클라이언트 탭 래퍼에 노드로 넘기므로(`PopularTickerTabs`), 비활성 탭과 접힌 카드의 링크도
@@ -12,11 +12,8 @@ import {
     KR_CATEGORY_IDS,
     TICKER_CATEGORIES,
 } from '@/shared/config/popular-tickers';
-import { HOME_POPULAR_ANCHOR_ID } from '@/shared/config/watchlist';
-import { cn } from '@/shared/lib/cn';
 import type { CryptoCategoryId } from '@/shared/lib/tickerCategoryTypes';
 import type { CategoryId } from '@/shared/lib/types';
-import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import {
     CategoryCardGridBody,
     type CardStyle,
@@ -24,8 +21,6 @@ import {
 } from './ui/CategoryCardGrid';
 import { PopularTickerTabs, type PopularPanel } from './ui/PopularTickerTabs';
 import { toCategoryCards } from './utils/toCategoryCards';
-
-const HEADING_ID = 'home-popular-heading';
 
 const CATEGORY_STYLES: Record<CategoryId, CardStyle> = {
     megacap: {
@@ -123,8 +118,13 @@ const isKrCard = (card: CategoryCard) => KR_IDS.has(card.id);
 const US_CARDS = TICKER_CARDS.filter(card => !isKrCard(card));
 const KR_CARDS = TICKER_CARDS.filter(isKrCard);
 
+interface PopularTickersProps {
+    /** 목록 이름이 되는 제목의 id. 제목과 앵커(`#popular`)는 이 목록을 여는 접힌 줄이 갖는다. */
+    readonly labelledBy: string;
+}
+
 /** 홈의 인기 종목 — 시장 탭(기본 미국)과 업종 카드. 접힌 카드의 링크도 서버 HTML에 있다. */
-export function PopularTickers() {
+export function PopularTickers({ labelledBy }: PopularTickersProps) {
     const t = useTranslations('widgets.home');
     const markets: readonly {
         value: PopularPanel['value'];
@@ -155,16 +155,7 @@ export function PopularTickers() {
         }));
 
     return (
-        <nav
-            id={HOME_POPULAR_ANCHOR_ID}
-            aria-labelledby={HEADING_ID}
-            className="page-container scroll-mt-20"
-        >
-            {/* 같은 위계의 h2는 `HEADING_SECTION` 한 곳에서만 정의한다
-                (`shared/lib/typographyStyles.ts`). */}
-            <h2 id={HEADING_ID} className={cn('mb-4', HEADING_SECTION)}>
-                {t('PopularTickers.heading')}
-            </h2>
+        <nav aria-labelledby={labelledBy}>
             <PopularTickerTabs
                 panels={panels}
                 defaultTab="us"

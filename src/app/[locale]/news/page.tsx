@@ -180,10 +180,6 @@ export default async function NewsHubPage({ params }: NewsHubRouteProps) {
                 <h1 className="text-2xl font-bold tracking-tight text-balance text-secondary-50 sm:text-3xl">
                     {hubName}
                 </h1>
-                <div className="space-y-1 text-sm text-secondary-400">
-                    <p>{t('page.17728f')}</p>
-                    <p>{t('page.a96e68')}</p>
-                </div>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {regions.map((region, i) => (
                         <CategoryCard
@@ -252,6 +248,11 @@ export default async function NewsHubPage({ params }: NewsHubRouteProps) {
                         ))}
                     </ul>
                 </section>
+                {/* 허브 소개. 온 사람이 찾는 것은 헤드라인이라 맨 아래에 둔다. */}
+                <div className="space-y-1 text-sm text-secondary-400">
+                    <p>{t('page.17728f')}</p>
+                    <p>{t('page.a96e68')}</p>
+                </div>
             </main>
         </>
     );

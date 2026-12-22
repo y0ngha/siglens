@@ -5,8 +5,8 @@ import { MS_PER_SECOND } from '@/shared/config/time';
 import type { SeedRefreshNotice } from '@/widgets/analysis/model/types';
 
 /**
- * 조용한 요청이 이보다 오래 걸리면 캐시 히트가 아니라 새 분석을 만드는 중으로 본다. 분석 스트림은 생성 중이라는
- * 중간 신호를 보내지 않는다(`runAnalysisStream`은 `done`만 읽는다). 캐시 히트는 보통 1초 안에 끝나고 새 분석은
+ * 조용한 요청이 이보다 오래 걸리면 캐시 히트가 아니라 새 분석을 만드는 중으로 본다. 분석 스트림의 중간 신호는
+ * 지난 분석(`past`)뿐이고 없을 수도 있어 시간으로 판정한다. 캐시 히트는 보통 1초 안에 끝나고 새 분석은
  * 수십 초가 걸리므로 그 사이에 둔다 — 히트에서 한 줄이 잠깐 떴다 사라지는 깜빡임을 만들지 않는다.
  */
 export const SEED_REFRESH_SLOW_MS = 2 * MS_PER_SECOND;

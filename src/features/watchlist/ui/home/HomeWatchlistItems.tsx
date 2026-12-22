@@ -13,7 +13,7 @@ import { useIsBelowLg } from '../../hooks/useIsBelowLg';
 import type { WatchlistPreviewItem } from '../../hooks/useWatchlistPreview';
 import { useWatchlistTrends } from '../../hooks/useWatchlistTrends';
 import type { WatchlistPreviewTab } from '../../lib/watchlistTabs';
-import { MiniQuoteRow } from '../MiniQuoteRow';
+import { MiniQuoteRow, type MiniOutlookProps } from '../MiniQuoteRow';
 import { HomeWatchlistAddCard } from './HomeWatchlistAddCard';
 import { HomeWatchlistDesktopCard } from './HomeWatchlistDesktopCard';
 
@@ -30,8 +30,9 @@ interface HomeWatchlistItemsProps {
  * `isBelowLg`가 null인 구간은 하이드레이션 렌더뿐이고, 그때는 카드가 자리표시자를 그리므로
  * 빈 본문이 보이는 프레임은 없다.
  *
- * 행마다 흐름 한 단어(강세·약세·보합)를 붙인다. 보이는 행의 심볼을 한 번에 보내 캐시된 분석의 추세만 받고
- * (`useWatchlistTrends`), 캐시가 없는 행은 비워 둔다. 시세는 지금처럼 행이 각자 받는다.
+ * 행마다 저항선까지 남은 거리를, 모르면(비회원, 저항선 위) 흐름 한 단어를 붙인다. 보이는 행의 심볼을 한 번에 보내
+ * 캐시된 분석만 받고(`useWatchlistTrends`), 캐시가 없는 행은 비워 둔다. 순서는 담은 순서 그대로다 — 값이 늦게 와서
+ * 행이 자리를 바꾸면 누르려던 종목이 달라진다. 시세는 행이 각자 받는다.
  */
 export function HomeWatchlistItems({
     tab,
@@ -54,9 +55,14 @@ export function HomeWatchlistItems({
         bearish: tLabel('trend.bearish'),
         neutral: tLabel('trend.neutral'),
     };
-    const trendOf = (symbol: string): string | null => {
-        const trend = trends[symbol];
-        return trend === undefined ? null : trendLabel[trend];
+    const outlookOf = (
+        symbol: string
+    ): Pick<MiniOutlookProps, 'trendLabel' | 'resistance'> => {
+        const outlook = trends[symbol];
+        return {
+            trendLabel: outlook?.trend ? trendLabel[outlook.trend] : null,
+            resistance: outlook?.resistance ?? null,
+        };
     };
 
     if (rows.length === 0) {
@@ -79,7 +85,7 @@ export function HomeWatchlistItems({
                     <HomeWatchlistDesktopCard
                         key={item.symbol}
                         item={item}
-                        trendLabel={trendOf(item.symbol)}
+                        {...outlookOf(item.symbol)}
                     />
                 ))}
                 <li>
@@ -97,7 +103,7 @@ export function HomeWatchlistItems({
                         key={item.symbol}
                         item={item}
                         quotesEnabled
-                        trendLabel={trendOf(item.symbol)}
+                        {...outlookOf(item.symbol)}
                     />
                 ))}
             </ul>

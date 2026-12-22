@@ -1,28 +1,25 @@
 import { render, screen } from '@testing-library/react';
-import { koMessage } from '@/shared/test-utils/koMessage';
 import { ChartTimeframeBar } from '@/views/symbol/ui/chart/ChartTimeframeBar';
 
-const peekBand = vi.hoisted(() => ({ isThin: false }));
-vi.mock('@/views/symbol/hooks/usePeekBandTooThin', () => ({
-    usePeekBandTooThin: () => ({
-        isThin: peekBand.isThin,
-        probeRef: () => undefined,
-    }),
-}));
 vi.mock('@/widgets/chart/TimeframeSelector', () => ({
-    TimeframeSelector: () => null,
+    TimeframeSelector: () => <div data-testid="chips" />,
+}));
+vi.mock('@/widgets/chart/TimeframeSelect', () => ({
+    TimeframeSelect: ({ className }: { className?: string }) => (
+        <div data-testid="select" className={className} />
+    ),
 }));
 
 const BASE = {
     displayName: '애플, Apple Inc. (AAPL)',
     ticker: 'AAPL',
+    quote: <span data-testid="quote">$195.70</span>,
     timeframe: '1Day' as const,
     onTimeframeChange: vi.fn(),
     isFreeTier: true,
     isTierHydrated: true,
     timeframes: ['1Day' as const],
     onLockedTimeframeClick: vi.fn(),
-    onOpenAnalysisSheet: vi.fn(),
 };
 
 const NAME = {
@@ -33,10 +30,6 @@ const NAME = {
 };
 
 describe('ChartTimeframeBar', () => {
-    beforeEach(() => {
-        peekBand.isThin = false;
-    });
-
     // 360px에서 "분석"만 다음 줄로 떨어졌다. 모바일은 한국어명만 보이고, "차트 분석"은 한 덩어리로 줄을 바꾼다.
     it('h1 글자는 표시명 그대로이고, 모바일에서는 영문명·티커를 숨기며 "차트 분석"은 끊기지 않는다', () => {
         render(<ChartTimeframeBar {...BASE} headingName={NAME} />);
@@ -94,27 +87,31 @@ describe('ChartTimeframeBar', () => {
         );
     });
 
-    // 띠의 "분석 전체 보기"와 겹치므로 띠가 엄지로 잡을 만하면 숨긴다.
-    it('PEEK 띠가 충분하면 h1 줄의 "분석 전체 보기"를 그리지 않는다', () => {
+    // 모바일에서 가장 먼저 읽히는 것은 현재가다. DOM 순서는 h1이 먼저이고 배치만 뒤집는다.
+    it('lg 미만에서는 현재가가 h1 위에 서고, 자리는 봉이 늦게 와도 미리 잡는다', () => {
         render(<ChartTimeframeBar {...BASE} headingName={NAME} />);
 
+        const slot = screen.getByTestId('quote').parentElement;
+        expect(slot).toHaveClass('h-8');
+        expect(slot?.parentElement).toHaveClass(
+            'flex-col-reverse',
+            'lg:flex-row'
+        );
         expect(
-            screen.queryByRole('button', {
-                name: koMessage('widgets.analysis.peekBar.open'),
-            })
-        ).toBeNull();
+            screen
+                .getByRole('heading', { level: 1 })
+                .compareDocumentPosition(screen.getByTestId('quote')) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
     });
 
-    it('PEEK 띠가 44px보다 얇으면 h1 줄에 "분석 전체 보기"를 보인다', () => {
-        peekBand.isThin = true;
+    it('sm 미만은 선택 상자, sm부터는 칩 줄을 보인다', () => {
         render(<ChartTimeframeBar {...BASE} headingName={NAME} />);
 
-        const open = screen.getByRole('button', {
-            name: koMessage('widgets.analysis.peekBar.open'),
-        });
-        // md 이상에는 시트가 없어 탐침이 0을 재도(thin) 버튼은 CSS로 숨는다.
-        expect(open).toHaveClass('md:hidden');
-        open.click();
-        expect(BASE.onOpenAnalysisSheet).toHaveBeenCalled();
+        expect(screen.getByTestId('select')).toHaveClass('sm:hidden');
+        expect(screen.getByTestId('chips').parentElement).toHaveClass(
+            'hidden',
+            'sm:block'
+        );
     });
 });

@@ -15,6 +15,8 @@ interface SidebarDrawerProps {
     readonly homeHref: string;
     readonly homeLabel: string;
     readonly closeLabel: string;
+    /** 목록 아래에 고정하는 설정 줄(비회원의 언어·테마). 없으면 자리도 없다. */
+    readonly settings?: ReactNode;
     readonly children: ReactNode;
 }
 
@@ -33,6 +35,8 @@ const HEADER_ACTION =
  * 서랍은 화면 높이 전체를 덮어 사이트 헤더(로고·메뉴)까지 가린다. 그래서 맨 위에 홈 링크와
  * 닫기 버튼을 따로 둔다. 대화 목록 맨 아래의 같은 링크(`RailFooter`)는 목록이 길면 보이지 않아서 서랍 안에서는
  * 숨긴다.
+ *
+ * 대화 화면의 모바일 메뉴는 이 서랍 하나다(헤더 햄버거는 `globals.css`가 감춘다). 그래서 햄버거에 있던 비회원 설정도 여기 온다.
  */
 export function SidebarDrawer({
     open,
@@ -42,6 +46,7 @@ export function SidebarDrawer({
     homeHref,
     homeLabel,
     closeLabel,
+    settings,
     children,
 }: SidebarDrawerProps) {
     return (
@@ -73,6 +78,11 @@ export function SidebarDrawer({
                         </button>
                     </div>
                     <div className="min-h-0 flex-1">{children}</div>
+                    {settings !== undefined && (
+                        <div className="shrink-0 border-t border-secondary-700 p-2">
+                            {settings}
+                        </div>
+                    )}
                 </Drawer.Content>
             </Drawer.Portal>
         </Drawer.Root>

@@ -1,5 +1,5 @@
 /**
- * 홈 히어로 아래 분석 통계(지표·패턴·스킬 수) 한 줄.
+ * 홈 "가격대는 이렇게 정해요" 안의 분석 통계(지표·패턴·스킬 수) 한 줄.
  */
 
 import type { SkillCounts, SkillType } from '@y0ngha/siglens-core';
@@ -22,7 +22,7 @@ interface StatsBarProps {
  * 항목 사이 구분자를 두지 않고 간격(`gap-x-4`)으로만 가른다. 구분자를 항목 앞에 붙이면 좁은 화면에서
  * 줄이 바뀔 때 새 줄이 구분자로 시작한다. 빼는 항목은 `OMITTED_STAT`이다.
  *
- * 홈 가격대 띠(`HomeMethodBand`) 안에서만 쓰인다 — 카드 제목이 왼쪽 정렬이라 통계 줄도 모든 너비에서
+ * 홈 가격대 구역(`HomeMethodBand`) 안에서만 쓰인다 — 줄 제목이 왼쪽 정렬이라 통계 줄도 모든 너비에서
  * 왼쪽 정렬이다(가운데 정렬이면 제목과 줄이 어긋난다).
  */
 export function StatsBar({ counts }: StatsBarProps) {
@@ -40,7 +40,7 @@ export function StatsBar({ counts }: StatsBarProps) {
         <ul
             role="list"
             aria-label={t('StatsBar.deac8e')}
-            className="mt-6 flex list-none flex-wrap items-center justify-start gap-x-4 gap-y-1 p-0 text-xs text-secondary-400 tabular-nums"
+            className="flex list-none flex-wrap items-center justify-start gap-x-4 gap-y-1 p-0 text-xs text-secondary-400 tabular-nums"
         >
             {stats.map(stat => (
                 <li key={stat.key} className="whitespace-nowrap">

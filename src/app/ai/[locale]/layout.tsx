@@ -35,8 +35,8 @@ export const dynamic = 'force-dynamic';
  * 키보드 뒤로 가려지고 `dvh`도 그대로였다. 이 값이면 키보드만큼 레이아웃이 줄어 컴포저가
  * 네이티브 채팅 앱처럼 키보드 바로 위에 붙는다. iOS Safari는 이 키를 무시한다(포커스 시
  * 확대는 입력 글자 크기로 막는다 — `widgets/agent-chat/aiSurfaceStyles.ts`의
- * `AI_FIELD_TOUCH_TEXT`). 메인 호스트에 넣지 않는 이유: 심볼 페이지 모바일 시트가
- * `window.innerHeight`로 스냅 오프셋을 잡아, 키보드가 innerHeight를 바꾸면 시트가 튄다.
+ * `AI_FIELD_TOUCH_TEXT`). 메인 호스트에는 넣지 않는다 —
+ * 메인의 화면들은 키보드가 레이아웃 뷰포트를 줄이는 동작을 전제로 맞춰 본 적이 없다.
  */
 export const viewport: Viewport = {
     ...SITE_VIEWPORT,

@@ -28,6 +28,7 @@ import { render, screen } from '@testing-library/react';
 import { usePathname } from 'next/navigation';
 import React from 'react';
 import { koMessage } from '@/shared/test-utils/koMessage';
+import { MARKET_SECTION_IDS } from '@/widgets/dashboard/utils/marketSectionIds';
 import { HeaderNav } from '../HeaderNav';
 
 function linkByName(name: string): HTMLElement {
@@ -47,9 +48,23 @@ describe('HeaderNav', () => {
                 .map(link => [link.textContent, link.getAttribute('href')])
         ).toEqual([
             [koMessage('widgets.layout.HeaderNav.market'), '/market'],
-            [koMessage('widgets.layout.HeaderNav.signals'), '/market#signals'],
+            [
+                koMessage('widgets.layout.HeaderNav.signals'),
+                '/market#market-signals',
+            ],
             [koMessage('widgets.layout.HeaderNav.guideLink'), '/guide'],
         ]);
+    });
+
+    /** 구역 id가 바뀌면 링크가 갈 곳을 잃는다. */
+    it('신호 종목 링크는 시장 화면의 신호 구역 id를 가리킨다', () => {
+        render(<HeaderNav />);
+
+        expect(
+            screen.getByRole('link', {
+                name: koMessage('widgets.layout.HeaderNav.signals'),
+            })
+        ).toHaveAttribute('href', `/market#${MARKET_SECTION_IDS.signals}`);
     });
 
     it('드롭다운 트리거(버튼)를 두지 않는다', () => {

@@ -304,7 +304,7 @@ test.describe('flows: happy path', () => {
         ).toBeVisible();
     });
 
-    test('AI 해석이 첫 섹션이고 수급 점수 카드가 그 아래에 온다', async ({
+    test('수급 점수 카드가 첫 섹션이고 AI 해석이 바로 아래에 온다', async ({
         page,
     }) => {
         await page.goto('/AAPL/flows');
@@ -318,7 +318,7 @@ test.describe('flows: happy path', () => {
             timeout: 10_000,
         });
 
-        // AI 해석을 탭 맨 위에 둔다(제품 결정) — 스트림이 도착한 뒤에도 점수 카드·기관·공매도 표는 그 아래다.
+        // 점수를 먼저 보고 그 뜻을 읽는다. 스트림이 도착한 뒤에도 순서가 같다.
         const scoreCard = page.getByRole('heading', {
             level: 2,
             name: /수급 점수/,
@@ -327,16 +327,14 @@ test.describe('flows: happy path', () => {
         const scoreBox = await scoreCard.boundingBox();
         expect(aiBox).not.toBeNull();
         expect(scoreBox).not.toBeNull();
-        expect(aiBox!.y).toBeLessThan(scoreBox!.y);
+        expect(scoreBox!.y).toBeLessThan(aiBox!.y);
 
-        // DOM 순서도 같다(SSR 본문이 스켈레톤 뒤에 오지 않는다).
+        // DOM 순서도 같다(점수 카드 바로 다음이 해석이다).
         const headings = await page
             .locator('main h2')
             .evaluateAll(nodes => nodes.map(node => node.textContent ?? ''));
-        expect(headings[0]).toContain('AI 수급 해석');
-        expect(
-            headings.findIndex(text => /수급 점수/.test(text))
-        ).toBeGreaterThan(0);
+        expect(headings[0]).toMatch(/수급 점수/);
+        expect(headings[1]).toContain('AI 수급 해석');
     });
 
     test('항상 noindex이고 JSON-LD가 SSR에 있다', async ({ page }) => {

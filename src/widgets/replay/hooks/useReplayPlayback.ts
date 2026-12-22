@@ -9,6 +9,7 @@ import {
     useState,
     type RefObject,
 } from 'react';
+import { useCanAnimate } from '@/shared/hooks/useCanAnimate';
 import type { ReplayScenario } from '@/shared/lib/replay/replayScript';
 import {
     completeFrame,
@@ -16,7 +17,6 @@ import {
     type Frame,
     type PlaybackContext,
 } from '@/widgets/replay/utils/replayPlayer';
-import { useCanAnimate } from './useCanAnimate';
 
 /** What `useReplayPlayback` hands the replay chrome. */
 export interface ReplayPlayback {

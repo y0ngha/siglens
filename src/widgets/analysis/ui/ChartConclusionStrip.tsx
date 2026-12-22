@@ -77,9 +77,9 @@ function headlineModel(trend: Trend | null): ConclusionModel {
  * 비회원은 가격이 가려져 판정만 보인다. 가려진 값에 "회원 전용"을 쓰지 않는다 — 띠는 차트로 가는 길이고 잠금
  * 안내는 차트 탭의 카드가 맡는다. 캐시가 없으면 없다고 말하고 같은 링크를 둔다. 차트 탭에는 두지 않는다.
  *
- * 높이는 대기·결과·없음 모두 같다(2행 그리드 `h-6` + `h-5`). 링크는 1행에 보이는 높이 `h-6`으로 서고 누를 높이만
- * 44px로 넓힌다(`TOUCH_TARGET_44`, DESIGN.md#DS-23) — 가격 줄이 링크 아래 전폭을 써서 360px에서도 원화 가격 두 개가
- * 잘리지 않는다. 없음 문구는 1열에서 두 행을 차지한다.
+ * 가격이 보이면 두 줄(`h-6` + `h-5`), 가격이 없으면 한 줄이다. 빈 둘째 줄은 두지 않는다. 링크는 1행에 보이는 높이 `h-6`으로
+ * 서고 누를 높이만 44px로 넓힌다(`TOUCH_TARGET_44`, DESIGN.md#DS-23) — 가격 줄이 링크 아래 전폭을 써서 360px에서도 원화
+ * 가격 두 개가 잘리지 않는다.
  */
 export function ChartConclusionStrip({
     symbol,
@@ -96,13 +96,19 @@ export function ChartConclusionStrip({
         resistance: tConclusion('resistance'),
     };
 
+    // 보일 가격이 없으면(비회원, 분석 없음) 아래 줄은 빈 칸이다. 대기 중에는 회원 값이 올 수 있어 자리를 둔다.
+    const isSingleRow =
+        state.status === 'none' ||
+        (state.status === 'ready' && visibleLevels(state.peek).length === 0);
+
     return (
         <div
             data-chart-conclusion-strip={state.status}
             aria-busy={state.status === 'pending'}
             className={cn(
                 SURFACE_CARD,
-                'grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[1.5rem_1.25rem] items-center gap-x-3 px-4 py-2'
+                'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2',
+                !isSingleRow && 'grid-rows-[1.5rem_1.25rem]'
             )}
         >
             {state.status === 'pending' && (
@@ -118,7 +124,7 @@ export function ChartConclusionStrip({
                 </>
             )}
             {state.status === 'none' && (
-                <p className="row-span-2 line-clamp-2 text-sm leading-5 text-secondary-300">
+                <p className="line-clamp-2 text-sm leading-5 text-secondary-300">
                     {t('none')}
                 </p>
             )}
@@ -133,30 +139,38 @@ export function ChartConclusionStrip({
                             }
                         />
                     </p>
-                    <dl className="col-span-2 row-start-2 flex min-w-0 items-center gap-x-3 text-xs whitespace-nowrap">
-                        {visibleLevels(state.peek).map(({ kind, price }) => (
-                            <div key={kind} className="flex items-center gap-1">
-                                <dt className="text-secondary-400">
-                                    {levelLabel[kind]}
-                                </dt>
-                                <dd
-                                    className={cn(
-                                        'font-medium tabular-nums',
-                                        LEVEL_COLOR[kind]
-                                    )}
-                                >
-                                    {formatAnalysisPrice(
-                                        price,
-                                        symbol,
-                                        locale,
-                                        {
-                                            krxTickTable: STRIP_KRX_TICK_TABLE,
-                                        }
-                                    )}
-                                </dd>
-                            </div>
-                        ))}
-                    </dl>
+                    {!isSingleRow && (
+                        <dl className="col-span-2 row-start-2 flex min-w-0 items-center gap-x-3 text-xs whitespace-nowrap">
+                            {visibleLevels(state.peek).map(
+                                ({ kind, price }) => (
+                                    <div
+                                        key={kind}
+                                        className="flex items-center gap-1"
+                                    >
+                                        <dt className="text-secondary-400">
+                                            {levelLabel[kind]}
+                                        </dt>
+                                        <dd
+                                            className={cn(
+                                                'font-medium tabular-nums',
+                                                LEVEL_COLOR[kind]
+                                            )}
+                                        >
+                                            {formatAnalysisPrice(
+                                                price,
+                                                symbol,
+                                                locale,
+                                                {
+                                                    krxTickTable:
+                                                        STRIP_KRX_TICK_TABLE,
+                                                }
+                                            )}
+                                        </dd>
+                                    </div>
+                                )
+                            )}
+                        </dl>
+                    )}
                 </>
             )}
             {/* 탭에서 차트 분석으로 넘어간 이동(`path_clicked`의 `strip_chart`)은 이 링크 한 곳에서 센다. */}

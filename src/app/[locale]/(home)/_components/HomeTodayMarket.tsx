@@ -1,4 +1,6 @@
 import { useTranslations } from 'next-intl';
+import { marketDailyPathOf } from '@/entities/market-article/lib/articlePaths';
+import type { MarketArticleListItem } from '@/entities/market-article/model';
 import type { ActiveIssueSummary } from '@/entities/market-issue/lib/issueSummaries';
 import type { TodaySignalRow } from '@/entities/sector-signal/lib/selectTodaySignals';
 import {
@@ -11,7 +13,7 @@ import { cn } from '@/shared/lib/cn';
 import { displayTicker } from '@/shared/lib/displayTicker';
 import { SENTIMENT_LABEL_KEY } from '@/shared/lib/fearGreedLabels';
 import { formatKoreanDateTime } from '@/shared/lib/formatKoreanDateTime';
-import { formatKoreanDate } from '@/shared/lib/legal';
+import { formatSessionMonthDay } from '@/shared/lib/formatSessionMonthDay';
 import { formatSignedPercent, signColorClass } from '@/shared/lib/priceFormat';
 import { ROW_LINK_CLASSES } from '@/shared/lib/rowLinkStyles';
 import { SURFACE_CARD, SURFACE_NESTED } from '@/shared/lib/surfaceStyles';
@@ -53,6 +55,11 @@ interface HomeTodayMarketProps {
     /** `toTodayMarketView`의 결과. 그릴 것이 없으면(`null`) 페이지가 이 컴포넌트를 두지 않는다. */
     readonly view: TodayMarketView;
     /**
+     * 시장별 가장 새 시황 글. 제목이 그날을 한 문장으로 말하므로("12월 9일 미국 증시 마감: S&P 500 보합, 나스닥 0.16% 상승") 카드의
+     * 첫 줄이 된다. 제목이 한국어 원문이라 페이지는 한국어 화면에서만 넘긴다. 비면 구역 소개 한 줄을 대신 보인다.
+     */
+    readonly leadReports?: readonly MarketArticleListItem[];
+    /**
      * 지금 시장을 움직이는 주요 이슈(검증된 브리프가 있는 것만, 최대 3건). 비면 구역을 그리지 않고 자리도 잡지 않는다.
      * 서버가 HTML에 담아 오므로 나중에 나타나 아래를 밀지 않는다(`ActiveIssuesStrip`).
      */
@@ -60,13 +67,12 @@ interface HomeTodayMarketProps {
 }
 
 /**
- * 홈 "오늘의 시장" — 시장별 공포탐욕 지수와 오늘 기술적 신호가 잡힌 종목.
+ * 홈 "오늘의 시장" — 시장이 어떻게 움직였는지 한 문장, 시장별 공포탐욕 지수, 오늘 기술적 신호가 잡힌 종목.
  *
  * 다시 들를 이유가 되도록 날마다 바뀌는 내용을 히어로 바로 아래 둔다. 서버 렌더라 JS 없는
  * 크롤러도 오늘 점수와 종목 링크를 읽는다.
  *
- * 최신 시황 글 줄은 두지 않는다. 바로 아래 시황 구역(`HomeMarketReports`)이 같은 글을 보여 주고, 글로 가는 서버 HTML
- * 링크도 그쪽이 낸다(`src/app/CLAUDE.md#AP-4`) — 한 화면에서 같은 글을 두 번 권하지 않는다.
+ * 첫 줄에 쓴 글은 아래 접힌 "시황" 줄(`HomeMarketReports`)에서 뺀다 — 한 화면에서 같은 글을 두 번 권하지 않는다.
  *
  * 동기 컴포넌트다(`async` 아님) — 홈의 다른 섹션처럼 페이지 트리에 그대로 들어가고, 번역은
  * 서버 컴포넌트의 `useTranslations`로 읽는다.
@@ -74,6 +80,7 @@ interface HomeTodayMarketProps {
 export function HomeTodayMarket({
     locale,
     view,
+    leadReports = [],
     activeIssues = [],
 }: HomeTodayMarketProps) {
     const t = useTranslations('app.home.todayMarket');
@@ -100,10 +107,36 @@ export function HomeTodayMarket({
             <h2 id={HEADING_ID} className={HEADING_SECTION}>
                 {t('heading')}
             </h2>
-            <p className="mt-1 text-sm text-secondary-400">{t('intro')}</p>
+            {leadReports.length === 0 ? (
+                <p className="mt-1 text-sm text-secondary-400">{t('intro')}</p>
+            ) : (
+                <ul className="mt-1">
+                    {leadReports.map(report => (
+                        <li
+                            key={report.market}
+                            className="border-t border-secondary-700 first:border-t-0"
+                        >
+                            <Link
+                                href={marketDailyPathOf(report)}
+                                prefetch={false}
+                                className={ROW_LINK_CLASSES}
+                            >
+                                <span
+                                    lang="ko"
+                                    className="min-w-0 flex-1 text-base font-semibold break-keep text-secondary-50"
+                                >
+                                    {report.title}
+                                </span>
+                                <ChevronDownIcon className="size-4 shrink-0 -rotate-90 text-secondary-500" />
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            )}
 
             {tiles.length > 0 && (
-                <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                // 칸 수가 데이터에 따라 달라도(웜업 중인 시장은 빠진다) 남은 칸이 폭을 고르게 나눠 갖는다.
+                <ul className="mt-4 grid auto-cols-fr grid-flow-col gap-2 sm:gap-3">
                     {tiles.map(
                         ({ id, href, labelKey, date, score, sentiment }) => {
                             const label = tLabel(
@@ -116,29 +149,23 @@ export function HomeTodayMarket({
                                         prefetch={false}
                                         className={cn(
                                             SURFACE_NESTED,
-                                            // 모바일은 왼쪽에 시장·날짜, 오른쪽에 점수·단계, 아래에 막대 —
-                                            // 세 칸을 한 칸당 약 80px로 줄인다. `sm`부터는 세로 3줄 그대로다.
-                                            'block px-4 py-3 transition-colors hover:bg-secondary-700/70 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:py-2.5'
+                                            // 모바일도 세 시장이 한 줄에 나란히 서서 한눈에 견줘 보인다. 칸이 좁으므로 단계는
+                                            // 점수 아래로, 날짜는 맨 아래로 내린다. `sm`부터는 날짜가 이름 줄 오른쪽 끝이다.
+                                            'flex h-full flex-col px-3 py-3 transition-colors hover:bg-secondary-700/70 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline sm:gap-x-2 sm:px-4'
                                         )}
                                     >
-                                        <span className="flex items-baseline justify-between gap-2 max-sm:min-w-0 max-sm:flex-col max-sm:items-start max-sm:justify-start max-sm:gap-0">
-                                            <span className="text-sm font-medium text-secondary-200">
-                                                {marketLabel[labelKey]}
-                                            </span>
-                                            <span className="text-xs text-secondary-500">
-                                                {t('asOf', {
-                                                    // `date`는 세션 날짜만 담은 `YYYY-MM-DD`다(core
-                                                    // `FearGreedReading.date`). `new Date`가 UTC 자정으로
-                                                    // 읽고 KST로 찍어도 날짜가 바뀌지 않는다 — 시각이
-                                                    // 붙은 값이 오면 이 가정을 다시 본다.
-                                                    date: formatKoreanDate(
-                                                        new Date(date),
-                                                        locale
-                                                    ),
-                                                })}
-                                            </span>
+                                        <span className="text-sm font-medium text-secondary-200">
+                                            {marketLabel[labelKey]}
                                         </span>
-                                        <span className="mt-1 flex items-baseline gap-2 max-sm:mt-0 max-sm:shrink-0">
+                                        <span className="text-xs text-secondary-500 max-sm:order-last max-sm:mt-auto max-sm:pt-2">
+                                            {t('asOf', {
+                                                date: formatSessionMonthDay(
+                                                    date,
+                                                    locale
+                                                ),
+                                            })}
+                                        </span>
+                                        <span className="mt-1 flex gap-x-2 max-sm:flex-col sm:col-span-2 sm:items-baseline">
                                             <span className="font-mono text-2xl font-semibold text-secondary-50">
                                                 {score}
                                             </span>
@@ -150,7 +177,7 @@ export function HomeTodayMarket({
                                             진행 막대의 aria-label까지 섞이면 같은 값을 두 번 읽는다. */}
                                         <span
                                             aria-hidden="true"
-                                            className="mt-2 block max-sm:col-span-2 max-sm:mt-1.5"
+                                            className="mt-2 block sm:col-span-2"
                                         >
                                             <FearGreedScoreBar
                                                 value={score}

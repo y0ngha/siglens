@@ -9,7 +9,7 @@ import type {
 } from '@y0ngha/siglens-core';
 import { useTranslations } from 'next-intl';
 /**
- * "한눈에 보기" 카드 — 분석 패널 맨 위에서 추세와 저항선·지지선·흐름이 깨지는 가격(매수 계획의 손절)만 보여 준다.
+ * "한눈에 보기" 카드 — 분석 패널 맨 위에서 지금 가격의 자리와 추세, 저항선·지지선·흐름이 깨지는 가격(매수 계획의 손절)만 보여 준다.
  *
  * 진입가·목표가·진입 판단은 싣지 않는다. 잠긴 값은 행에 "회원 전용"으로 적고, 그 바로 아래에 이유 한 줄
  * ("비회원은 하루 한 종목까지 볼 수 있어요.")과 테두리 링크 "가입하고 가격대 보기"를 둔다. 잠긴 행을 본 사람이
@@ -53,22 +53,19 @@ import { useTranslations } from 'next-intl';
  * (`DESIGN.md#DS-17`).
  */
 import { type Ref, useId } from 'react';
-import { useAuthReturnHref } from '@/shared/hooks/useAuthReturnHref';
 import { useResolvedLocale } from '@/shared/i18n/useResolvedLocale';
 import { formatAnalysisPrice } from '@/shared/lib/analysisPriceFormat';
-import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { formatAnalyzedAt } from '@/shared/lib/formatAnalyzedAt';
 import type { MeterState } from '@/shared/lib/funnel/funnelEvents';
-import { trackFunnelEvent } from '@/shared/lib/funnel/trackFunnelEvent';
 import { PLACEHOLDER_ON_CARD } from '@/shared/lib/surfaceStyles';
 import { LABEL_GROUP } from '@/shared/lib/typographyStyles';
 import { InfoTooltip } from '@/shared/ui/InfoTooltip';
-import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { useAnalysisContextLines } from '../hooks/useAnalysisContextLines';
 import { useFunnelAnalysisSeen } from '../hooks/useFunnelAnalysisSeen';
 import { useLastShown } from '../hooks/useLastShown';
 import type { SeedRefreshNotice } from '../model/types';
+import { TrendBadge } from '../ui/TrendBadge';
 import {
     buildConclusionModel,
     type ConclusionModel,
@@ -77,10 +74,16 @@ import {
     hasPriceRow,
 } from '../utils/conclusionModel';
 import { resolveLockedSections } from '../utils/lockedSections';
-import { resolveMeterDailySymbols } from '../utils/meterDailySymbols';
+import {
+    conclusionPosition,
+    orderPriceRows,
+    priceDistance,
+    type PriceRowKey,
+} from '../utils/priceRows';
 import { resolveTrendDisplay } from '../utils/trendUtils';
 import { ChangesSinceLastAnalysis } from './ChangesSinceLastAnalysis';
-import { TrendHeadline } from './TrendHeadline';
+import { ConclusionHeadline } from './ConclusionHeadline';
+import { LockedRowsNotice } from './LockedRowsNotice';
 
 interface AnalysisConclusionCardProps {
     /** `pending`: 첫 분석이 도착하기 전(자리만 잡는다). `ready`: 분석 결과가 있다. */
@@ -112,6 +115,14 @@ interface AnalysisConclusionCardProps {
      * 생략하면 그 줄을 읽지 않는다.
      */
     timeframe?: Timeframe;
+    /** 마지막 봉의 종가. 주면 "지금" 줄이 생기고 가격 줄이 높은 값부터 놓인다(`ConclusionPriceRows`). */
+    currentPrice?: number;
+    /**
+     * 모바일에서는 차트 위 판정 띠(`ConclusionStrip`)가 추세·가격·잠금 안내를 이미 보인다. 참이면 그 조각들을
+     * 좁은 화면에서 숨기고(`max-md:hidden`), 남는 제목과 분석 시각을 한 줄에 둔다. 띠가 갱신 알림도 보이므로 여기 알림은
+     * 읽어 주기만 한다.
+     */
+    summaryShownAbove?: boolean;
 }
 
 /** 로딩 중에는 값이 쓰이지 않는다(자리표시줄이 대신 그려진다). */
@@ -147,6 +158,8 @@ interface RowValueProps {
     voidDescription?: string;
     lockedLabel: string;
     noneLabel: string;
+    /** 현재가에서의 거리("3.1% 위"). 가격 값 뒤에 흐리게 붙는다. */
+    distanceLabel?: string;
 }
 
 function RowValue({
@@ -160,6 +173,7 @@ function RowValue({
     voidDescription,
     lockedLabel,
     noneLabel,
+    distanceLabel,
 }: RowValueProps) {
     const locale = useResolvedLocale();
 
@@ -188,6 +202,11 @@ function RowValue({
                     krxTickTable,
                 })}
             </span>
+            {distanceLabel !== undefined && (
+                <span className="text-xs text-secondary-400 tabular-nums">
+                    {distanceLabel}
+                </span>
+            )}
             {voidLabel !== undefined && voidDescription !== undefined && (
                 <span className="shrink-0 rounded border border-ui-danger/30 bg-ui-danger/10 px-1 text-xs whitespace-nowrap text-ui-danger-text">
                     <span aria-hidden>{voidLabel}</span>
@@ -211,57 +230,19 @@ function useShowsInvalidationRow(model: ConclusionModel | null): boolean {
     );
 }
 
-/**
- * 잠긴 행 바로 아래의 이유 한 줄 + 가입 링크. 가입 페이지로 가는 잠긴 요소 클릭이라 패널 맨 아래 잠금 카드와
- * 같은 퍼널 게이트(`locked_detail`)로 센다.
- *
- * 링크는 테두리(`BUTTON_OUTLINE`)다. 사용자가 회원 전용 기능을 누르지 않았는데 결과와 함께 나오는 안내라
- * 채움을 쓰지 않는다(`UX.md#UX-3`) — 이 화면의 채움 버튼은 패널 끝의 "종합 분석 보기"다.
- */
 const LOCKED_NOTICE_CLASS =
     'mt-3 flex flex-col gap-2 border-t border-secondary-700 pt-3';
 
 /** 잠금 안내와 같은 높이의 자리표시(`pending` 동안). */
-function LockedRowsNoticePlaceholder() {
+function LockedRowsNoticePlaceholder({ className }: { className?: string }) {
     return (
         <div
             aria-hidden
             data-conclusion-locked-pending
-            className={LOCKED_NOTICE_CLASS}
+            className={cn(LOCKED_NOTICE_CLASS, className)}
         >
             <span className={cn(SKELETON, 'h-4 w-48')} />
             <span className={cn(SKELETON, 'h-11 w-full rounded-lg')} />
-        </div>
-    );
-}
-
-interface LockedRowsNoticeProps {
-    meter: MeterState | null;
-}
-
-function LockedRowsNotice({ meter }: LockedRowsNoticeProps) {
-    const t = useTranslations('widgets.analysis.conclusion');
-    const signupHref = useAuthReturnHref('/signup');
-    return (
-        <div data-conclusion-locked className={LOCKED_NOTICE_CLASS}>
-            <p className="text-xs leading-4 text-secondary-300">
-                {t('lockedReason', { count: resolveMeterDailySymbols() })}
-            </p>
-            <Link
-                href={signupHref}
-                prefetch={false}
-                onClick={() =>
-                    trackFunnelEvent(
-                        'gate_clicked',
-                        meter === 'exhausted'
-                            ? { gate: 'locked_detail', meter: 'exhausted' }
-                            : { gate: 'locked_detail' }
-                    )
-                }
-                className={cn(BUTTON_OUTLINE, 'min-h-11 w-full px-4 text-sm')}
-            >
-                {t('lockedCta')}
-            </Link>
         </div>
     );
 }
@@ -270,7 +251,7 @@ interface ConclusionRefreshNoticeProps {
     notice: SeedRefreshNotice | null;
     className?: string;
     /**
-     * 바뀐 글을 화면 읽기 프로그램에 알릴지(기본 참). 모바일은 본문 띠와 시트 카드가 함께 마운트되므로 한쪽(띠)은
+     * 바뀐 글을 화면 읽기 프로그램에 알릴지(기본 참). 모바일은 본문 띠와 분석 영역의 카드가 함께 마운트되므로 한쪽(띠)은
      * 거짓으로 두어 같은 알림이 두 번 읽히지 않게 한다.
      */
     live?: boolean;
@@ -327,12 +308,18 @@ interface ConclusionPriceRowsProps {
     krxTickTable: KrxTickTable;
     /** `<dl>`의 바깥 여백·구분선. 줄 높이(`h-6`)와 줄 사이 간격은 여기서 정한다. */
     className: string;
-    /** 가격 줄 묶음이 보였는지 재는 ref(`useFunnelAnalysisSeen`). 카드만 단다. */
+    /** 가격 줄 묶음이 보였는지 재는 ref(`useFunnelAnalysisSeen`). */
     listRef?: Ref<HTMLDListElement>;
+    /** 마지막 봉의 종가. 주면 "지금" 줄이 생기고, 가격이 있는 줄은 높은 값부터 놓이며 현재가와의 거리를 적는다. */
+    currentPrice?: number;
+    /** 참이면 "회원 전용" 줄을 그리지 않는다(판정 띠가 그 자리에 잠금 안내를 둔다). */
+    hideLocked?: boolean;
+    /** 첫 줄이 지금 가격의 자리를 말할 때 참 — 추세는 "지금" 줄의 배지가 말한다(`ConclusionHeadline`). */
+    showsTrendBadge?: boolean;
 }
 
 /**
- * 저항선, 지지선, 흐름이 깨지는 가격 세 줄. 카드와 모바일 첫 화면의 요약 띠(`ConclusionStrip`)가 같은 조각을 쓴다.
+ * 저항선, (현재가,) 지지선, 흐름이 깨지는 가격 줄. 카드와 모바일 첫 화면의 요약 띠(`ConclusionStrip`)가 같은 조각을 쓴다.
  * 줄마다 `h-6`이라 값·잠금·자리표시가 서로 바뀌어도 높이가 같다. 세 번째 줄의 값이 없으면(약세 결과) "없음"이다 —
  * 줄을 뺄지는 호출부가 `showsInvalidation`으로 정한다.
  */
@@ -345,6 +332,9 @@ export function ConclusionPriceRows({
     krxTickTable,
     className,
     listRef,
+    currentPrice,
+    hideLocked = false,
+    showsTrendBadge = false,
 }: ConclusionPriceRowsProps) {
     const t = useTranslations('widgets.analysis.conclusion');
     const isPlanVoid = model?.isPlanVoid === true;
@@ -366,36 +356,79 @@ export function ConclusionPriceRows({
         animated: placeholderAnimated,
     };
 
-    return (
-        <dl ref={listRef} className={cn('flex flex-col text-sm', className)}>
-            <div className="flex h-6 items-center justify-between gap-2">
-                <dt className="min-w-0 truncate text-secondary-400">
-                    {t('resistance')}
-                </dt>
-                <dd className="flex shrink-0 items-center gap-2 whitespace-nowrap">
-                    <RowValue
-                        {...rowProps}
-                        kind="resistance"
-                        value={resistance}
-                        isPending={isRowPending(resistance)}
-                    />
-                </dd>
-            </div>
-            <div className="flex h-6 items-center justify-between gap-2">
-                <dt className="min-w-0 truncate text-secondary-400">
-                    {t('support')}
-                </dt>
-                <dd className="flex shrink-0 items-center gap-2 whitespace-nowrap">
-                    <RowValue
-                        {...rowProps}
-                        kind="support"
-                        value={support}
-                        isPending={isRowPending(support)}
-                    />
-                </dd>
-            </div>
-            {showsInvalidation && (
-                <div className="flex h-6 items-center justify-between gap-2">
+    const locale = useResolvedLocale();
+    const values: Record<Exclude<PriceRowKey, 'current'>, ConclusionValue> = {
+        resistance,
+        support,
+        invalidation,
+    };
+    const visiblePriceOf = (key: PriceRowKey): number | null => {
+        if (key === 'current') return currentPrice ?? null;
+        const value = values[key];
+        return value.kind === 'price' ? value.price : null;
+    };
+    const slots: readonly PriceRowKey[] = [
+        'resistance',
+        ...(currentPrice === undefined ? [] : (['current'] as const)),
+        'support',
+        ...(showsInvalidation ? (['invalidation'] as const) : []),
+    ];
+    const shown = slots.filter(
+        key => !hideLocked || key === 'current' || values[key].kind !== 'locked'
+    );
+    const ordered =
+        currentPrice === undefined
+            ? shown
+            : orderPriceRows(
+                  shown.map(key => ({ key, price: visiblePriceOf(key) }))
+              );
+    const distanceLabelOf = (value: ConclusionValue): string | undefined => {
+        if (currentPrice === undefined || value.kind !== 'price') {
+            return undefined;
+        }
+        const distance = priceDistance(value.price, currentPrice);
+        if (distance === null) return undefined;
+        return distance.direction === 'above'
+            ? t('above', { v0: distance.percent })
+            : t('below', { v0: distance.percent });
+    };
+
+    const renderRow = (key: PriceRowKey) => {
+        if (key === 'current') {
+            if (currentPrice === undefined) return null;
+            return (
+                <div
+                    key={key}
+                    className="flex h-6 items-center justify-between gap-2 font-semibold text-secondary-50"
+                >
+                    <dt className="flex min-w-0 items-center gap-2">
+                        {/* 뒤의 공백은 화면에 그려지지 않는다 — 읽어 줄 때 "지금"과 추세가 붙지 않게 한다. */}
+                        <span className="shrink-0">{t('current')}</span>{' '}
+                        {showsTrendBadge && (
+                            // 분석 패널은 240px까지 좁아진다. 가격은 그대로 두고 배지가 줄어든다.
+                            <TrendBadge
+                                trend={model?.trend}
+                                asCurrentTrend
+                                className="min-w-0 truncate"
+                            />
+                        )}
+                    </dt>
+                    <dd className="shrink-0 whitespace-nowrap tabular-nums">
+                        {formatAnalysisPrice(currentPrice, symbol, locale, {
+                            krxTickTable,
+                        })}
+                    </dd>
+                </div>
+            );
+        }
+        const value = values[key];
+        const showsVoid = key === 'invalidation' && voidLabel !== undefined;
+        return (
+            <div
+                key={key}
+                className="flex h-6 items-center justify-between gap-2"
+            >
+                {key === 'invalidation' ? (
                     <dt className="flex min-w-0 items-center text-secondary-400">
                         {/* 좁은 폭(패널 최소 240px)에서 줄어드는 것은 라벨뿐이다. ⓘ 버튼은
                             `shrink-0`이라 가격·배지 밑으로 들어가지 않고 항상 눌린다. 라벨은 줄임표로
@@ -417,18 +450,33 @@ export function ConclusionPriceRows({
                             )}
                         </InfoTooltip>
                     </dt>
-                    <dd className="flex shrink-0 items-center gap-2 whitespace-nowrap">
-                        <RowValue
-                            {...rowProps}
-                            kind="invalidation"
-                            value={invalidation}
-                            isPending={isRowPending(invalidation)}
-                            voidLabel={voidLabel}
-                            voidDescription={voidDescription}
-                        />
-                    </dd>
-                </div>
-            )}
+                ) : (
+                    <dt className="min-w-0 truncate text-secondary-400">
+                        {t(key)}
+                    </dt>
+                )}
+                <dd className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+                    <RowValue
+                        {...rowProps}
+                        kind={key}
+                        value={value}
+                        isPending={isRowPending(value)}
+                        voidLabel={showsVoid ? voidLabel : undefined}
+                        voidDescription={
+                            showsVoid ? voidDescription : undefined
+                        }
+                        distanceLabel={
+                            showsVoid ? undefined : distanceLabelOf(value)
+                        }
+                    />
+                </dd>
+            </div>
+        );
+    };
+
+    return (
+        <dl ref={listRef} className={cn('flex flex-col text-sm', className)}>
+            {ordered.map(renderRow)}
         </dl>
     );
 }
@@ -445,7 +493,10 @@ export function AnalysisConclusionCard({
     lockedPending = false,
     refreshNotice = null,
     timeframe,
+    currentPrice,
+    summaryShownAbove = false,
 }: AnalysisConclusionCardProps) {
+    const hiddenOnMobile = summaryShownAbove ? 'max-md:hidden' : undefined;
     const t = useTranslations('widgets.analysis.conclusion');
     const tLabel = useTranslations('shared.enumLabel');
     const tProgress = useTranslations('widgets.analysis.AnalysisProgress');
@@ -462,20 +513,25 @@ export function AnalysisConclusionCard({
           });
     const trendDisplay =
         model === null ? null : resolveTrendDisplay(model.trend, tLabel);
+    const position = conclusionPosition(model, currentPrice);
     // 분석 시각은 결과가 있을 때만 — 없으면 자리만 비워 둔다(제목 줄 높이는 같다). 조용한 갱신의 한 줄이 있으면
     // 그 자리를 그 줄이 쓴다(제목 아래 줄).
     const analyzedAt =
         isPending || !analysis.analyzedAt || refreshNotice !== null
             ? undefined
             : analysis.analyzedAt;
-    // 로딩 중 머리말은 막대 대신 글자다 — 모바일 PEEK처럼 카드만 보이는 자리에서도
+    // 로딩 중 머리말은 막대 대신 글자다 — 카드만 보이는 자리에서도
     // "분석이 돌고 있다"는 사실이 읽힌다. 높이는 막대와 같은 `h-7` 줄이 잡는다.
     const headline = isPending ? (
         <span className="min-w-0 truncate text-secondary-300">
             {tProgress('784c44')}
         </span>
     ) : (
-        <TrendHeadline model={model} trendLabel={trendDisplay?.label ?? null} />
+        <ConclusionHeadline
+            model={model}
+            trendLabel={trendDisplay?.label ?? null}
+            position={position}
+        />
     );
     const showsInvalidation = useShowsInvalidationRow(model);
     const showsLockedNotice = useLastShown(
@@ -496,31 +552,47 @@ export function AnalysisConclusionCard({
             data-analysis-conclusion={status}
             className="flex flex-col rounded-lg bg-secondary-800 p-4"
         >
-            <div className="flex h-5 items-center">
-                <h2
-                    id={headingId}
-                    className={cn(LABEL_GROUP, 'min-w-0 truncate')}
-                >
-                    {t('title')}
-                </h2>
-            </div>
-            {/* 제목 아래 한 줄은 늘 자리를 잡는다. 평소엔 분석 시각, 갱신 중엔 알림이 쓴다 — 알림이 2초 뒤에
-                생기거나 사라져도 높이가 같고, 360px 폭에서도 제목과 나누지 않아 알림이 잘리지 않는다. */}
-            <div className="mt-0.5 flex h-4 items-center gap-2">
-                {analyzedAt !== undefined && (
-                    <time
-                        dateTime={analyzedAt}
-                        className="shrink-0 text-xs whitespace-nowrap text-secondary-400"
-                    >
-                        <span className="sr-only">{t('analyzedAt')} </span>
-                        {formatAnalyzedAt(analyzedAt)}
-                    </time>
+            <div
+                className={cn(
+                    summaryShownAbove &&
+                        'max-md:flex max-md:items-center max-md:justify-between max-md:gap-3'
                 )}
-                <ConclusionRefreshNotice notice={refreshNotice} />
+            >
+                <div className="flex h-5 min-w-0 items-center">
+                    <h2
+                        id={headingId}
+                        className={cn(LABEL_GROUP, 'min-w-0 truncate')}
+                    >
+                        {t('title')}
+                    </h2>
+                </div>
+                {/* 제목 아래 한 줄은 늘 자리를 잡는다. 평소엔 분석 시각, 갱신 중엔 알림이 쓴다 — 알림이 2초 뒤에
+                    생기거나 사라져도 높이가 같고, 360px 폭에서도 제목과 나누지 않아 알림이 잘리지 않는다. 판정 띠가 위에
+                    있는 모바일은 알림을 띠가 보이므로 제목과 한 줄이다. */}
+                <div className="mt-0.5 flex h-4 shrink-0 items-center gap-2">
+                    {analyzedAt !== undefined && (
+                        <time
+                            dateTime={analyzedAt}
+                            className="shrink-0 text-xs whitespace-nowrap text-secondary-400"
+                        >
+                            <span className="sr-only">{t('analyzedAt')} </span>
+                            {formatAnalyzedAt(analyzedAt)}
+                        </time>
+                    )}
+                    <ConclusionRefreshNotice
+                        notice={refreshNotice}
+                        className={
+                            summaryShownAbove ? 'max-md:sr-only' : undefined
+                        }
+                    />
+                </div>
             </div>
             <p
                 data-conclusion-headline
-                className="mt-1 flex h-7 items-center text-lg font-semibold"
+                className={cn(
+                    'mt-1 flex h-7 items-center text-lg font-semibold',
+                    hiddenOnMobile
+                )}
             >
                 {headline}
             </p>
@@ -531,16 +603,24 @@ export function AnalysisConclusionCard({
                 lockedPending={lockedPending}
                 symbol={symbol}
                 krxTickTable={krxTickTable}
-                className="mt-3 gap-1.5 border-t border-secondary-700 pt-3"
+                currentPrice={currentPrice}
+                showsTrendBadge={position !== null}
+                className={cn(
+                    'mt-3 gap-1.5 border-t border-secondary-700 pt-3',
+                    hiddenOnMobile
+                )}
             />
             {/* 잠긴 줄이 자리표시인 동안에는 안내도 같은 높이의 자리표시다 — 회원 결과가 오면 사라지고, 비회원
                 결과가 오면 같은 자리에 안내가 들어선다. */}
             {showsLockedNotice && !lockedPending && (
-                <LockedRowsNotice meter={meter} />
+                <LockedRowsNotice
+                    meter={meter}
+                    className={cn(LOCKED_NOTICE_CLASS, hiddenOnMobile)}
+                />
             )}
             {((showsLockedNotice && lockedPending) ||
                 (!showsLockedNotice && isPending && reserveLockedNotice)) && (
-                <LockedRowsNoticePlaceholder />
+                <LockedRowsNoticePlaceholder className={hiddenOnMobile} />
             )}
             {!isPending && contextLines.length > 0 && (
                 <div
@@ -552,7 +632,12 @@ export function AnalysisConclusionCard({
                     ))}
                 </div>
             )}
-            <p className="mt-3 min-h-8 text-xs leading-4 text-secondary-400">
+            <p
+                className={cn(
+                    'mt-3 min-h-8 text-xs leading-4 text-secondary-400',
+                    summaryShownAbove && 'max-md:mt-2 max-md:min-h-0'
+                )}
+            >
                 {t('caveat')}
             </p>
             {/* 뒤늦게 도착하는 줄이라 맨 아래에 붙인다 — 위 내용은 밀리지 않는다. */}

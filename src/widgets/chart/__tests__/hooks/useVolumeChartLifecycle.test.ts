@@ -60,9 +60,12 @@ describe('useVolumeChartLifecycle', () => {
             })
         );
 
+        // Vertical touch drags must scroll the page.
         expect(mockCreateChart).toHaveBeenCalledWith(
             container,
-            expect.any(Object)
+            expect.objectContaining({
+                handleScroll: { vertTouchDrag: false },
+            })
         );
     });
 

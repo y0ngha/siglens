@@ -16,6 +16,9 @@ export type NewsFeedCategoryId = NewsFeedCategory | 'kr';
 /** 피드를 어느 소스에서 가져오는지. 클라이언트 라우팅 키. */
 type NewsFeedSource = 'fmp' | 'naver';
 
+/** 한국 증시 뉴스 버킷. 피드가 관련 종목을 주지 않아 읽을 때 제목에서 찾는다(`krTickersInTitle`). */
+export const KR_NEWS_SENTINEL = '__NEWS_KR__';
+
 /** 카테고리 하나의 소스 라우팅·버킷·UI 표시 설정. `CATEGORY_CONFIG`의 값 형상이다. */
 export interface CategoryConfig {
     /** DB 버킷 심볼 — URL에는 노출되지 않는다. */
@@ -133,7 +136,7 @@ export const CATEGORY_CONFIG: Record<NewsFeedCategoryId, CategoryConfig> = {
         descriptionKey: 'entities.market-news.category.articles.description',
     },
     kr: {
-        sentinel: '__NEWS_KR__',
+        sentinel: KR_NEWS_SENTINEL,
         fmpEndpoint: '',
         // 코스피, 코스닥을 각각 덮고, 지수 이름이 안 들어간 거시·수급 기사를 위해
         // `국내 증시`를 더한다. 3회 호출은 refresh TTL 주기당 비용이다

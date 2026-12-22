@@ -399,8 +399,29 @@ describe('WatchlistToggleButton', () => {
         expect(dismiss).toHaveBeenCalledTimes(1);
     });
 
-    it('코치 마크 enabled는 "하이드레이션 후 관심종목 0개 + showCoachMark"일 때만 true', () => {
+    it.each([
+        ['비회원', { isMember: false }, false],
+        ['회원', { isMember: true }, true],
+        ['회원, 하이드레이션 전', { isMember: true, isHydrated: false }, false],
+    ] as const)(
+        '관심종목이 비어 있는 %s의 코치 마크 enabled는 정해진 값이다',
+        (_, overrides, enabled) => {
+            setWatchlist(overrides);
+            render(
+                <WatchlistToggleButton
+                    symbol="AAPL"
+                    label="애플"
+                    source="symbol_header"
+                    showCoachMark
+                />
+            );
+            expect(mockUseCoach).toHaveBeenCalledWith({ enabled });
+        }
+    );
+
+    it('회원이어도 관심종목이 있으면 코치 마크를 켜지 않는다', () => {
         setWatchlist({
+            isMember: true,
             items: [
                 {
                     symbol: 'X',

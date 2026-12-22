@@ -23,7 +23,9 @@ import { DEFAULT_LOCALE, type Locale } from '@/shared/i18n/locales';
 import { toLocalizedDisplayItems } from '@/shared/lib/news/toLocalizedDisplayItems';
 import { readErrorCode } from '@/shared/lib/readErrorCode';
 import { withRetry } from '@/shared/lib/withRetry';
+import { KR_NEWS_SENTINEL } from '../lib/categoryConfig';
 import { dropSolicitations } from '../lib/dropSolicitations';
+import { krTickersInTitle } from '../lib/krTickersInTitle';
 import type { MarketNewsItem } from '../lib/marketNewsClientPort';
 import { MARKET_NEWS_LOOKBACK_MS } from '../lib/marketNewsConstants';
 import { normalizeClassification } from '../lib/normalizeClassification';
@@ -288,7 +290,12 @@ export class DrizzleMarketNewsRepository {
                 locale === DEFAULT_LOCALE
                     ? displayOutletOfArticle(item.source, item.url)
                     : item.source;
-            return { ...item, source, tickers: row.tickers };
+            // 한국 피드는 관련 종목을 주지 않는다 — 원문 제목에서 이름이 나온 종목을 찾아 채운다.
+            const tickers =
+                sentinel === KR_NEWS_SENTINEL && row.tickers.length === 0
+                    ? krTickersInTitle(row.titleKo ?? row.titleEn)
+                    : row.tickers;
+            return { ...item, source, tickers };
         });
     }
 

@@ -11,6 +11,7 @@ function makeMockChart(scaleWidth = 0) {
         subscribeSizeChange: vi.fn(),
         unsubscribeSizeChange: vi.fn(),
         setVisibleLogicalRange: vi.fn(),
+        scrollPosition: () => 0,
     };
     const priceScale = {
         width: vi.fn(() => scaleWidth),
@@ -577,16 +578,36 @@ describe('useChartSync', () => {
         });
     });
 
-    describe('사용자 조정 기록(userAdjustedViewRef)', () => {
+    describe('사용자 조정 기록', () => {
+        /**
+         * 봉 간격 5px, 마지막 봉이 오른쪽 끝에 있는 차트. `move`가 사용자의 밀기를 흉내 낸다. 오른쪽 여백 옵션은 곧바로 보기를
+         * 옮긴다(진짜 차트는 다음 프레임에 옮기지만, 판정이 그 시점에 기대면 안 된다).
+         */
         function chartWithElement() {
             const chart = makeMockChart();
             const element = document.createElement('div');
+            let position = 0;
+            Object.assign(chart._timeScaleMock, {
+                logicalToCoordinate: (logical: number) => logical * 5,
+                scrollPosition: () => position,
+                scrollToPosition: (next: number) => {
+                    position = next;
+                },
+            });
             return {
                 chart: {
                     ...chart,
                     chartElement: () => element,
+                    applyOptions: (options: {
+                        timeScale: { rightOffsetPixels: number };
+                    }) => {
+                        position = options.timeScale.rightOffsetPixels / 5;
+                    },
                 } as never,
                 element,
+                move: (bars: number) => {
+                    position -= bars;
+                },
             };
         }
 
@@ -596,26 +617,59 @@ describe('useChartSync', () => {
         });
 
         it.each(['pointerdown', 'wheel', 'touchstart'])(
-            '가격 차트의 %s 입력으로 켜진다',
+            '가격 차트에 %s 입력이 있은 뒤 보기가 달라지면 켜진다',
             type => {
                 const { result } = renderHook(() => useChartSync());
-                const { chart, element } = chartWithElement();
+                const { chart, element, move } = chartWithElement();
                 result.current.handleStockChartReady(chart);
                 element.dispatchEvent(new Event(type));
+                // 누르거나 그 위로 페이지를 넘기기만 해서는 켜지지 않는다.
+                expect(result.current.isUserAdjustedView()).toBe(false);
+                move(30);
                 expect(result.current.isUserAdjustedView()).toBe(true);
             }
         );
 
-        it.each(['pointerdown', 'wheel', 'touchstart'])(
-            '거래량 차트의 %s 입력으로도 켜진다',
-            type => {
-                const { result } = renderHook(() => useChartSync());
-                const { chart, element } = chartWithElement();
-                result.current.handleVolumeChartReady(chart);
-                element.dispatchEvent(new Event(type));
-                expect(result.current.isUserAdjustedView()).toBe(true);
-            }
-        );
+        it('거래량 차트를 밀어도 켜진다(보기는 가격 차트에서 읽는다)', () => {
+            const { result } = renderHook(() => useChartSync());
+            const stock = chartWithElement();
+            const volume = chartWithElement();
+            result.current.handleStockChartReady(stock.chart);
+            result.current.handleVolumeChartReady(volume.chart);
+            volume.element.dispatchEvent(new Event('pointerdown'));
+            stock.move(30);
+            expect(result.current.isUserAdjustedView()).toBe(true);
+        });
+
+        it('입력 없이 달라진 보기는 사용자가 움직인 것이 아니다', () => {
+            const { result } = renderHook(() => useChartSync());
+            const { chart, move } = chartWithElement();
+            result.current.handleStockChartReady(chart);
+            move(30);
+            expect(result.current.isUserAdjustedView()).toBe(false);
+        });
+
+        it('누르기만 한 뒤 여백이 보기를 옮겨도 사용자가 움직인 것이 아니다', () => {
+            const { result } = renderHook(() => useChartSync());
+            const { chart, element } = chartWithElement();
+            result.current.handleStockChartReady(chart);
+            element.dispatchEvent(new Event('touchstart'));
+            result.current.setRightOffsetPixels(110);
+            expect(result.current.isUserAdjustedView()).toBe(false);
+        });
+
+        it.each([
+            ['지난 봉으로 민', 30],
+            ['오른쪽 빈 곳으로 민', -10],
+        ])('%s 뒤에는 여백이 바뀌어도 기록이 남는다', (_, bars) => {
+            const { result } = renderHook(() => useChartSync());
+            const { chart, element, move } = chartWithElement();
+            result.current.handleStockChartReady(chart);
+            element.dispatchEvent(new Event('touchstart'));
+            move(bars);
+            result.current.setRightOffsetPixels(110);
+            expect(result.current.isUserAdjustedView()).toBe(true);
+        });
 
         it('차트가 제거되면 입력 리스너를 뗀다(가격·거래량 모두)', () => {
             const { result } = renderHook(() => useChartSync());
@@ -628,17 +682,25 @@ describe('useChartSync', () => {
 
             stock.element.dispatchEvent(new Event('wheel'));
             volume.element.dispatchEvent(new Event('pointerdown'));
+            // 뗀 리스너가 남아 있었다면 이 보기와 견줘 켜진다.
+            const again = chartWithElement();
+            result.current.handleStockChartReady(again.chart);
+            again.move(30);
             expect(result.current.isUserAdjustedView()).toBe(false);
         });
 
-        it('resetUserAdjustedView가 기록을 지운다', () => {
+        it('resetUserAdjustedView가 기록을 지워 다음 입력부터 새로 견준다', () => {
             const { result } = renderHook(() => useChartSync());
-            const { chart, element } = chartWithElement();
+            const { chart, element, move } = chartWithElement();
             result.current.handleStockChartReady(chart);
             element.dispatchEvent(new Event('wheel'));
-            expect(result.current.isUserAdjustedView()).toBe(true);
+            move(30);
             result.current.resetUserAdjustedView();
             expect(result.current.isUserAdjustedView()).toBe(false);
+            element.dispatchEvent(new Event('wheel'));
+            expect(result.current.isUserAdjustedView()).toBe(false);
+            move(10);
+            expect(result.current.isUserAdjustedView()).toBe(true);
         });
     });
 

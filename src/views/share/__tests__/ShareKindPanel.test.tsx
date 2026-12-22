@@ -17,6 +17,7 @@
 import { render, waitFor } from '@testing-library/react';
 import type { ShareableKind } from '@/shared/db/constants';
 import { SHAREABLE_KIND_VALUES } from '@/shared/db/constants';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { ShareKindPanel } from '@/views/share/ShareKindPanel';
 
 // Mock heavy widget deps so the test stays unit-level.
@@ -117,6 +118,48 @@ describe('ShareKindPanel (RSC boundary dispatcher)', () => {
                 />
             );
             expect(queryByRole('radiogroup')).toBeNull();
+        });
+
+        it('splits a long overall text into topics, like the live tab', async () => {
+            const { findByRole } = render(
+                <ShareKindPanel
+                    kind="overall"
+                    result={
+                        {
+                            technicalBulletsKo: ['종가 342.01달러예요.'],
+                            fundamentalBulletsKo: ['영업이익률 33.01%예요.'],
+                        } as never
+                    }
+                    symbol="AAPL"
+                    plain={
+                        '애플 주가는 342.01달러입니다.\n\n영업이익이 차지하는 비율은 33.01%입니다.'
+                    }
+                />
+            );
+
+            expect(
+                await findByRole('heading', {
+                    name: koMessage('shared.symbolTab.company'),
+                    level: 3,
+                })
+            ).toBeInTheDocument();
+        });
+
+        it('leaves the shared chart text unfolded', async () => {
+            // 공유 화면은 위에 캔들 차트뿐이라 접으면 핵심 가격이 화면에서 사라진다.
+            mockAnalysisPanel.mockClear();
+            render(
+                <ShareKindPanel
+                    kind="chart"
+                    result={stubResults.chart as never}
+                    symbol="AAPL"
+                    plain="차트를 쉬운 말로 풀어 쓴 설명입니다."
+                />
+            );
+            await waitFor(() => expect(mockAnalysisPanel).toHaveBeenCalled());
+            expect(mockAnalysisPanel).not.toHaveBeenCalledWith(
+                expect.objectContaining({ foldPlainText: true })
+            );
         });
 
         it('forwards plain to AnalysisPanel for the chart kind (no double switch)', async () => {

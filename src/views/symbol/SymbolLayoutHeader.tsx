@@ -4,18 +4,23 @@ import type { FearGreedSnapshot } from '@y0ngha/siglens-core';
 import { useSelectedLayoutSegment } from 'next/navigation';
 import { Suspense } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
+import type { SessionClose } from '@/entities/bars/lib/sessionClose';
 import { useAssetInfo } from '@/entities/ticker/hooks/useAssetInfo';
 import { canReceiveSymbolAlerts } from '@/features/mail-alert/lib/canReceiveSymbolAlerts';
 import { PremiumModelGateModal } from '@/features/premium-gate/ui/PremiumModelGateModal';
 import { useSymbolModel } from '@/features/symbol-model/model/SymbolModelContext';
+import type { MarketProfileId } from '@/shared/config/marketProfile/types';
 import { useResolvedLocale } from '@/shared/i18n/useResolvedLocale';
+import { cn } from '@/shared/lib/cn';
 import { LLM_PROVIDER_LABELS } from '@/shared/lib/llmProviderLabels';
 import type { AssetInfo } from '@/shared/lib/types';
 import { FearGreedHeaderChip } from './FearGreedHeaderChip';
 import { SymbolTabs } from './SymbolTabs';
 import { SymbolTabsSkeleton } from './SymbolTabsSkeleton';
+import { SYMBOL_HEADER_PADDING } from './ui/header/headerStyles';
 import { SymbolBreadcrumb } from './ui/header/SymbolBreadcrumb';
 import { SymbolHeaderControls } from './ui/header/SymbolHeaderControls';
+import { SymbolHeaderPrice } from './ui/header/SymbolHeaderPrice';
 import type { MailAlertSlot } from './ui/header/types';
 import { resolveHeaderDisplayName } from './utils/headerDisplayName';
 import {
@@ -41,6 +46,9 @@ interface SymbolLayoutHeaderProps {
      * 데이터가 없으면(FMP 키 없음·degrade) null.
      */
     fearGreedSnapshot: FearGreedSnapshot | null;
+    /** 마지막 종가. 차트 탭은 자기 가격 줄이 있어 그리지 않는다. 없으면 줄도 없다. */
+    sessionClose?: SessionClose | null;
+    marketProfile?: MarketProfileId;
     /** 가시 브레드크럼 `<nav>`의 접근 가능한 이름. 서버(레이아웃)가 번역해 넘긴다. */
     breadcrumbLabel: string;
     /**
@@ -64,6 +72,8 @@ interface SymbolLayoutHeaderProps {
 export function SymbolLayoutHeader({
     symbol,
     fearGreedSnapshot,
+    sessionClose = null,
+    marketProfile = 'us-equity',
     breadcrumbLabel,
     tabCrumbLabels,
 }: SymbolLayoutHeaderProps) {
@@ -90,7 +100,7 @@ export function SymbolLayoutHeader({
      * 안의 브레드크럼 `<nav>`와 탭 `<nav>`가 각자 랜드마크라 이 래퍼에는 역할이 필요 없다.
      */
     return (
-        <div className="relative z-40 py-3">
+        <div className={cn('relative z-40', SYMBOL_HEADER_PADDING)}>
             <div className="flex items-center gap-2 px-4 sm:gap-4">
                 {/* `data-symbol-title-group`은 E2E가 이름 블록과 그 다음 형제(컨트롤 줄)를 찾는 표식이다.
 
@@ -146,6 +156,13 @@ export function SymbolLayoutHeader({
                     />
                 </div>
             </div>
+
+            {segment !== null && sessionClose !== null && (
+                <SymbolHeaderPrice
+                    close={sessionClose}
+                    marketProfile={marketProfile}
+                />
+            )}
 
             <div className="mt-3">
                 <Suspense fallback={<SymbolTabsSkeleton />}>

@@ -18,6 +18,11 @@
                 "c6c674": "未設定",
                 "f5162c": "会員ランク",
                 "fa7c86": "退会する",
+                "linkMail": "メールと通知",
+                "linkMailBody": "レポートを受け取る曜日と銘柄の通知を設定します。",
+                "linkMyStocks": "マイ銘柄",
+                "linkMyStocksBody": "ウォッチリストと保有銘柄を確認します。",
+                "linksLabel": "ショートカット",
                 "siglensApi": "SIGLENS API連携",
                 "tierFree": "一般",
                 "tierMember": "会員",
@@ -229,9 +234,39 @@
                 "365a70": "この共有リンクは期限切れです",
                 "7c95d5": "共有された分析の保管期間が過ぎたか、存在しないリンクです。{v0}で最新の分析を直接ご確認ください。"
             },
-            "analysisSample": {
-                "heading": "{v0} チャート分析",
-                "link": "{v0}の価格帯を見る"
+            "analysisCards": {
+                "analyzedOn": "{date}時点の分析",
+                "atYearHigh": "同じ水準",
+                "belowYearHigh": "{percent}%下",
+                "close": "終値",
+                "fearGreed": "恐怖と欲望",
+                "flow": {
+                    "deathCross": "50日平均が200日平均を下回りました。",
+                    "down": "下落の流れです。",
+                    "downBoth": "短期でも長期でも下落の流れです。",
+                    "flat": "はっきりした方向はありません。",
+                    "goldenCross": "50日平均が200日平均を上回りました。",
+                    "longDown": "長期では下落の流れです。",
+                    "longUp": "長期では上昇の流れです。",
+                    "up": "上昇の流れです。",
+                    "upBoth": "短期でも長期でも上昇の流れです。"
+                },
+                "heading": "いまの流れ",
+                "move": {
+                    "monthDown": "この1か月で{percent}%下がりました。",
+                    "monthUp": "この1か月で{percent}%上がりました。",
+                    "nearHigh": "1年の高値に近い水準です。",
+                    "nearLow": "1年の安値に近い水準です。",
+                    "recentDown": "直近5日は{percent}%下がりました。",
+                    "recentUp": "直近5日は{percent}%上がりました。",
+                    "steady": "1か月前とほぼ同じ価格です。"
+                },
+                "notAnalyzed": "分析前、指標から計算",
+                "open": "価格帯を見る",
+                "pattern": "パターン",
+                "signal": "シグナル",
+                "start": "分析を始める",
+                "yearHigh": "1年の高値から"
             },
             "error": {
                 "729779": "一時エラー",
@@ -1310,7 +1345,8 @@
                 "fc81e2": "削除",
                 "addFirst": "銘柄を追加する",
                 "holdingQuantity": "数量 {quantity}",
-                "holdingAverage": "平均取得単価 {price}"
+                "holdingAverage": "平均取得単価 {price}",
+                "mailReport": "メールでレポートを受け取る"
             },
             "toast": {
                 "holdingDeleted": "{v0} の保有銘柄を削除しました",
@@ -1471,6 +1507,8 @@
                 "removeRecentNamed": "{v0}（{v1}）を最近の検索から削除"
             },
             "search": {
+                "askAi": "AIに聞く",
+                "askAiQuestion": "「{query}」はどの銘柄ですか？",
                 "cancel": "キャンセル",
                 "clearAll": "すべて削除",
                 "loadFailed": "検索を読み込めませんでした",
@@ -1543,8 +1581,8 @@
                 "heading": "マイウォッチリスト",
                 "more": "他{v0}件を見る",
                 "popular": "人気銘柄を見る",
-                "viewAll": "すべて表示",
-                "searchCta": "銘柄を検索する"
+                "toResistance": "レジスタンスラインまで{percent}%",
+                "viewAll": "すべて表示"
             },
             "page": {
                 "sort": "並べ替え",
@@ -2761,8 +2799,6 @@
                 "f97073": "(新しいタブで開く)"
             },
             "CrossLinkCards": {
-                "7863c7": "現在表示中のページです",
-                "be1af0": "他の分析タブ",
                 "next": "続けて見る分析"
             },
             "InfoTooltip": {
@@ -2781,6 +2817,9 @@
                 "regionLabel": "地域選択",
                 "regionUs": "米国",
                 "summary": "サマリー"
+            },
+            "MoreDetails": {
+                "label": "詳しく見る"
             },
             "NewsCardShell": {
                 "074b02": "(新しいタブ)"
@@ -3497,6 +3536,9 @@
                 "quoteAsOfLoad": "相場はページを開いた時点のものです。",
                 "quoteDelayed": "相場は約{v0}分遅れて表示されます。"
             },
+            "ChartMobileActionBar": {
+                "open": "分析をすべて見る"
+            },
             "CongressSnapshotProse": {
                 "739702": "{v0} 議会取引動向: {v1}",
                 "9a15c9": "注目すべき人物",
@@ -3531,11 +3573,6 @@
                 "8a9040": "{v0} ファンダメンタルズ総合評価: {v1}",
                 "af0480": "リスク要因",
                 "categoryListLabel": "{v0}のカテゴリー別評価リスト"
-            },
-            "MobileAnalysisSheet": {
-                "1ce2db": "上にドラッグして分析内容を確認してください",
-                "2f1956": "AI分析パネル",
-                "3298a7": "AI分析パネルサイズ調整"
             },
             "NewsSnapshotProse": {
                 "0e9c3d": "{v0} ニュース総合心理: {v1}",
@@ -3672,8 +3709,8 @@
                 "extremeZoneMethodLink": "記録のまとめ方を見る",
                 "extremeZonePeriodMarket": "集計期間：{v0}〜{v1}（この指数のスコアが計算された日）。"
             },
-            "mobileSheet": {
-                "aiAnalysis": "AI分析"
+            "headerPrice": {
+                "asOf": "{date} 終値"
             },
             "relatedGroup": {
                 "aiSemiValueChain": "AI半導体バリューチェーン",
@@ -4817,6 +4854,7 @@
             },
             "viewToggle": {
                 "cta": "指標やパターンまで詳しく見る",
+                "fullText": "全文を読む",
                 "label": "分析の表示方法",
                 "lockedCta": "会員登録してすべて見る",
                 "lockedNotice": "エントリー、損切り、目標株価などの一部はメンバーのみに表示されます。",
@@ -4830,6 +4868,18 @@
                 "label": "意味を見る"
             },
             "conclusion": {
+                "above": "{v0} 上",
+                "below": "{v0} 下",
+                "current": "現在",
+                "position": {
+                    "aboveResistance": "レジスタンスラインの上",
+                    "aboveSupport": "サポートラインの上",
+                    "belowResistance": "レジスタンスラインの下",
+                    "belowSupport": "サポートラインの下",
+                    "between": "サポートラインとレジスタンスラインの間",
+                    "nearResistance": "レジスタンスライン付近",
+                    "nearSupport": "サポートライン付近"
+                },
                 "refreshed": "たった今分析を更新しました",
                 "refreshing": "新しく分析中です。今は前回の分析です",
                 "sinceLastTitle": "前回の分析（{date}）以降の変更点",
@@ -4885,9 +4935,6 @@
             },
             "RecordEntryLink": {
                 "entry": "過去の分析がどれだけ当たったか見る"
-            },
-            "peekBar": {
-                "open": "分析をすべて見る"
             }
         },
         "backtesting": {
@@ -5134,6 +5181,9 @@
                 "referenceDistance": "参考目標",
                 "referenceDistanceOf": "{v0} 参考目標"
             },
+            "TimeframeSelect": {
+                "label": "足の期間"
+            },
             "TimeframeSelector": {
                 "a4632e": "会員専用の時間枠です。",
                 "fd0418": "権限を確認中です。",
@@ -5240,6 +5290,11 @@
                 "portfolioGroup": "{currency} 保有銘柄",
                 "portfolioTitle": "保有銘柄の比重と損益",
                 "yearPartial": "{year}年 (進行中)"
+            },
+            "keyLevelLines": {
+                "invalidation": "トレンド無効化価格",
+                "resistance": "レジスタンスライン",
+                "support": "サポートライン"
             }
         },
         "ask-ai-fab": {
@@ -5940,6 +5995,12 @@
                 "resistance": "レジスタンスライン",
                 "support": "サポート帯"
             },
+            "HomeCardCarousel": {
+                "autoAdvance": "カードを自動でめくる",
+                "next": "次のカードを見る",
+                "previous": "前のカードを見る",
+                "stocks": "銘柄"
+            },
             "PopularTickers": {
                 "collapse": "閉じる",
                 "crypto": "暗号資産",
@@ -5950,7 +6011,6 @@
                 "us": "米国株"
             },
             "SkillsShowcase": {
-                "158954": "AI分析手法",
                 "0d2c24": "折りたたむ",
                 "allGuides": "ガイドをすべて見る",
                 "c78b79": "分析手法カテゴリタブ",
@@ -6602,6 +6662,7 @@
                 "guideLink": "ガイド",
                 "market": "市場",
                 "myStocks": "マイ銘柄",
+                "newTab": "（新しいタブ）",
                 "signals": "シグナル銘柄"
             },
             "HeaderUserMenu": {
@@ -6613,7 +6674,10 @@
                 "ce7156": "認証",
                 "e225a6": "ログイン",
                 "ecb4cc": "会員登録",
-                "menuLabel": "ユーザーメニュー（{v0}）"
+                "menuLabel": "ユーザーメニュー（{v0}）",
+                "tierFree": "一般",
+                "tierMember": "会員",
+                "tierPro": "プロ"
             },
             "githubRepoAria": "{v0} GitHub リポジトリ（新しいタブで開く）",
             "xAccountAria": "{v0} X(Twitter) アカウント (新しいタブで開く)",
@@ -6902,13 +6966,11 @@
             "NewsList": {
                 "850458": "原文を見る →",
                 "17ecc6": "最新ニュース確認中…",
-                "3ea27a": "要約",
                 "8e5a3a": "さらに表示 (残り{v0}件)",
                 "a61f43": "既存のニュースを先に表示し、新しい記事があれば\n                    自動的に追加します。",
                 "ac2367": "最近のニュース",
                 "b514aa": "ニュース収集中…",
                 "b75118": "{v0}の間ニュースはありません。",
-                "c67b87": "本文",
                 "d12df8": "AI分析中…"
             },
             "NewsListErrorBoundary": {
@@ -7152,7 +7214,7 @@
             "axisFailed": "（{v0} の分析失敗）",
             "loading": {
                 "checking": "保存済みの総合分析を探しています。",
-                "generating": "総合分析を作成しています。{v0}秒ほどかかります。"
+                "generating": "総合分析を作成しています。約{v0}分かかります。"
             },
             "summaryCard": {
                 "title": "ひと目で見る",
@@ -7365,6 +7427,9 @@
                 "followUpsLabel": "さらに質問する",
                 "generating": "回答を生成中…",
                 "logLabel": "会話内容",
+                "makingAnalysis": "新しい分析を作成しています。1分以上かかることがあります。",
+                "makingAnalysisQuote": "{name}の現在の価格は{price}、前日比{change}です。",
+                "makingAnalysisWithChart": "新しい分析を作成しています。1分以上かかることがあるので、先にチャートをお見せします。",
                 "marketArticleLink": "市況記事: {title}",
                 "marketLinksLabel": "関連記事",
                 "openOnSiglens": "SIGLENSで{symbol}を見る",
@@ -7407,6 +7472,7 @@
                 "groupYesterday": "昨日",
                 "guestBody": "ゲストは最後の会話1件だけを、このブラウザで1日間もう一度見られます。ログインすると会話が保存され、保有銘柄の分析も使えます。",
                 "guestCta": "ログインする",
+                "guestSignup": "会員登録",
                 "guestTitle": "会話履歴",
                 "navigating": "読み込み中…",
                 "newChat": "新しい会話",

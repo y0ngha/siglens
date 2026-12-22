@@ -75,6 +75,7 @@ vi.mock(
         useWaitForNewsCards: vi.fn(
             (_symbol: string, initiallyReady: boolean) => ({
                 isReady: initiallyReady,
+                hasEnded: false,
                 pollError: null,
             })
         ),
@@ -115,7 +116,7 @@ vi.mock('next/navigation', () => ({
     usePathname: () => '/AAPL/overall',
 }));
 
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import type { OverallAnalysisResponse } from '@y0ngha/siglens-core';
 import type { ReactNode } from 'react';
 import type { MockedFunction } from 'vitest';
@@ -133,6 +134,10 @@ import {
 } from '@/widgets/overall/hooks/useOverallAnalysis';
 import { OverallContent } from '@/widgets/overall/OverallContent';
 import type { OverallAnalysisNotice } from '@/widgets/overall/types';
+import {
+    clearOverallAnalysisRequest,
+    requestOverallAnalysis,
+} from '@/widgets/overall/utils/overallAnalysisRequest';
 
 /**
  * `OverallContent`는 `tf`를 `useUrlSearchParam`(window.location)으로 읽는다 —
@@ -379,7 +384,7 @@ describe('OverallContent non-done branches', () => {
             />
         );
         expect(
-            screen.getByText('종합 분석을 만들고 있어요. 30초쯤 걸려요.')
+            screen.getByText('종합 분석을 만들고 있어요. 1분쯤 걸려요.')
         ).toBeInTheDocument();
     });
 
@@ -915,12 +920,15 @@ describe('OverallContent SSR seed', () => {
         mockUseOverallAnalysis.mockReset();
     });
 
-    it('initialAnalysis가 주어지면 done 서사(headline)를 즉시 렌더하고 생성을 트리거하지 않는다', () => {
+    it('initialAnalysis가 주어지면 done 서사(headline)를 저장된 쉬운 글과 함께 즉시 렌더하고 생성을 트리거하지 않는다', () => {
         render(
             <OverallContent
                 symbol="AAPL"
                 companyName="Apple Inc."
-                initialAnalysis={SEED_RESULT}
+                initialAnalysis={{
+                    data: SEED_RESULT,
+                    plain: '저장된 쉬운 글이에요.',
+                }}
                 hasEnrichedNews={true}
                 hasOptions={true}
                 marketProfile="us-equity"
@@ -929,6 +937,7 @@ describe('OverallContent SSR seed', () => {
         );
 
         expect(screen.getByText('AAPL 시드 헤드라인')).toBeInTheDocument();
+        expect(screen.getByText('저장된 쉬운 글이에요.')).toBeInTheDocument();
         expect(mockSubmit).not.toHaveBeenCalled();
     });
 
@@ -988,6 +997,7 @@ describe('OverallContent — /news와 동일 순차 게이트 (useNewsAnalysisTr
             useWaitForNewsCards as MockedFunction<typeof useWaitForNewsCards>
         ).mockImplementation((_symbol: string, initiallyReady: boolean) => ({
             isReady: initiallyReady,
+            hasEnded: false,
             pollError: null,
         }));
     });
@@ -1060,6 +1070,54 @@ describe('OverallContent — /news와 동일 순차 게이트 (useNewsAnalysisTr
         expect(btn).not.toBeDisabled();
     });
 
+    function renderWaiting(hasEnded: boolean): {
+        trigger: ReturnType<typeof vi.fn>;
+    } {
+        const trigger = vi.fn();
+        mockUseOverallAnalysis.mockReturnValue({
+            state: { status: 'idle' },
+            trigger,
+            reanalyze: vi.fn(),
+        });
+        (
+            useWaitForNewsCards as MockedFunction<typeof useWaitForNewsCards>
+        ).mockReturnValue({ isReady: false, hasEnded, pollError: null });
+        render(
+            <OverallContent
+                symbol="AAPL"
+                companyName="Apple Inc."
+                hasEnrichedNews={false}
+                hasOptions={true}
+                marketProfile="us-equity"
+            />
+        );
+        return { trigger };
+    }
+
+    it('준비된 카드 없이 기다림이 끝나면 시작 버튼을 켠다', () => {
+        renderWaiting(true);
+        expect(
+            screen.getByRole('button', {
+                name: koMessage('shared.ui.AiAnalysisAwaitingSection.05d860'),
+            })
+        ).toBeEnabled();
+    });
+
+    it('앞 화면에서 분석을 청하고 왔으면 기다리는 동안 만드는 중 카드를 보인다', () => {
+        requestOverallAnalysis('AAPL');
+        const { trigger } = renderWaiting(false);
+        expect(
+            screen.getByText(/종합 분석을 만들고 있어요/)
+        ).toBeInTheDocument();
+        expect(trigger).not.toHaveBeenCalled();
+        act(() => clearOverallAnalysisRequest());
+    });
+
+    it('청하고 왔고 카드 없이 기다림이 끝나면 그대로 시작한다', () => {
+        requestOverallAnalysis('AAPL');
+        expect(renderWaiting(true).trigger).toHaveBeenCalledTimes(1);
+    });
+
     it('disabled 상태에서 버튼 클릭해도 useOverallAnalysis.trigger가 호출되지 않는다 (race 차단)', () => {
         const trigger = vi.fn();
         mockUseOverallAnalysis.mockReturnValue({
@@ -1089,6 +1147,7 @@ describe('OverallContent — /news와 동일 순차 게이트 (useNewsAnalysisTr
             useWaitForNewsCards as MockedFunction<typeof useWaitForNewsCards>
         ).mockReturnValue({
             isReady: false,
+            hasEnded: false,
             pollError: new Error('polling exhausted'),
         });
         render(
@@ -1118,6 +1177,7 @@ describe('OverallContent — /news와 동일 순차 게이트 (useNewsAnalysisTr
             useWaitForNewsCards as MockedFunction<typeof useWaitForNewsCards>
         ).mockReturnValue({
             isReady: false,
+            hasEnded: false,
             pollError: new Error('polling exhausted'),
         });
         const reload = vi.fn();
@@ -1158,6 +1218,7 @@ describe('OverallContent — pollError는 idle CTA만 막는다', () => {
             useWaitForNewsCards as MockedFunction<typeof useWaitForNewsCards>
         ).mockImplementation(() => ({
             isReady: false,
+            hasEnded: false,
             pollError: new Error('polling exhausted'),
         }));
     });
@@ -1167,6 +1228,7 @@ describe('OverallContent — pollError는 idle CTA만 막는다', () => {
             useWaitForNewsCards as MockedFunction<typeof useWaitForNewsCards>
         ).mockImplementation((_symbol: string, initiallyReady: boolean) => ({
             isReady: initiallyReady,
+            hasEnded: false,
             pollError: null,
         }));
     });
@@ -1227,7 +1289,7 @@ describe('OverallContent — pollError는 idle CTA만 막는다', () => {
         renderContent();
 
         expect(
-            screen.getByText('종합 분석을 만들고 있어요. 30초쯤 걸려요.')
+            screen.getByText('종합 분석을 만들고 있어요. 1분쯤 걸려요.')
         ).toBeInTheDocument();
         expect(
             screen.queryByText(
@@ -1300,6 +1362,7 @@ describe('OverallContent — crypto assetClass (F1 / UI Group 3)', () => {
             useWaitForNewsCards as MockedFunction<typeof useWaitForNewsCards>
         ).mockImplementation((_symbol: string, initiallyReady: boolean) => ({
             isReady: initiallyReady,
+            hasEnded: false,
             pollError: null,
         }));
     });

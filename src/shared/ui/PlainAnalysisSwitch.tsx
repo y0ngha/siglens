@@ -7,6 +7,7 @@ import { cn } from '@/shared/lib/cn';
 import { useAnalysisView } from '@/shared/model/analysisView';
 import { AnalysisViewToggle } from './AnalysisViewToggle';
 import { PlainAnalysisView } from './PlainAnalysisView';
+import type { PlainSection } from './PlainSectionList';
 
 interface PlainAnalysisSwitchProps {
     /**
@@ -36,6 +37,10 @@ interface PlainAnalysisSwitchProps {
     hasLockedDetails?: boolean;
     /** 잠금 안내에서 가입 링크를 뺀다(같은 화면에 가입 주 버튼이 이미 있을 때). 안내 문장은 남는다. */
     hideLockedSignupCta?: boolean;
+    /** 주제별로 나눈 쉬운 글(`PlainAnalysisView`의 같은 prop). 없으면 문단으로 낸다. */
+    sections?: readonly PlainSection[] | null;
+    /** 쉬운 글의 첫 문단만 펼친다(`PlainAnalysisView`의 같은 prop). */
+    foldRest?: boolean;
     /**
      * 쉽게보기일 때 원본을 지우지 않고 **닫힌 `<details>` 안에 남긴다**(기본 false).
      *
@@ -100,6 +105,8 @@ export function PlainAnalysisSwitch({
     hideToggle = false,
     hasLockedDetails = false,
     hideLockedSignupCta = false,
+    sections = null,
+    foldRest = false,
     keepRawCollapsed = false,
     children,
     renderToggle,
@@ -168,6 +175,8 @@ export function PlainAnalysisSwitch({
             text={plainText}
             hasLockedDetails={hasLockedDetails}
             hideSignupCta={hideLockedSignupCta}
+            sections={sections}
+            foldRest={foldRest}
             onShowRaw={() => setMode('raw')}
         />
     ) : null;

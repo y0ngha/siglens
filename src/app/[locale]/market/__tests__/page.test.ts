@@ -1297,7 +1297,7 @@ describe('/market 시장 구역 줄과 신호 종목 앵커', () => {
         });
     });
 
-    it('신호별 종목 묶음은 헤더 "신호 종목" 링크(/market#signals)의 도착점이다', async () => {
+    it('신호별 종목 묶음은 /market#signals 링크의 도착점이다', async () => {
         const hub = findByName(
             await body(US_DASHBOARD_SCOPE),
             'MarketSignalHubLinks'

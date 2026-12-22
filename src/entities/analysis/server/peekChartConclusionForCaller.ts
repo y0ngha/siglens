@@ -1,13 +1,9 @@
 import 'server-only';
 import {
-    clusterKeyLevels,
     DEEPSEEK_V4_1_FLASH_MODEL,
     peekAnalysisCache,
-    validateKeyLevels,
     type AnalysisLocale,
-    type FilteredAnalysisResult,
     type Tier,
-    type Trend,
 } from '@y0ngha/siglens-core';
 import { resolveCallerTier } from '@/entities/auth/server/resolveCallerTier';
 import { resolvePeekMarketOptions } from '@/entities/market-expectations/api/resolvePeekMarketOptions';
@@ -22,7 +18,7 @@ import { isLocale } from '@/shared/i18n/locales';
 import { logActionError } from '@/shared/lib/logActionError';
 import { withTimeout } from '@/shared/lib/withTimeout';
 import type { ChartConclusionPeek } from '../lib/chartConclusionPeek';
-import { normalizeAnalysisResponse } from '../lib/normalizeAnalysisResponse';
+import { toChartConclusionPeek } from '../lib/toChartConclusionPeek';
 
 /** 페이지가 허용하는 심볼의 최대 길이 — 형식 검사 전에 길이부터 본다(SERVER.md#SA-7). */
 const SYMBOL_MAX_LENGTH = 16;
@@ -60,38 +56,6 @@ function profileMatchesSymbol(
     return (profile === 'kr-equity') === isKrEquitySymbol(upper);
 }
 
-function isTrend(value: unknown): value is Trend {
-    return value === 'bullish' || value === 'bearish' || value === 'neutral';
-}
-
-/**
- * 캐시 항목 → 띠가 그리는 값. 지지·저항은 한눈에 보기 카드(`conclusionModel`)와 같이 core가 묶은 배열의 첫 값이다.
- * 묶음 기준가는 분석이 쓴 마지막 봉의 종가(`dataAsOf.close`)다 — 엿보기에는 봉이 없다. 그 필드가 없는 옛 항목이거나
- * 이 등급에서 레벨이 가려졌으면(`partial_detail`) 가격 없이 판정만 돌려준다.
- */
-function toConclusionPeek({
-    result,
-    lockedInfoDepth,
-}: FilteredAnalysisResult): ChartConclusionPeek {
-    const trend = isTrend(result.trend) ? result.trend : null;
-    const anchor = result.dataAsOf?.close;
-    if (
-        anchor === undefined ||
-        (lockedInfoDepth ?? []).includes('partial_detail')
-    ) {
-        return { trend, support: null, resistance: null };
-    }
-    const clustered = clusterKeyLevels(
-        validateKeyLevels(normalizeAnalysisResponse(result).keyLevels),
-        anchor
-    );
-    return {
-        trend,
-        support: clustered.support[0]?.price ?? null,
-        resistance: clustered.resistance[0]?.price ?? null,
-    };
-}
-
 async function peekForCaller(
     upper: string,
     locale: AnalysisLocale,
@@ -120,7 +84,7 @@ async function peekForCaller(
     // 걸러 오므로 가격은 가려진 채(판정만) 보인다.
     const own = await read(tier);
     const hit = own ?? (tier === 'free' ? null : await read('free'));
-    return hit === null ? null : toConclusionPeek(hit);
+    return hit === null ? null : toChartConclusionPeek(hit);
 }
 
 /**

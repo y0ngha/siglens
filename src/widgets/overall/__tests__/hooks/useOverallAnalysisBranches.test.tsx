@@ -72,8 +72,11 @@ describe('useOverallAnalysis — branch coverage', () => {
         // 회귀 가드: React Query는 `initialData`를 활성 queryKey에 다시 적용한다.
         // 가드가 없으면 DEFAULT 모델로 만든 SSR seed가 회원 모델 key까지 채우고
         // staleTime: Infinity가 그걸 fresh로 취급해 fetch가 영영 일어나지 않는다.
-        const SEED = { headlineKo: 'SSR seed' } as never;
-        mockPeek.mockResolvedValue({ headlineKo: '회원 모델 분석' });
+        const SEED = { data: { headlineKo: 'SSR seed' }, plain: null } as never;
+        mockPeek.mockResolvedValue({
+            data: { headlineKo: '회원 모델 분석' },
+            plain: null,
+        });
 
         const wrapper = makeWrapper();
         const { result, rerender } = renderHook(

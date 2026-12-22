@@ -6,9 +6,9 @@ import { cn } from '@/shared/lib/cn';
 import type { ConclusionModel } from '../utils/conclusionModel';
 
 /**
- * 추세 헤드라인("현재 추세 강세")만 담은 파일. "한눈에 보기" 카드(`AnalysisConclusionCard`)와 모바일 판정 띠
- * (`ConclusionStrip`)가 함께 쓰고, 다른 화면이 이 한 줄만 그릴 때도 카드 모듈 전체와 그 번역 키를 끌고 가지 않게
- * 따로 둔다 — 라우트의 클라이언트 키는 import 그래프가 정한다(`I18N.md#I18-5`). 이 파일이 읽는 키는
+ * 추세 헤드라인("현재 추세 강세")만 담은 파일. 결론의 첫 줄(`ConclusionHeadline`)이 가격대를 모를 때 쓰고,
+ * 다른 화면이 이 한 줄만 그릴 때도 카드 모듈 전체와 그 번역 키를 끌고 가지 않게 따로 둔다 — 라우트의
+ * 클라이언트 키는 import 그래프가 정한다(`I18N.md#I18-5`). 이 파일이 읽는 키는
  * `widgets.analysis.conclusion`의 `trendHeadline`·`trendUnknown` 둘뿐이다.
  */
 

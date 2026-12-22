@@ -89,15 +89,20 @@ export function useHoldingForm({
     const symbolFieldRef = useRef<HTMLDivElement>(null);
     const quantityRef = useRef<HTMLInputElement>(null);
     const priceRef = useRef<HTMLInputElement>(null);
+    /** "변경"을 눌러 검색 칸이 돌아오는 렌더에서 한 번만 포커스를 옮긴다. */
+    const refocusSearchRef = useRef(false);
 
     const t = useTranslations('features.portfolio-management');
 
     const selectSymbol = useCallback((entry: SelectedSymbol) => {
         setSymbol(entry.symbol);
         setSymbolName(entry.label);
+        // 고르는 순간 검색 입력이 칩으로 바뀌어 포커스가 갈 곳을 잃는다(REACT.md#AX-6). 다음에 적을 칸으로 바로 옮긴다.
+        quantityRef.current?.focus();
     }, []);
 
     const clearSymbol = useCallback(() => {
+        refocusSearchRef.current = true;
         setSymbol('');
         setSymbolName(null);
     }, []);
@@ -162,6 +167,12 @@ export function useHoldingForm({
             onCancel,
         ]
     );
+
+    useEffect(() => {
+        if (symbol !== '' || !refocusSearchRef.current) return;
+        refocusSearchRef.current = false;
+        symbolFieldRef.current?.querySelector('input')?.focus();
+    }, [symbol]);
 
     useEffect(() => {
         // 행이 편집 모드에 들어갈 때마다 부모가 이 폼을 새로 마운트하므로, 두 값은 인스턴스

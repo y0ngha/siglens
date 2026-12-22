@@ -4,7 +4,7 @@
  * AI 채팅 화면의 최상위 셸 — 레일 대화 목록 상태를 소유하고, 대화 세션(`ChatSession`)을
  * 새 대화 때 다시 시작할 수 있게 key로 감싼다.
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type {
     ChatMessageView,
     ConversationListItem,
@@ -31,6 +31,8 @@ interface Props {
     readonly initialDraft?: string;
     /** 서버가 지금 비회원 대화를 저장하는가. 비회원 화면에서 저장 안내를 보일지 정한다. */
     readonly guestChatLogActive?: boolean;
+    /** 모바일 서랍 아래에 둘 설정(비회원의 언어·테마). 레이아웃 위젯의 조각이라 페이지가 넘긴다. */
+    readonly drawerSettings?: ReactNode;
 }
 
 /**

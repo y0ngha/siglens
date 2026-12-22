@@ -53,8 +53,7 @@ interface UseAnalysisProgressResult {
  * AI 분석 진행 상태(단계 인덱스, 팁 인덱스)를 관리한다.
  *
  * 이 훅을 ChartContent에서 한 번만 호출하고, 반환값을 AnalysisProgress 컴포넌트에
- * props로 전달한다. 그래야 데스크톱·모바일 두 인스턴스가 동일한 상태를 공유하고,
- * 모바일 시트의 unmount/remount 사이클에서도 상태가 초기화되지 않는다.
+ * props로 전달한다. 그래야 소비 컴포넌트가 다시 마운트돼도 상태가 초기화되지 않는다.
  */
 export function useAnalysisProgress({
     isAnalyzing,

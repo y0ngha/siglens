@@ -10,6 +10,8 @@ import { SearchResultRow } from '../SearchResultRow';
 
 const CENTERED_STATUS_CLASS =
     'px-4 py-10 text-center text-sm text-secondary-400';
+/** 결과 없음. 바로 아래에 나갈 길(AI에게 물어보기, 인기 종목)이 이어져 아래 여백을 줄인다. */
+const EMPTY_STATUS_CLASS = 'px-4 pt-8 text-center text-sm text-secondary-300';
 
 interface StatusMessage {
     className: string;
@@ -55,14 +57,14 @@ export function OverlayResults({
             text: t('search.loadFailedRetry'),
         },
         // 한글 질의는 검색 키 직행이 막혀 있다(회사명을 URL로 삼으면 없는 페이지로 간다).
-        // FMP가 색인하지 않는 종목을 한글로 찾으면 티커로 다시 쳐보라는 안내가 유일한
-        // 출구다. 데스크톱 자동완성과 같은 문구.
+        // FMP가 색인하지 않는 종목을 한글로 찾으면 티커로 다시 쳐보라고 안내한다.
+        // 데스크톱 자동완성과 같은 문구.
         emptyKorean: {
-            className: CENTERED_STATUS_CLASS,
+            className: EMPTY_STATUS_CLASS,
             text: t('search.noResultsTryTickerExample'),
         },
         empty: {
-            className: CENTERED_STATUS_CLASS,
+            className: EMPTY_STATUS_CLASS,
             text: t('search.noResults'),
         },
     };

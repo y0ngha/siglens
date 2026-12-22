@@ -12,6 +12,7 @@ import {
 } from '@/shared/lib/formatSnapshotAsOf';
 import { SITE_URL } from '@/shared/lib/seo';
 import { clampAtSentenceBoundary } from '@/shared/lib/seoSnapshotDescription';
+import { splitParagraphs } from '@/shared/lib/splitParagraphs';
 import { lpCopyViolations } from './lpCopyRules';
 import type { LpAnalysisSubject, LpRealAnalysis } from './types';
 
@@ -29,14 +30,6 @@ const AS_OF_SUFFIX: Record<LpAnalysisSubject['marketProfile'], string> = {
     'us-equity': '미국 장 마감 기준',
     'kr-equity': '국내 장 마감 기준',
 };
-
-/** Splits plain prose into paragraphs the way `PlainAnalysisView` does. */
-export function splitPlainParagraphs(plain: string): string[] {
-    return plain
-        .split(/\n\s*\n/)
-        .map(p => p.trim())
-        .filter(p => p.length > 0);
-}
 
 /**
  * The lead paragraph (clamped at a sentence end) plus the second paragraph only
@@ -85,7 +78,7 @@ export function buildLpRealAnalysis(
     const content = narrowTechnicalContent(source.content);
     if (content === null) return null;
 
-    const paragraphs = selectLpExcerpt(splitPlainParagraphs(content.summary));
+    const paragraphs = selectLpExcerpt(splitParagraphs(content.summary));
     if (paragraphs.length === 0) return null;
 
     const basis = readSnapshotBasis(source.content);

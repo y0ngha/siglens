@@ -53,10 +53,8 @@ import { test, expect } from '../support/fixtures';
  *
  * The badge, like the fixture summary, renders inside the desktop analysis panel
  * (named `<section>` → `role="region"` "AI 차트 분석", `md:flex` — visible at Desktop Chrome's
- * default 1280px viewport). The same `AnalysisPanel` tree is also queued for
- * the (off-screen at this viewport, but still present in the DOM) mobile
- * bottom-sheet copy, so locators are scoped to that region throughout
- * to avoid a strict-mode violation, exactly as `symbol-analysis.spec.ts` does.
+ * default 1280px viewport). Locators are scoped to that region throughout,
+ * exactly as `symbol-analysis.spec.ts` does.
  *
  * Routing — `playwright.config.ts`'s `ACCOUNT_SPECS` regex was widened to also
  * match this filename so it runs in the `authed` project (seeded

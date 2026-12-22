@@ -2,6 +2,7 @@
  * 미국 종목 수급 탭 본문 조립.
  */
 import type { InvestorFlowsScorecard } from '@y0ngha/siglens-core';
+import type { ReactNode } from 'react';
 import type {
     InvestorFlowsPipelineReadiness,
     InvestorFlowsSnapshotWithStatus,
@@ -21,6 +22,8 @@ import {
 import { hasShortData } from './utils/short';
 
 interface InvestorFlowsContentProps {
+    /** 점수 카드 바로 아래에 놓는 AI 해석. */
+    readonly interpretation: ReactNode;
     /** `degraded`가 있으면 그 부분은 FMP 일시 오류로 이번에만 비었다 — "데이터 부족" 대신 "일시적으로 불러오지 못했어요". */
     readonly snapshot: InvestorFlowsSnapshotWithStatus;
     readonly scorecard: InvestorFlowsScorecard;
@@ -34,8 +37,8 @@ interface InvestorFlowsContentProps {
 
 /**
  * 수급 탭 본문(서버 렌더): 점수 카드 → 기준 시점·출처 → 기관 IN/OUT(+옵션) → 공매도(숏스퀴즈·FINRA·FTD·과열 목록) →
- * 내부자(Form 4·Form 144) → 증자·희석 공시 → 대량보유. AI 해석(`InvestorFlowsSummary`)은 이 본문 **위**, 탭 맨 위에 페이지가
- * 따로 둔다(제품 결정).
+ * 내부자(Form 4·Form 144) → 증자·희석 공시 → 대량보유. AI 해석(`interpretation`)은 점수 카드
+ * 바로 아래다. 점수를 보고 그 뜻을 읽은 다음 표로 내려간다.
  *
  * 라이선스 플래그가 걸린 데이터는 **플래그가 켜져 있을 때만** 그린다 — FINRA 블록은 데이터도 있어야 하고, 과열 목록 배지는
  * Reg SHO 플래그를 따른다(꺼졌을 때 빈 껍데기·"데이터 없음" 문구도 남기지 않는다). 공매도 섹션 자체는 SEC 결제 불이행(FTD)이
@@ -45,6 +48,7 @@ interface InvestorFlowsContentProps {
  * 구간은 종목에 데이터가 없다는 뜻이 아니다. 준비가 끝났거나 상태를 못 읽으면 "수집 중"을 말하지 않는다.
  */
 export function InvestorFlowsContent({
+    interpretation,
     snapshot,
     scorecard,
     finraEnabled,
@@ -74,6 +78,7 @@ export function InvestorFlowsContent({
                     showFinra
                 )}
             />
+            {interpretation}
             <AsOfNotice
                 freshness={scorecard.freshness}
                 snapshotAsOf={snapshot.asOf}

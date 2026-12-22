@@ -52,6 +52,7 @@ describe('isSetupNudgeCandidate', () => {
         isExcluded: false,
         storedSetupShown: false,
         isDecidedThisTab: false,
+        hasAddedThisTab: false,
     };
 
     it('보유·관심을 알고 종목이 있으며 아직 판정 전이면 후보다', () => {
@@ -65,6 +66,7 @@ describe('isSetupNudgeCandidate', () => {
         ['제외 경로', { isExcluded: true }],
         ['이미 띄움(기록)', { storedSetupShown: true }],
         ['이 탭에서 이미 판정', { isDecidedThisTab: true }],
+        ['이 탭에서 종목을 더함', { hasAddedThisTab: true }],
     ] as const)('%s이면 후보가 아니다', (_, overrides) => {
         expect(isSetupNudgeCandidate({ ...CANDIDATE, ...overrides })).toBe(
             false

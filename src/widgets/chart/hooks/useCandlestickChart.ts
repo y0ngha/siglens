@@ -80,6 +80,8 @@ export function useCandlestickChart({
 
         const chart = createChart(containerRef.current, {
             autoSize: true,
+            // 세로 터치 드래그는 페이지 스크롤이다(모바일 차트 탭은 페이지 한 장이 스크롤한다).
+            handleScroll: { vertTouchDrag: false },
             /*
              * 시간축을 그리지 않는다. 이 차트 **바로 아래**에 거래량 차트가 붙고
              * 그쪽이 자기 시간축을 그리므로, 여기까지 그리면 같은 날짜 라벨이

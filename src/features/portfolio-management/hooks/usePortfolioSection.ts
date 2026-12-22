@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEmailReportSettings } from '@/entities/email-report/hooks/useEmailReportSettings';
 import { usePortfolioHoldings } from '@/entities/portfolio/hooks/usePortfolioHoldings';
 import type {
     PortfolioHoldingView,
@@ -37,6 +38,11 @@ export interface UsePortfolioSectionResult {
     headingRef: React.RefObject<HTMLHeadingElement | null>;
     /** polite 상태 영역에 읽힐 저장·삭제 성공 문구. */
     statusMessage: string | null;
+    /**
+     * 방금 저장했고 메일 리포트가 꺼진 회원인가. 저장 문구 옆에 메일 받기 링크를 둔다 — 같은 권유를 다음 화면에서 창으로
+     * 띄우지 않는 대신이다(`useEmailReportNudge`의 `hasAddedThisTab`).
+     */
+    offersMailReport: boolean;
     editingSymbol: string | null;
     confirmingDeleteSymbol: string | null;
     /** 삭제 요청이 진행 중인 행의 심볼. 다른 행의 버튼은 이 요청과 무관하게 살아 있다. */
@@ -72,6 +78,8 @@ export function usePortfolioSection({
         null
     );
     const [statusMessage, setStatusMessage] = useState<string | null>(null);
+    // 저장에 성공한 뒤에만 참이다. 수신 설정은 이때부터 조회한다(화면을 열 때마다 Server Action을 더하지 않는다).
+    const [hasJustSaved, setHasJustSaved] = useState(false);
     // 삭제 성공마다 올린다. 제목 포커스를 handler에서 바로 부르지 않고 effect로 돌리는 이유:
     // 성공하면 그 행이 삭제 확인을 벗어나면서 자기 effect로 "삭제" 버튼에 포커스를 돌려놓는다.
     // 같은 커밋에서 자식 effect가 부모 effect보다 먼저 돌므로, 부모 effect에서 옮겨야 곧 사라질
@@ -88,6 +96,9 @@ export function usePortfolioSection({
         usePortfolioHoldings();
     const { mutateAsync: saveHolding } = save;
     const { mutateAsync: removeHolding } = remove;
+    const { settings: mailSettings } = useEmailReportSettings({
+        enabled: hasJustSaved,
+    });
 
     const startEdit = useCallback((symbol: string) => {
         setConfirmingDeleteSymbol(null);
@@ -114,6 +125,7 @@ export function usePortfolioSection({
             const result = await saveHolding(input);
             if (result.status === 'ok') {
                 onHoldingsChange?.();
+                setHasJustSaved(true);
                 setStatusMessage(
                     tToast('holdingSaved', {
                         v0: assetDisplayName(result.holding, assetLabel),
@@ -143,6 +155,7 @@ export function usePortfolioSection({
         async (symbol: string): Promise<void> => {
             setDeleteError(null);
             setStatusMessage(null);
+            setHasJustSaved(false);
             const result = await resolveOrNull(removeHolding, symbol);
             if (result === null) {
                 setDeleteError({
@@ -193,6 +206,10 @@ export function usePortfolioSection({
         refetch,
         headingRef,
         statusMessage,
+        offersMailReport:
+            hasJustSaved &&
+            statusMessage !== null &&
+            mailSettings?.enabled === false,
         editingSymbol,
         confirmingDeleteSymbol,
         deletingSymbol,

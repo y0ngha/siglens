@@ -35,9 +35,8 @@ import { AUTH_STORAGE_STATE } from './e2e/support/authUser';
  *              in, which is what the member-only holding popover needs
  *              (PortfolioChipMounted only renders for a resolved user).
  *              `authed` alone can't cover this: it's Desktop Chrome, where
- *              MobileAnalysisSheet never mounts (SymbolPageClient.tsx gates
- *              on useIsMobileViewport, `(max-width: 767px)`), so nothing
- *              would exercise the sheet-open input-reachability regression.
+ *              popovers use the desktop layout (`md` and up), so nothing
+ *              would exercise input reachability at a phone width.
  *              Depends on setup, same as authed.
  *
  *   ai       → agent-chat.spec.ts only. Runs against the `ai.localhost:4300`

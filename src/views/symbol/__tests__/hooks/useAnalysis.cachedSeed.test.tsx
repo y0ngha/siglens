@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import type { Mock } from 'vitest';
 import { reportClientError } from '@/shared/lib/reportClientError';
 import { runAnalysisStream } from '@/shared/lib/sse/runAnalysisStream';
+import { defined } from '@/shared/test-utils/defined';
 import { useAnalysis } from '@/views/symbol/hooks/useAnalysis';
 import { FREE_LOCKED_INFO_DEPTH } from '@/views/symbol/utils/analysisStream';
 
@@ -491,6 +492,107 @@ describe('useAnalysis — 캐시 seed가 있는 마운트', () => {
         });
     });
 
+    describe('먼저 온 지난 분석(past)', () => {
+        const PAST_PAYLOAD = {
+            result: { summary: '지난 분석', analyzedAt: SEED.analyzedAt },
+            lockedInfoDepth: [],
+            meter: { state: 'revealed' },
+        };
+
+        function sendPast(payload: unknown): void {
+            const options = defined(mockSubmit.mock.lastCall)[0] as {
+                onPast?: (past: unknown) => void;
+            };
+            act(() => options.onPast?.(payload));
+        }
+
+        it.each([true, false])(
+            '새 분석을 기다리는 동안 지난 분석을 열린 깊이로 보인다(seed %s)',
+            async hasCachedSeed => {
+                const submit = deferSubmit();
+                const { result } = renderHook(
+                    () =>
+                        useAnalysis(
+                            seedOptions({ hasCachedSeed, tier: 'free' })
+                        ),
+                    { wrapper: makeWrapper() }
+                );
+                await waitFor(() =>
+                    expect(mockSubmit).toHaveBeenCalledTimes(1)
+                );
+
+                sendPast(PAST_PAYLOAD);
+
+                expect(result.current).toMatchObject({
+                    lockedInfoDepth: [],
+                    meter: 'revealed',
+                    isAnalyzing: false,
+                    isInstantResponse: true,
+                    isSeedRefreshing: false,
+                    isSeedRequestInFlight: true,
+                });
+                expect(result.current.analysis.summary).toBe('지난 분석');
+
+                act(() =>
+                    submit.resolve({
+                        status: 'done',
+                        result: FRESH,
+                        lockedInfoDepth: [],
+                        meter: { state: 'revealed' },
+                    })
+                );
+                await waitFor(() =>
+                    expect(result.current.seedReplacedAt).toBe(FRESH.analyzedAt)
+                );
+                expect(result.current.analysis.summary).toBe('새로 받은 분석');
+                expect(result.current.isSeedRequestInFlight).toBe(false);
+            }
+        );
+
+        it('지난 분석이 먼저 온 뒤 실패하면 그 분석을 두고 오류를 알린다', async () => {
+            const submit = deferSubmit();
+            const { result } = renderHook(
+                () => useAnalysis(seedOptions({ tier: 'free' })),
+                { wrapper: makeWrapper() }
+            );
+            await waitFor(() => expect(mockSubmit).toHaveBeenCalledTimes(1));
+            sendPast(PAST_PAYLOAD);
+
+            act(() => submit.reject(new Error('만들지 못했어요')));
+
+            await waitFor(() =>
+                expect(result.current.analysisError).toBe('만들지 못했어요')
+            );
+            expect(result.current.analysis.summary).toBe('지난 분석');
+        });
+
+        it('지난 분석 seed 위의 갱신이 실패하면 seed를 두고 오류를 알린다', async () => {
+            mockSubmit.mockRejectedValueOnce(new Error('만들지 못했어요'));
+            const { result } = renderHook(
+                () => useAnalysis({ ...seedOptions(), isPastSeed: true }),
+                { wrapper: makeWrapper() }
+            );
+            await waitFor(() =>
+                expect(result.current.analysisError).toBe('만들지 못했어요')
+            );
+            expect(result.current.analysis.summary).toBe('캐시에 있던 분석');
+        });
+
+        it('결과가 없는 본문은 버리고 계속 기다린다', async () => {
+            deferSubmit();
+            const { result } = renderHook(
+                () => useAnalysis(seedOptions({ tier: 'free' })),
+                { wrapper: makeWrapper() }
+            );
+            await waitFor(() => expect(mockSubmit).toHaveBeenCalledTimes(1));
+
+            sendPast({ result: null });
+
+            expect(result.current.analysis.summary).toBe('캐시에 있던 분석');
+            expect(result.current.isSeedRefreshing).toBe(true);
+        });
+    });
+
     describe('지금 동작을 유지하는 경로', () => {
         it('게이트가 닫혀 있으면 seed가 있어도 캐시 전용 조회를 보내고 조용한 제출로 세지 않는다', async () => {
             deferSubmit();
@@ -510,7 +612,7 @@ describe('useAnalysis — 캐시 seed가 있는 마운트', () => {
             expect(result.current.isSeedRequestInFlight).toBe(false);
         });
 
-        it('닫힌 게이트가 미스 뒤에 열리면 일반 제출이라 분석 중이다', async () => {
+        it('닫힌 게이트가 미스 뒤에 열려도 seed를 둔 채 조용히 받는다', async () => {
             mockSubmit.mockResolvedValueOnce({ status: 'miss_no_trigger' });
             const { result, rerender } = renderHook(
                 ({ allowed }: { allowed: boolean }) =>
@@ -522,13 +624,17 @@ describe('useAnalysis — 캐시 seed가 있는 마운트', () => {
             await waitFor(() =>
                 expect(result.current.isAwaitingInteraction).toBe(true)
             );
-            expect(result.current.isSeedRefreshing).toBe(false);
+            // 입력을 기다리는 동안 잠긴 줄은 아직 정해지지 않았다.
+            expect(result.current.isSeedRefreshing).toBe(true);
 
             deferSubmit();
             rerender({ allowed: true });
 
-            await waitFor(() => expect(result.current.isAnalyzing).toBe(true));
-            expect(result.current.isSeedRequestInFlight).toBe(false);
+            await waitFor(() =>
+                expect(result.current.isSeedRequestInFlight).toBe(true)
+            );
+            expect(result.current.isAnalyzing).toBe(false);
+            expect(result.current.analysis.summary).toBe('캐시에 있던 분석');
         });
 
         it('tier가 바뀌면 일반 제출로 다시 분석해 분석 중이 된다', async () => {

@@ -22,8 +22,19 @@ const POPULAR = [
     { symbol: '005930.KS', name: '삼성 칩' },
 ];
 
-function renderHero(locale: Locale = 'ko', popular: typeof POPULAR = POPULAR) {
-    return render(<HomeHero locale={locale} copy={COPY} popular={popular} />);
+function renderHero(
+    locale: Locale = 'ko',
+    popular: typeof POPULAR = POPULAR,
+    hasCardsBelow = false
+) {
+    return render(
+        <HomeHero
+            locale={locale}
+            copy={COPY}
+            popular={popular}
+            hasCardsBelow={hasCardsBelow}
+        />
+    );
 }
 
 describe('HomeHero', () => {
@@ -108,6 +119,28 @@ describe('HomeHero', () => {
 
         expect(screen.queryByText('인기')).toBeNull();
         expect(screen.queryByRole('link', { name: /모두 보기/ })).toBeNull();
+    });
+
+    it('종목 카드가 아래에 서면 모바일에서 칩과 소개를 감추되 DOM에는 남긴다', () => {
+        renderHero('ko', POPULAR, true);
+
+        expect(
+            screen.getByRole('link', { name: '애플 칩' }).parentElement
+        ).toHaveClass('max-sm:hidden');
+        expect(screen.getByText('지표 13개로 분석합니다.')).toHaveClass(
+            'max-sm:hidden'
+        );
+    });
+
+    it('종목 카드가 없으면 모바일에도 칩과 소개를 보인다', () => {
+        renderHero();
+
+        expect(
+            screen.getByRole('link', { name: '애플 칩' }).parentElement
+        ).not.toHaveClass('max-sm:hidden');
+        expect(screen.getByText('지표 13개로 분석합니다.')).not.toHaveClass(
+            'max-sm:hidden'
+        );
     });
 
     it('시그렌즈 AI 안내 줄을 그리지 않는다(헤더의 AI에게 묻기가 입구다)', () => {

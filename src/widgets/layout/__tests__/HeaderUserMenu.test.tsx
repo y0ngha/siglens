@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { defined } from '@/shared/test-utils/defined';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { HeaderUserMenu } from '@/widgets/layout/HeaderUserMenu';
 
@@ -202,6 +203,33 @@ describe('HeaderUserMenu', () => {
         )!;
         expect(panel).toHaveTextContent('Yongha');
         expect(panel).toHaveTextContent('user@example.com');
+    });
+
+    it.each([
+        ['free', '일반'],
+        ['member', '회원'],
+        ['pro', '프로'],
+    ] as const)('%s 등급을 영문 토큰이 아니라 "%s"로 적는다', (tier, label) => {
+        render(
+            <HeaderUserMenu
+                currentUser={{
+                    email: 'user@example.com',
+                    name: 'Yongha',
+                    tier,
+                    avatarUrl: null,
+                }}
+            />
+        );
+        const trigger = screen.getByRole('button', {
+            name: /사용자 메뉴/,
+        });
+        fireEvent.click(trigger);
+        const panel = defined(
+            document.getElementById(
+                defined(trigger.getAttribute('aria-controls'))
+            )
+        );
+        expect(within(panel).getByText(label)).toBeInTheDocument();
     });
 
     describe('접근성 패턴은 Disclosure Navigation이다', () => {

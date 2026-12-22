@@ -164,7 +164,6 @@ const props = {
     companyName: 'Apple',
     timeframe: '1Day' as const,
     timeframeChangeCount: 0,
-    onMobileSheetContent: vi.fn(),
     fmpSymbol: 'AAPL',
 };
 

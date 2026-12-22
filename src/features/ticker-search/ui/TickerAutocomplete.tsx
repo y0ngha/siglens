@@ -10,7 +10,8 @@ import {
     type UseAutocompleteOptions,
 } from '../hooks/useAutocomplete';
 import { useSearchAnnouncement } from '../hooks/useSearchAnnouncement';
-import type { SearchStatus } from '../lib/searchStatus';
+import { hasNoResults, type SearchStatus } from '../lib/searchStatus';
+import { AskAiAboutQueryLink } from './AskAiAboutQueryLink';
 import { AutocompleteOption } from './AutocompleteOption';
 
 type TickerAutocompleteSize = 'sm' | 'lg';
@@ -123,6 +124,7 @@ export function TickerAutocomplete({
         handleKeyDown,
         handleFocus,
         handleBlur,
+        handleDropdownBlur,
         handleSearchClick,
         navigate,
         prefetch,
@@ -207,6 +209,7 @@ export function TickerAutocomplete({
                         ref={dropdownRef}
                         role="presentation"
                         onMouseDown={keepInputFocus}
+                        onBlur={handleDropdownBlur}
                         className={cn(
                             SURFACE_FLOATING,
                             'absolute top-full z-50 mt-1 w-full overflow-hidden shadow-lg',
@@ -222,6 +225,12 @@ export function TickerAutocomplete({
                                 className={STATUS_ROW_CLASS}
                             >
                                 {statusText}
+                            </div>
+                        )}
+                        {/* 못 찾으면 친 말을 AI에게 넘긴다(UX.md#UX-4). 폼 안의 값 선택기에서는 화면을 떠나게 하지 않는다. */}
+                        {hasNoResults(status) && navigateOnSelect !== false && (
+                            <div className="px-4 pb-1">
+                                <AskAiAboutQueryLink query={query} />
                             </div>
                         )}
                         {isListboxShown && (

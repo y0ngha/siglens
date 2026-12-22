@@ -84,14 +84,14 @@ describe('Journey: New User', () => {
 
     describe('Step 1: Home -> Browse categories', () => {
         it('renders ticker categories on home page', () => {
-            render(<PopularTickers />);
+            render(<PopularTickers labelledBy="popular-heading" />);
             expect(screen.getByText('Mega Cap')).toBeInTheDocument();
             expect(screen.getByText('AAPL')).toBeInTheDocument();
             expect(screen.getByText('MSFT')).toBeInTheDocument();
         });
 
         it('ticker links navigate to symbol pages', () => {
-            render(<PopularTickers />);
+            render(<PopularTickers labelledBy="popular-heading" />);
             const aaplLink = screen.getByRole('link', { name: /AAPL/ });
             expect(aaplLink).toHaveAttribute('href', '/AAPL');
         });

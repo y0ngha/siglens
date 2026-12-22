@@ -9,8 +9,8 @@ vi.mock('@/widgets/home/StatsBar', () => ({
         return null;
     },
 }));
-vi.mock('@/features/watchlist/ui/home/HomeWatchlistSlot', () => ({
-    HomeWatchlistSlot: function HomeWatchlistSlot() {
+vi.mock('@/features/watchlist/ui/HomeWatchlistCard', () => ({
+    HomeWatchlistCard: function HomeWatchlistCard() {
         return null;
     },
 }));
@@ -21,9 +21,9 @@ vi.mock('@/features/ticker-search/ui/SymbolSearchPanel', () => ({
     SymbolSearchPanel: () => null,
 }));
 vi.mock('@/shared/ui/JsonLd', () => ({ JsonLd: () => null }));
-// "실제 분석 한 건"은 분석 캐시를 읽는다 — 이 파일의 관심사가 아니라 캐시 없음(블록 없음)으로 둔다.
-vi.mock('@/app/[locale]/(home)/_lib/loadHomeAnalysisSample', () => ({
-    loadHomeAnalysisSample: vi.fn(async () => null),
+// 종목 카드 로더는 이력과 봉을 읽는다 — 이 파일의 관심사가 아니라 카드 없음으로 둔다.
+vi.mock('@/app/[locale]/(home)/_lib/loadHomeAnalysisCards', () => ({
+    loadHomeAnalysisCards: vi.fn(async () => []),
 }));
 // "오늘의 시장" 로더는 FMP·DB 캐시를 읽는다 — 이 파일의 관심사(메타·마크업)와 무관하니 빈 값으로 둔다.
 vi.mock('@/app/[locale]/(home)/_lib/loadHomeTodayMarket', () => ({
@@ -172,65 +172,55 @@ async function readGlobalsCss(): Promise<string> {
 }
 
 describe('홈 관심종목 카드 배치', () => {
-    it('관심종목 카드는 한 번만, 오늘의 시장과 같은 flex 열에 data-home-watchlist로 들어간다(회원 자리는 CSS가 옮긴다)', async () => {
+    it('관심종목 카드는 한 번만, 오늘의 시장과 같은 flex 열에 data-home-watchlist로 들어간다(다시 온 사람 자리는 CSS가 옮긴다)', async () => {
         const { default: Home } = await import('../(home)/page');
-        const { HomeWatchlistSlot } =
-            await import('@/features/watchlist/ui/home/HomeWatchlistSlot');
+        const { HomeWatchlistCard } =
+            await import('@/features/watchlist/ui/HomeWatchlistCard');
         const { findAllElementsByType } =
             await import('@/__tests__/utils/findElementByType');
         const tree = await Home({ params: Promise.resolve({ locale: 'ko' }) });
-        expect(findAllElementsByType(tree, HomeWatchlistSlot)).toHaveLength(1);
+        expect(findAllElementsByType(tree, HomeWatchlistCard)).toHaveLength(1);
         const flat = JSON.stringify(tree, (_key, value) =>
             typeof value === 'function' ? value.name : value
         );
         // DOM 순서(크롤러·비회원): 히어로 → 관심종목 → 가격대 띠.
         const slot = flat.indexOf('"data-home-watchlist"');
         expect(flat.indexOf('HomeHero')).toBeLessThan(slot);
-        expect(slot).toBeLessThan(flat.indexOf('HomeWatchlistSlot'));
-        expect(flat.indexOf('HomeWatchlistSlot')).toBeLessThan(
+        expect(slot).toBeLessThan(flat.indexOf('HomeWatchlistCard'));
+        expect(flat.indexOf('HomeWatchlistCard')).toBeLessThan(
             flat.indexOf('HomeMethodBand')
         );
         expect(flat).toContain('"className":"flex flex-col"');
     });
 
-    it('실제 분석 한 건은 캐시가 있을 때 히어로 바로 다음, 관심종목 카드와 같은 열 맨 앞에 들어간다', async () => {
+    it('종목 카드는 있을 때 히어로 바로 다음, 관심종목 카드와 같은 열 맨 앞에 들어간다', async () => {
         const { default: Home } = await import('../(home)/page');
-        const { loadHomeAnalysisSample } =
-            await import('@/app/[locale]/(home)/_lib/loadHomeAnalysisSample');
-        vi.mocked(loadHomeAnalysisSample).mockResolvedValueOnce({
-            symbol: 'MSFT',
-            model: {
-                trend: 'bullish',
-                resistance: { kind: 'none' },
-                support: { kind: 'none' },
-                invalidation: null,
-                isPlanVoid: false,
-            },
-            summary: '요약 문장이에요.',
-            analyzedAt: null,
-        });
+        const { loadHomeAnalysisCards } =
+            await import('@/app/[locale]/(home)/_lib/loadHomeAnalysisCards');
+        vi.mocked(loadHomeAnalysisCards).mockResolvedValueOnce([
+            { symbol: 'MSFT' },
+        ] as never);
         const tree = await Home({ params: Promise.resolve({ locale: 'ko' }) });
         const flat = JSON.stringify(tree, (_key, value) =>
             typeof value === 'function' ? value.name : value
         );
-        const sample = flat.indexOf('"HomeAnalysisSample"');
+        const sample = flat.indexOf('"HomeAnalysisCards"');
         expect(sample).toBeGreaterThan(-1);
         expect(flat.indexOf('HomeHero')).toBeLessThan(sample);
         expect(sample).toBeLessThan(flat.indexOf('"data-home-watchlist"'));
-        // 이름은 검색 빈 화면과 같은 인기 종목 표에서 찾는다.
-        expect(flat).toContain('"name":"마이크로소프트"');
     });
 
-    it('분석 캐시가 없으면 실제 분석 블록을 두지 않는다', async () => {
+    it('카드가 없으면 종목 카드 구역을 두지 않는다', async () => {
         const { default: Home } = await import('../(home)/page');
         const tree = await Home({ params: Promise.resolve({ locale: 'ko' }) });
         const flat = JSON.stringify(tree, (_key, value) =>
             typeof value === 'function' ? value.name : value
         );
-        expect(flat).not.toContain('"HomeAnalysisSample"');
+        expect(flat).not.toContain('"HomeAnalysisCards"');
     });
 
-    it('globals.css가 회원 힌트와 다시 온 사람 표식으로 관심종목 카드를 맨 앞으로 올린다', async () => {
+    // 회원의 관심종목은 서버에만 있어 첫 페인트 전에 있는지 모른다. 새 기기에서도 자기 종목이 먼저 보이게 회원은 늘 올린다.
+    it('globals.css가 회원과 본 종목이 있는 비회원의 관심종목 카드를 맨 앞으로 올린다', async () => {
         const css = await readGlobalsCss();
         expect(css).toContain(
             ":root[data-auth-hint='member'] [data-home-watchlist], :root[data-home-symbols] [data-home-watchlist] { order: -1; }"
@@ -244,7 +234,7 @@ describe('홈 관심종목 카드 배치', () => {
         );
     });
 
-    it('globals.css가 다시 온 사람 표식에도 회원과 같은 자리표시자 높이를 잡는다', async () => {
+    it('globals.css가 회원과 다시 온 사람 자리의 자리표시자 높이를 잡는다', async () => {
         const css = await readGlobalsCss();
         expect(css).toContain(
             ":root[data-auth-hint='member'] [data-home-watchlist-skeleton], :root[data-home-symbols] [data-home-watchlist-skeleton] { min-height: 11.625rem; }"
@@ -254,6 +244,28 @@ describe('홈 관심종목 카드 배치', () => {
         );
         expect(css).toContain(
             "@media (width >= 64rem) { :root[data-auth-hint='member'] [data-home-watchlist-skeleton], :root[data-home-symbols] [data-home-watchlist-skeleton] { min-height: 16.125rem; } }"
+        );
+    });
+});
+
+describe('홈 카드의 시간', () => {
+    it('한 화면에 읽을 카드가 많을수록 오래 머문다', async () => {
+        const css = await readGlobalsCss();
+        expect(css).toContain(
+            '.home-card-timer, .home-card-ring { --home-card-time: 6s; }'
+        );
+        expect(css).toContain(
+            '@media (width >= 40rem) { .home-card-ring { --home-card-time: 10s; } }'
+        );
+        expect(css).toContain(
+            '@media (width >= 64rem) { .home-card-ring { --home-card-time: 12s; } }'
+        );
+    });
+
+    // 전역 규칙이 시간을 0.01ms로 줄이면 카드가 쉬지 않고 넘어간다.
+    it('움직임 줄이기 설정에서도 시간은 그대로다', async () => {
+        expect(await readGlobalsCss()).toContain(
+            '@media (prefers-reduced-motion: reduce) { .home-card-timer, .home-card-ring { animation-duration: var(--home-card-time) !important; } }'
         );
     });
 });

@@ -17,6 +17,12 @@ const { mockPeekOptions } = vi.hoisted(() => ({
 vi.mock('@/entities/market-expectations/api/resolvePeekMarketOptions', () => ({
     resolvePeekMarketOptions: mockPeekOptions,
 }));
+const { mockReadPlain } = vi.hoisted(() => ({
+    mockReadPlain: vi.fn(async () => '저장된 쉬운 글'),
+}));
+vi.mock('@/entities/analysis-plain/server/readStoredPlainText', () => ({
+    readStoredPlainText: mockReadPlain,
+}));
 vi.mock('@/widgets/overall/OverallFactsSummary', () => ({
     OverallFactsSummary: () => null,
 }));
@@ -56,7 +62,11 @@ const PEEK_OPTIONS = {
     },
     assetClass: 'equity' as const,
 };
-const PEEK = { summary: 'cached' } as unknown as NonNullable<OverallPeekResult>;
+const STORED = { headlineKo: 'cached' };
+const PEEK = {
+    data: STORED,
+    plain: '저장된 쉬운 글',
+} as unknown as NonNullable<OverallPeekResult>;
 
 describe('loadOverallPeek', () => {
     beforeEach(() => {
@@ -66,13 +76,14 @@ describe('loadOverallPeek', () => {
     afterEach(() => vi.unstubAllEnvs());
 
     it('익명 기본 방문자의 캐시 키(기본 모델·reasoning off·기본 타임프레임)로 엿본다', async () => {
-        vi.mocked(peekOverallAnalysisCache).mockResolvedValue(PEEK as never);
+        vi.mocked(peekOverallAnalysisCache).mockResolvedValue(STORED as never);
 
-        await expect(loadOverallPeek('AAPL', 'Apple Inc.', 'ko')).resolves.toBe(
-            PEEK
-        );
+        await expect(
+            loadOverallPeek('AAPL', 'Apple Inc.', 'ko')
+        ).resolves.toEqual(PEEK);
+        expect(mockReadPlain).toHaveBeenCalledWith(STORED, 'AAPL', 'ko');
         expect(staticSymbolCache).toHaveBeenCalledWith(
-            ['peek:overall', 'AAPL', DEEPSEEK_V4_1_FLASH_MODEL, 'ko', ''],
+            ['peek:overall-v2', 'AAPL', DEEPSEEK_V4_1_FLASH_MODEL, 'ko', ''],
             'AAPL',
             expect.any(Function),
             ['overall-peek:AAPL'],
@@ -93,7 +104,7 @@ describe('loadOverallPeek', () => {
 
     it('맥락이 있으면 writer와 같은 맥락·자산 종류를 core에 넘긴다', async () => {
         mockPeekOptions.mockResolvedValueOnce(PEEK_OPTIONS);
-        vi.mocked(peekOverallAnalysisCache).mockResolvedValue(PEEK as never);
+        vi.mocked(peekOverallAnalysisCache).mockResolvedValue(STORED as never);
 
         await loadOverallPeek('AAPL', 'Apple Inc.', 'ko');
 
@@ -114,7 +125,7 @@ describe('loadOverallPeek', () => {
     it('캐시 키에 맥락 지문을 넣고 맥락이 바뀌면 지문이 바뀐다', async () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date('2026-12-10T12:00:00.000Z'));
-        vi.mocked(peekOverallAnalysisCache).mockResolvedValue(PEEK as never);
+        vi.mocked(peekOverallAnalysisCache).mockResolvedValue(STORED as never);
         const digestOf = async (): Promise<unknown> => {
             vi.mocked(staticSymbolCache).mockClear();
             await loadOverallPeek('AAPL', 'Apple Inc.', 'ko');
@@ -143,6 +154,15 @@ describe('loadOverallPeek', () => {
         } finally {
             vi.useRealTimers();
         }
+    });
+
+    it('저장된 분석이 없으면 null이고 쉬운 글도 찾지 않는다', async () => {
+        vi.mocked(peekOverallAnalysisCache).mockResolvedValue(null);
+
+        await expect(
+            loadOverallPeek('AAPL', 'Apple Inc.', 'ko')
+        ).resolves.toBeNull();
+        expect(mockReadPlain).not.toHaveBeenCalled();
     });
 
     it('엿보기가 실패하면 로그를 남기고 null이다', async () => {

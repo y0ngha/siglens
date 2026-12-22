@@ -7,6 +7,7 @@ import { enterLocale } from '@/shared/lib/enterLocale';
 import { SITE_URL } from '@/shared/lib/seo';
 import { JsonLd } from '@/shared/ui/JsonLd';
 import { ChatShell } from '@/widgets/agent-chat/ChatShell';
+import { PreferencesSection } from '@/widgets/layout/ui/preferences/PreferencesSection';
 import { buildAiHomeJsonLd, buildAiHomeMetadata } from './_lib/aiSeo';
 import { maybeHandoffRedirect } from './_lib/handoffRedirect';
 import { draftFrom } from './_lib/homeDraft';
@@ -69,6 +70,10 @@ export default async function AiHomePage({
                 initialDraft={draftFrom(sp)}
                 // 비회원 화면의 저장 안내는 서버가 실제로 저장하는 때(시행일 이후, 스위치 켜짐)에만 나온다.
                 guestChatLogActive={user === null && isGuestChatLogActiveNow()}
+                // 회원의 언어·테마는 헤더 아바타 메뉴에 있다.
+                drawerSettings={
+                    user === null ? <PreferencesSection /> : undefined
+                }
             />
         </>
     );

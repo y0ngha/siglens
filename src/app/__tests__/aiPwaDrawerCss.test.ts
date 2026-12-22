@@ -40,13 +40,10 @@ describe('globals.css — 상단 배너는 크롬 아래에 뜬다', () => {
         return css.slice(at, css.indexOf('}', at));
     };
 
-    it('기본·대화 화면·/about 위치와 크롬 숨김 이동 규칙이 있다', () => {
+    it('기본·/about 위치와 크롬 숨김 이동 규칙이 있다', () => {
         expect(rule('[data-pwa-banner]')).toContain(
             '--pwa-banner-top: calc(var(--header-h) + 0.5rem)'
         );
-        expect(
-            rule('body:has(:where([data-agent-chat-bar])) [data-pwa-banner]')
-        ).toMatch(/var\(--header-h\) \+ var\(--agent-chat-bar-h\)/);
         expect(
             rule('body:has(:where([data-ai-about-cta])) [data-pwa-banner]')
         ).toMatch(/var\(--header-h\) \+ var\(--ai-about-cta-h\)/);
@@ -69,12 +66,11 @@ describe('globals.css — 상단 배너는 크롬 아래에 뜬다', () => {
         const hidden = css.indexOf(
             "body:has(:where(header[data-chrome-hidden])) [data-pwa-banner='top']"
         );
-        for (const selector of [
-            'body:has(:where([data-agent-chat-bar])) [data-pwa-banner]',
-            'body:has(:where([data-ai-about-cta])) [data-pwa-banner]',
-        ]) {
-            expect(hidden).toBeGreaterThan(css.indexOf(selector));
-        }
+        expect(hidden).toBeGreaterThan(
+            css.indexOf(
+                'body:has(:where([data-ai-about-cta])) [data-pwa-banner]'
+            )
+        );
     });
 
     /**
@@ -109,7 +105,16 @@ describe('globals.css — 상단 배너는 크롬 아래에 뜬다', () => {
             '../../widgets/agent-chat/shell/MobileChatBar.tsx'
         );
         expect(chatBar).toContain('data-agent-chat-bar=""');
-        expect(chatBar).toContain('h-(--agent-chat-bar-h)');
+        expect(css).toContain(
+            'body:has(:where([data-agent-chat-bar])) header > div'
+        );
+        // 대화 화면의 메뉴는 대화 목록 서랍 하나다 — 헤더 햄버거는 표식으로 감춘다.
+        expect(css).toContain(
+            'body:has(:where([data-agent-chat-bar])) [data-header-mobile-menu]'
+        );
+        expect(read('../../widgets/layout/HeaderMobileMenu.tsx')).toContain(
+            'data-header-mobile-menu=""'
+        );
         const about = read('../../views/ai-about/ui/AboutCtaBar.tsx');
         expect(about).toContain('data-ai-about-cta=""');
         expect(about).toContain('h-(--ai-about-cta-h)');

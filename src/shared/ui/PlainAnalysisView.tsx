@@ -5,7 +5,13 @@ import { useAuthReturnHref } from '@/shared/hooks/useAuthReturnHref';
 import { BUTTON_OUTLINE } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
 import { trackFunnelEvent } from '@/shared/lib/funnel/trackFunnelEvent';
+import { splitParagraphs } from '@/shared/lib/splitParagraphs';
 import { LocaleLink } from './LocaleLink';
+import { MoreDetails } from './MoreDetails';
+import { PlainSectionList, type PlainSection } from './PlainSectionList';
+
+/** 이보다 짧은 글은 접지 않는다 — 두 문단을 접으면 숨는 것보다 누르는 수고가 크다. */
+const MIN_PARAGRAPHS_TO_FOLD = 3;
 
 interface PlainAnalysisViewProps {
     /** 평이화 산문. 문단은 빈 줄로 구분된다. */
@@ -23,13 +29,38 @@ interface PlainAnalysisViewProps {
      * 가입 요청이 한 화면에 겹치지 않게 한다. 안내 문장은 그대로 남아 잠긴 항목이 있다는 사실은 알린다.
      */
     hideSignupCta?: boolean;
+    /** 주제별로 나눈 글. 주면 `text` 대신 주제마다 제목과 첫 문장을 보이고 나머지를 접는다. */
+    sections?: readonly PlainSection[] | null;
+    /** 첫 문단만 펼치고 나머지를 접는다. 같은 화면 위쪽에 핵심이 이미 있는 자리(차트 탭)가 쓴다. */
+    foldRest?: boolean;
     /** 원본보기로 전환. pill과 같은 전역 상태를 바꾼다. */
     onShowRaw: () => void;
     className?: string;
 }
 
+interface PlainParagraphsProps {
+    paragraphs: readonly string[];
+}
+
+function PlainParagraphs({ paragraphs }: PlainParagraphsProps) {
+    return (
+        <div className="flex flex-col gap-3">
+            {paragraphs.map((paragraph, index) => (
+                <p
+                    // 문단은 AI 텍스트를 분할한 정적 목록이라 정체성이 없고 재정렬되지 않는다.
+                    // react-doctor-disable-next-line react-doctor/no-array-index-as-key
+                    key={index}
+                    className="text-sm leading-7 text-secondary-200"
+                >
+                    {paragraph}
+                </p>
+            ))}
+        </div>
+    );
+}
+
 /**
- * 평이화된 분석문을 문단으로 렌더한다.
+ * 평이화된 분석문을 문단으로 렌더한다. 주제별로 나눈 글(`sections`)이나 접기(`foldRest`)를 주면 그 모양으로 낸다.
  *
  * 마크다운을 파싱하지 않는다 — 프롬프트가 마크다운을 금지하고, 가드를 통과한
  * 산출물은 평문 문단이다. 렌더러를 끼우면 모델이 실수로 흘린 `**`가 굵게 표시되어
@@ -39,32 +70,37 @@ export function PlainAnalysisView({
     text,
     hasLockedDetails,
     hideSignupCta = false,
+    sections = null,
+    foldRest = false,
     onShowRaw,
     className,
 }: PlainAnalysisViewProps) {
     const t = useTranslations('widgets.analysis.viewToggle');
     const signupHref = useAuthReturnHref('/signup');
-    const paragraphs = text
-        .split(/\n\s*\n/)
-        .map(p => p.trim())
-        .filter(p => p.length > 0);
+    const paragraphs = splitParagraphs(text);
 
     if (paragraphs.length === 0) return null;
 
+    const isFolded = foldRest && paragraphs.length >= MIN_PARAGRAPHS_TO_FOLD;
+    const [opening, ...rest] = paragraphs;
+    const prose = isFolded ? (
+        <>
+            <PlainParagraphs paragraphs={[opening]} />
+            <MoreDetails label={t('fullText')}>
+                <PlainParagraphs paragraphs={rest} />
+            </MoreDetails>
+        </>
+    ) : (
+        <PlainParagraphs paragraphs={paragraphs} />
+    );
+
     return (
         <div className={cn('flex flex-col gap-4', className)}>
-            <div className="flex flex-col gap-3">
-                {paragraphs.map((paragraph, index) => (
-                    <p
-                        // 문단은 AI 텍스트를 분할한 정적 목록이라 정체성이 없고 재정렬되지 않는다.
-                        // react-doctor-disable-next-line react-doctor/no-array-index-as-key
-                        key={index}
-                        className="text-sm leading-7 text-secondary-200"
-                    >
-                        {paragraph}
-                    </p>
-                ))}
-            </div>
+            {sections === null ? (
+                prose
+            ) : (
+                <PlainSectionList sections={sections} />
+            )}
 
             {hasLockedDetails && (
                 // 누르는 것이 아닌 안내 상자라 경계선을 두지 않는다(DESIGN.md#DS-20). 경계는 안의 가입 링크(테두리)에만 있다.

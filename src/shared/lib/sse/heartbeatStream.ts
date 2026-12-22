@@ -9,6 +9,7 @@ import {
     AI_SERVER_UNSTABLE,
     LocalizedStreamError,
 } from './LocalizedStreamError';
+import { PAST_SSE_EVENT } from './parseSseFrames';
 
 /**
  * ALB `idle_timeout`이 60초다(실측: heartbeat 없이 61.1초에 끊김). 그 절반 이하로 잡아
@@ -22,6 +23,8 @@ export const HEARTBEAT_INTERVAL_MS = 25_000;
  *
  * Events emitted:
  * - `open`:      Fired immediately. Delayed first byte = provably edge buffering, not slow server.
+ * - `past`:      Fired at most once, with `{ result }`, when `options.past` resolves to a non-null value
+ *                before the promise settles: something useful to show while the caller waits.
  * - `heartbeat`: Fired every {@link HEARTBEAT_INTERVAL_MS} while the promise is in-flight.
  *                Prevents the ALB idle-timeout (60 s, measured) from cutting the connection.
  * - `done`:      Fired with `{ result }` when the promise resolves. Stream closes after.
@@ -77,6 +80,11 @@ interface HeartbeatStreamOptions {
      * 빠졌을 때 다시 한국어가 고정되고 타입체커가 잡지 못한다.
      */
     readonly genericErrorMessage: string;
+    /**
+     * `work`를 기다리는 동안 먼저 보여 줄 값(지난 분석). `work`가 먼저 끝나거나 값이 `null`이면 보내지 않는다.
+     * 거절되면 조용히 버린다 — 곁들이는 값이 본 결과를 막지 않는다.
+     */
+    readonly past?: Promise<unknown>;
 }
 
 /**
@@ -100,7 +108,7 @@ function toClientErrorMessage(
 
 export function heartbeatStream<T>(
     work: Promise<T>,
-    { logFailures = true, genericErrorMessage }: HeartbeatStreamOptions
+    { logFailures = true, genericErrorMessage, past }: HeartbeatStreamOptions
 ): ReadableStream<Uint8Array> {
     const encoder = new TextEncoder();
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -160,6 +168,17 @@ export function heartbeatStream<T>(
             timer = setInterval(() => {
                 send(`event: heartbeat\ndata: {}\n\n`);
             }, HEARTBEAT_INTERVAL_MS);
+
+            // `work`가 먼저 끝나면 `closed`가 서 있어 `send`가 아무것도 하지 않는다.
+            past?.then(
+                value => {
+                    if (value === null || value === undefined) return;
+                    send(
+                        `event: ${PAST_SSE_EVENT}\ndata: ${JSON.stringify({ result: value })}\n\n`
+                    );
+                },
+                () => {}
+            );
 
             work.then(
                 result => {

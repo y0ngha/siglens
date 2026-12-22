@@ -67,7 +67,6 @@ export function MarketNewsList({
                 {items.slice(0, visibleCount).map(item => (
                     <li key={item.id}>
                         <MarketNewsCard
-                            category={category}
                             item={item}
                             enrichmentStopped={enrichmentStopped}
                         />

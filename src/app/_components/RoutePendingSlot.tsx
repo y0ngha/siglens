@@ -37,7 +37,7 @@ export function RoutePendingSlot({ children }: { children: ReactNode }) {
 function PendingRouteSkeleton({ href }: { href: string }) {
     const kind = routeKindOf(href);
     return (
-        // 떠나온 페이지가 띄운 포털(모바일 분석 시트)은 `PendingSlot`의 `hidden`으로
+        // 떠나온 페이지가 띄운 포털(vaul 시트)은 `PendingSlot`의 `hidden`으로
         // 가려지지 않는다. 이 표식을 보고 CSS가 골격 위에 남지 않게 숨긴다(globals.css).
         <div data-route-pending className="contents">
             {kind === 'symbol' ? (

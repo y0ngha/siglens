@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import { marketArticleListItem } from '@/__tests__/fixtures/marketArticleFixtures';
 import { issueRecord } from '@/__tests__/fixtures/marketIssueFixtures';
 import { toActiveSummary } from '@/entities/market-issue/lib/issueSummaries';
 import {
@@ -138,7 +139,7 @@ describe('HomeTodayMarket', () => {
 
         const us = screen.getByRole('link', { name: new RegExp(c.marketUs) });
         expect(
-            within(us).getByText(c.asOf.replace('{date}', '2026년 11월 13일'))
+            within(us).getByText(c.asOf.replace('{date}', '11월 13일'))
         ).toBeInTheDocument();
     });
 
@@ -293,20 +294,52 @@ describe('HomeTodayMarket', () => {
             ).toEqual([false, false, false, true]);
         });
 
-        it('공포탐욕 칸은 모바일에서 2열 그리드(시장·날짜 / 점수·단계 / 막대)로 접힌다', () => {
+        it('세 시장의 점수가 모든 폭에서 한 줄에 같은 폭으로 나란하다', () => {
             renderSection();
 
             const us = screen.getByRole('link', {
                 name: new RegExp(c.marketUs),
             });
-            expect(us.className).toContain('max-sm:grid');
-            expect(us.className).toContain('max-sm:grid-cols-');
-            // 막대는 두 열을 가로지르고, sm부터는 이전 3열 모양 그대로다.
-            expect(
-                us.querySelector('[aria-hidden="true"]')?.className
-            ).toContain('max-sm:col-span-2');
+            const list = us.closest('ul');
+            expect(list).toHaveClass('grid-flow-col', 'auto-cols-fr');
+            expect(list?.children).toHaveLength(3);
         });
     });
+    describe('첫 줄(시황 글 제목)', () => {
+        const lead = marketArticleListItem({
+            market: 'us',
+            kind: 'close',
+            sessionDate: '2026-12-09',
+            slug: '2026-12-09',
+            title: '12월 9일 미국 증시 마감: S&P 500 보합',
+        });
+
+        it('글이 있으면 제목이 글로 가는 첫 줄이고 구역 소개는 빠진다', () => {
+            const view = toTodayMarketView(FULL);
+            if (view === null) throw new Error('fixture');
+            renderWithIntl(
+                <HomeTodayMarket
+                    locale="ko"
+                    view={view}
+                    leadReports={[lead]}
+                />,
+                { locale: 'ko' }
+            );
+
+            const link = screen.getByRole('link', { name: lead.title });
+            expect(link).toHaveAttribute('href', '/market/daily/us/2026-12-09');
+            expect(link).toHaveClass('min-h-11');
+            expect(screen.getByText(lead.title)).toHaveAttribute('lang', 'ko');
+            expect(screen.queryByText(c.intro)).toBeNull();
+        });
+
+        it('글이 없으면 구역 소개를 보인다', () => {
+            renderSection();
+
+            expect(screen.getByText(c.intro)).toBeInTheDocument();
+        });
+    });
+
     describe('주요 이슈 띠', () => {
         const issues = [
             toActiveSummary(issueRecord()),

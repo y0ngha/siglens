@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { AnalysisResponse } from '@y0ngha/siglens-core';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { buildFallbackAnalysis } from '@/entities/analysis/lib/fallbackAnalysis';
@@ -183,7 +183,6 @@ const props = {
     companyName: 'Apple',
     timeframe: '1Day' as const,
     timeframeChangeCount: 0,
-    onMobileSheetContent: vi.fn(),
     fmpSymbol: 'AAPL',
 };
 
@@ -197,20 +196,17 @@ const CARD_NAME = '한눈에 보기';
 
 function renderChart(
     analysis: AnalysisResponse,
-    over: Partial<UseAnalysisResult> = {},
-    onMobileSheetContent = vi.fn()
+    over: Partial<UseAnalysisResult> = {}
 ) {
     baseAnalysis.mockReturnValue(analysisReturn(analysis, over));
     render(
         <ChartContent
             {...props}
-            onMobileSheetContent={onMobileSheetContent}
             initialAnalysis={analysis}
             initialAnalysisFailed={analysis === FALLBACK_ANALYSIS}
             panelEndSlot={SLOT}
         />
     );
-    return onMobileSheetContent;
 }
 
 function precedes(first: Element, second: Element): boolean {
@@ -262,11 +258,14 @@ describe('ChartContent 결론 카드 배치', () => {
             expect(card.parentElement).toBe(panel.parentElement);
         });
 
-        it('패널에는 추세 배지를 숨기라고 알린다', () => {
+        it('패널에는 추세 배지를 숨기고 긴 글을 접으라고 알린다 — 판정과 가격이 위 카드에 이미 있다', () => {
             renderChart(REAL);
 
             expect(panelProps).toHaveBeenCalledWith(
-                expect.objectContaining({ hideTrendBadge: true })
+                expect.objectContaining({
+                    hideTrendBadge: true,
+                    foldPlainText: true,
+                })
             );
         });
 
@@ -327,80 +326,78 @@ describe('ChartContent 결론 카드 배치', () => {
             expect(card.textContent?.match(/회원 전용/g)).toHaveLength(3);
         });
 
-        it('모바일 시트로 올라가는 콘텐츠도 같은 순서로 카드를 담는다', () => {
-            const onMobileSheetContent = renderChart(REAL);
-            const sheetContent =
-                onMobileSheetContent.mock.lastCall?.[0] ?? null;
-            expect(sheetContent).not.toBeNull();
-            render(<div data-testid="sheet">{sheetContent}</div>);
+        it('분석 내용은 id가 chart-analysis인 영역에 한 벌만 있고 모바일에서도 보인다', () => {
+            renderChart(REAL);
 
-            const sheet = within(screen.getByTestId('sheet'));
-            const card = sheet.getByRole('region', { name: CARD_NAME });
-            expect(precedes(card, sheet.getByTestId('analysis-panel'))).toBe(
-                true
+            const section = screen.getByRole('region', {
+                name: koMessage('views.symbol.ChartContent.f69071'),
+            });
+            expect(section).toHaveAttribute('id', 'chart-analysis');
+            expect(section.className.split(' ')).not.toContain('hidden');
+            expect(screen.getAllByTestId('analysis-panel')).toHaveLength(1);
+            expect(section).toContainElement(
+                screen.getByTestId('analysis-panel')
             );
-            expect(sheet.getByTestId('analysis-panel')).toContainElement(
-                sheet.getByTestId('end-slot')
+        });
+
+        it('판정 띠가 보이는 조각은 카드에서 모바일만 숨기고 "지금" 줄을 둘 다에 그린다', () => {
+            renderChart(REAL);
+
+            const card = screen.getByRole('region', { name: CARD_NAME });
+            expect(defined(card.querySelector('dl')).className).toContain(
+                'max-md:hidden'
             );
             expect(
-                precedes(
-                    sheet.getByTestId('analysis-panel'),
-                    sheet.getByText(/기술적 지표 요약/)
+                screen.getAllByText(
+                    koMessage('widgets.analysis.conclusion.current')
                 )
-            ).toBe(true);
+            ).toHaveLength(2);
         });
     });
 
-    describe('모바일 PEEK 요약 바', () => {
-        function renderWithOpener(
-            analysis: AnalysisResponse,
-            over: Partial<UseAnalysisResult> = {}
-        ) {
-            baseAnalysis.mockReturnValue(analysisReturn(analysis, over));
-            const onMobileSheetContent = vi.fn();
-            const onOpen = vi.fn();
-            render(
-                <ChartContent
-                    {...props}
-                    onMobileSheetContent={onMobileSheetContent}
-                    initialAnalysis={analysis}
-                    initialAnalysisFailed={analysis === FALLBACK_ANALYSIS}
-                    onOpenMobileSheet={onOpen}
-                />
+    describe('모바일 액션 바', () => {
+        beforeEach(() => {
+            vi.stubGlobal(
+                'IntersectionObserver',
+                class {
+                    constructor(
+                        private callback: IntersectionObserverCallback
+                    ) {}
+                    observe(): void {
+                        this.callback(
+                            [{ isIntersecting: false } as never],
+                            this as never
+                        );
+                    }
+                    unobserve(): void {}
+                    disconnect(): void {}
+                }
             );
-            const sheetContent = onMobileSheetContent.mock.lastCall?.[0];
-            render(<div data-testid="sheet">{sheetContent ?? null}</div>);
-            return { onOpen, sheet: screen.getByTestId('sheet') };
-        }
-
-        it('시트 콘텐츠 맨 위(결론 카드 앞)에만 붙고 데스크톱 패널에는 없다', () => {
-            const { sheet, onOpen } = renderWithOpener(REAL);
-
-            const bar = defined(sheet.querySelector('[data-analysis-peek]'));
-            const card = within(sheet).getByRole('region', { name: CARD_NAME });
-            expect(precedes(bar, card)).toBe(true);
-            expect(
-                document.querySelectorAll('[data-analysis-peek]')
-            ).toHaveLength(1);
-            fireEvent.click(bar);
-            expect(onOpen).toHaveBeenCalledOnce();
         });
 
-        it('서사가 없고 분석 중도 아니면(입력 대기·오류) 붙이지 않는다', () => {
-            const { sheet } = renderWithOpener(FALLBACK_ANALYSIS, {
-                isAwaitingInteraction: true,
-            });
-            expect(sheet.querySelector('[data-analysis-peek]')).toBeNull();
+        afterEach(() => {
+            vi.unstubAllGlobals();
         });
 
-        it('opener를 주지 않으면 붙이지 않는다', () => {
-            const onMobileSheetContent = renderChart(REAL);
-            render(
-                <div data-testid="sheet">
-                    {onMobileSheetContent.mock.lastCall?.[0] ?? null}
-                </div>
-            );
-            expect(document.querySelector('[data-analysis-peek]')).toBeNull();
+        const barOf = () => document.querySelector('[data-chart-action-bar]');
+
+        it('분석이 있으면 둔다', () => {
+            renderChart(REAL);
+
+            expect(barOf()).not.toBeNull();
+        });
+
+        it('분석이 도는 중에도 둔다', () => {
+            displayState.displayAnalyzing = true;
+            renderChart(FALLBACK_ANALYSIS, { isAnalyzing: true });
+
+            expect(barOf()).not.toBeNull();
+        });
+
+        it('서사가 없고 분석 중도 아니면(입력 대기·오류) 두지 않는다', () => {
+            renderChart(FALLBACK_ANALYSIS, { isAwaitingInteraction: true });
+
+            expect(barOf()).toBeNull();
         });
     });
 
@@ -455,28 +452,10 @@ describe('ChartContent 결론 카드 배치', () => {
                 screen.queryByRole('region', { name: CARD_NAME })
             ).toBeNull();
         });
-
-        it('로딩 카드는 모바일 시트 콘텐츠에도 들어 있다', () => {
-            displayState.displayAnalyzing = true;
-            const onMobileSheetContent = renderChart(FALLBACK_ANALYSIS, {
-                isAnalyzing: true,
-            });
-            render(
-                <div data-testid="sheet">
-                    {onMobileSheetContent.mock.lastCall?.[0] ?? null}
-                </div>
-            );
-
-            expect(
-                within(screen.getByTestId('sheet')).getByRole('region', {
-                    name: CARD_NAME,
-                })
-            ).toHaveAttribute('data-analysis-conclusion', 'pending');
-        });
     });
 
     /**
-     * 모바일 첫 화면의 판정 한 줄과 가격 세 줄(`ConclusionStrip`). 차트 열 맨 위의 본문이라 시트 콘텐츠에는 없다.
+     * 모바일 첫 화면의 판정 한 줄과 가격 줄(`ConclusionStrip`). 차트 열 맨 위의 본문이라 분석 영역에는 없다.
      * 상태는 카드와 같은 판정이고, 카드가 없는 갈래(입력 대기·오류)에서도 같은 높이로 남는다.
      */
     describe('모바일 첫 화면 판정 띠', () => {
@@ -510,18 +489,13 @@ describe('ChartContent 결론 카드 배치', () => {
             expect(stripOf()).toHaveAttribute('data-conclusion-strip', 'empty');
         });
 
-        it('시트로 올라가는 콘텐츠에는 넣지 않는다', () => {
-            const onMobileSheetContent = renderChart(REAL);
-            render(
-                <div data-testid="sheet">
-                    {onMobileSheetContent.mock.lastCall?.[0] ?? null}
-                </div>
-            );
+        it('분석 영역에는 넣지 않는다', () => {
+            renderChart(REAL);
 
             expect(
-                screen
-                    .getByTestId('sheet')
-                    .querySelector('[data-conclusion-strip]')
+                defined(
+                    document.getElementById('chart-analysis')
+                ).querySelector('[data-conclusion-strip]')
             ).toBeNull();
         });
     });

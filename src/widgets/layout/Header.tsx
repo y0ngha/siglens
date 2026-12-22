@@ -61,14 +61,15 @@ export function Header({
     hiddenOnMobile = false,
 }: HeaderProps) {
     // ai 호스트(`authNext`가 있을 때)는 로고 락업의 "AI" 워드마크가 지금 제품을 가리키므로 "AI에게 묻기"를 또
-    // 두지 않는다. 관심종목도 두지 않는다 — 비회원 관심종목은 출처별 localStorage라 ai.siglens.io에서는 비어
+    // 두지 않는다. 종목 검색도 두지 않는다 — 거기 온 사람은 물어보러 왔고, 검색 결과는 메인 호스트로 떠나는
+    // 길이라 입력창이 둘로 보인다. 관심종목도 두지 않는다 — 비회원 관심종목은 출처별 localStorage라 ai.siglens.io에서는 비어
     // 보이고, 목록 행·"전체 보기"가 모두 메인 호스트로 나가는 전체 이동이 된다.
     const onMainHost = authNext === undefined;
     return (
         <HeaderShell hiddenOnMobile={hiddenOnMobile}>
             <LogoLockup />
             {/* 모바일은 입력창 모양의 트리거 + 전체화면 오버레이, 데스크톱은 인라인 자동완성. */}
-            <HeaderSearch />
+            {onMainHost && <HeaderSearch />}
             <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4">
                 {/*
                     데스크톱 내비. Suspense로 감싸지 않는다 — 같은 내비 마크업을 전 페이지

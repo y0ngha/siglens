@@ -18,10 +18,10 @@ interface FlowsTabBodyProps {
  * 수급 탭 본문 — 데이터 없음(빈 상태) / 한국 레이아웃 / 미국 레이아웃 중 하나. 데이터가 없는 종목은
  * AI를 부르지 않는다.
  *
- * - 한국은 DART 백필 상태만 본다 — 13F·FINRA가 수집 중이어도 "수집 중"이 뜨지 않는다. 표를 먼저
- *   읽고 해석을 보게 점수 → 기준 시점·출처 → 대량보유 → 임원·주요주주 → 거래계획 → AI 해석 순이다.
- * - 미국은 AI 해석을 맨 위에 둔다(제품 결정 — 데이터 표보다 결론을 먼저 보게 한다). 스트림이 오기
- *   전에는 `InvestorFlowsSummary`가 결과와 비슷한 높이를 예약해 아래 점수 카드가 밀리지 않는다.
+ * 두 시장 모두 점수 카드 → AI 해석 한 문장(근거는 접어 둔다) → 기준 시점·출처 → 표 순이다. 수급 탭에 온 사람이 먼저
+ * 알고 싶은 것은 점수이고, AI 해석은 그 점수의 뜻이다. 점수는 서버가 그려 바로 보이고, 늦게 오는 해석은 그 아래에서 자란다.
+ *
+ * 한국은 DART 백필 상태만 본다 — 13F·FINRA가 수집 중이어도 "수집 중"이 뜨지 않는다.
  */
 export function FlowsTabBody({ flows, symbol, krListing }: FlowsTabBodyProps) {
     const {
@@ -47,29 +47,26 @@ export function FlowsTabBody({ flows, symbol, krListing }: FlowsTabBodyProps) {
             />
         );
     }
+    const interpretation = <InvestorFlowsSummary symbol={symbol} />;
     if (krListing) {
         return (
-            <>
-                <KrInvestorFlowsContent
-                    snapshot={snapshot}
-                    scorecard={scorecard}
-                    readiness={readiness}
-                    krCompany={krCompany}
-                />
-                <InvestorFlowsSummary symbol={symbol} />
-            </>
+            <KrInvestorFlowsContent
+                interpretation={interpretation}
+                snapshot={snapshot}
+                scorecard={scorecard}
+                readiness={readiness}
+                krCompany={krCompany}
+            />
         );
     }
     return (
-        <>
-            <InvestorFlowsSummary symbol={symbol} />
-            <InvestorFlowsContent
-                snapshot={snapshot}
-                scorecard={scorecard}
-                finraEnabled={finraEnabled}
-                regShoEnabled={regShoEnabled}
-                readiness={readiness}
-            />
-        </>
+        <InvestorFlowsContent
+            interpretation={interpretation}
+            snapshot={snapshot}
+            scorecard={scorecard}
+            finraEnabled={finraEnabled}
+            regShoEnabled={regShoEnabled}
+            readiness={readiness}
+        />
     );
 }

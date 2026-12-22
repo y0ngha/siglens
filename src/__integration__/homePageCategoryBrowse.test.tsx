@@ -57,36 +57,34 @@ vi.mock('@/shared/config/popular-tickers', () => ({
 
 describe('Home Page Category Browse', () => {
     it('renders all categories', () => {
-        render(<PopularTickers />);
+        render(<PopularTickers labelledBy="popular-heading" />);
         expect(screen.getByText('Mega Cap')).toBeInTheDocument();
         expect(screen.getByText('AI & Semiconductor')).toBeInTheDocument();
     });
 
     it('renders ticker links within each category', () => {
-        render(<PopularTickers />);
+        render(<PopularTickers labelledBy="popular-heading" />);
         const aaplLink = screen.getByRole('link', { name: /AAPL/ });
         expect(aaplLink).toHaveAttribute('href', '/AAPL');
         const nvdaLink = screen.getByRole('link', { name: /NVDA/ });
         expect(nvdaLink).toHaveAttribute('href', '/NVDA');
     });
 
-    it('renders accessible nav landmark named by the section heading', () => {
-        render(<PopularTickers />);
+    it('renders accessible nav landmark named by the row heading', () => {
+        const heading = koMessage('widgets.home.PopularTickers.heading');
+        render(
+            <>
+                <h2 id="popular-heading">{heading}</h2>
+                <PopularTickers labelledBy="popular-heading" />
+            </>
+        );
         expect(
-            screen.getByRole('navigation', {
-                name: koMessage('widgets.home.PopularTickers.heading'),
-            })
+            screen.getByRole('navigation', { name: heading })
         ).toBeInTheDocument();
     });
 
-    it('renders section heading and market tabs without a KR tab when KR has no categories', () => {
-        render(<PopularTickers />);
-        expect(
-            screen.getByRole('heading', {
-                level: 2,
-                name: koMessage('widgets.home.PopularTickers.heading'),
-            })
-        ).toBeInTheDocument();
+    it('renders market tabs without a KR tab when KR has no categories', () => {
+        render(<PopularTickers labelledBy="popular-heading" />);
         expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
             '미국 주식',
             '암호화폐',
@@ -94,7 +92,7 @@ describe('Home Page Category Browse', () => {
     });
 
     it('each US category has an accessible list', () => {
-        render(<PopularTickers />);
+        render(<PopularTickers labelledBy="popular-heading" />);
         expect(
             screen.getByRole('list', { name: /Mega Cap 종목 목록/ })
         ).toBeInTheDocument();
@@ -104,7 +102,7 @@ describe('Home Page Category Browse', () => {
     });
 
     it('ticker links have title attribute for SEO', () => {
-        render(<PopularTickers />);
+        render(<PopularTickers labelledBy="popular-heading" />);
         const aaplLink = screen.getByRole('link', { name: /AAPL/ });
         expect(aaplLink).toHaveAttribute('title', 'AAPL 분석');
     });

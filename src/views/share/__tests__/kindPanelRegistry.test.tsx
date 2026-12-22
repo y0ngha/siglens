@@ -115,6 +115,10 @@ describe('SHARE_KIND_PANEL_REGISTRY', () => {
                 /import\('@\/widgets\/overall\/OverallView'\)/,
             ],
             [
+                'src/views/share/kindPanelRegistry.tsx',
+                /import\('@\/widgets\/overall\/OverallPlainSwitch'\)/,
+            ],
+            [
                 'src/views/share/ui/chart/ChartSharePanel.tsx',
                 /import\('@\/widgets\/analysis\/AnalysisPanel'\)/,
             ],

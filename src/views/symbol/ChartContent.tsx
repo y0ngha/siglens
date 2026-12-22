@@ -8,15 +8,8 @@ import {
 } from '@y0ngha/siglens-core';
 import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
-import type { ReactNode } from 'react';
-import React, {
-    useCallback,
-    useEffect,
-    useEffectEvent,
-    useMemo,
-    useRef,
-    useState,
-} from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     ACTION_PRICES_ITEM_KEY,
     buildOverlayMenuItems,
@@ -43,6 +36,7 @@ import { DATA_ATTRIBUTION } from '@/shared/config/marketProfile/dataAttribution'
 import { getDescriptor } from '@/shared/config/marketProfile/registry';
 import type { MarketProfileId } from '@/shared/config/marketProfile/types';
 import { useHumanInteracted } from '@/shared/hooks/useHumanInteracted';
+import { useIsMobileViewport } from '@/shared/hooks/useIsMobileViewport';
 import { usePersistentState } from '@/shared/hooks/usePersistentState';
 import { useThemeVersion } from '@/shared/hooks/useThemeVersion';
 import { useSkillLabel } from '@/shared/i18n/skillLabel';
@@ -58,7 +52,6 @@ import { AnalysisProgress } from '@/widgets/analysis/AnalysisProgress';
 import { useAnalysisProgress } from '@/widgets/analysis/hooks/useAnalysisProgress';
 import { useConclusionLockedNotice } from '@/widgets/analysis/hooks/useConclusionLockedNotice';
 import { AnalysisConclusionCard } from '@/widgets/analysis/sections/AnalysisConclusionCard';
-import { AnalysisPeekBar } from '@/widgets/analysis/sections/AnalysisPeekBar';
 import {
     ConclusionStrip,
     type ConclusionStripStatus,
@@ -71,7 +64,6 @@ import { useChartSync } from '@/widgets/chart/hooks/useChartSync';
 import { useHasStoredChartPreferences } from '@/widgets/chart/hooks/useHasStoredChartPreferences';
 import { PositionStatusSummary } from '@/widgets/portfolio-position/ui/PositionStatusSummary';
 import { computePositionStatus } from '@/widgets/portfolio-position/utils/positionStatus';
-import { PEEK_RESERVE_CSS } from './constants/mobileSheet';
 import { useAnalysis } from './hooks/useAnalysis';
 import { useAnalysisDerivedData } from './hooks/useAnalysisDerivedData';
 import { useAnalysisDisplay } from './hooks/useAnalysisDisplay';
@@ -81,7 +73,7 @@ import { useSeedRefreshNotice } from './hooks/useSeedRefreshNotice';
 import { useSymbolPageContext } from './SymbolPageContext';
 import { TechnicalFactsSummary } from './TechnicalFactsSummary';
 import { ChartAlertLevelsProvider } from './ui/chart/ChartAlertLevelsContext';
-import { ChartQuoteLine } from './ui/chart/ChartQuoteLine';
+import { ChartMobileActionBar } from './ui/chart/ChartMobileActionBar';
 import type { AnalysisStatus } from './utils/analysisStatus';
 import { getAnalysisStatus } from './utils/analysisStatus';
 import {
@@ -112,6 +104,9 @@ function conclusionStripStatusOf(
     return hasNarrative ? 'ready' : 'empty';
 }
 
+/** 분석 영역의 `id` — 모바일 액션 바의 목적지다. */
+const ANALYSIS_SECTION_ID = 'chart-analysis';
+
 interface ErrorBannerProps {
     message: string;
 }
@@ -135,7 +130,7 @@ function AnalysisStatusBanner({
 }: AnalysisStatusBannerProps) {
     // 'analyzing'은 의도적으로 그리지 않는다. 분석이 끝나 화면에 떠 있는 동안의 재분석은
     // AnalysisPanel의 펄스 점·진행 표시가 이미 알리므로, 같은 뜻의 "AI 분석 중…" 줄이
-    // 한 번 더 뜨면 모바일 Peek 같은 좁은 영역에서 중복 신호가 된다. 첫 분석(서사 없음)은
+    // 한 번 더 뜨면 중복 신호가 된다. 첫 분석(서사 없음)은
     // 위쪽 분기가 AnalysisProgress를 따로 그린다.
     if (status.type === 'error')
         return (
@@ -159,12 +154,12 @@ interface ChartContentProps {
     /** 서버에서 초기 AI 분석이 실패했는지 여부. true이면 마운트 시 자동으로 재분석을 실행한다. */
     initialAnalysisFailed: boolean;
     /**
-     * 서버가 캐시에 있던 진짜 분석을 seed로 그렸는가. 참이면 진행 화면 없이 seed를 결과로 보이고 최신 분석은
+     * 서버가 진짜 분석(캐시 또는 이력의 지난 분석)을 seed로 그렸는가. 참이면 진행 화면 없이 seed를 결과로 보이고 최신 분석은
      * 뒤에서 조용히 받는다(`useAnalysis`의 `hasCachedSeed`). 생략하면 `false`.
      */
     hasCachedSeed?: boolean;
-    /** 모바일 바텀시트에 렌더링할 콘텐츠가 변경될 때 호출된다. Suspense 경계 밖에서 시트를 유지하기 위해 상위로 끌어올린다. */
-    onMobileSheetContent: (content: ReactNode) => void;
+    /** seed가 지금 창의 분석이 아니라 지난 분석인가. 참이면 새 분석이 실패했을 때 알린다. 생략하면 `false`. */
+    isPastSeed?: boolean;
     fmpSymbol?: string;
     /**
      * Market profile id (resolved from AssetInfo via marketProfileOf upstream).
@@ -191,15 +186,11 @@ interface ChartContentProps {
     /**
      * 분석을 다 읽은 뒤의 다음 행동 슬롯. 호출부가 "종합 분석 보기"(채움)와 "AI에게 묻기"
      * (테두리)를 넣는다. 서사가 있으면 `AnalysisPanel`의 맨 아래(`endActions`, "다시 분석하기" 위)에,
-     * 서사가 없으면(첫 분석 중·입력 대기·오류) 내용 맨 끝에 흐른다. 데스크톱 패널과 모바일 시트가 같은
-     * 요소를 렌더한다.
+     * 서사가 없으면(첫 분석 중·입력 대기·오류) 내용 맨 끝에 흐른다.
      */
     panelEndSlot?: ReactNode;
-    /**
-     * 모바일 시트를 끝까지 연다. 주면 시트 콘텐츠 맨 위에 PEEK 요약 바(`AnalysisPeekBar`)가 붙는다 —
-     * 데스크톱 패널에는 붙지 않는다.
-     */
-    onOpenMobileSheet?: () => void;
+    /** 모바일 액션 바의 "AI에게 묻기" 링크(`ChartMobileActionBar`). */
+    mobileAskAiLink?: ReactNode;
 }
 
 export function ChartContent({
@@ -212,14 +203,14 @@ export function ChartContent({
     initialLockedInfoDepth = [],
     initialAnalysisFailed,
     hasCachedSeed = false,
-    onMobileSheetContent,
+    isPastSeed = false,
     fmpSymbol,
     marketProfile = 'us-equity',
     krxTickTable,
     seedHasFormingBarTrimmed = true,
     chartHeaderStartSlot,
     panelEndSlot,
-    onOpenMobileSheet,
+    mobileAskAiLink,
 }: ChartContentProps) {
     const t = useTranslations('views.symbol');
     const tFallback = useTranslations('entities.analysis.fallback');
@@ -347,6 +338,7 @@ export function ChartContent({
         initialLockedInfoDepth,
         initialAnalysisFailed,
         hasCachedSeed,
+        isPastSeed,
         fmpSymbol,
         timeframeChangeCount,
         modelId,
@@ -366,28 +358,6 @@ export function ChartContent({
     const refreshNotice = useSeedRefreshNotice(
         isSeedRequestInFlight,
         seedReplacedAt
-    );
-
-    // 차트 작도 on/off — 차트 메뉴와 AI 패널 버튼이 같은 상태를 쓴다. 새 분석이 오면
-    // 전부 켜진 기본 상태로 돌아간다(`useOverlayItemVisibility` JSDoc).
-    const {
-        hiddenKeys: hiddenOverlayKeys,
-        highlightedKey: highlightedOverlayKey,
-        setVisible: setOverlayVisible,
-        setHighlighted: setHighlightedOverlay,
-        clearHighlighted: clearHighlightedOverlay,
-    } = useOverlayItemVisibility(
-        `${symbol}|${timeframe}|${analysis.analyzedAt ?? ''}`
-    );
-    const handleToggleOverlay = useCallback(
-        (key: string) => setOverlayVisible([key], hiddenOverlayKeys.has(key)),
-        [hiddenOverlayKeys, setOverlayVisible]
-    );
-    const actionPricesVisible = !hiddenOverlayKeys.has(ACTION_PRICES_ITEM_KEY);
-    const setActionPricesVisible = useCallback(
-        (visible: boolean) =>
-            setOverlayVisible([ACTION_PRICES_ITEM_KEY], visible),
-        [setOverlayVisible]
     );
 
     // 폴백(서사 없는 placeholder) 분석에는 차트 작도를 넘기지 않는다 — 아직
@@ -437,7 +407,6 @@ export function ChartContent({
     const { isLoginResolved: isNudgeLoginResolved, onSymbolAnalyzed } =
         useAnonAnalysisNudge(openSignupNudgeAs);
 
-    // 데스크톱·모바일 두 인스턴스 공유 — 모바일 시트 unmount/remount 시에도 상태 유지.
     const { phaseIndex: progressPhaseIndex, tipIndex: progressTipIndex } =
         useAnalysisProgress({
             isAnalyzing,
@@ -465,22 +434,6 @@ export function ChartContent({
             />
         ),
         [symbol, factsSubject, bars, indicators, marketProfile]
-    );
-    // 차트 제목 줄 왼쪽: 일봉에서 낸 현재가·전일 대비와, 호출부가 넣은 시간외 시세 한 줄. 시세는 이미 받은 봉에서 내므로
-    // 새 요청이 없다. 시세 줄은 줄어들지 않고 시간외 줄이 먼저 말줄임한다(DS-18).
-    const headerStartSlot = useMemo(
-        () => (
-            <span className="flex min-w-0 items-center gap-2">
-                <ChartQuoteLine
-                    bars={bars}
-                    indicators={indicators}
-                    timeframe={timeframe}
-                    marketProfile={marketProfile}
-                />
-                {chartHeaderStartSlot}
-            </span>
-        ),
-        [bars, indicators, timeframe, marketProfile, chartHeaderStartSlot]
     );
 
     const { clusteredKeyLevels, validatedActionPrices, reconciledActionLines } =
@@ -514,6 +467,46 @@ export function ChartContent({
         bars,
         validatedActionPrices,
     ]);
+    const isMobileViewport = useIsMobileViewport();
+    const chartBoxRef = useRef<HTMLDivElement>(null);
+    const overlayItemKeys = useMemo(
+        () => overlayItems.map(item => item.key),
+        [overlayItems]
+    );
+    // 차트 작도 on/off — 차트 메뉴와 AI 패널 버튼이 같은 상태를 쓴다. 새 분석이 오면
+    // 전부 꺼진 기본 상태로 돌아간다(`useOverlayItemVisibility` JSDoc).
+    const {
+        hiddenKeys: hiddenOverlayKeys,
+        highlightedKey: highlightedOverlayKey,
+        setVisible: setOverlayVisible,
+        setHighlighted: setHighlightedOverlay,
+        clearHighlighted: clearHighlightedOverlay,
+    } = useOverlayItemVisibility(
+        `${symbol}|${timeframe}|${analysis.analyzedAt ?? ''}`,
+        overlayItemKeys
+    );
+    // 분석 카드의 버튼이 작도를 켜고 끈다. 모바일은 차트가 카드보다 한참 위라, 켠 선이 보이게 차트로 데려간다.
+    // 끌 때는 읽던 자리에 둔다. 차트 메뉴는 차트 옆이라 `setOverlayVisible`을 바로 쓴다.
+    const setVisibleFromCard = useCallback(
+        (key: string, visible: boolean) => {
+            setOverlayVisible([key], visible);
+            if (visible && isMobileViewport) {
+                chartBoxRef.current?.scrollIntoView({ block: 'start' });
+            }
+        },
+        [setOverlayVisible, isMobileViewport]
+    );
+    const handleToggleOverlay = useCallback(
+        (key: string) => setVisibleFromCard(key, hiddenOverlayKeys.has(key)),
+        [hiddenOverlayKeys, setVisibleFromCard]
+    );
+    const actionPricesVisible = !hiddenOverlayKeys.has(ACTION_PRICES_ITEM_KEY);
+    const setActionPricesVisible = useCallback(
+        (visible: boolean) =>
+            setVisibleFromCard(ACTION_PRICES_ITEM_KEY, visible),
+        [setVisibleFromCard]
+    );
+
     const overlaySourceRefs = useMemo(
         () =>
             new Set(
@@ -616,6 +609,14 @@ export function ChartContent({
         [resistance, support, invalidation]
     );
 
+    // 차트가 늘 그리는 세 가격선. 카드가 가격으로 보여 주는 값과 같다.
+    const chartKeyLevels = useMemo(
+        () => ({ resistance, support, invalidation }),
+        [resistance, support, invalidation]
+    );
+
+    const currentPrice = bars.at(-1)?.close;
+
     const analysisContent = useMemo(() => {
         const hasNarrative = hasNarrativeForNotice;
         const isGuest = isGuestTier;
@@ -645,11 +646,13 @@ export function ChartContent({
                         krxTickTable={krxTickTable}
                         meter={meter}
                         reserveLockedNotice={isGuest}
+                        currentPrice={currentPrice}
+                        summaryShownAbove
                     />
                 )}
                 {/* 첫 분석(서사 없음) 중에는 작은 텍스트 배너 대신, 캐시된 분석
                     재분석 시 AnalysisPanel이 쓰는 것과 동일한 AnalysisProgress(스피너·
-                    페이즈·스켈레톤)를 노출한다. 모바일 바텀시트의 좁은 Peek에서도 분석
+                    페이즈·스켈레톤)를 노출한다. 분석
                     진행 상태를 분명히 인지하게 하고, 로딩 UI를 한 컴포넌트로 일원화한다.
                     분석 중이 아닐 때(에러/idle)는 기존 상태 배너가 에러 또는 무렌더. */}
                 {displayAnalyzing ? (
@@ -688,11 +691,14 @@ export function ChartContent({
                     lockedPending={isSeedRefreshing}
                     refreshNotice={refreshNotice}
                     timeframe={timeframe}
+                    currentPrice={currentPrice}
+                    summaryShownAbove
                 />
                 <AnalysisPanel
                     showCopyReport={false}
                     hideTrendBadge
                     hideLockedSignupCta={signupCtaShown}
+                    foldPlainText
                     symbol={symbol}
                     krxTickTable={krxTickTable}
                     analysis={analysis}
@@ -700,6 +706,7 @@ export function ChartContent({
                     timeframe={timeframe}
                     marketProfile={marketProfile}
                     isAnalyzing={isAnalyzing}
+                    isReceiving={isSeedRequestInFlight}
                     showProgress={displayAnalyzing}
                     progressPhaseIndex={progressPhaseIndex}
                     progressTipIndex={progressTipIndex}
@@ -738,7 +745,7 @@ export function ChartContent({
                 )}
             </div>
         );
-        // 데스크톱 패널과 모바일 시트가 같은 내용을 쓰므로 가격대를 여기서 한 번 공급한다(`ChartAlertLevelsProvider`).
+        // 분석 내용의 알림 버튼이 읽는 가격대를 여기서 공급한다(`ChartAlertLevelsProvider`).
         return (
             <ChartAlertLevelsProvider value={alertLevels}>
                 {content}
@@ -785,39 +792,16 @@ export function ChartContent({
         isGuestTier,
         isConclusionPending,
         isSeedRefreshing,
+        isSeedRequestInFlight,
         refreshNotice,
         signupCtaShown,
         modelId,
         reasoning,
+        currentPrice,
     ]);
 
-    // timeframe을 React.Fragment key로 전달 — Suspense 경계 밖에서 timeframe 변경 시 자식 트리를 강제 remount한다.
-    // timeframe이 useMemo dep에 포함되어 있으므로 mobileContent는 timeframe 변경 시 어차피 재생성되지만, Suspense 재진입은 key 경유로만 트리거된다.
-    //
-    // PEEK 띠의 "분석 전체 보기"는 시트에만 붙는다(데스크톱 패널은 결론 카드가 이미 첫 줄이다). 추세와 가격은 차트 위
-    // 본문의 요약 띠(`ConclusionStrip`)가 보이므로 띠에는 시트를 여는 버튼만 둔다. 서사가 없고 분석 중도 아니면
-    // (입력 대기·오류) 열어 볼 분석이 없으므로 붙이지 않는다 — 그때는 시작 버튼·오류 안내가 띠에 보인다.
-    const mobileContent = useMemo(() => {
-        const showsPeekBar =
-            onOpenMobileSheet !== undefined &&
-            (displayAnalyzing ||
-                !isFallbackAnalysis(analysis, fallbackSummary));
-        return (
-            <React.Fragment key={timeframe}>
-                {showsPeekBar && <AnalysisPeekBar onOpen={onOpenMobileSheet} />}
-                {analysisContent}
-            </React.Fragment>
-        );
-    }, [
-        analysisContent,
-        timeframe,
-        onOpenMobileSheet,
-        displayAnalyzing,
-        analysis,
-        fallbackSummary,
-    ]);
-
-    const notifyMobileContent = useEffectEvent(onMobileSheetContent);
+    // 열어 볼 분석이 있거나 도는 중일 때만 액션 바를 둔다(입력 대기·오류에는 없다).
+    const showsActionBar = displayAnalyzing || hasNarrativeForNotice;
 
     useRegisterShareable({
         kind: 'chart',
@@ -851,23 +835,6 @@ export function ChartContent({
         // in useRegisterShareable — no re-registration on every render.
         chartBars: bars,
     });
-
-    useEffect(() => {
-        // 모바일 시트(부모가 소유한 포털)에 이 화면의 분석 콘텐츠를 렌더하도록 알린다. 콘텐츠가 이 컴포넌트의 상태에서만 만들어지므로 상태 끌어올리기는 구조 변경이다.
-        // react-doctor-disable-next-line react-doctor/no-pass-data-to-parent, react-doctor/no-pass-live-state-to-parent, react-doctor/no-prop-callback-in-effect
-        notifyMobileContent(mobileContent);
-    }, [mobileContent]);
-
-    // 언마운트 시 시트 콘텐츠를 비운다. 시트는 에러 경계 밖(부모)에 있어, 경계가 이 컴포넌트를
-    // 갈아치워도 마지막 콘텐츠(인라인 링크 포함)가 남기 때문이다. deps를 비워 mobileContent가
-    // 바뀔 때마다 비웠다 채우는(깜빡임) 일이 없게 한다 — 갱신은 위 effect가 덮어쓴다.
-    useEffect(
-        () => () => {
-            // react-doctor-disable-next-line react-doctor/no-pass-data-to-parent, react-doctor/no-prop-callback-in-effect
-            notifyMobileContent(null);
-        },
-        []
-    );
 
     // 비회원 첫 분석 회원가입 유도(Part B) — 실제 서사가 렌더된 시점("완료/렌더")에
     // 카운트한다. 캐시 HIT으로 즉시 나타나든 새로 생성됐든 동일하게 "봤으면" 카운트한다
@@ -908,36 +875,18 @@ export function ChartContent({
         // 차트 높이에 맞추고 넘치는 분석은 패널 안에서 스크롤한다.
         <div
             ref={rowRef}
-            className="flex h-full w-full flex-col md:h-auto md:flex-row md:items-start"
+            className="flex w-full flex-col md:flex-row md:items-start"
         >
-            {/* 차트 영역 — 바텀시트는 fixed 오버레이라 콘텐츠를 밀어내지 않는다.
-                 **그래서** 아래를 직접 비워 둬야 Peek 상태에서 거래량 차트와 면책 문구가
-                 띠 밑으로 들어가지 않는다(실측: 예약을 0으로 두면 pane 3개가 전부 가려지고
-                 면책 문구가 뷰포트 밖으로 밀린다. peek이 최소 스냅이라 사용자가 더 내릴 수도 없다).
-
-                 비우는 양은 `PEEK_RESERVE_CSS` — **시트가 실제로 덮는 높이를 그대로 옮긴 식**이다.
-                 예전에는 `SNAP_PEEK × 100svh` 고정 비율이었는데 그건 띠가 아니다. 단위가 셋으로
-                 갈리기 때문이다(jail=dvh, 시트=svh, vaul 오프셋=innerHeight). 툴바가 접혀
-                 `dvh > svh`가 되면 띠는 줄어드는데 예약만 남아 그 차이가 검은 빈 공간이 됐다.
-                 근거와 식은 `constants/mobileSheet`에 있다.
-                 sizing(모바일): `flex-1 min-h-0`으로 부모(page wrapper가 확정한 첫 뷰포트
-                 높이)의 잔여를 채운다 — 기존 동작 그대로다.
-                 sizing(md+): `--symbol-chart-h`로 **자기 높이를 직접 확정한다**. 부모 행은
-                 `items-start`라 stretch로 높이를 받지 못하므로 차트와 AI 패널이 각자 같은
-                 변수로 높이를 확정한다(배경은 아래 aside 주석). `flex-1`은 md+에서 main-axis가
-                 width라 폭 배분만 담당한다(높이와 무관). lightweight-charts 컨테이너는
-                 percentage height를 쓰므로 이 확정 높이가 그 체인의 시작점이다. */}
-            <div
-                style={
-                    {
-                        '--peek-reserve': PEEK_RESERVE_CSS,
-                    } as React.CSSProperties
-                }
-                className="flex min-h-0 flex-1 shrink-0 flex-col overflow-hidden pb-[var(--peek-reserve)] md:h-(--symbol-chart-h) md:pb-0"
-            >
-                {/* 모바일 첫 화면의 판정 한 줄과 가격 세 줄. 차트 높이를 줄이지 않도록(UX-10) 페이지가 첫 화면 높이에
-                    이 띠의 높이(`--symbol-glance-h`)를 더해 차트를 그만큼 아래로 내린다. 어떤 상태에서도 같은 높이라
-                    결과가 와도 차트가 움직이지 않는다. 데스크톱은 패널의 카드가 같은 일을 한다. 서버 렌더에도 나온다. */}
+            {/* 차트 영역. 모바일은 페이지 한 장이 스크롤한다: 판정 띠(자기 높이), 그 아래 확정 높이
+                (`--symbol-mobile-chart-h`)의 캔들·거래량·안내 상자, 그 아래 분석 영역.
+                md+: `--symbol-chart-h`로 **자기 높이를 직접 확정한다**. 부모 행은 `items-start`라 stretch로
+                높이를 받지 못하므로 차트와 AI 패널이 각자 같은 변수로 높이를 확정한다(배경은 아래 분석 영역
+                주석). `flex-1`은 md+에서 main-axis가 width라 폭 배분만 담당한다. lightweight-charts
+                컨테이너는 percentage height를 쓰므로 확정 높이가 그 체인의 시작점이다. */}
+            <div className="flex shrink-0 flex-col md:h-(--symbol-chart-h) md:min-h-0 md:flex-1 md:overflow-hidden">
+                {/* 모바일 첫 화면의 판정 한 줄과 가격 줄. 차트 높이를 줄이지 않고 아래로 내린다(UX-10). 어떤 상태에서도
+                    같은 높이(`--symbol-glance-h`)라 결과가 와도 차트가 움직이지 않는다. 데스크톱은 패널의 카드가 같은
+                    일을 한다. 서버 렌더에도 나온다. */}
                 <ConclusionStrip
                     status={conclusionStripStatus}
                     analysis={analysis}
@@ -947,105 +896,114 @@ export function ChartContent({
                     krxTickTable={krxTickTable}
                     lockedPending={isSeedRefreshing}
                     refreshNotice={refreshNotice}
+                    currentPrice={currentPrice}
+                    meter={meter}
                     className="md:hidden"
                 />
-                {/* 캔들 차트 */}
-                <div className="relative flex-3">
-                    {/*
-                     * **테마가 바뀌면 차트를 통째로 remount한다.**
-                     *
-                     * 차트 인스턴스만 다시 만들어 봤더니 데이터가 안 얹혔다 —
-                     * 생성 효과만 `themeVersion`에 반응하고, `setData`를 부르는
-                     * 효과와 오버레이 훅 31개는 안정적인 ref에만 의존해 재실행되지
-                     * 않는다. 토글 한 번에 차트가 백지가 됐다(감사 실증: createChart
-                     * 2회, setData 1회). `key`로 갈면 그 훅들이 전부 함께 다시 돌아
-                     * 새 팔레트로 그린다.
-                     *
-                     * 대가는 토글 순간 줌·스크롤 위치 초기화다. 지표 on/off는
-                     * localStorage에 있어 살아남는다. 로드 경로에서는 이 값이 0에서
-                     * 변하지 않으므로 remount가 없다.
-                     */}
-                    <StockChart
-                        key={themeVersion}
-                        bars={bars}
-                        displayBars={displayBars}
-                        extendedBars={extendedBars}
-                        extendedHours={extendedHoursSetting}
-                        headerStartSlot={headerStartSlot}
-                        isViewAdjusted={isUserAdjustedView}
-                        onViewAdjustmentReset={resetUserAdjustedView}
-                        timeframe={timeframe}
-                        indicators={indicators}
-                        actionPrices={validatedActionPrices}
-                        reconciledActionPrices={reconciledActionLines}
-                        actionPricesVisible={actionPricesVisible}
-                        onChartReady={handleStockChartReady}
-                        onRightGutterChange={setRightOffsetPixels}
-                        onChartRemove={handleStockChartRemove}
-                        ticker={symbol}
-                        marketProfile={marketProfile}
-                        chartOverlays={chartOverlays}
-                        overlayColors={overlayColors}
-                        overlayItems={overlayItems}
-                        referenceOnlyOverlayKeys={referenceOnlyOverlayKeys}
-                        hiddenOverlayKeys={hiddenOverlayKeys}
-                        highlightedOverlayKey={highlightedOverlayKey}
-                        onSetOverlayVisible={setOverlayVisible}
-                        onHighlightOverlay={setHighlightedOverlay}
-                    />
-                </div>
+                <div
+                    ref={chartBoxRef}
+                    className="flex h-(--symbol-mobile-chart-h) scroll-mt-16 flex-col overflow-hidden md:h-auto md:min-h-0 md:flex-1"
+                >
+                    {/* 캔들 차트 */}
+                    <div className="relative flex-3">
+                        {/*
+                         * **테마가 바뀌면 차트를 통째로 remount한다.**
+                         *
+                         * 차트 인스턴스만 다시 만들어 봤더니 데이터가 안 얹혔다 —
+                         * 생성 효과만 `themeVersion`에 반응하고, `setData`를 부르는
+                         * 효과와 오버레이 훅 31개는 안정적인 ref에만 의존해 재실행되지
+                         * 않는다. 토글 한 번에 차트가 백지가 됐다(감사 실증: createChart
+                         * 2회, setData 1회). `key`로 갈면 그 훅들이 전부 함께 다시 돌아
+                         * 새 팔레트로 그린다.
+                         *
+                         * 대가는 토글 순간 줌·스크롤 위치 초기화다. 지표 on/off는
+                         * localStorage에 있어 살아남는다. 로드 경로에서는 이 값이 0에서
+                         * 변하지 않으므로 remount가 없다.
+                         */}
+                        <StockChart
+                            key={themeVersion}
+                            initialView="recent"
+                            bars={bars}
+                            displayBars={displayBars}
+                            extendedBars={extendedBars}
+                            extendedHours={extendedHoursSetting}
+                            headerStartSlot={chartHeaderStartSlot}
+                            isViewAdjusted={isUserAdjustedView}
+                            onViewAdjustmentReset={resetUserAdjustedView}
+                            timeframe={timeframe}
+                            indicators={indicators}
+                            actionPrices={validatedActionPrices}
+                            reconciledActionPrices={reconciledActionLines}
+                            actionPricesVisible={actionPricesVisible}
+                            keyLevels={chartKeyLevels}
+                            onChartReady={handleStockChartReady}
+                            onRightGutterChange={setRightOffsetPixels}
+                            onChartRemove={handleStockChartRemove}
+                            ticker={symbol}
+                            marketProfile={marketProfile}
+                            chartOverlays={chartOverlays}
+                            overlayColors={overlayColors}
+                            overlayItems={overlayItems}
+                            referenceOnlyOverlayKeys={referenceOnlyOverlayKeys}
+                            hiddenOverlayKeys={hiddenOverlayKeys}
+                            highlightedOverlayKey={highlightedOverlayKey}
+                            onSetOverlayVisible={setOverlayVisible}
+                            onHighlightOverlay={setHighlightedOverlay}
+                        />
+                    </div>
 
-                {/* Buy/Sell Volume 차트 */}
-                <div className="relative flex-1 border-t border-secondary-700">
-                    <VolumeChart
-                        key={themeVersion}
-                        bars={bars}
-                        extendedBars={extendedBars}
-                        timeframe={timeframe}
-                        runDataUpdate={runVolumeDataUpdate}
-                        buySellVolume={indicators.buySellVolume}
-                        onChartReady={handleVolumeChartReady}
-                        onChartRemove={handleVolumeChartRemove}
-                        ticker={symbol}
-                    />
-                </div>
+                    {/* Buy/Sell Volume 차트 */}
+                    <div className="relative flex-1 border-t border-secondary-700">
+                        <VolumeChart
+                            key={themeVersion}
+                            bars={bars}
+                            extendedBars={extendedBars}
+                            timeframe={timeframe}
+                            runDataUpdate={runVolumeDataUpdate}
+                            buySellVolume={indicators.buySellVolume}
+                            onChartReady={handleVolumeChartReady}
+                            onChartRemove={handleVolumeChartRemove}
+                            ticker={symbol}
+                        />
+                    </div>
 
-                {/* 안내 + 데이터 출처. 출처 표기는 `DATA_ATTRIBUTION[dataProvider]`가 정한다 — 시세가
+                    {/* 안내 + 데이터 출처. 출처 표기는 `DATA_ATTRIBUTION[dataProvider]`가 정한다 — 시세가
                     FMP에서 오는 시장(미국 주식·암호화폐)에만 있고 Yahoo(한국 주식)는 없다. 안내 `<p>`는 `ml-auto`라
                     출처가 없어도 오른쪽에 붙는다. 서버가 아는 prop에서
                     정해져 첫 페인트부터 있으므로 자리가 늦게 밀리지 않고, 좁은 폭에서는 줄을 바꿔 쌓인다. */}
-                <div className="flex flex-wrap items-center justify-between gap-x-3 px-2 py-1">
-                    {attribution !== null && (
-                        <a
-                            href={attribution.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-[10px] text-secondary-400 underline-offset-2 hover:text-secondary-200 hover:underline focus-visible:ring-1 focus-visible:ring-primary-500 focus-visible:outline-none"
-                        >
-                            {attribution.text}
-                        </a>
-                    )}
-                    <p className="ml-auto text-right text-[10px] text-secondary-500">
-                        {/*
-                         * 시간외 안내는 **지금 그려지는 것**과 맞아야 한다. 시간외 봉이 그려지면(미국 주식
-                         * 인트라데이, 토글 켜짐) "차트는 Pre-market, After-market 주가를 반영하지 않습니다"가
-                         * 화면과 모순이라, 음영이 시간외 거래이고 지표·AI 분석은 정규장 봉만 쓴다고 말한다.
-                         * 그 밖(일봉·토글 꺼짐·한국 주식)은 기존 문구다. 암호화폐는 24/7 거래라 장전·장후
-                         * 세션 구분 자체가 없어 두 문구 모두 표시하지 않는다.
-                         */}
-                        {extendedBars.length > 0
-                            ? t('ChartContent.extendedHoursNotice')
-                            : marketProfile !== 'crypto' &&
-                              t('ChartContent.93c3a3')}
-                        {/* 지연 분(分)은 시장 프로파일이 안다(미국·암호화폐 0, 국내 20).
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 px-2 py-1">
+                        {attribution !== null && (
+                            <a
+                                href={attribution.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[10px] text-secondary-400 underline-offset-2 hover:text-secondary-200 hover:underline focus-visible:ring-1 focus-visible:ring-primary-500 focus-visible:outline-none"
+                            >
+                                {attribution.text}
+                            </a>
+                        )}
+                        <p className="ml-auto text-right text-[10px] text-secondary-500">
+                            {/*
+                             * 시간외 안내는 **지금 그려지는 것**과 맞아야 한다. 시간외 봉이 그려지면(미국 주식
+                             * 인트라데이, 토글 켜짐) "차트는 Pre-market, After-market 주가를 반영하지 않습니다"가
+                             * 화면과 모순이라, 음영이 시간외 거래이고 지표·AI 분석은 정규장 봉만 쓴다고 말한다.
+                             * 그 밖(일봉·토글 꺼짐·한국 주식)은 기존 문구다. 암호화폐는 24/7 거래라 장전·장후
+                             * 세션 구분 자체가 없어 두 문구 모두 표시하지 않는다.
+                             */}
+                            {extendedBars.length > 0
+                                ? t('ChartContent.extendedHoursNotice')
+                                : marketProfile !== 'crypto' &&
+                                  t('ChartContent.93c3a3')}
+                            {/* 지연 분(分)은 시장 프로파일이 안다(미국·암호화폐 0, 국내 20).
                         예전에는 전 시장에 "최대 15분 지연"을 박아 실시간인 시장에도
                         지연이라고 말했다. */}
-                        {quoteDelayMinutes > 0
-                            ? t('ChartContent.quoteDelayed', {
-                                  v0: quoteDelayMinutes,
-                              })
-                            : t('ChartContent.quoteAsOfLoad')}
-                    </p>
+                            {quoteDelayMinutes > 0
+                                ? t('ChartContent.quoteDelayed', {
+                                      v0: quoteDelayMinutes,
+                                  })
+                                : t('ChartContent.quoteAsOfLoad')}
+                        </p>
+                    </div>
                 </div>
             </div>
 
@@ -1069,7 +1027,8 @@ export function ChartContent({
                 onKeyDown={handleKeyDown}
             />
 
-            {/* 차트와 같은 `--symbol-chart-h`로 높이를 확정하고, 넘치는 분석은 패널
+            {/* 모바일은 차트 아래에 그대로 흐르는 블록이다(안쪽 스크롤 없음).
+                md+: 차트와 같은 `--symbol-chart-h`로 높이를 확정하고, 넘치는 분석은 패널
                 안에서 스크롤한다. 내용만큼 자라게 두면(v0.79.1~v0.90.1) 긴 분석에서
                 패널이 차트 아래로 한참 늘어나 차트와 동떨어진 화면이 됐다(사용자 제보,
                 2026-09-27). v0.79.1이 고친 "스크롤바 셋" 제보(v0.79.0 시점)의 원인
@@ -1088,17 +1047,27 @@ export function ChartContent({
                 분석 본문이 바뀔 때마다 수백 자가 통째로 낭독됐다. 진행 상태는 작은 상태 영역
                 (`AnalysisProgress`·`AnalysisToast`의 `role="status"`)이 알린다. */}
             <section
+                id={ANALYSIS_SECTION_ID}
+                // 액션 바가 포커스를 이리로 옮긴다(`ChartMobileActionBar`).
+                tabIndex={-1}
                 aria-label={t('ChartContent.f69071')}
-                className="relative hidden flex-none border-l border-secondary-700 p-4 md:flex md:h-(--symbol-chart-h) md:w-[min(var(--panel-width),calc(45%-4px))] md:flex-col md:overflow-y-auto md:pb-16 xl:w-(--panel-width)"
+                className="relative flex-none scroll-mt-16 p-4 outline-none md:flex md:h-(--symbol-chart-h) md:w-[min(var(--panel-width),calc(45%-4px))] md:flex-col md:overflow-y-auto md:border-l md:border-secondary-700 md:pb-16 xl:w-(--panel-width)"
                 style={
                     {
                         // panelWidth는 드래그 상태에서 런타임에 결정되므로 정적 Tailwind 클래스로 표현 불가
                         '--panel-width': `${panelWidth}px`,
-                    } as React.CSSProperties
+                    } as CSSProperties
                 }
             >
                 {analysisContent}
             </section>
+
+            {showsActionBar && (
+                <ChartMobileActionBar
+                    targetId={ANALYSIS_SECTION_ID}
+                    askAiLink={mobileAskAiLink}
+                />
+            )}
 
             {/* 드래그 중 전체 화면 오버레이 — 텍스트 선택 방지 */}
             {isDragging && (

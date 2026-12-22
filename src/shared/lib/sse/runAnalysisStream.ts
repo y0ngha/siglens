@@ -13,7 +13,11 @@ import {
     type AnalysisRateLimitPayload,
 } from '@/shared/lib/sse/analysisRateLimit';
 import { publishAnalysisRateLimited } from '@/shared/lib/sse/analysisRateLimitSignal';
-import { parseSseFrame, splitFrames } from '@/shared/lib/sse/parseSseFrames';
+import {
+    PAST_SSE_EVENT,
+    parseSseFrame,
+    splitFrames,
+} from '@/shared/lib/sse/parseSseFrames';
 
 /**
  * 분석 SSE 스트림 소비 헬퍼.
@@ -57,6 +61,8 @@ export interface RunAnalysisStreamOptions {
      * 반쪽만 번역된다. 호출하는 훅(컴포넌트 스코프)이 번역해 넘긴다.
      */
     messages: StreamErrorMessages;
+    /** 새 분석을 만드는 동안 서버가 먼저 보낸 지난 분석(`past` 이벤트). 많아야 한 번 온다. 모양 검사는 호출부가 한다. */
+    onPast?: (past: unknown) => void;
 }
 
 export interface StreamErrorMessages {
@@ -128,6 +134,7 @@ export async function runAnalysisStream<T>({
     params,
     signal,
     messages,
+    onPast,
 }: RunAnalysisStreamOptions): Promise<T> {
     const response = await withLocalizedNetworkError(
         () =>
@@ -204,6 +211,7 @@ export async function runAnalysisStream<T>({
                     publishAnalysisModelFallback(fallback);
                     return omitAnalysisModelFallback(parsed.result);
                 }
+                if (parsed.kind === 'past') onPast?.(parsed.result);
                 if (parsed.kind === 'error') throw new Error(parsed.message);
                 if (parsed.kind === 'rate_limited') {
                     publishAnalysisRateLimited(parsed.payload);
@@ -245,6 +253,7 @@ async function withLocalizedNetworkError<R>(
 
 type ParsedFrame<T> =
     | { kind: 'done'; result: T }
+    | { kind: 'past'; result: unknown }
     | { kind: 'error'; message: string }
     | { kind: 'rate_limited'; payload: AnalysisRateLimitPayload }
     | { kind: 'other' };
@@ -273,6 +282,12 @@ function parseFrame<T>(
             // `done` 페이로드는 `{ result }` — `result`는 use-case별 결과 객체다.
             result: data.result as T,
         };
+    }
+    if (event === PAST_SSE_EVENT) {
+        // 곁들이는 값이라 깨졌으면 버린다. 본 결과는 계속 기다린다.
+        return data !== null && typeof data === 'object' && 'result' in data
+            ? { kind: 'past', result: data.result }
+            : { kind: 'other' };
     }
     if (event === RATE_LIMITED_SSE_EVENT) {
         // 모양이 깨진 프레임은 결과를 읽을 수 없는 것과 같다 — 모달을 띄울 근거가 없다.

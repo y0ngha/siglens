@@ -17,9 +17,15 @@ interface TrendBadgeProps {
      * 그 항목의 방향이라 붙이지 않는다.
      */
     asCurrentTrend?: boolean;
+    /** 놓이는 줄에 맞춘 배치 클래스(예: 좁은 줄에서 줄어들게 하는 `min-w-0 truncate`). */
+    className?: string;
 }
 
-export function TrendBadge({ trend, asCurrentTrend = false }: TrendBadgeProps) {
+export function TrendBadge({
+    trend,
+    asCurrentTrend = false,
+    className,
+}: TrendBadgeProps) {
     const tLabel = useTranslations('shared.enumLabel');
     const tPanel = useTranslations('widgets.analysis.AnalysisPanel');
     const display = resolveTrendDisplay(trend, tLabel);
@@ -30,7 +36,8 @@ export function TrendBadge({ trend, asCurrentTrend = false }: TrendBadgeProps) {
             className={cn(
                 'rounded border px-2 py-0.5 text-xs font-bold whitespace-nowrap',
                 display.color,
-                display.bgColor
+                display.bgColor,
+                className
             )}
         >
             {asCurrentTrend

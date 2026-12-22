@@ -5,6 +5,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { aiAskUrl } from '@/shared/config/aiHost';
 import { useAppPathname } from '@/shared/i18n/useAppPathname';
+import { getAskAiTarget } from '@/shared/lib/askAiTargetStore';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { AskAiFab } from '../AskAiFab';
 
@@ -58,6 +59,30 @@ describe('AskAiFab', () => {
         });
     });
 
+    describe('헤더 버튼과 하나로 합치기', () => {
+        it('lg 이상에서는 숨고, 고른 질문을 헤더 버튼이 읽게 올렸다가 떠나면 내린다', async () => {
+            vi.mocked(useAppPathname).mockReturnValue('/AAPL/news');
+            const { unmount } = await renderFab('애플', '/');
+            const link = screen.getByRole('link');
+
+            expect(link).toHaveClass('lg:hidden');
+            expect(getAskAiTarget()).toEqual({
+                href: link.getAttribute('href'),
+                path: 'symbol_ai',
+            });
+            unmount();
+            expect(getAskAiTarget()).toBeNull();
+        });
+
+        it('가이드의 질문은 종목 화면에서 넘어간 이동으로 세지 않는다', async () => {
+            render(
+                await AskAiFab({ question: '가이드 질문', localePrefix: '/' })
+            );
+
+            expect(getAskAiTarget()?.path).toBeUndefined();
+        });
+    });
+
     it('AI에게 묻기 라벨을 렌더한다', async () => {
         await renderFab('애플', '/');
 
@@ -80,7 +105,7 @@ describe('AskAiFab', () => {
         ).toBe('1');
     });
 
-    it('모바일 시트가 펼쳐질 때 CSS가 숨길 수 있게 data-ask-ai-fab 속성을 단다', async () => {
+    it('차트 팝오버나 모달 시트가 열릴 때 CSS가 숨길 수 있게 data-ask-ai-fab 속성을 단다', async () => {
         await renderFab('애플', '/');
 
         expect(screen.getByRole('link')).toHaveAttribute('data-ask-ai-fab');

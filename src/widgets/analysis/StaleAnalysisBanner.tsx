@@ -20,8 +20,8 @@ interface StaleAnalysisBannerProps {
 /**
  * 쿨다운 중에는 `aria-disabled`로 막는다(REACT.md#AX-3) — 포커스를 받는 순간
  * `onReanalyzeIntent`가 쿨다운을 읽어 와 비활성으로 바뀌는데, `disabled`면 포커스가
- * `body`로 떨어진다. 툴팁 id는 `useId`로 만든다 — 패널이 데스크톱·모바일 시트에 두 번
- * 마운트돼 고정 id면 DOM에 중복 id가 생긴다.
+ * `body`로 떨어진다. 툴팁 id는 `useId`로 만든다 — 패널이 한 문서에 두 번
+ * 마운트되면 고정 id면 DOM에 중복 id가 생긴다.
  */
 export function StaleAnalysisBanner({
     onReanalyze,

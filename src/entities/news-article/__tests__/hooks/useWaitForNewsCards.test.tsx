@@ -157,12 +157,21 @@ describe('useWaitForNewsCards', () => {
         // 빈 목록은 보강될 것이 없다 — 5분을 다 기다릴 이유가 없다.
         vi.useFakeTimers();
         mockGetCards.mockResolvedValue([]);
-        renderHook(() => useWaitForNewsCards('AAPL', false), {
-            wrapper: makeQueryWrapper(),
-        });
+        const { result } = renderHook(
+            () => useWaitForNewsCards('AAPL', false),
+            {
+                wrapper: makeQueryWrapper(),
+            }
+        );
 
         await advance(3_000);
         expect(mockGetCards.mock.calls.length).toBe(EMPTY_SNAPSHOT_MAX_POLLS);
+        // 더 기다려도 준비되지 않는다고 알린다.
+        expect(result.current).toMatchObject({
+            isReady: false,
+            hasEnded: true,
+            pollError: null,
+        });
 
         const settled = mockGetCards.mock.calls.length;
         await advance(160);
@@ -175,14 +184,18 @@ describe('useWaitForNewsCards', () => {
         // 꼬리 케이스가 그 대상이다.
         vi.useFakeTimers();
         mockGetCards.mockResolvedValue([PENDING_ITEM]);
-        renderHook(() => useWaitForNewsCards('AAPL', false), {
-            wrapper: makeQueryWrapper(),
-        });
+        const { result } = renderHook(
+            () => useWaitForNewsCards('AAPL', false),
+            {
+                wrapper: makeQueryWrapper(),
+            }
+        );
 
         await advance(3_000);
         expect(mockGetCards.mock.calls.length).toBeGreaterThan(
             EMPTY_SNAPSHOT_MAX_POLLS
         );
+        expect(result.current.hasEnded).toBe(false);
     });
 
     it('symbol prop이 바뀌면 옛 요청의 늦은 응답으로 isReady를 열지 않는다', async () => {

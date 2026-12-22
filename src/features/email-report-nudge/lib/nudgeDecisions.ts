@@ -50,6 +50,11 @@ export interface SetupCandidateInput {
     storedSetupShown: boolean;
     /** 이 탭에서 이 회원의 설정 판정을 이미 내렸는지. */
     isDecidedThisTab: boolean;
+    /**
+     * 이 탭을 연 뒤 종목을 담거나 보유를 저장했는지. 담거나 저장한 직후에는 그 자리의 알림이 메일을 권하므로, 창으로 다음
+     * 화면을 덮지 않는다. 다음에 왔을 때(새 탭·새로고침) 한 번 띄운다.
+     */
+    hasAddedThisTab: boolean;
 }
 
 /**
@@ -63,7 +68,8 @@ export function isSetupNudgeCandidate(input: SetupCandidateInput): boolean {
         input.symbolCount > 0 &&
         !input.isExcluded &&
         !input.storedSetupShown &&
-        !input.isDecidedThisTab
+        !input.isDecidedThisTab &&
+        !input.hasAddedThisTab
     );
 }
 

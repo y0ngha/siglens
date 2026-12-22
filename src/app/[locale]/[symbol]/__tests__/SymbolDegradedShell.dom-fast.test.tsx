@@ -39,9 +39,11 @@ describe('SymbolDegradedShell', () => {
         expect(screen.getByText('Try again shortly.')).toBeInTheDocument();
     });
 
-    it('marks the current tab in the cross links', () => {
+    it('renders the cross links', () => {
         expect(
-            screen.getByText(koMessage('shared.ui.CrossLinkCards.7863c7'))
+            screen.getByRole('region', {
+                name: koMessage('shared.ui.CrossLinkCards.next'),
+            })
         ).toBeInTheDocument();
     });
 });

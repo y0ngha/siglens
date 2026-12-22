@@ -23,31 +23,45 @@ vi.mock('next/link', () => ({
     ),
 }));
 
+const hrefsOf = (container: HTMLElement): (string | null)[] =>
+    [...container.querySelectorAll('a')].map(a => a.getAttribute('href'));
+
 describe('CrossLinkCards', () => {
-    it('renders a section with accessible label', () => {
-        render(<CrossLinkCards symbol="AAPL" current="chart" />);
-        const section = screen.getByRole('region', {
-            name: koMessage('shared.ui.CrossLinkCards.be1af0'),
-        });
-        expect(section).toBeInTheDocument();
+    it('보이는 제목 아래 큰 카드 하나와 나머지 링크를 낸다', () => {
+        const { container } = render(
+            <CrossLinkCards symbol="AAPL" current="chart" />
+        );
+        expect(
+            screen.getByRole('region', {
+                name: koMessage('shared.ui.CrossLinkCards.next'),
+            })
+        ).toBeInTheDocument();
+        // 첫 링크가 큰 카드다. 설명은 그 카드에만 있다.
+        expect(hrefsOf(container)).toEqual([
+            '/AAPL/overall',
+            '/AAPL/news',
+            '/AAPL/fundamental',
+            '/AAPL/financials',
+            '/AAPL/options',
+            '/AAPL/fear-greed',
+            '/AAPL/congress',
+            '/AAPL/flows',
+        ]);
+        expect(
+            screen.getByText(koMessage('shared.crossLink.description.overall'))
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByText(koMessage('shared.crossLink.description.news'))
+        ).toBeNull();
     });
 
-    it('renders 9 cards (all pages including financials, congress and flows) for us-equity', () => {
+    it('종합 탭에서는 차트를 권하고, 지금 화면은 링크하지 않는다', () => {
         const { container } = render(
-            <CrossLinkCards
-                symbol="AAPL"
-                current="chart"
-                marketProfile="us-equity"
-            />
+            <CrossLinkCards symbol="AAPL" current="overall" />
         );
-        // sr-only h2가 첫 자식이므로 카드만 센다 — 그 h2는 문서 개요에서
-        // 카드 제목(h3) 여러 개가 앞 섹션의 h2 밑으로 들어가던 것을 고친다.
-        const section = container.querySelector('section')!;
-        expect(section.querySelector('h2.sr-only')).not.toBeNull();
-        expect(section.getAttribute('aria-labelledby')).toBe(
-            section.querySelector('h2')!.id
-        );
-        expect(section.querySelectorAll('h3')).toHaveLength(9);
+        const hrefs = hrefsOf(container);
+        expect(hrefs[0]).toBe('/AAPL');
+        expect(hrefs).not.toContain('/AAPL/overall');
     });
 
     it('두 번 렌더돼도 구역 제목 id가 겹치지 않는다', () => {
@@ -61,57 +75,10 @@ describe('CrossLinkCards', () => {
         expect(first?.id).not.toBe('');
         expect(first?.id).not.toBe(second?.id);
     });
-
-    it('marks the current page card with aria-current="page"', () => {
-        render(<CrossLinkCards symbol="AAPL" current="chart" />);
-        const current = screen.getByText(CHART_TITLE).closest('[aria-current]');
-        expect(current?.getAttribute('aria-current')).toBe('page');
-    });
-
-    it('renders the current page label text', () => {
-        render(<CrossLinkCards symbol="AAPL" current="chart" />);
-        expect(
-            screen.getByText(koMessage('shared.ui.CrossLinkCards.7863c7'))
-        ).toBeInTheDocument();
-    });
-
-    it('renders non-current pages as links', () => {
-        render(<CrossLinkCards symbol="AAPL" current="chart" />);
-        const newsLink = screen.getByText('뉴스 분석').closest('a');
-        expect(newsLink).not.toBeNull();
-        expect(newsLink!.getAttribute('href')).toBe('/AAPL/news');
-    });
-
-    it('does not render current page as a link', () => {
-        render(<CrossLinkCards symbol="AAPL" current="chart" />);
-        const chartEl = screen.getByText(CHART_TITLE).closest('a');
-        expect(chartEl).toBeNull();
-    });
-
-    it('builds correct hrefs for all non-current pages', () => {
-        render(<CrossLinkCards symbol="TSLA" current="news" />);
-        const chartLink = screen.getByText(CHART_TITLE).closest('a');
-        expect(chartLink!.getAttribute('href')).toBe('/TSLA');
-
-        const fundamentalLink = screen
-            .getByText(koMessage('shared.crossLink.title.fundamental'))
-            .closest('a');
-        expect(fundamentalLink!.getAttribute('href')).toBe('/TSLA/fundamental');
-    });
-
-    it('renders descriptions for all pages', () => {
-        render(<CrossLinkCards symbol="AAPL" current="chart" />);
-        expect(
-            screen.getByText(koMessage('shared.crossLink.description.chart'))
-        ).toBeInTheDocument();
-        expect(
-            screen.getByText(koMessage('shared.crossLink.description.news'))
-        ).toBeInTheDocument();
-    });
 });
 
 describe('CrossLinkCards — crypto profile', () => {
-    it('renders only 4 cards (chart, news, fear-greed, overall) for crypto', () => {
+    it('links only the crypto tabs besides the current one', () => {
         const { container } = render(
             <CrossLinkCards
                 symbol="BTCUSD"
@@ -119,8 +86,11 @@ describe('CrossLinkCards — crypto profile', () => {
                 marketProfile="crypto"
             />
         );
-        const section = container.querySelector('section')!;
-        expect(section.querySelectorAll('h3')).toHaveLength(4);
+        expect(hrefsOf(container)).toEqual([
+            '/BTCUSD/overall',
+            '/BTCUSD/news',
+            '/BTCUSD/fear-greed',
+        ]);
     });
 
     it('does not render equity-only tabs (fundamental, financials, options, congress) for crypto', () => {
@@ -183,7 +153,7 @@ describe('CrossLinkCards — crypto profile', () => {
     });
 
     describe('indexableOnly', () => {
-        it('색인되는 탭(차트·뉴스·공포탐욕) 3카드만 내고 항상-noindex 탭 링크는 없다', () => {
+        it('색인되는 탭(차트·뉴스·공포탐욕) 만 링크하고 항상-noindex 탭 링크는 없다', () => {
             const { container } = render(
                 <CrossLinkCards
                     symbol="AAPL"
@@ -195,7 +165,6 @@ describe('CrossLinkCards — crypto profile', () => {
             const hrefs = [...container.querySelectorAll('a')].map(a =>
                 a.getAttribute('href')
             );
-            expect(container.querySelectorAll('h3')).toHaveLength(3);
             expect(hrefs.sort()).toEqual(['/AAPL', '/AAPL/fear-greed']);
             for (const tab of [
                 'overall',
@@ -208,7 +177,7 @@ describe('CrossLinkCards — crypto profile', () => {
             }
         });
 
-        it('크립토에서도 overall 카드를 빼 3카드가 된다', () => {
+        it('크립토에서도 overall 링크를 뺀다', () => {
             const { container } = render(
                 <CrossLinkCards
                     symbol="BTCUSD"
@@ -217,15 +186,14 @@ describe('CrossLinkCards — crypto profile', () => {
                     indexableOnly
                 />
             );
-            expect(container.querySelectorAll('h3')).toHaveLength(3);
             expect(container.querySelector('a[href$="/overall"]')).toBeNull();
         });
 
-        it('플래그를 주지 않으면 기존대로 전체 카드를 낸다', () => {
+        it('플래그를 주지 않으면 다른 탭을 모두 링크한다', () => {
             const { container } = render(
                 <CrossLinkCards symbol="AAPL" current="news" />
             );
-            expect(container.querySelectorAll('h3')).toHaveLength(9);
+            expect(hrefsOf(container)).toHaveLength(8);
         });
     });
 
@@ -239,14 +207,11 @@ describe('CrossLinkCards — crypto profile', () => {
             ).not.toBeNull();
         });
 
-        it('현재 페이지가 flows면 링크 대신 aria-current 카드다', () => {
+        it('현재 페이지가 flows면 링크하지 않는다', () => {
             const { container } = render(
                 <CrossLinkCards symbol="AAPL" current="flows" />
             );
             expect(container.querySelector('a[href="/AAPL/flows"]')).toBeNull();
-            expect(
-                container.querySelector('[aria-current="page"]')
-            ).not.toBeNull();
         });
 
         it('kr-equity에서도 /flows 링크 카드를 낸다(DART 지분공시 탭)', () => {
@@ -262,7 +227,7 @@ describe('CrossLinkCards — crypto profile', () => {
             ).not.toBeNull();
         });
 
-        it('kr-equity의 flows 카드는 DART 지분공시 제목·설명이다(기관·공매도 카피 아님)', () => {
+        it('kr-equity의 flows 카드는 DART 지분공시 제목이다(기관·공매도 카피 아님)', () => {
             const { container } = render(
                 <CrossLinkCards
                     symbol="005930.KS"
@@ -276,7 +241,6 @@ describe('CrossLinkCards — crypto profile', () => {
             expect(card).toHaveTextContent(
                 koMessage('shared.crossLink.titleFlowsKr')
             );
-            expect(card).toHaveTextContent('5% 대량보유, 임원 소유 공시');
             expect(card).not.toHaveTextContent('공매도');
         });
 

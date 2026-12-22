@@ -13,6 +13,7 @@ import { buildSymbolWebPageJsonLd } from '@/app/[locale]/[symbol]/symbolWebPageJ
 import { buildFallbackAnalysis } from '@/entities/analysis/lib/fallbackAnalysis';
 import { normalizeAnalysisResponse } from '@/entities/analysis/lib/normalizeAnalysisResponse';
 import { peekAnalysisStatic } from '@/entities/analysis/server/peekAnalysisStaticCache';
+import { peekPastAnalysisStatic } from '@/entities/analysis/server/peekPastAnalysisStatic';
 import { hasFormingBar } from '@/entities/bars/lib/quantizeBars';
 import { getQuantizedBarsStatic } from '@/entities/bars/server/barsStaticCache';
 import { countSkillFiles } from '@/entities/skill/api';
@@ -35,7 +36,6 @@ import { resolveSymbolSeoContent } from '@/shared/lib/seoSymbol';
 import { chartSkillTotal } from '@/shared/lib/skillStats';
 import { symbolMetadataFromSeo } from '@/shared/lib/symbolMetadata';
 import { JsonLd } from '@/shared/ui/JsonLd';
-import { MobileSheetPlaceholder } from '@/views/symbol/MobileSheetPlaceholder';
 import { SymbolPageClient } from '@/views/symbol/SymbolPageClient';
 import { TechnicalFactsSummary } from '@/views/symbol/TechnicalFactsSummary';
 import { symbolFactsSubject } from '@/views/symbol/utils/factsSubject';
@@ -115,7 +115,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * 차트 탭 본문 — 차트·AI 패널(`SymbolPageClient`, 서버에서도 렌더)과 크롤용 서버 사본들(기술적 사실
- * 요약·모바일 시트 껍데기).
+ * 요약).
  *
  * `SymbolPageClient`는 Suspense로 감싸지 않는다. URL `tf`를 `useUrlSearchParam`으로 읽어 CSR bailout이
  * 없으므로 차트·AI 패널·가시 h1이 SSR HTML에 바로 박힌다. 경계를 두면 스트림 타이밍에 따라 fallback h1과
@@ -124,9 +124,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function SymbolPage({ params }: Props) {
     const { locale, ticker, segment } = await enterSymbolTabPage(params);
     // 번역·자산·스킬 수는 서로 독립이다.
-    const [tViews, tSeo, tFallback, { assetInfo, degraded }, skillCounts] =
+    const [tSeo, tFallback, { assetInfo, degraded }, skillCounts] =
         await Promise.all([
-            getTranslations('views.symbol'),
             getTranslations('shared.seo'),
             getTranslations('entities.analysis.fallback'),
             requireResolvableAsset(ticker),
@@ -139,23 +138,30 @@ export default async function SymbolPage({ params }: Props) {
     // render(배포마다 캐시 prefix가 바뀌어 롱테일은 사실상 매 크롤이 cold다)에서 TTFB에 직렬로 더해지지
     // 않게 한다.
     //
-    // peek은 읽기 전용(enqueue·생성 없음)이고 MISS·손상·읽기 실패를 전부 폴백 분석으로 흡수한다. 모델은
+    // peek은 읽기 전용(enqueue·생성 없음)이고 MISS·손상·읽기 실패는 지난 분석으로, 그것도 없으면 폴백 분석으로 이어진다. 모델은
     // 익명·SSR 기본 방문자가 캐시를 쓰는 키(`SymbolModelContext` 기본값 DeepSeek flash)와 같아야 HIT한다.
     // `.catch`를 즉시 붙여 봉이 먼저 throw해도 미처리 rejection이 생기지 않는다.
-    const cachedAnalysisPromise = peekAnalysisStatic(
+    const analysisSeedPromise = peekAnalysisStatic(
         ticker,
         DEFAULT_TIMEFRAME,
         assetInfo.fmpSymbol,
         DEEPSEEK_V4_1_FLASH_MODEL,
         locale,
         benchmarkFor(marketProfile, ticker)?.symbol
-    ).catch((error: unknown) => {
-        console.error(
-            '[SymbolPage] peekAnalysisStatic failed:',
-            redactDbErrorForLog(error)
-        );
-        return null;
-    });
+    )
+        .catch((error: unknown) => {
+            console.error(
+                '[SymbolPage] peekAnalysisStatic failed:',
+                redactDbErrorForLog(error)
+            );
+            return null;
+        })
+        // 지금 창의 분석이 없으면 최근 7일의 지난 분석을 seed로 쓴다. 클라이언트가 뒤에서 새 분석을 받아 갈아 끼운다.
+        .then(async cached => ({
+            seed: cached ?? (await peekPastAnalysisStatic(ticker, locale)),
+            isPast: cached === null,
+        }));
+    void analysisSeedPromise.catch(() => undefined);
     // 분석 카드 가격의 호가표(주식/ETF). 실패는 내부에서 'share'로 접히고 던지지 않으며, 한국 종목이
     // 아니면 I/O가 없다.
     const krxTickTablePromise = resolveKrxTickTableForDisplay(ticker);
@@ -226,19 +232,23 @@ export default async function SymbolPage({ params }: Props) {
     });
     // ISR이라 기본 타임프레임만 시드한다. `?tf=` 딥링크는 클라(`useUrlSearchParam`)가 하이드레이션 직후
     // 읽어 그 타임프레임 봉을 받는다.
-    const [hasBarsSeed, cachedAnalysis, headingBadge, krxTickTable] =
-        await Promise.all([
-            seedChartBars(queryClient, {
-                ticker,
-                segment,
-                marketProfile,
-                fmpSymbol: assetInfo.fmpSymbol,
-                quantizedBars: quantizedFactBars,
-            }),
-            cachedAnalysisPromise,
-            headingBadgePromise,
-            krxTickTablePromise,
-        ]);
+    const [
+        hasBarsSeed,
+        { seed: cachedAnalysis, isPast },
+        headingBadge,
+        krxTickTable,
+    ] = await Promise.all([
+        seedChartBars(queryClient, {
+            ticker,
+            segment,
+            marketProfile,
+            fmpSymbol: assetInfo.fmpSymbol,
+            quantizedBars: quantizedFactBars,
+        }),
+        analysisSeedPromise,
+        headingBadgePromise,
+        krxTickTablePromise,
+    ]);
     // 폴백 요약도 요청 로케일로 번역한다 — 상수였다면 `/en/AAPL`이 분석 실패 시 한국어 요약을 그린다.
     const initialAnalysis = normalizeAnalysisResponse(
         cachedAnalysis?.result ??
@@ -257,15 +267,12 @@ export default async function SymbolPage({ params }: Props) {
                     있고 프로즈보다 DOM에서 먼저 와 heading 위계(WCAG 1.3.1)가 유지된다. 다른 탭으로 가는
                     교차 링크는 레이아웃 헤더의 탭 바(anchor라 크롤러도 따라간다)가 맡는다.
 
-                    jail도 main도 스크롤 컨테이너가 아니다 — 차트 높이만 차트 컬럼이 `--symbol-chart-h`로
-                    잡고(ChartContent), 그 위 모든 단은 콘텐츠만큼 자란다. 스크롤러는 문서와 AI 패널 둘이다. */}
+                    main은 스크롤 컨테이너가 아니다 — 차트 높이만 차트 컬럼이 직접 잡고(ChartContent), 그 위 모든
+                    단은 콘텐츠만큼 자란다. 스크롤러는 문서와 데스크톱 AI 패널 둘이다. */}
                 <main className="flex flex-1 flex-col">
-                    {/* 모바일에서는 이 wrapper가 첫 뷰포트 높이를 확정하고 안쪽 flex 체인이 그 잔여를
-                        나눈다. 높이는 차트 높이(`--symbol-chart-h`)에 차트 위 판정 띠(`ConclusionStrip`,
-                        `--symbol-glance-h`)를 더한 값이다 — 띠가 차트를 줄이지 않고 아래로 내린다(UX-10).
-                        데스크톱(md+)에서는 높이를 놓고, 차트 컬럼과 AI 패널이 각자 `--symbol-chart-h`로 확정 높이를
-                        든다. */}
-                    <div className="flex h-[calc(var(--symbol-chart-h)+var(--symbol-glance-h))] shrink-0 flex-col md:h-auto">
+                    {/* 높이는 안쪽이 정한다: 모바일은 페이지 한 장이 스크롤하고, md+는 차트 컬럼과 AI 패널이 각자
+                        `--symbol-chart-h`로 확정 높이를 든다. */}
+                    <div className="flex shrink-0 flex-col">
                         <HydrationBoundary state={dehydrate(queryClient)}>
                             <SymbolPageClient
                                 symbol={segment}
@@ -283,9 +290,10 @@ export default async function SymbolPage({ params }: Props) {
                                 // 캐시 시드 여부와 무관하게 항상 true — 클라는 마운트 시 useAnalysis가
                                 // 재분석을 트리거한다(봇은 enqueue가 skip되어 생성되지 않는다).
                                 initialAnalysisFailed={true}
-                                // 진짜 캐시 HIT인지는 따로 넘긴다 — 참이면 클라가 진행 화면 없이 seed를 결과로 보이고
+                                // 진짜 분석(캐시 HIT 또는 지난 분석)인지는 따로 넘긴다 — 참이면 클라가 진행 화면 없이 seed를 결과로 보이고
                                 // 위 재시도를 조용히 보낸다(`useAnalysis`의 `hasCachedSeed`). 폴백 seed는 거짓이다.
                                 hasCachedSeed={cachedAnalysis !== null}
+                                isPastSeed={cachedAnalysis !== null && isPast}
                                 indicatorCount={skillCounts.indicators}
                                 skillCount={chartSkillTotal(skillCounts)}
                                 marketProfile={marketProfile}
@@ -337,13 +345,6 @@ export default async function SymbolPage({ params }: Props) {
                                 />
                             </div>
                         )}
-                    {/* 모바일 바텀시트 SSR 껍데기 — 아래 산문과 같은 이유로 영구 서버 sibling이다. Suspense
-                        fallback에 두면 경계가 풀리는 순간(하이드레이션) React가 이 서브트리를 지우는데 실제
-                        시트는 그보다 늦게 마운트돼 그 사이 화면 하단이 빈다. 실제 시트가 DOM에 들어오면
-                        `body:has([data-vaul-drawer])` 규칙으로 CSS만 사라진다(`MobileSheetPlaceholder` JSDoc). */}
-                    <MobileSheetPlaceholder
-                        label={tViews('mobileSheet.aiAnalysis')}
-                    />
                 </main>
             </RouteMessages>
         </>

@@ -35,7 +35,6 @@ import {
     POPULAR_TICKERS,
     TICKER_CATEGORIES,
 } from '@/shared/config/popular-tickers';
-import { HOME_POPULAR_ANCHOR_ID } from '@/shared/config/watchlist';
 import { defined } from '@/shared/test-utils/defined';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { PopularTickers } from '../PopularTickers';
@@ -58,24 +57,23 @@ function panelOf(name: string): HTMLElement {
 }
 
 describe('PopularTickers 구조', () => {
-    it('h2 하나와 그것으로 이름 붙은 nav 랜드마크, 홈 앵커 id를 가진다', () => {
-        render(<PopularTickers />);
+    it('접힌 줄의 제목으로 이름 붙은 nav 랜드마크이고 자기 제목과 앵커는 없다', () => {
+        const heading = koMessage('widgets.home.PopularTickers.heading');
+        render(
+            <>
+                <h2 id="popular-heading">{heading}</h2>
+                <PopularTickers labelledBy="popular-heading" />
+            </>
+        );
 
         expect(
-            screen.getByRole('heading', {
-                level: 2,
-                name: koMessage('widgets.home.PopularTickers.heading'),
-            })
-        ).toBeInTheDocument();
-        expect(
-            screen.getByRole('navigation', {
-                name: koMessage('widgets.home.PopularTickers.heading'),
-            })
-        ).toHaveAttribute('id', HOME_POPULAR_ANCHOR_ID);
+            screen.getByRole('navigation', { name: heading })
+        ).not.toHaveAttribute('id');
+        expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
     });
 
     it('탭은 미국 주식, 한국 주식, 암호화폐 순이고 미국이 기본이다', () => {
-        render(<PopularTickers />);
+        render(<PopularTickers labelledBy="popular-heading" />);
 
         const tabs = screen.getAllByRole('tab');
         expect(tabs.map(tab => tab.textContent)).toEqual([
@@ -96,7 +94,7 @@ describe('PopularTickers 구조', () => {
     });
 
     it('활성 패널만 보이고 나머지는 hidden이다', () => {
-        render(<PopularTickers />);
+        render(<PopularTickers labelledBy="popular-heading" />);
 
         expect(panelOf('미국 주식')).not.toHaveAttribute('hidden');
         expect(panelOf('한국 주식')).toHaveAttribute('hidden');
@@ -111,7 +109,9 @@ describe('PopularTickers 구조', () => {
  */
 describe('PopularTickers 크롤 커버리지', () => {
     it('활성 탭과 관계없이 모든 미국·한국·암호화폐 종목이 링크로 렌더된다', () => {
-        const { container } = render(<PopularTickers />);
+        const { container } = render(
+            <PopularTickers labelledBy="popular-heading" />
+        );
         const hrefs = hrefsIn(container);
 
         const expected = [
@@ -123,7 +123,7 @@ describe('PopularTickers 크롤 커버리지', () => {
     });
 
     it('모든 KR 인기 종목이 한국 패널 안에 있고 미국 패널에는 KR 종목이 없다', () => {
-        render(<PopularTickers />);
+        render(<PopularTickers labelledBy="popular-heading" />);
 
         const krPopular = POPULAR_TICKERS.filter(t => /\.K[SQ]$/.test(t));
         const krHrefs = hrefsIn(panelOf('한국 주식'));
@@ -139,7 +139,9 @@ describe('PopularTickers 크롤 커버리지', () => {
 
     it('접힌 카드도 DOM에 남는다(링크 수가 접기 전후로 같다)', async () => {
         const user = userEvent.setup();
-        const { container } = render(<PopularTickers />);
+        const { container } = render(
+            <PopularTickers labelledBy="popular-heading" />
+        );
         const before = container.querySelectorAll('a').length;
 
         await user.click(
@@ -164,7 +166,7 @@ describe('PopularTickers 접기', () => {
         );
 
     it('패널은 접힌 채 시작하고 4번째 이후 카드에만 숨김 클래스를 건다', () => {
-        render(<PopularTickers />);
+        render(<PopularTickers labelledBy="popular-heading" />);
         const panel = panelOf('미국 주식');
 
         expect(panel).toHaveAttribute('data-collapsed', 'true');
@@ -193,7 +195,7 @@ describe('PopularTickers 접기', () => {
 
     it('버튼은 aria-expanded와 aria-controls를 갖고 누르면 펼침/접힘이 바뀐다', async () => {
         const user = userEvent.setup();
-        render(<PopularTickers />);
+        render(<PopularTickers labelledBy="popular-heading" />);
         const panel = panelOf('미국 주식');
         const button = within(panel).getByRole('button', {
             name: koMessage('widgets.home.PopularTickers.expand'),
@@ -223,7 +225,7 @@ describe('PopularTickers 접기', () => {
         const scrollIntoView = vi.fn();
         Element.prototype.scrollIntoView = scrollIntoView;
         const user = userEvent.setup();
-        render(<PopularTickers />);
+        render(<PopularTickers labelledBy="popular-heading" />);
         const panel = panelOf('미국 주식');
 
         await user.click(
@@ -243,7 +245,7 @@ describe('PopularTickers 접기', () => {
     });
 
     it('카드가 3개 이하인 암호화폐 패널에는 버튼이 없다', () => {
-        render(<PopularTickers />);
+        render(<PopularTickers labelledBy="popular-heading" />);
 
         expect(CRYPTO_CATEGORIES.length).toBeLessThanOrEqual(3);
         expect(within(panelOf('암호화폐')).queryByRole('button')).toBeNull();
@@ -251,7 +253,7 @@ describe('PopularTickers 접기', () => {
 
     it('한 패널을 펼쳐도 다른 패널은 접힌 채다', async () => {
         const user = userEvent.setup();
-        render(<PopularTickers />);
+        render(<PopularTickers labelledBy="popular-heading" />);
 
         await user.click(
             within(panelOf('미국 주식')).getByRole('button', {
@@ -266,7 +268,7 @@ describe('PopularTickers 접기', () => {
 describe('PopularTickers 탭 전환', () => {
     it('탭을 누르면 그 패널이 보이고 앞 패널은 hidden이 된다', async () => {
         const user = userEvent.setup();
-        render(<PopularTickers />);
+        render(<PopularTickers labelledBy="popular-heading" />);
 
         await user.click(screen.getByRole('tab', { name: '한국 주식' }));
 
@@ -280,7 +282,7 @@ describe('PopularTickers 탭 전환', () => {
 
     it('화살표 키로 다음 탭으로 옮기고 활성화한다', async () => {
         const user = userEvent.setup();
-        render(<PopularTickers />);
+        render(<PopularTickers labelledBy="popular-heading" />);
 
         screen.getByRole('tab', { name: '미국 주식' }).focus();
         await user.keyboard('{ArrowRight}');
@@ -295,7 +297,9 @@ describe('PopularTickers 탭 전환', () => {
 
     it('비활성 탭 선택 후에도 서버가 낸 링크는 그대로다', async () => {
         const user = userEvent.setup();
-        const { container } = render(<PopularTickers />);
+        const { container } = render(
+            <PopularTickers labelledBy="popular-heading" />
+        );
         const before = hrefsIn(container);
 
         await user.click(screen.getByRole('tab', { name: '암호화폐' }));

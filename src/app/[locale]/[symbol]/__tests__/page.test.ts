@@ -3,6 +3,9 @@ const { mockGetSeoSnapshotsStatic } = vi.hoisted(() => ({
     mockGetSeoSnapshotsStatic: vi.fn(),
 }));
 
+vi.mock('@/entities/analysis/server/peekPastAnalysisStatic', () => ({
+    peekPastAnalysisStatic: vi.fn().mockResolvedValue(null),
+}));
 vi.mock('@/entities/seo-snapshot/server/getSnapshotStatic', () => ({
     getSeoSnapshotsStatic: mockGetSeoSnapshotsStatic,
 }));
@@ -166,6 +169,7 @@ import {
     generateMetadata,
     default as SymbolPage,
 } from '@/app/[locale]/[symbol]/page';
+import { peekPastAnalysisStatic } from '@/entities/analysis/server/peekPastAnalysisStatic';
 import { loadBarsData } from '@/entities/bars/server/loadBarsData';
 import { evaluateSymbolIndexability } from '@/entities/symbol-indexability/lib/evaluateSymbolIndexability';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
@@ -204,6 +208,7 @@ interface ClientSeedProps {
     initialAnalysis: unknown;
     initialAnalysisFailed: unknown;
     hasCachedSeed: unknown;
+    isPastSeed: unknown;
     initialLockedInfoDepth: unknown;
     seedHasFormingBarTrimmed: unknown;
     hasBarsSeed: unknown;
@@ -759,6 +764,35 @@ describe('Symbol page', () => {
             expect(props.hasCachedSeed).toBe(false);
         });
 
+        it('peek MISS여도 지난 분석이 있으면 그것을 seed로 쓰고 hasCachedSeed=true를 넘긴다', async () => {
+            mockPeekAnalysisCache.mockResolvedValue(null);
+            vi.mocked(peekPastAnalysisStatic).mockResolvedValueOnce({
+                result: { summary: 'past analysis' },
+                lockedInfoDepth: ['partial_detail'],
+            } as never);
+
+            const props = await getClientProps();
+
+            expect(props.hasCachedSeed).toBe(true);
+            expect(props.isPastSeed).toBe(true);
+            expect(props.initialAnalysis).toMatchObject({
+                summary: 'past analysis',
+            });
+            expect(props.initialLockedInfoDepth).toEqual(['partial_detail']);
+        });
+
+        it('peek HIT이면 지난 분석을 읽지 않는다', async () => {
+            vi.mocked(peekPastAnalysisStatic).mockClear();
+            mockPeekAnalysisCache.mockResolvedValue({
+                result: { summary: 'cached analysis' },
+            } as never);
+
+            const props = await getClientProps();
+
+            expect(props.isPastSeed).toBe(false);
+            expect(peekPastAnalysisStatic).not.toHaveBeenCalled();
+        });
+
         it('peek HIT의 lockedInfoDepth를 initialLockedInfoDepth로 그대로 전달한다', async () => {
             mockPeekAnalysisCache.mockResolvedValue({
                 result: { summary: 'cached analysis' },
@@ -894,22 +928,18 @@ describe('Symbol page', () => {
             ).toEqual([]);
         });
 
-        // The page no longer has a Suspense fallback branch to reserve height for —
-        // `SymbolPageClient` server-renders and its chart row carries
-        // `md:min-h-(--symbol-chart-h)` itself. The page's outer wrapper still fixes the
-        // first-viewport height on mobile.
-        // 높이는 차트 높이(`--symbol-chart-h`)에 모바일 판정 띠 높이(`--symbol-glance-h`, `ConclusionStrip`이 같은
-        // 변수로 자기 높이를 고정한다)를 더한 값이다 — 띠가 차트를 줄이지 않는다(UX-10).
-        it('keeps the chart wrapper that fixes the mobile first-viewport height', async () => {
+        // The page fixes no height at any width: on mobile the whole tab is one scrolling page, and the chart row
+        // reserves its own min height (`SymbolPageClient`).
+        it('leaves the chart wrapper at its natural height', async () => {
             mockPeekAnalysisCache.mockResolvedValue(null);
 
             const tree = await SymbolPage({
                 params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
             });
 
-            expect(JSON.stringify(tree)).toContain(
-                'flex h-[calc(var(--symbol-chart-h)+var(--symbol-glance-h))] shrink-0 flex-col md:h-auto'
-            );
+            const html = JSON.stringify(tree);
+            expect(html).toContain('"className":"flex shrink-0 flex-col"');
+            expect(html).not.toContain('h-[calc(var(--symbol-chart-h)');
         });
 
         it('does not render hidden keyword stuffing copy', async () => {

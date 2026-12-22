@@ -695,4 +695,49 @@ describe('OverallSnapshotProse — 기준일 표기 + 라이브 분석 상호참
             )
         ).not.toBeInTheDocument();
     });
+
+    describe('쉬운 글', () => {
+        const PLAIN = [
+            '12월 21일 종가 기준 애플 주가는 342.01달러입니다. 뚜렷한 방향이 없습니다. 거래량은 많지 않습니다.',
+            '회사는 돈을 잘 법니다. 영업이익이 차지하는 비율은 33.01%입니다.',
+            '종합하면 방향은 중립에 가깝습니다.',
+        ].join('\n\n');
+        const renderPlain = (duplicatesLiveWidget: boolean) =>
+            render(
+                <OverallSnapshotProse
+                    content={buildFixture({
+                        technicalBulletsKo: ['종가 342.01달러예요.'],
+                        fundamentalBulletsKo: ['영업이익률 33.01%예요.'],
+                    })}
+                    symbol="AAPL"
+                    displayName="Apple Inc."
+                    marketProfile="us-equity"
+                    plain={PLAIN}
+                    duplicatesLiveWidget={duplicatesLiveWidget}
+                />
+            );
+
+        it('라이브 위젯과 같은 주제 제목으로 나눈다', () => {
+            renderPlain(false);
+
+            expect(
+                screen
+                    .getAllByRole('heading', { level: 3 })
+                    .slice(0, 3)
+                    .map(heading => heading.textContent)
+            ).toEqual([
+                koMessage('shared.symbolTab.chart'),
+                koMessage('shared.symbolTab.company'),
+                koMessage('shared.symbolTab.overall'),
+            ]);
+        });
+
+        it('아래 위젯이 같은 분석을 보여 주면 섹션을 접을 수 있게 감싸고, 본문은 HTML에 남긴다', () => {
+            const { container } = renderPlain(true);
+
+            const section = container.querySelector('[data-snapshot-prose]');
+            expect(section?.querySelector('details')).not.toBeNull();
+            expect(section).toHaveTextContent('영업이익이 차지하는 비율은');
+        });
+    });
 });

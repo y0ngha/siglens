@@ -91,12 +91,13 @@ export async function unexpectedErrorResponse(
     );
 }
 
-/** `work`를 heartbeat가 붙은 SSE 응답으로 감싼다. 거절은 `genericErrorMessage`로 가려 내부 상세를 싣지 않는다. */
+/** `work`를 heartbeat가 붙은 SSE 응답으로 감싼다. `past`는 기다리는 동안 먼저 보낼 지난 분석이다. 거절은 `genericErrorMessage`로 가려 내부 상세를 싣지 않는다. */
 export function sseResponse<T>(
     work: Promise<T>,
-    genericErrorMessage: string
+    genericErrorMessage: string,
+    past?: Promise<unknown>
 ): Response {
-    return new Response(heartbeatStream(work, { genericErrorMessage }), {
+    return new Response(heartbeatStream(work, { genericErrorMessage, past }), {
         headers: SSE_HEADERS,
     });
 }

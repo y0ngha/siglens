@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import type { MarketBriefingResponse } from '@y0ngha/siglens-core';
 import { renderToString } from 'react-dom/server';
 import { IntlTestProvider } from '@/shared/test-utils/intlRenderWrapper';
 import { koMessage } from '@/shared/test-utils/koMessage';
@@ -117,6 +118,25 @@ describe('MarketSummaryPanel', () => {
     afterEach(() => {
         mockUseMarketSummary.mockReset();
         mockUseMarketBriefing.mockReset();
+    });
+
+    it('저장된 브리핑의 첫 문장을 맨 위에 보이고, 없으면 자리도 두지 않는다', () => {
+        mockUseMarketSummary.mockReturnValue(defaultSummaryReturn);
+        const seed = {
+            summary: '기술주가 0.8% 올랐어요. 금융주는 쉬었어요.',
+        } as MarketBriefingResponse;
+        const { container, unmount } = render(
+            <MarketSummaryPanel scope={TEST_SCOPE} peekSeed={seed} />
+        );
+        expect(container.querySelector('[data-market-lead]')).toHaveTextContent(
+            /^기술주가 0\.8% 올랐어요\.$/
+        );
+        unmount();
+
+        const { container: withoutSeed } = render(
+            <MarketSummaryPanel scope={TEST_SCOPE} />
+        );
+        expect(withoutSeed.querySelector('[data-market-lead]')).toBeNull();
     });
 
     it('renders skeleton while pending', () => {

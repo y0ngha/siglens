@@ -25,12 +25,12 @@ const INLINE_LINK_CLASS_NAME = cn(
 );
 
 /**
- * 차트 탭 AI 분석 패널 맨 아래("종합 분석 보기" 다음)에 본문과 같이 흐르는 "AI에게 묻기" 링크.
+ * 차트 탭의 "AI에게 묻기" 링크. AI 분석 영역 맨 아래("종합 분석 보기" 다음)에 본문과 같이 흐르고, 모바일 액션 바
+ * (`ChartMobileActionBar`)도 같은 링크를 쓴다.
  *
  * 떠 있는 `AskAiFab`과 같은 문구·같은 `ai.siglens.io/?q=…&ask=1` 대상이다. 누를 때만 열리므로 도착한 AI
- * 화면이 질문을 바로 보낸다(`aiAskUrl`의 `sendOnArrival`). 차트 탭에서는 이 링크가
- * 있으면 `globals.css`가 떠 있는 버튼을 숨긴다(`[data-ask-ai-inline]`). 모바일 시트의 PEEK 띠와
- * 데스크톱 패널 본문을 가리지 않으려는 것이다.
+ * 화면이 질문을 바로 보낸다(`aiAskUrl`의 `sendOnArrival`). 이 링크가 있는 화면에서는 `globals.css`가 떠 있는
+ * 버튼을 숨긴다(`[data-ask-ai-inline]`). 떠 있는 버튼이 액션 바와 분석 본문을 가리지 않게 하려는 것이다.
  *
  * 상호작용 상태가 없는 순수 링크라 `'use client'` 지시어를 두지 않는다. 접근성 이름은 보이는
  * 라벨 + 숨긴 "(새 탭)" 안내로 만든다(`AskAiFab`과 같은 이유).

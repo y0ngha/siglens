@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * 뉴스 카드 한 장 — 공유 `NewsCardShell`에 배지 줄·본문 섹션·스켈레톤을 채워 넣는다.
+ * 뉴스 카드 한 장 — 공유 `NewsCardShell`에 배지 줄·두 줄 요약·스켈레톤을 채워 넣는다.
  */
 import { useTranslations } from 'next-intl';
 import { useCurrentLocale } from '@/shared/i18n/LocaleContext';
@@ -12,7 +12,6 @@ import { buildNewsCardView } from '../../utils/newsCardView';
 import { AnalysisSkeleton } from './AnalysisSkeleton';
 import { ImpactBadge } from './ImpactBadge';
 import { NewsBodySkeleton } from './NewsBodySkeleton';
-import { NewsTextSection } from './NewsTextSection';
 import { SentimentBadge } from './SentimentBadge';
 
 interface NewsCardProps {
@@ -24,6 +23,10 @@ export function NewsCard({ item }: NewsCardProps) {
     const t = useTranslations('widgets.news');
     const locale = useCurrentLocale();
     const view = buildNewsCardView(item, locale);
+    // 목록은 훑어보는 자리다. AI 요약을 앞세워 두 줄만 보이고, 잘린 글도 HTML에는 그대로 남는다.
+    const excerpt = [view.summary, view.body]
+        .filter(text => text !== null)
+        .join(' ');
 
     return (
         <NewsCardShell
@@ -58,20 +61,11 @@ export function NewsCard({ item }: NewsCardProps) {
                 </div>
             }
             bodySection={
-                <>
-                    {view.body !== null && (
-                        <NewsTextSection
-                            label={t('NewsList.c67b87')}
-                            text={view.body}
-                        />
-                    )}
-                    {view.summary !== null && (
-                        <NewsTextSection
-                            label={t('NewsList.3ea27a')}
-                            text={view.summary}
-                        />
-                    )}
-                </>
+                excerpt !== '' && (
+                    <p className="mt-2 line-clamp-2 text-sm leading-relaxed wrap-break-word text-secondary-400">
+                        {excerpt}
+                    </p>
+                )
             }
             linkChildren={t('NewsList.850458')}
         />

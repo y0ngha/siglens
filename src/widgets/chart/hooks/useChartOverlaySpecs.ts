@@ -25,6 +25,7 @@ import {
 import { barTimesOf } from '@/entities/analysis/lib/overlayAlignment';
 import { CHART_COLORS } from '@/shared/lib/chartColors';
 import { CHART_OVERLAY_COLORS } from '@/shared/lib/chartOverlayStyle';
+import type { DrawnStarts } from '../utils/initialView';
 import { useLevelTitleTexts } from './useLevelTitleTexts';
 
 interface UseChartOverlaySpecsParams {
@@ -55,6 +56,8 @@ interface UseChartOverlaySpecsReturn {
      * 여백이 늘었다 줄며 `rightOffsetPixels`가 스크롤을 끝으로 되돌려 차트가 흔들린다.
      */
     levelTitles: string[];
+    /** 켜진 작도 항목마다 선이 시작하는 가장 이른 시각(epoch 초). */
+    drawnStarts: DrawnStarts;
     /** 연장할 수평 레벨이 하나라도 그려지는가 — "오른쪽 연장" 설정 노출 여부. */
     hasExtendableLevels: boolean;
     /** 패턴 항목별 팔레트 색 — 메뉴 항목 색 점과 같은 값. */
@@ -168,10 +171,25 @@ export function useChartOverlaySpecs({
         () => buildSpecs(highlightedOverlayKey),
         [buildSpecs, highlightedOverlayKey]
     );
+    const plainSpecs = useMemo(() => buildSpecs(null), [buildSpecs]);
     const levelTitles = useMemo(
-        () => buildSpecs(null).map(spec => spec.title),
-        [buildSpecs]
+        () => plainSpecs.map(spec => spec.title),
+        [plainSpecs]
     );
+    const drawnStarts = useMemo(() => {
+        const starts = new Map<string, number>();
+        for (const { itemKey, points } of plainSpecs) {
+            const [{ time }] = points;
+            starts.set(itemKey, Math.min(time, starts.get(itemKey) ?? time));
+        }
+        return starts;
+    }, [plainSpecs]);
 
-    return { specs, levelTitles, hasExtendableLevels, patternPalette };
+    return {
+        specs,
+        levelTitles,
+        drawnStarts,
+        hasExtendableLevels,
+        patternPalette,
+    };
 }

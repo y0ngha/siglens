@@ -1,12 +1,10 @@
 import 'server-only';
-import { extractProse } from '@/entities/analysis-translation/lib/proseFields';
 import { isE2E } from '@/shared/api/e2eEnv';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { Locale } from '@/shared/i18n/locales';
 import { PLAIN_PROMPT_VERSION, buildPlainPrompt } from './lib/buildPlainPrompt';
 import { collectFacts, type CurrencyCode } from './lib/collectFacts';
-import { buildAllowedNumbers } from './lib/guardPlainText';
-import { dropSupersededPaths } from './lib/supersededPaths';
+import { buildAllowedNumbers } from './lib/plainNumbers';
 import type { PlainGenerationKey } from './plainGenerationCoordination';
 import {
     coordinatePlainGeneration,
@@ -17,12 +15,9 @@ import {
     startPlainGeneration,
     type PlainGenerationContext,
 } from './server/plainGeneration';
+import { plainInputDigest, readPlainEntries } from './server/plainInput';
 import { tryReadPlainModelConfig } from './server/plainModel';
-import {
-    buildInputDigest,
-    findStored,
-    tryCreateRepository,
-} from './server/plainStore';
+import { findStored, tryCreateRepository } from './server/plainStore';
 
 /**
  * 자체 마감. `withDeadline`의 `Promise.race`가 **이미 끝난 뒤** 붙는 레이어라
@@ -175,7 +170,7 @@ export async function rewriteToPlainLanguage(
          * 원천에서 고쳤다. 산문을 하류에서 고쳐 쓰면 통화 기호마다 언어별
          * 접미사를 붙여야 하고, 그 접미사가 비-ko 산문에 한국어를 주입한다.
          */
-        const entries = dropSupersededPaths(extractProse(analysis));
+        const entries = readPlainEntries(analysis);
         if (entries.length === 0) return null;
 
         config = tryReadPlainModelConfig();
@@ -198,29 +193,14 @@ export async function rewriteToPlainLanguage(
         ]);
 
         const basePrompt = buildPlainPrompt({ entries, facts, locale });
-        // 키는 **현재가를 뺀** 프롬프트로 만든다. 현재가는 숫자 없는 분석(fundamental·news·
-        // financials)에만 실리는 실시간 시세라(`resolveCurrentPrice`), 프롬프트째 해시하면
-        // 장중(크립토는 상시) 시세가 움직일 때마다 같은 분석문이 새 키를 얻어 평이화를 다시
-        // 돌렸다 — 분석 1건이 아니라 조회 1분당 1~2회 과금. 기준일 문구(`asOf`)는 키에 남긴다:
-        // 그날 처음 만든 글을 그날 안에서 재사용하고(가격 앞에 그 날짜가 박혀 있어 참이다),
-        // 날짜나 장중→종가가 바뀌면 새로 만든다. 현재가가 없는 경로(technical 등)는
-        // `digestPrompt === basePrompt`라 기존 저장 행의 키가 그대로다.
-        const digestPrompt =
-            currentPrice === undefined
-                ? basePrompt
-                : buildPlainPrompt({
-                      entries,
-                      facts: collectFacts(
-                          analysis,
-                          symbol,
-                          currency,
-                          locale,
-                          undefined,
-                          asOf
-                      ),
-                      locale,
-                  });
-        const inputDigest = buildInputDigest(digestPrompt);
+        const inputDigest = plainInputDigest({
+            analysis,
+            entries,
+            symbol,
+            locale,
+            currency,
+            asOf,
+        });
 
         const repository = tryCreateRepository();
         const stored = await findStored(repository, locale, inputDigest);

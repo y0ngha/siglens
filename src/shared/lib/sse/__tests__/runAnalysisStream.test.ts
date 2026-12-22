@@ -36,6 +36,24 @@ afterEach(() => {
 });
 
 describe('runAnalysisStream', () => {
+    it('past 이벤트는 onPast로 넘기고 done까지 계속 기다린다', async () => {
+        const onPast = vi.fn();
+        fetchMock.mockResolvedValue(
+            sseResponse([
+                'event: past\ndata: {"result":{"summary":"지난"}}\n\n',
+                'event: past\ndata: {broken\n\nevent: done\ndata: {"result":{"status":"done"}}\n\n',
+            ])
+        );
+        const result = await runAnalysisStream({
+            type: 'technical',
+            params: { symbol: 'AAPL' },
+            messages: TEST_STREAM_MESSAGES,
+            onPast,
+        });
+        expect(onPast.mock.calls).toEqual([[{ summary: '지난' }]]);
+        expect(result).toEqual({ status: 'done' });
+    });
+
     it('done 결과에 modelFallback이 있으면 신호를 발행하고 결과는 그대로 돌려준다', async () => {
         const listener = vi.fn();
         const unsubscribe = subscribeAnalysisModelFallback(listener);

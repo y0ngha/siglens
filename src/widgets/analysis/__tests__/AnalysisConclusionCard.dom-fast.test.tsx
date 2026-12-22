@@ -1376,3 +1376,59 @@ describe('AnalysisConclusionCard 상위 시간대·시장 배경 줄', () => {
         ).toBeInTheDocument();
     });
 });
+
+describe('AnalysisConclusionCard — 모바일에서 판정 띠 아래에 놓일 때(summaryShownAbove)', () => {
+    const ANALYZED = {
+        ...analysisOf('bullish'),
+        analyzedAt: '2026-12-20T00:00:00.000Z',
+    } as AnalysisResponse;
+    const TITLE = koMessage('widgets.analysis.conclusion.title');
+
+    it('제목과 분석 시각을 한 줄에 두고 면책 문장의 빈 높이를 접는다', () => {
+        const { container } = render(
+            <AnalysisConclusionCard
+                {...BASE}
+                analysis={ANALYZED}
+                summaryShownAbove
+            />
+        );
+
+        const time = defined(container.querySelector('time'));
+        const line = screen.getByRole('heading', { name: TITLE }).parentElement
+            ?.parentElement;
+        expect(line).toContainElement(time);
+        expect(line).toHaveClass('max-md:flex', 'max-md:justify-between');
+        expect(
+            screen.getByText(koMessage('widgets.analysis.conclusion.caveat'))
+        ).toHaveClass('max-md:min-h-0');
+    });
+
+    // 띠가 같은 알림을 보이므로 여기서는 읽어 주기만 한다.
+    it('갱신 알림은 모바일에서 보이지 않되 읽어 주는 영역으로 남는다', () => {
+        const { container } = render(
+            <AnalysisConclusionCard
+                {...BASE}
+                analysis={ANALYZED}
+                refreshNotice="receiving"
+                summaryShownAbove
+            />
+        );
+
+        const live = defined(container.querySelector('[aria-live="polite"]'));
+        expect(live).toHaveClass('max-md:sr-only');
+        expect(live).toHaveTextContent(
+            koMessage('widgets.analysis.conclusion.refreshing')
+        );
+    });
+
+    it('띠가 없는 화면의 카드는 제목 아래 줄과 면책 문장 높이를 그대로 둔다', () => {
+        render(<AnalysisConclusionCard {...BASE} analysis={ANALYZED} />);
+
+        const line = screen.getByRole('heading', { name: TITLE }).parentElement
+            ?.parentElement;
+        expect(line).not.toHaveClass('max-md:flex');
+        expect(
+            screen.getByText(koMessage('widgets.analysis.conclusion.caveat'))
+        ).not.toHaveClass('max-md:min-h-0');
+    });
+});

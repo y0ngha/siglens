@@ -62,7 +62,7 @@ function SuggestionCards({ label, cards }: SuggestionCardsProps) {
                                         {title}{' '}
                                     </span>
                                 )}
-                                <span className="line-clamp-2 break-words">
+                                <span className="line-clamp-1 break-words sm:line-clamp-2">
                                     {text}
                                 </span>
                             </span>
@@ -143,29 +143,52 @@ interface CapabilityItem {
  */
 const CARD = cn(
     AI_RAISED_CONTROL,
-    'group flex min-h-14 w-full items-center justify-between gap-3 rounded-lg px-4 py-3 text-left text-sm leading-5 text-secondary-200 hover:text-secondary-100'
+    'group flex min-h-14 w-full items-center justify-between gap-3 rounded-lg px-4 py-2 text-left text-sm leading-5 text-secondary-200 hover:text-secondary-100 sm:py-3'
 );
 
-interface EmptyStateIntroProps {
+/**
+ * Top of the first screen of a new conversation, and of the landing page
+ * crawlers index: the two-tone headline the main site's hero uses, then one
+ * line on what the assistant can reach. The logo tile and the `SIGLENS AI`
+ * eyebrow wait for `sm` and up — on a phone the header right above already
+ * says the name, and the example questions must land on the first screen.
+ */
+function EmptyStateIntro() {
+    const t = useTranslations('widgets.agent-chat');
+    const locale = useResolvedLocale();
+    return (
+        <div className="flex w-full max-w-3xl flex-col items-center text-center">
+            <SiglensMark size="lg" className="mb-5 max-sm:hidden" />
+            <p className="mb-3 flex items-center gap-2 font-mono text-xs font-semibold tracking-[0.2em] text-primary-400 uppercase max-sm:hidden">
+                <span translate="no">{brandAiName(locale)}</span>
+                <BetaBadge />
+            </p>
+            <h1 className="text-2xl font-semibold tracking-tight text-balance text-secondary-50 sm:text-4xl">
+                {t('EmptyState.headlineLead')}{' '}
+                <span className="block text-primary-400">
+                    {t('EmptyState.headlineAccent')}
+                </span>
+            </h1>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-pretty text-secondary-300 sm:mt-4 sm:text-[15px]">
+                {t('EmptyState.description')}
+            </p>
+        </div>
+    );
+}
+
+interface EmptyStateNotesProps {
     readonly signedIn: boolean;
     readonly loginHref: string;
 }
 
 /**
- * Top of the first screen of a new conversation, and of the landing page
- * crawlers index. It carries the siglens identity the rest of the chat is quiet
- * about: the logo tile, the mono `SIGLENS AI` eyebrow with the Beta tag, the
- * two-tone headline the main site's hero uses (the chart grid behind it is
- * `EmptyState`'s). Then what the assistant can reach. Guests get one quiet line on what
- * signing in adds (no daily question limit, saved conversations — the same
- * words as the signup benefits) instead of a login wall.
- *
- * `EmptyState` puts it above the cards; the composer stays at the bottom,
- * where it also sits once the conversation starts.
+ * Below the questions: the data the assistant reads, and for guests one quiet
+ * line on what signing in adds (no daily question limit, saved conversations —
+ * the same words as the signup benefits) instead of a login wall. Background,
+ * not something to press first, so it never pushes the questions down.
  */
-function EmptyStateIntro({ signedIn, loginHref }: EmptyStateIntroProps) {
+function EmptyStateNotes({ signedIn, loginHref }: EmptyStateNotesProps) {
     const t = useTranslations('widgets.agent-chat');
-    const locale = useResolvedLocale();
     const capabilities: readonly CapabilityItem[] = [
         { Icon: QuoteIcon, label: t('EmptyState.capQuotes') },
         { Icon: CandlesIcon, label: t('EmptyState.capIndicators') },
@@ -174,37 +197,21 @@ function EmptyStateIntro({ signedIn, loginHref }: EmptyStateIntroProps) {
         { Icon: GlobeIcon, label: t('EmptyState.capWeb') },
     ];
     return (
-        <div className="w-full max-w-3xl">
-            <div className="flex flex-col items-center text-center">
-                <SiglensMark size="lg" className="mb-5" />
-                <p className="mb-3 flex items-center gap-2 font-mono text-xs font-semibold tracking-[0.2em] text-primary-400 uppercase">
-                    <span translate="no">{brandAiName(locale)}</span>
-                    <BetaBadge />
-                </p>
-                <h1 className="text-3xl font-semibold tracking-tight text-balance text-secondary-50 sm:text-4xl">
-                    {t('EmptyState.headlineLead')}{' '}
-                    <span className="block text-primary-400">
-                        {t('EmptyState.headlineAccent')}
-                    </span>
-                </h1>
-                <p className="mt-4 max-w-xl text-[15px] leading-6 text-pretty text-secondary-300">
-                    {t('EmptyState.description')}
-                </p>
-                <ul
-                    aria-label={t('EmptyState.capabilitiesLabel')}
-                    className="mt-5 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-secondary-400"
-                >
-                    {capabilities.map(({ Icon, label }) => (
-                        <li
-                            key={label}
-                            className="inline-flex items-center gap-1.5"
-                        >
-                            <Icon className="size-3.5 text-primary-400" />
-                            {label}
-                        </li>
-                    ))}
-                </ul>
-            </div>
+        <div className="mt-8 w-full max-w-3xl">
+            <ul
+                aria-label={t('EmptyState.capabilitiesLabel')}
+                className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-secondary-400"
+            >
+                {capabilities.map(({ Icon, label }) => (
+                    <li
+                        key={label}
+                        className="inline-flex items-center gap-1.5"
+                    >
+                        <Icon className="size-3.5 text-primary-400" />
+                        {label}
+                    </li>
+                ))}
+            </ul>
             {signedIn ? null : (
                 <p className="mt-6 text-center text-xs leading-5 text-pretty text-secondary-400">
                     {t('EmptyState.guestNote')}{' '}
@@ -221,7 +228,6 @@ function EmptyStateIntro({ signedIn, loginHref }: EmptyStateIntroProps) {
 }
 
 interface EmptyStateCardsProps {
-    readonly localePrefix: string;
     readonly onPick: (text: string) => void;
     /** "차트 사진으로 묻기" 카드 — 입력창의 이미지 첨부 창을 연다(보내지 않는다). */
     readonly onAttachImage: () => void;
@@ -237,15 +243,13 @@ interface EmptyStateCardsProps {
 }
 
 /**
- * Below the intro on the first screen: questions to start from, then the
- * links to `/about` and the benchmark. The default cards are one per thing the
+ * Below the intro on the first screen: questions to start from. The default cards are one per thing the
  * assistant can do, each with its name and an example question; pressing one
  * sends the example — sendable by anyone. The chart-photo card opens the
  * composer's image picker instead. Members' AI suggestions replace them when
  * there are any.
  */
 function EmptyStateCards({
-    localePrefix,
     onPick,
     onAttachImage,
     signedIn,
@@ -304,8 +308,9 @@ function EmptyStateCards({
         ? t('EmptyState.suggestionsLabel')
         : t('EmptyState.examplesLabel');
     return (
-        <div className="w-full max-w-3xl">
-            <h2 className="mt-6 mb-3 text-center text-xs font-medium text-secondary-400">
+        <div className="mt-5 w-full max-w-3xl sm:mt-6">
+            {/* 모바일은 이 한 줄을 읽어 주기만 한다 — 질문 다섯 개가 모두 입력창 위 첫 화면에 들어와야 한다. */}
+            <h2 className="text-center text-xs font-medium text-secondary-400 max-sm:sr-only sm:mb-3">
                 {label}
             </h2>
             {signedIn && suggestions ? (
@@ -324,11 +329,24 @@ function EmptyStateCards({
             ) : (
                 <SuggestionCards label={label} cards={fallback} />
             )}
+        </div>
+    );
+}
+
+interface EmptyStateLinksProps {
+    readonly localePrefix: string;
+}
+
+/** 화면 맨 끝의 소개와 벤치마크 링크. */
+function EmptyStateLinks({ localePrefix }: EmptyStateLinksProps) {
+    const t = useTranslations('widgets.agent-chat');
+    return (
+        <>
             {/* How it works, the data it reads and the FAQ live on `/about`
                     (spec 2026-09-19-ai-about-page-design): this screen stays a
                     place to start typing. Same host, so plain relative links.
                     The benchmark link only appears once the page is public. */}
-            <p className="mt-10 flex flex-wrap justify-center gap-x-2">
+            <p className="mt-4 flex flex-wrap justify-center gap-x-2">
                 <a href={`${localePrefix}/about`} className={FOOT_LINK}>
                     {t('EmptyState.aboutLink')}
                     <ArrowUpRightIcon className={FOOT_LINK_ICON} />
@@ -343,21 +361,29 @@ function EmptyStateCards({
                     </a>
                 ) : null}
             </p>
-        </div>
+        </>
     );
 }
 
-type EmptyStateProps = EmptyStateIntroProps & EmptyStateCardsProps;
+type EmptyStateProps = EmptyStateNotesProps &
+    EmptyStateLinksProps &
+    EmptyStateCardsProps;
 
 /**
- * The first screen of a new conversation: the intro, then the cards, centred
- * in the body above the composer. One root owns the chart-paper grid and the
+ * The first screen of a new conversation: the intro, the cards, then the notes
+ * and links. On a phone it starts at the top so the example questions are on
+ * the first screen; from `sm` up it is centred above the composer. One root owns the chart-paper grid and the
  * brand glow so they sit at the top of the whole screen, as on the main
  * site's hero.
  */
-export function EmptyState({ signedIn, loginHref, ...cards }: EmptyStateProps) {
+export function EmptyState({
+    signedIn,
+    loginHref,
+    localePrefix,
+    ...cards
+}: EmptyStateProps) {
     return (
-        <div className="relative isolate flex flex-1 flex-col items-center justify-center overflow-hidden px-4 py-12 sm:py-16">
+        <div className="relative isolate flex flex-1 flex-col items-center overflow-hidden px-4 py-6 sm:justify-center sm:py-16">
             {/* Chart-paper grid fading out from the top, plus a low brand glow —
                 the atmosphere of the main site's hero, kept faint enough that
                 the questions stay the loudest thing on screen. */}
@@ -369,8 +395,10 @@ export function EmptyState({ signedIn, loginHref, ...cards }: EmptyStateProps) {
                 aria-hidden="true"
                 className="pointer-events-none absolute top-0 left-1/2 -z-10 h-72 w-[40rem] max-w-full -translate-x-1/2 -translate-y-1/3 rounded-full bg-primary-500/15 blur-3xl"
             />
-            <EmptyStateIntro signedIn={signedIn} loginHref={loginHref} />
+            <EmptyStateIntro />
             <EmptyStateCards signedIn={signedIn} {...cards} />
+            <EmptyStateNotes signedIn={signedIn} loginHref={loginHref} />
+            <EmptyStateLinks localePrefix={localePrefix} />
         </div>
     );
 }
