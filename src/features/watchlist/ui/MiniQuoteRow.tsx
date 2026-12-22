@@ -99,41 +99,64 @@ export function MiniTrend({ symbol, enabled, className }: MiniTrendProps) {
     );
 }
 
-interface SymbolWithTrendProps {
+/** 0.05% 미만이 "0.0"으로 반올림돼 닿은 것처럼 읽히지 않게 한다. */
+function distanceText(percent: number): string {
+    return percent < 0.1 ? '<0.1' : percent.toFixed(1);
+}
+
+/** 행이 심볼 옆에 붙이는 분석 요약. */
+export interface MiniOutlookProps {
+    /** 흐름 한 단어(강세·약세·보합). 홈 카드만 넘긴다. */
+    trendLabel?: string | null;
+    /** 저장된 분석의 저항선 가격. 등급이 가렸거나 없으면 `null`. */
+    resistance?: number | null;
+}
+
+interface SymbolWithTrendProps extends MiniOutlookProps {
     symbol: string;
-    trendLabel: string | null;
+    quotesEnabled: boolean;
     className?: string;
 }
 
 /**
- * 심볼 줄. 흐름 단어가 있으면 같은 줄 끝에 붙인다 — 줄이 이미 있으므로 흐름이 늦게 와도 행 높이가 바뀌지 않는다.
- * 색은 싣지 않는다. 옆의 등락률이 이미 방향 색을 쓰므로(오늘 하락, 흐름 강세처럼) 두 색이 다투지 않게 한다.
+ * 심볼 줄. 저항선이 현재가 위에 있으면 남은 거리를, 아니면 흐름 단어를 같은 줄 끝에 붙인다 — 줄이 이미 있으므로 늦게
+ * 와도 행 높이가 바뀌지 않는다. 색은 싣지 않는다. 옆의 등락률이 이미 방향 색을 쓰므로(오늘 하락, 흐름 강세처럼) 두 색이
+ * 다투지 않게 한다.
  */
 export function SymbolWithTrend({
     symbol,
-    trendLabel,
+    quotesEnabled,
+    trendLabel = null,
+    resistance = null,
     className,
 }: SymbolWithTrendProps) {
+    const t = useTranslations('features.watchlist');
+    const { quote } = useWatchlistQuote(symbol, quotesEnabled);
+    const price = quote?.price ?? 0;
+    const label =
+        resistance !== null && price > 0 && resistance > price
+            ? t('home.toResistance', {
+                  percent: distanceText(((resistance - price) / price) * 100),
+              })
+            : trendLabel;
     return (
         <span className={cn('flex min-w-0 items-baseline gap-2', className)}>
             <span className="shrink-0 font-mono text-xs text-secondary-400">
                 {symbol}
             </span>
-            {trendLabel !== null && (
+            {label !== null && (
                 <span className="truncate text-xs text-secondary-300">
-                    {trendLabel}
+                    {label}
                 </span>
             )}
         </span>
     );
 }
 
-interface MiniQuoteRowProps {
+interface MiniQuoteRowProps extends MiniOutlookProps {
     item: WatchlistPreviewItem;
     quotesEnabled: boolean;
     onNavigate?: () => void;
-    /** 흐름 한 단어(강세·약세·보합). 홈 카드만 넘긴다. 없으면(`null`·생략) 심볼만 둔다. */
-    trendLabel?: string | null;
 }
 
 /** 헤더 팝오버·모바일 시트·홈 모바일 카드의 한 행. 행 전체가 종목 페이지 링크다. */
@@ -141,7 +164,8 @@ export function MiniQuoteRow({
     item,
     quotesEnabled,
     onNavigate,
-    trendLabel = null,
+    trendLabel,
+    resistance,
 }: MiniQuoteRowProps) {
     return (
         <li>
@@ -157,7 +181,9 @@ export function MiniQuoteRow({
                     </span>
                     <SymbolWithTrend
                         symbol={item.symbol}
+                        quotesEnabled={quotesEnabled}
                         trendLabel={trendLabel}
+                        resistance={resistance}
                         className="mt-0.5"
                     />
                 </span>

@@ -234,9 +234,39 @@
                 "365a70": "此分享链接已过期",
                 "7c95d5": "共享的分析已超过保存期限，或链接不存在。请在 {v0} 直接查看最新分析。"
             },
-            "analysisSample": {
-                "heading": "{v0} 图表分析",
-                "link": "查看 {v0} 价格区间"
+            "analysisCards": {
+                "analyzedOn": "{date}的分析",
+                "atYearHigh": "持平",
+                "belowYearHigh": "低{percent}%",
+                "fearGreed": "恐惧与贪婪",
+                "flow": {
+                    "deathCross": "50日均线跌破了200日均线。",
+                    "down": "走势向下。",
+                    "downBoth": "短期和长期都在下跌。",
+                    "flat": "没有明确方向。",
+                    "goldenCross": "50日均线升破了200日均线。",
+                    "longDown": "长期走势向下。",
+                    "longUp": "长期走势向上。",
+                    "up": "走势向上。",
+                    "upBoth": "短期和长期都在上涨。"
+                },
+                "heading": "现在的走势",
+                "lastClose": "收盘 {price}",
+                "move": {
+                    "monthDown": "近一个月下跌了{percent}%。",
+                    "monthUp": "近一个月上涨了{percent}%。",
+                    "nearHigh": "接近一年最高价。",
+                    "nearLow": "接近一年最低价。",
+                    "recentDown": "最近5天下跌了{percent}%。",
+                    "recentUp": "最近5天上涨了{percent}%。",
+                    "steady": "价格与一个月前相近。"
+                },
+                "notAnalyzed": "尚未分析，按指标计算",
+                "open": "查看价位",
+                "pattern": "形态",
+                "signal": "信号",
+                "start": "开始分析",
+                "yearHigh": "较一年最高价"
             },
             "error": {
                 "729779": "临时错误",
@@ -1551,6 +1581,7 @@
                 "heading": "我的自选股",
                 "more": "查看更多 {v0} 个",
                 "popular": "查看热门股票",
+                "toResistance": "距阻力位{percent}%",
                 "viewAll": "查看全部",
                 "searchCta": "搜索股票"
             },
@@ -5947,6 +5978,10 @@
                 "invalidation": "趋势失效价",
                 "resistance": "阻力位",
                 "support": "支撑区间"
+            },
+            "HomeCardCarousel": {
+                "autoAdvance": "自动切换卡片",
+                "stocks": "股票"
             },
             "PopularTickers": {
                 "collapse": "收起",

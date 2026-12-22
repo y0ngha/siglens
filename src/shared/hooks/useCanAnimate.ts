@@ -11,9 +11,8 @@ function subscribeMotion(onChange: () => void): () => void {
 }
 
 /**
- * 재생 애니메이션을 돌려도 되는지. 서버·하이드레이션 첫 렌더는 항상 `false`(완성된 정적
+ * 저절로 움직이는 화면(백테스트 재생, 홈 카드 넘기기)을 돌려도 되는지. 서버·하이드레이션 첫 렌더는 항상 `false`(완성된 정적
  * 프레임)이고, 클라이언트에서 `prefers-reduced-motion: reduce`가 아닐 때만 `true`다.
- * `useReplayPlayback`이 소비한다.
  */
 export function useCanAnimate(): boolean {
     return useSyncExternalStore(

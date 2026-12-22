@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { useCanAnimate } from '../useCanAnimate';
+import { useCanAnimate } from '@/shared/hooks/useCanAnimate';
 
 describe('useCanAnimate', () => {
     const listeners = new Set<(event: MediaQueryListEvent) => void>();

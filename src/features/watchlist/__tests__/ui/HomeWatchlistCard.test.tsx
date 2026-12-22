@@ -195,7 +195,9 @@ describe('HomeWatchlistCard', () => {
             (_, i) => `S${i}`
         );
         setWatchlist(many);
-        trends.useWatchlistTrends.mockReturnValue({ S1: 'bearish' });
+        trends.useWatchlistTrends.mockReturnValue({
+            S1: { trend: 'bearish', support: null, resistance: null },
+        });
         render(<HomeWatchlistCard />);
 
         expect(trends.useWatchlistTrends).toHaveBeenLastCalledWith(

@@ -310,6 +310,20 @@ export const StarListIcon = ({ filled = false, className }: StarIconProps) => (
     </Icon>
 );
 
+/** 저절로 넘어가는 것을 멈춘다. */
+export const PauseIcon = ({ className }: IconProps) => (
+    <Icon className={className}>
+        <path d="M9 5v14M15 5v14" />
+    </Icon>
+);
+
+/** 멈춘 것을 다시 돌린다. */
+export const PlayIcon = ({ className }: IconProps) => (
+    <Icon className={className}>
+        <path d="M7 5l12 7-12 7z" />
+    </Icon>
+);
+
 interface BellIconProps extends IconProps {
     readonly filled?: boolean;
 }

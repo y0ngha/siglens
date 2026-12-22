@@ -139,7 +139,7 @@ test.describe('home page', () => {
             '[role="tabpanel"]:not([hidden]) h3:visible'
         );
 
-        await expect(titles).toHaveCount(3);
+        await expect(titles).toHaveCount(1);
         const button = popular.getByRole('button', {
             name: koMessage('widgets.home.PopularTickers.expand'),
         });
@@ -149,7 +149,8 @@ test.describe('home page', () => {
         await expect(
             popular.getByRole('button', { name: '접기' })
         ).toHaveAttribute('aria-expanded', 'true');
-        expect(await titles.count()).toBeGreaterThan(3);
+        // 접힌 PC 화면이 보이는 6장보다 많다 — 숨은 업종이 모두 펼쳐졌다.
+        expect(await titles.count()).toBeGreaterThan(6);
     });
 
     /** FAQ는 접혀 있되 첫 문항(브랜드 소개 답변)만 열려 있고, 나머지는 누르면 열린다. */

@@ -5,7 +5,7 @@ vi.mock('@/features/watchlist/hooks/useWatchlistQuote', () => quote);
 const trends = vi.hoisted(() => ({ useWatchlistTrends: vi.fn() }));
 vi.mock('@/features/watchlist/hooks/useWatchlistTrends', () => trends);
 
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { HomeWatchlistItems } from '@/features/watchlist/ui/home/HomeWatchlistItems';
 
 const ROWS = [
@@ -52,6 +52,32 @@ describe('HomeWatchlistItems', () => {
         expect(trends.useWatchlistTrends).toHaveBeenLastCalledWith(
             ['AAPL', 'MSFT'],
             true
+        );
+    });
+
+    it.each([
+        ['현재가 아래에 있으면 흐름을', 95, '강세'],
+        ['현재가 위에 있으면 거리를', 110, '저항선까지 10.0%'],
+        ['바로 위에 있으면 0으로 줄이지 않고', 100.02, '저항선까지 <0.1%'],
+        ['가려졌으면 흐름을', null, '강세'],
+    ])('저항선이 %s 보인다', (_case, resistance, text) => {
+        viewport.useIsBelowLg.mockReturnValue(true);
+        quote.useWatchlistQuote.mockReturnValue({
+            quote: { price: 100, changePct: 1, trend: [1, 2] },
+            isSettled: true,
+        });
+        trends.useWatchlistTrends.mockReturnValue({
+            AAPL: { trend: 'bullish', support: 90, resistance },
+        });
+        render(
+            <HomeWatchlistItems
+                tab="watchlist"
+                rows={ROWS}
+                moreHref="/watchlist"
+            />
+        );
+        expect(screen.getByRole('link', { name: /애플/ })).toHaveTextContent(
+            text
         );
     });
 });

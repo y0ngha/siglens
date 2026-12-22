@@ -21,9 +21,9 @@ vi.mock('@/features/ticker-search/ui/SymbolSearchPanel', () => ({
     SymbolSearchPanel: () => null,
 }));
 vi.mock('@/shared/ui/JsonLd', () => ({ JsonLd: () => null }));
-// "실제 분석 한 건"은 분석 캐시를 읽는다 — 이 파일의 관심사가 아니라 캐시 없음(블록 없음)으로 둔다.
-vi.mock('@/app/[locale]/(home)/_lib/loadHomeAnalysisSample', () => ({
-    loadHomeAnalysisSample: vi.fn(async () => null),
+// 종목 카드 로더는 이력과 봉을 읽는다 — 이 파일의 관심사가 아니라 카드 없음으로 둔다.
+vi.mock('@/app/[locale]/(home)/_lib/loadHomeAnalysisCards', () => ({
+    loadHomeAnalysisCards: vi.fn(async () => []),
 }));
 // "오늘의 시장" 로더는 FMP·DB 캐시를 읽는다 — 이 파일의 관심사(메타·마크업)와 무관하니 빈 값으로 둔다.
 vi.mock('@/app/[locale]/(home)/_lib/loadHomeTodayMarket', () => ({
@@ -193,41 +193,30 @@ describe('홈 관심종목 카드 배치', () => {
         expect(flat).toContain('"className":"flex flex-col"');
     });
 
-    it('실제 분석 한 건은 캐시가 있을 때 히어로 바로 다음, 관심종목 카드와 같은 열 맨 앞에 들어간다', async () => {
+    it('종목 카드는 있을 때 히어로 바로 다음, 관심종목 카드와 같은 열 맨 앞에 들어간다', async () => {
         const { default: Home } = await import('../(home)/page');
-        const { loadHomeAnalysisSample } =
-            await import('@/app/[locale]/(home)/_lib/loadHomeAnalysisSample');
-        vi.mocked(loadHomeAnalysisSample).mockResolvedValueOnce({
-            symbol: 'MSFT',
-            model: {
-                trend: 'bullish',
-                resistance: { kind: 'none' },
-                support: { kind: 'none' },
-                invalidation: null,
-                isPlanVoid: false,
-            },
-            summary: '요약 문장이에요.',
-            analyzedAt: null,
-        });
+        const { loadHomeAnalysisCards } =
+            await import('@/app/[locale]/(home)/_lib/loadHomeAnalysisCards');
+        vi.mocked(loadHomeAnalysisCards).mockResolvedValueOnce([
+            { symbol: 'MSFT' },
+        ] as never);
         const tree = await Home({ params: Promise.resolve({ locale: 'ko' }) });
         const flat = JSON.stringify(tree, (_key, value) =>
             typeof value === 'function' ? value.name : value
         );
-        const sample = flat.indexOf('"HomeAnalysisSample"');
+        const sample = flat.indexOf('"HomeAnalysisCards"');
         expect(sample).toBeGreaterThan(-1);
         expect(flat.indexOf('HomeHero')).toBeLessThan(sample);
         expect(sample).toBeLessThan(flat.indexOf('"data-home-watchlist"'));
-        // 이름은 검색 빈 화면과 같은 인기 종목 표에서 찾는다.
-        expect(flat).toContain('"name":"마이크로소프트"');
     });
 
-    it('분석 캐시가 없으면 실제 분석 블록을 두지 않는다', async () => {
+    it('카드가 없으면 종목 카드 구역을 두지 않는다', async () => {
         const { default: Home } = await import('../(home)/page');
         const tree = await Home({ params: Promise.resolve({ locale: 'ko' }) });
         const flat = JSON.stringify(tree, (_key, value) =>
             typeof value === 'function' ? value.name : value
         );
-        expect(flat).not.toContain('"HomeAnalysisSample"');
+        expect(flat).not.toContain('"HomeAnalysisCards"');
     });
 
     it('globals.css가 회원 힌트와 다시 온 사람 표식으로 관심종목 카드를 맨 앞으로 올린다', async () => {

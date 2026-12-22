@@ -163,19 +163,19 @@ describe('PopularTickers 접기', () => {
             h3 => h3.closest('div[class*="border-l-2"]') as HTMLElement
         );
 
-    it('패널은 접힌 채 시작하고 4번째 이후 카드에만 숨김 클래스를 건다', () => {
+    it('패널은 접힌 채 시작하고 2번째 이후 카드에만 숨김 클래스를 건다', () => {
         render(<PopularTickers />);
         const panel = panelOf('미국 주식');
 
         expect(panel).toHaveAttribute('data-collapsed', 'true');
         const cards = cardsOf(panel);
         expect(cards.length).toBe(US_CATEGORIES.length);
-        // 모바일 3개, md 4개, lg 6개까지는 보인다.
-        cards.slice(0, 3).forEach(card => {
-            expect(card.className).not.toMatch(/data-\[collapsed=true\]/);
-        });
-        expect(cards[3]?.className).toContain(
-            'group-data-[collapsed=true]/grid:max-md:hidden'
+        // 모바일 1개, md 4개, lg 6개까지는 보인다.
+        expect(cards[0]?.className).not.toMatch(/data-\[collapsed=true\]/);
+        [1, 2, 3].forEach(index =>
+            expect(cards[index]?.className).toContain(
+                'group-data-[collapsed=true]/grid:max-md:hidden'
+            )
         );
         [4, 5].forEach(index =>
             expect(cards[index]?.className).toContain(

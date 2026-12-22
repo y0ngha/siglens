@@ -234,9 +234,39 @@
                 "365a70": "This share link has expired.",
                 "7c95d5": "The shared analysis has passed its retention period or the link does not exist. Check the latest analysis directly on {v0}."
             },
-            "analysisSample": {
-                "heading": "{v0} chart analysis",
-                "link": "View {v0} price levels"
+            "analysisCards": {
+                "analyzedOn": "Analysis as of {date}",
+                "atYearHigh": "At the high",
+                "belowYearHigh": "{percent}% below",
+                "fearGreed": "Fear & Greed",
+                "flow": {
+                    "deathCross": "The 50-day average moved below the 200-day.",
+                    "down": "The trend is down.",
+                    "downBoth": "It is falling in both the short and long term.",
+                    "flat": "There is no clear direction.",
+                    "goldenCross": "The 50-day average moved above the 200-day.",
+                    "longDown": "The long-term trend is down.",
+                    "longUp": "The long-term trend is up.",
+                    "up": "The trend is up.",
+                    "upBoth": "It is rising in both the short and long term."
+                },
+                "heading": "What stocks are doing now",
+                "lastClose": "Close {price}",
+                "move": {
+                    "monthDown": "Down {percent}% over the past month.",
+                    "monthUp": "Up {percent}% over the past month.",
+                    "nearHigh": "It is close to its one-year high.",
+                    "nearLow": "It is close to its one-year low.",
+                    "recentDown": "Down {percent}% in the last 5 days.",
+                    "recentUp": "Up {percent}% in the last 5 days.",
+                    "steady": "The price is close to a month ago."
+                },
+                "notAnalyzed": "Not analyzed yet, from indicators",
+                "open": "See price levels",
+                "pattern": "Pattern",
+                "signal": "Signal",
+                "start": "Start analysis",
+                "yearHigh": "From one-year high"
             },
             "error": {
                 "729779": "Temporary Error",
@@ -1551,6 +1581,7 @@
                 "heading": "My Watchlist",
                 "more": "View {v0} more",
                 "popular": "View Popular Stocks",
+                "toResistance": "{percent}% to resistance",
                 "viewAll": "View All",
                 "searchCta": "Search stocks"
             },
@@ -5947,6 +5978,10 @@
                 "invalidation": "Invalidation Price",
                 "resistance": "Resistance",
                 "support": "Support zone"
+            },
+            "HomeCardCarousel": {
+                "autoAdvance": "Advance cards automatically",
+                "stocks": "Stocks"
             },
             "PopularTickers": {
                 "collapse": "Show less",

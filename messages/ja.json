@@ -234,9 +234,39 @@
                 "365a70": "この共有リンクは期限切れです",
                 "7c95d5": "共有された分析の保管期間が過ぎたか、存在しないリンクです。{v0}で最新の分析を直接ご確認ください。"
             },
-            "analysisSample": {
-                "heading": "{v0} チャート分析",
-                "link": "{v0}の価格帯を見る"
+            "analysisCards": {
+                "analyzedOn": "{date}時点の分析",
+                "atYearHigh": "同じ水準",
+                "belowYearHigh": "{percent}%下",
+                "fearGreed": "恐怖と欲望",
+                "flow": {
+                    "deathCross": "50日平均が200日平均を下回りました。",
+                    "down": "下落の流れです。",
+                    "downBoth": "短期でも長期でも下落の流れです。",
+                    "flat": "はっきりした方向はありません。",
+                    "goldenCross": "50日平均が200日平均を上回りました。",
+                    "longDown": "長期では下落の流れです。",
+                    "longUp": "長期では上昇の流れです。",
+                    "up": "上昇の流れです。",
+                    "upBoth": "短期でも長期でも上昇の流れです。"
+                },
+                "heading": "いまの流れ",
+                "lastClose": "終値 {price}",
+                "move": {
+                    "monthDown": "この1か月で{percent}%下がりました。",
+                    "monthUp": "この1か月で{percent}%上がりました。",
+                    "nearHigh": "1年の高値に近い水準です。",
+                    "nearLow": "1年の安値に近い水準です。",
+                    "recentDown": "直近5日は{percent}%下がりました。",
+                    "recentUp": "直近5日は{percent}%上がりました。",
+                    "steady": "1か月前とほぼ同じ価格です。"
+                },
+                "notAnalyzed": "分析前、指標から計算",
+                "open": "価格帯を見る",
+                "pattern": "パターン",
+                "signal": "シグナル",
+                "start": "分析を始める",
+                "yearHigh": "1年の高値から"
             },
             "error": {
                 "729779": "一時エラー",
@@ -1551,6 +1581,7 @@
                 "heading": "マイウォッチリスト",
                 "more": "他{v0}件を見る",
                 "popular": "人気銘柄を見る",
+                "toResistance": "レジスタンスラインまで{percent}%",
                 "viewAll": "すべて表示",
                 "searchCta": "銘柄を検索する"
             },
@@ -5947,6 +5978,10 @@
                 "invalidation": "トレンド無効化価格",
                 "resistance": "レジスタンスライン",
                 "support": "サポート帯"
+            },
+            "HomeCardCarousel": {
+                "autoAdvance": "カードを自動でめくる",
+                "stocks": "銘柄"
             },
             "PopularTickers": {
                 "collapse": "閉じる",

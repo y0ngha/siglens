@@ -234,9 +234,39 @@
                 "365a70": "이 공유 링크는 만료됐어요",
                 "7c95d5": "공유된 분석의 보관 기간이 지났거나 없는 링크예요. {v0}에서 최신 분석을 직접 확인하세요."
             },
-            "analysisSample": {
-                "heading": "{v0} 차트 분석",
-                "link": "{v0} 가격대 보기"
+            "analysisCards": {
+                "analyzedOn": "{date} 기준 분석",
+                "atYearHigh": "같은 수준",
+                "belowYearHigh": "{percent}% 아래",
+                "fearGreed": "공포 탐욕",
+                "flow": {
+                    "deathCross": "50일 평균이 200일 평균 아래로 내려왔어요.",
+                    "down": "내려오는 흐름이에요.",
+                    "downBoth": "짧게 봐도 길게 봐도 내려오는 흐름이에요.",
+                    "flat": "뚜렷한 방향이 없어요.",
+                    "goldenCross": "50일 평균이 200일 평균을 넘어섰어요.",
+                    "longDown": "길게는 내려오는 흐름이에요.",
+                    "longUp": "길게는 오르는 흐름이에요.",
+                    "up": "오르는 흐름이에요.",
+                    "upBoth": "짧게 봐도 길게 봐도 오르는 흐름이에요."
+                },
+                "heading": "지금 이런 흐름이에요",
+                "lastClose": "종가 {price}",
+                "move": {
+                    "monthDown": "한 달 동안 {percent}% 내렸어요.",
+                    "monthUp": "한 달 동안 {percent}% 올랐어요.",
+                    "nearHigh": "1년 최고가에 가까워요.",
+                    "nearLow": "1년 최저가에 가까워요.",
+                    "recentDown": "최근 5일은 {percent}% 내렸어요.",
+                    "recentUp": "최근 5일은 {percent}% 올랐어요.",
+                    "steady": "한 달 전과 비슷한 가격이에요."
+                },
+                "notAnalyzed": "분석 전, 지표로 계산",
+                "open": "가격대 보기",
+                "pattern": "패턴",
+                "signal": "신호",
+                "start": "분석 시작하기",
+                "yearHigh": "1년 최고가보다"
             },
             "error": {
                 "729779": "일시 오류",
@@ -1701,6 +1731,7 @@
                 "more": "{v0}개 더 보기",
                 "popular": "인기 종목 보기",
                 "searchCta": "종목 검색하기",
+                "toResistance": "저항선까지 {percent}%",
                 "viewAll": "전체 보기"
             },
             "page": {
@@ -6158,6 +6189,10 @@
                 "invalidation": "흐름이 깨지는 가격",
                 "resistance": "저항선",
                 "support": "지지 구간"
+            },
+            "HomeCardCarousel": {
+                "autoAdvance": "카드 자동으로 넘기기",
+                "stocks": "종목"
             },
             "PopularTickers": {
                 "collapse": "접기",

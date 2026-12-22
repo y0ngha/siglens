@@ -1,9 +1,21 @@
 [
     {
-        "file": "src/app/[locale]/(home)/_lib/loadHomeAnalysisSample.ts",
-        "line": 63,
+        "file": "src/app/[locale]/(home)/_lib/loadHomeAnalysisCards.ts",
+        "line": 150,
         "reason": "developer-diagnostic",
-        "text": "`[home-analysis-sample] ${symbol} peek 실패 — 다음 종목으로 넘어간다`"
+        "text": "[home-analysis-cards] 분석 조회 실패 — 계산한 값만 보인다"
+    },
+    {
+        "file": "src/app/[locale]/(home)/_lib/loadHomeAnalysisCards.ts",
+        "line": 167,
+        "reason": "developer-diagnostic",
+        "text": "[home-analysis-cards] 신호 조회 실패 — 인기 종목으로 채운다"
+    },
+    {
+        "file": "src/app/[locale]/(home)/_lib/loadHomeAnalysisCards.ts",
+        "line": 198,
+        "reason": "developer-diagnostic",
+        "text": "`[home-analysis-cards] ${symbol} 봉 조회 실패 — 다음 종목으로 메운다`"
     },
     {
         "file": "src/app/[locale]/(home)/_lib/loadHomeTodayMarket.ts",
@@ -529,13 +541,13 @@
     },
     {
         "file": "src/entities/analysis/actions/peekCachedTrendsAction.ts",
-        "line": 139,
+        "line": 148,
         "reason": "developer-diagnostic",
         "text": "`[peekCachedTrends] ${symbol} 읽기 실패 — 흐름을 비운다`"
     },
     {
         "file": "src/entities/analysis/actions/peekCachedTrendsAction.ts",
-        "line": 149,
+        "line": 158,
         "reason": "developer-diagnostic",
         "text": "[peekCachedTrends] 흐름 조회 실패:"
     },

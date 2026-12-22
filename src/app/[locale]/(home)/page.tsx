@@ -25,7 +25,7 @@ import { loadGuideCategoryCopy } from '@/views/guide/lib/guideCopy';
 import { resolveMeterDailySymbols } from '@/widgets/analysis/utils/meterDailySymbols';
 import { PopularTickers } from '@/widgets/home/PopularTickers';
 import { toSkillShowcaseItems } from '@/widgets/home/utils/toSkillShowcaseItems';
-import { HomeAnalysisSample } from './_components/HomeAnalysisSample';
+import { HomeAnalysisCards } from './_components/HomeAnalysisCards';
 import { HomeHero } from './_components/HomeHero';
 import { HomeMarketReports } from './_components/HomeMarketReports';
 import { HomeMethodBand } from './_components/HomeMethodBand';
@@ -35,7 +35,7 @@ import { HERO_POPULAR_SYMBOLS } from './_lib/heroPopularSymbols';
 import { buildHomeFaq } from './_lib/homeJsonLd';
 import { buildHomeJsonLdNodes } from './_lib/homeJsonLdNodes';
 import { loadShowcase, loadSkillCounts } from './_lib/homeSkills';
-import { loadHomeAnalysisSample } from './_lib/loadHomeAnalysisSample';
+import { loadHomeAnalysisCards } from './_lib/loadHomeAnalysisCards';
 import { loadHomeMarketReports } from './_lib/loadHomeMarketReports';
 import { loadHomeTodayMarket } from './_lib/loadHomeTodayMarket';
 import { toTodayMarketView } from './_lib/todayMarketView';
@@ -99,7 +99,7 @@ export const revalidate = 3600;
 /**
  * 홈(`/`). 데이터(스킬 개수·기법 목록·오늘의 시장·번역)를 모으고 섹션을 배치한다.
  *
- * 섹션 순서는 "먼저 하는 일 → 카탈로그" 순이다. 검색(히어로, 아래 인기 종목 칩) → 실제 분석 한 건(캐시가 있을 때만) →
+ * 섹션 순서는 "먼저 하는 일 → 카탈로그" 순이다. 검색(히어로, 아래 인기 종목 칩) → 넘겨 보는 종목 카드 10장 →
  * 오늘의 시장(공포탐욕·신호 허브·메일 카드 자리) → 내 관심종목(회원과 관심종목·최근 본 종목이 있는 비회원은 CSS로
  * 검색 바로 아래) → 시황 → 가격대 산정 방식 띠(+닫힌 기법 목록) →
  * 인기 종목(시장 탭) → FAQ(접힘). 카탈로그성 섹션(기법 카드, 업종 카드, FAQ)은 접거나 탭으로 줄이되
@@ -127,20 +127,20 @@ export default async function Home({ params }: HomeRouteProps) {
     ]);
     // 번역 묶음과 합치지 않는다 — 가드(`serverDataSuspenseBoundaries`)가 스킬 개수와 기법 목록을
     // 한 `Promise.all`에서 읽는 구조를 고정하고, 이미 각 묶음 안에서 병렬이다.
-    // "오늘의 시장"·가이드 분류 라벨·실제 분석 한 건은 그 묶음 바깥에서 병렬로 함께 기다린다 — 안쪽 묶음 모양은 그대로다.
+    // "오늘의 시장"·가이드 분류 라벨·종목 카드는 그 묶음 바깥에서 병렬로 함께 기다린다 — 안쪽 묶음 모양은 그대로다.
     // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
     const [
         [skillCounts, showcaseSkills],
         todayMarket,
         marketReports,
         guideCopy,
-        analysisSample,
+        analysisCards,
     ] = await Promise.all([
         Promise.all([loadSkillCounts(), loadShowcase()]),
         loadHomeTodayMarket(),
         loadHomeMarketReports(),
         loadGuideCategoryCopy(locale),
-        loadHomeAnalysisSample(locale),
+        loadHomeAnalysisCards(locale),
     ]);
     // 표에 없는 심볼은 티커로 둔다 — 누락 자체는 `popularPreview.test.ts`가 네 로케일에서 막는다.
     const popularName = (symbol: string): string => {
@@ -193,18 +193,18 @@ export default async function Home({ params }: HomeRouteProps) {
                             name: popularName(symbol),
                         }))}
                     />
-                    {/* 실제 분석 한 건·오늘의 시장·메일 카드·내 관심종목은 한 flex 열이다. 회원(첫 페인트 전
+                    {/* 종목 카드·오늘의 시장·메일 카드·내 관심종목은 한 flex 열이다. 회원(첫 페인트 전
                         `<html data-auth-hint>`)과 관심종목·최근 본 종목이 있는 비회원(`<html data-home-symbols>`)은 CSS가
                         관심종목 카드를 맨 앞(검색 바로 아래)으로 올린다(`globals.css`의 `[data-home-watchlist]`).
-                        DOM 순서는 모두 같아서 크롤러와 처음 온 사람은 실제 분석과 오늘의 시장을 먼저 보고, 표식은
+                        DOM 순서는 모두 같아서 크롤러와 처음 온 사람은 종목 카드와 오늘의 시장을 먼저 보고, 표식은
                         본문보다 먼저 서므로 하이드레이션 전후로 자리가 바뀌지 않는다. */}
                     <div className="flex flex-col">
-                        {/* 실제 분석 한 건 — 처음 온 사람이 누르기 전에 무엇을 얻는지 본다. 캐시만 읽고, 없으면 그리지 않는다. */}
-                        {analysisSample !== null && (
+                        {/* 넘겨 보는 종목 카드 — 처음 온 사람이 누르기 전에 무엇을 얻는지 본다. 저장된 값만 읽고, 없으면 그리지 않는다. */}
+                        {analysisCards.length > 0 && (
                             <div className="relative mt-8 sm:mt-10">
-                                <HomeAnalysisSample
-                                    sample={analysisSample}
-                                    name={popularName(analysisSample.symbol)}
+                                <HomeAnalysisCards
+                                    cards={analysisCards}
+                                    locale={locale}
                                 />
                             </div>
                         )}

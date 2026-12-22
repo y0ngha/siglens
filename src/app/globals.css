@@ -1034,6 +1034,31 @@ body:has([data-home-hero-search]) [data-header-search] {
 }
 
 /*
+ * 홈 카드 이름표의 채움. 이 애니메이션이 카드 한 장의 시간을 재고, 끝나면 다음 카드로 넘어간다
+ * (`HomeCardCarousel`의 `onAnimationEnd`). 움직임 줄이기 설정에서도 사용자가 직접 켰으면 돌아야 하므로 끄지 않는다 —
+ * 그때는 저절로 켜지지 않는다(`useCardCarousel`).
+ */
+.home-card-timer {
+    animation: home-card-fill 6s linear forwards;
+}
+
+/* 위의 전역 움직임 줄이기 규칙(0.01ms)이 걸리면 채움이 바로 끝나 카드가 쉬지 않고 넘어간다. 시간을 되돌린다. */
+@media (prefers-reduced-motion: reduce) {
+    .home-card-timer {
+        animation-duration: 6s !important;
+    }
+}
+
+@keyframes home-card-fill {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
+
+/*
  * 다른 라우트로 떠나는 중에는 모바일 분석 시트를 감춘다.
  *
  * 루트 pending 슬롯(`RoutePendingSlot`)은 떠나온 페이지를 `hidden`으로 가리고 목적지
