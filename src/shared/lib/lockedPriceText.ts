@@ -1,6 +1,7 @@
 /**
  * 등급이 볼 수 없는 가격 자리에 core가 넣는 표시. core `filterAnalysisResult`가 비회원에게 보이는 글(요약, 패턴·전략
  * 설명)에서 지지·저항·진입·손절·목표 가격을 말하는 숫자를 이것으로 바꾼다. core가 이 값을 내보내지 않아 옮겨 적었다.
+ * 실제 core와 같은지는 `lockedPriceText.contract.test.ts`가 본다.
  */
 export const LOCKED_PRICE_TEXT = '•••';
 

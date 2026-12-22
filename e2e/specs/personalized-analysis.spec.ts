@@ -213,5 +213,15 @@ test.describe('personalized-analysis badge (authed storageState)', () => {
         await expect(analysisAside(page).getByTestId(BADGE_TESTID)).toHaveCount(
             0
         );
+
+        // 회원은 비회원에게 뺀 가격 문장까지 읽는다(비회원 쪽은 symbol-analysis.spec.ts).
+        await expect(
+            analysisAside(page).getByText('가까운 지지선은 190달러예요.')
+        ).toBeVisible();
+        await expect(
+            analysisAside(page).getByText(
+                koMessage('widgets.analysis.panel.lockedSentences')
+            )
+        ).toHaveCount(0);
     });
 });
