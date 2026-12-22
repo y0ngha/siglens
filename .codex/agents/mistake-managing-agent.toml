@@ -39,14 +39,21 @@ yarn rules:size
 Record the total and the headroom (budget minus total, from the root `CLAUDE.md` line `Rule-document budget`). Remember `bytes_before`.
 This step runs before anything else, but it never blocks the exit-early paths below.
 
-### 1. Read fix-log.md
+### 1. Count the entries of fix-log.md
 
 ```bash
-# Check file exists and is non-empty before reading
-[ -s docs/__agents_only__/fix-log.md ] && cat docs/__agents_only__/fix-log.md || echo "EMPTY"
+F=docs/__agents_only__/fix-log.md
+[ -s $F ] || echo "EMPTY"
+grep -c '^## ' $F      # number of entries; Step 6.1 needs it again
+# rule IDs with two or more entries, over the whole file (a rule that moved to another file keeps its ID)
+grep -E '^(- )?Rule:' $F | grep -oE '[.]md#[A-Z][A-Z0-9]*-[0-9]+' | sed 's/.*#//' | sort | uniq -c | sort -rn | awk '$1 > 1'
+tail -c 12000 $F       # the newest entries
 ```
 
-If the output is `EMPTY` or the file contains only the `# Fix Log` header with no entry blocks, emit a `done` exit signal with `promoted: 0` immediately — nothing to process (new fields: zeros and empty lists, `bytes_after` equal to `bytes_before`).
+Do not print the whole file. It is longer than one tool output, so you would see only its start and miss the repeats.
+To read the entries of a group, find their lines with `grep -n` and read those ranges.
+
+If the output is `EMPTY` or the entry count is 0, emit a `done` exit signal with `promoted: 0` immediately — nothing to process (new fields: zeros and empty lists, `bytes_after` equal to `bytes_before`).
 
 ### 2. Parse Violations — Rule-Based Grouping
 
@@ -56,9 +63,9 @@ Each fix-log entry has a `Rule:` field that references a rule from the project d
 **Group entries by the `Rule:` field using the following procedure:**
 
 1. Extract the `Rule:` value from each entry.
-2. If it contains a `FILE#ID` reference (e.g., `CONVENTIONS.md#CS-5`), use that reference as the group key.
+2. If it contains a `FILE#ID` reference (e.g., `CONVENTIONS.md#CS-5`), use its ID as the group key. Step 1 has already counted these.
 3. Otherwise normalize it to a short English kebab-case slug of the core concept, prefixed by the document name
-   (e.g., `CONVENTIONS.md extract-repeated-patterns`).
+   (e.g., `CONVENTIONS.md extract-repeated-patterns`), and grep its key terms over the whole file to find earlier entries of the same kind.
 4. Group entries that share the same key.
 
 Group by the `Rule:` field only: the `Violation:` field is free text that differs every time.
@@ -67,7 +74,8 @@ Count occurrences of each group.
 
 ### 3. Identify Recurring Patterns
 
-Select groups that have **2 or more entries**.
+Select groups that have **2 or more entries** and take them largest first, until five are promoted or already documented in this run.
+A group you leave in the log (`local_only`, `mechanize`, `over_budget`) does not count toward the five: go on to the next one.
 
 If no group reaches the threshold of 2, set `promoted = 0` and go directly to Step 7 (Completion).
 
@@ -150,9 +158,9 @@ If all entries happen to be promoted, leave the file with only the header:
 
 ### 6.1 Verify fix-log.md Integrity (Required)
 
-After all deletions, read fix-log.md and verify:
+After all deletions, verify:
 - The `# Fix Log` header still exists
-- All non-promoted entries are still present
+- `grep -c '^## '` gives the count from Step 1 minus the blocks you removed (more when another session appended in the meantime)
 - No blank `## [...]` headers remain without content
 
 If verification fails, emit a `failed` exit signal.

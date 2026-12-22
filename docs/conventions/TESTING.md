@@ -82,7 +82,7 @@ A `describe()` name describes only the precondition or feature shared by all its
 
 #### TE-20 — it() names match what the assertions verify
 
-An overstated name hides incomplete coverage. Rename the test or add assertions until they match. Titles that say "all", "every" or "remaining" verify the full set through derived logic (the complement of a list, not a second hardcoded list), and a title must not claim a path (for example a locale switch) the test never exercises. Applies to unit, integration and E2E tests.
+A name reads as a sentence, not as a code expression. An overstated name hides incomplete coverage. Rename the test or add assertions until they match. Titles that say "all", "every" or "remaining" verify the full set through derived logic (the complement of a list, not a second hardcoded list), and a title must not claim a path (for example a locale switch) the test never exercises. Applies to unit, integration and E2E tests.
 
 - ❌ `it('uses 32_768 for remaining Gemini models', () => hardcodedGeminiList.forEach(...))` — misses new additions.
 - ✅ `it('default budget for unclassified Gemini models', () => derived.forEach(...))`.
@@ -219,6 +219,7 @@ Use exact matchers when the value is deterministic, avoid compound boolean asser
 - Imprecise matchers (`toBeGreaterThan(0)`, `toBeDefined()`) let 0, 2 and 10 all pass when the count is always 1. ❌ `expect(items.length).toBeGreaterThan(0)` ✅ `expect(items.length).toBe(1)`.
 - `||`/`&&`/ternary inside `expect` passes on several failure modes. ❌ `expect(arg === undefined || arg.force !== true).toBe(true)` ✅ `expect(firstArgs?.[4]).toEqual({ force: false })`.
 - Additive behavior (layer A persists, layer B appended) asserts both parts.
+- No `expect` inside an `if`: when the condition is false, the test passes without checking anything.
 - Check that the serialized or compared value can carry the property under test. ❌ `expect(JSON.stringify(result)).not.toContain('boom')` to prove an `Error` is absent (an `Error` serializes to `{}`, so it always passes) ✅ assert on `result` directly (`expect(result).not.toBeInstanceOf(Error)`, or its `message`).
 - Regression bounds are tight: a `>=` bound that the broken code also satisfies is vacuous. Use equality or the narrowest bound, and revert-check it against the broken implementation. A test added alongside a fix that still passes on the pre-fix code is not a pin: name it as path coverage, not as a regression guard for the fix.
 - A test exercises the path its title claims and asserts every half of that claim. A "throws/rejects" test makes the callee itself reject (a callee that catches the error never reaches the path), and a "shows X without Y" test asserts both X present and Y absent.

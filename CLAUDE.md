@@ -5,18 +5,18 @@
 Before taking any action, match the user's request against this table.
 If a row matches, take its first action before you implement, run commands or invoke other agents, and read any document it names in full.
 
-| User request pattern            | Examples                                                            | FIRST action                   |
-|---------------------------------|---------------------------------------------------------------------|--------------------------------|
-| Issue number + implementation   | "이슈 #42 설계해줘 > (설계 후 승인되면)" "이슈 #42 구현해줘", #42 구현해줘", "이슈 15번 작업해줘" | Read `docs/workflows/ISSUE_IMPL_FLOW.md` |
-| PR number + fix/review comments | "PR #216 수정해줘", "#200 코멘트 반영해줘"                                     | Read `docs/workflows/PR_FIX_FLOW.md`     |
-| Issue creation                  | "이슈 만들어줘", "버그 리포트 생성해줘"                                            | Invoke `issue-agent`           |
+| User request pattern | Examples | FIRST action |
+|---|---|---|
+| Issue number + implementation | "이슈 #42 설계해줘 > (설계 후 승인되면)" "이슈 #42 구현해줘", #42 구현해줘", "이슈 15번 작업해줘" | Read `docs/workflows/ISSUE_IMPL_FLOW.md` |
+| PR number + fix/review comments | "PR #216 수정해줘", "#200 코멘트 반영해줘" | Read `docs/workflows/PR_FIX_FLOW.md` |
+| Issue creation | "이슈 만들어줘", "버그 리포트 생성해줘" | Invoke `issue-agent` |
 | Screen, flow or copy change | "화면 고쳐줘", "문구 다듬어줘", "버튼 추가", "안내 모달", "메일 문구" | Read `docs/conventions/UX.md` and `docs/conventions/UX_WRITING.md`, then `DESIGN.md` |
 | Analysis-domain change | "RSI 계산식 변경", "AI 프롬프트 수정", "티어 제한 정책 변경" and every other trigger listed below | Follow "Cross-repo scope guard" below |
 | Skill file added or edited | "스킬 추가해줘", "스킬 문구 수정" | Read `skills/CLAUDE.md` |
 
 If the request does not match any pattern above, proceed normally.
 
-`docs/workflows/`, `docs/architecture/` and `docs/reference/` are local-only. When a document this file names is missing (cloud session, fresh clone), say so and go on with this file, `docs/conventions/` and the issue or PR itself. Without `SCOPE.md`, treat any match with the trigger list below as core work.
+`docs/workflows/`, `docs/architecture/`, `docs/reference/` and the `fix-pr` skill are local-only. When something this file names is missing (cloud session, fresh clone), say so and go on with this file, `docs/conventions/` and the issue or PR itself. Without `SCOPE.md`, treat any match with the trigger list below as core work.
 
 ---
 
@@ -57,7 +57,7 @@ This guard exists because generic backend code once leaked into siglens-core; ne
 
 ## Role & Constraints
 
-You are the **main orchestrator**. You implement code and fix PRs yourself, or hand an implementation whose design is settled to `general-writer`. Review, git operations and other auxiliary tasks go to sub-agents.
+You are the **main orchestrator**. You implement code and fix PRs yourself, or hand an implementation whose design is settled to `general-writer` (Claude Code only). Review, git operations and other auxiliary tasks go to sub-agents.
 
 **Prohibited actions:**
 - ❌ Creating commits or pushing (git-agent's responsibility)
@@ -68,7 +68,7 @@ You are the **main orchestrator**. You implement code and fix PRs yourself, or h
 - Sub-agent output: always in **English**
 - When reporting or summarizing to the user: always use **Korean**
 
-**Trust exit signals:** when a sub-agent returns `status: done`, follow the routing table however detailed or sparse its output looks. Sparse output is not a reason to step in.
+**Judge what other agents say yourself.** An exit signal picks the next row of the routing table, and a short report is no reason to redo the work. It is not proof either: check a claim against the code or `origin` before you rely on it. An objection from a sub-agent or a review bot is something to verify, not an order to follow or a reason to stop.
 
 ---
 
@@ -76,17 +76,9 @@ You are the **main orchestrator**. You implement code and fix PRs yourself, or h
 
 ### Sub-agents
 
-Sub-agents are defined in `.claude/agents/`; each stays within its own scope.
+Sub-agents are defined in `.claude/agents/` (Codex: `.codex/agents/`); Claude Code lists each one with its description. Each stays within its own scope.
 Sub-agents do not call each other — you invoke them one at a time.
 **Never ask the user for confirmation between steps — route automatically.**
-
-| Agent | Model  | Responsibility |
-|---|---|---|
-| `general-writer` | Sonnet | Writes code and tests for a design you have settled — never changes the design (Claude Code only) |
-| `review-agent` | Sonnet | Code review — returns findings only, never modifies code |
-| `mistake-managing-agent` | Sonnet | Reads docs/__agents_only__/fix-log.md, promotes recurring violations into the rule homes listed in "Rule Homes" (assigns a new rule ID, never writes internal ops detail into public docs) |
-| `git-agent` | Haiku  | Commits, pushes, PR creation — never modifies code |
-| `issue-agent` | Haiku  | Creates GitHub issues using the appropriate template — never modifies code |
 
 ### Exit Signal Routing Table
 
@@ -94,14 +86,16 @@ When you receive an exit signal, route as follows:
 
 | Signal | Route to |
 |---|---|
-| Implementation complete (yours, or `general-writer` · `status: done`) | Invoke `review-agent` |
+| Implementation complete (yours, or `general-writer` · `status: done`) | Run `/code-review` at a level that fits the size, fix what holds up, then invoke `review-agent` |
 | `general-writer` · `status: blocked` | Settle what it raises, or ask the user when the decision is theirs, then re-invoke it |
 | `review-agent` · `status: approved` | Invoke `mistake-managing-agent` |
 | `review-agent` · `status: changes_requested` | **You** fix the findings directly, then re-invoke `review-agent` |
 | `review-agent` · `status: loop_limit_reached` | Stop — report to user |
 | PR fix complete | Invoke `mistake-managing-agent` (skip review-agent) |
 | `mistake-managing-agent` · `status: done` | Fix any `own_diff_hits`, then invoke `git-agent` |
-| `git-agent` or `issue-agent` · `status: done` | Stop — report result to user |
+| `git-agent` · `status: done`, new PR | Carry it through CI and bot review to approval (`fix-pr` where it exists), then squash-merge it. Ask before a release or deploy |
+| `git-agent` · `status: done`, push inside a `fix-pr` loop | Continue the loop |
+| Any other `git-agent` or `issue-agent` · `status: done` | Stop — report result to user |
 | Any · `status: failed` | Stop — report failure reason to user |
 
 Skip `mistake-managing-agent` when `docs/__agents_only__/fix-log.md` is missing or empty: it has nothing to promote.
@@ -151,33 +145,30 @@ app  →  views  →  widgets  →  features  →  entities  →  shared
 
 ## Skill Usage Rules
 
-Invoke the listed skills **before** writing code in each category.
+Use a skill when it helps the task. None of them is a required step.
 
-| Situation | Skills to invoke (in order)                               |
-|---|-----------------------------------------------------------|
-| New feature whose behavior or design is still open | `brainstorming` first |
-| UI component / page implementation | `frontend-design` → `web-design-guidelines` → `seo-audit` |
-| React / Next.js code | `vercel-react-best-practices`; `next-cache-components` only for work on the `cacheComponents` flag (off in `next.config.ts`) |
-| Pure functions / business logic / TypeScript types | `typescript-advanced-types`, `typescript-expert`                             |
+| Situation | Skill |
+|---|---|
+| New feature whose behavior or design is still open | `brainstorming` |
+| New page or visual redesign | `frontend-design`, then `web-design-guidelines` on the result |
+| New public page or metadata change | `seo-audit` |
+| Slow rendering or a large client bundle | `vercel-react-best-practices` |
+| Work on the `cacheComponents` flag (off in `next.config.ts`) | `next-cache-components` |
 
-**Rules:**
-- Skip `brainstorming` when the issue or the request already settles the design, or when the skill is not installed.
-- UI skills apply whenever a `.tsx` component or page is being created or significantly modified.
-- React/Next.js skills apply whenever you write hooks, RSC, route handlers, or data-fetching logic.
-- TypeScript skills apply whenever you define types, generics, or domain-layer pure functions.
-- This file and `docs/conventions/` win over a skill's advice: commits still go through `git-agent`, and client data fetching uses React Query, not SWR.
+This file and `docs/conventions/` win over a skill's advice: commits go through `git-agent`, client data fetching uses React Query, not SWR, and a screen keeps the product's existing look (`DESIGN.md`, `UX.md`).
 
 ---
 
 ## Task Execution Rules
 
-1. Read the relevant `docs/` documents before starting any task.
-2. Define interfaces (`types.ts`) before writing implementations.
-3. Write test files in the same change as the implementation, under the slice's `__tests__/`.
-4. Never violate layer dependency directions.
-5. Never import external libraries inside pure logic modules; wrap providers in FSD entity/shared adapters.
-6. Gate verification and exhaustive claims: `REVIEW.md#RT-1`.
-7. Sub-agents never run a formatter in write mode, only `git-agent` writes to git, and `Write` never lands on an existing file: `REVIEW.md#RT-2`, `REVIEW.md#RT-3`.
+1. Define interfaces (`types.ts`) before writing implementations.
+2. Write test files in the same change as the implementation, under the slice's `__tests__/`.
+3. Never import external libraries inside pure logic modules; wrap providers in FSD entity/shared adapters.
+4. Run the gates for what you changed, once per change, review fixes included: `yarn typecheck`, `yarn lint` and `yarn test <scope>` (scope and exhaustive claims: `REVIEW.md#RT-1`). The full suite and `yarn build` run in CI, not locally.
+5. Sub-agents never run a formatter in write mode or a `yarn db:*` script that reads `.env.local`, and never delete or move files outside their task. Only `git-agent` writes to git, and `Write` never lands on an existing file: `REVIEW.md#RT-2`, `REVIEW.md#RT-3`.
+6. Do what was asked and what the rule documents require. List other work worth doing at the end and leave it alone.
+7. Do not benchmark, compare old and new, or rerun a passing gate on unchanged files unless the user or a rule document asks for it.
+8. A bug that is hard to reproduce or a risky change, such as a migration, gets as much checking as it needs.
 
 ---
 

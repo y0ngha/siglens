@@ -25,13 +25,13 @@ Guards do not judge wording or screen structure, so review does.
 
 ### Handling Findings
 
-When review-agent returns findings, fix both `required` and `recommended` findings directly.
+When review-agent returns findings, check each one against the code, then fix both `required` and `recommended` findings directly.
 
 **Skip a finding only if it is:**
 - A false positive — the code is correct and the concern does not apply in context
 - Too trivial to justify a fix — e.g. minor comment wording with no functional or readability impact
 
-All other findings should be fixed. When in doubt, fix it.
+All other findings should be fixed. When in doubt, read or run the code until you can tell; the reviewer's word alone does not settle it.
 
 If **all** findings (required and recommended) are skipped, proceed directly to `mistake-managing-agent`.
 
