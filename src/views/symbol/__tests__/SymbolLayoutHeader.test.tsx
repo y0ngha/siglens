@@ -228,6 +228,31 @@ describe('SymbolLayoutHeader', () => {
         ));
     });
 
+    it('차트가 아닌 탭에만 마지막 종가를 크게 보인다', () => {
+        const priceLine = (segment: string | null) => {
+            mockSegment.current = segment;
+            const { container, unmount } = render(
+                <SymbolLayoutHeader
+                    symbol="aapl"
+                    fearGreedSnapshot={null}
+                    sessionClose={{
+                        price: 195.7,
+                        changePercent: 0.67,
+                        date: '2026-12-21',
+                    }}
+                    {...CRUMB_PROPS}
+                />
+            );
+            const text = container.querySelector(
+                '[data-symbol-header-price]'
+            )?.textContent;
+            unmount();
+            return text;
+        };
+        expect(priceLine('news')).toContain('195.70');
+        expect(priceLine(null)).toBeUndefined();
+    });
+
     /** E2E(`e2e/support/symbolHeader.ts`)가 이름 블록과 그 다음 형제(컨트롤 줄)를 이 표식으로 찾는다. */
     it('이름 블록 표식은 브레드크럼을 담고 ☆는 담지 않는 그룹 하나에 붙는다', () => {
         const { container } = render(

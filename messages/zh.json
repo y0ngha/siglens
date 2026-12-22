@@ -18,6 +18,11 @@
                 "c6c674": "未设置",
                 "f5162c": "会员等级",
                 "fa7c86": "注销账户",
+                "linkMail": "邮件与通知",
+                "linkMailBody": "设置接收报告的日期和股票提醒。",
+                "linkMyStocks": "我的股票",
+                "linkMyStocksBody": "查看自选股和持仓。",
+                "linksLabel": "快捷入口",
                 "siglensApi": "SIGLENS API 接入",
                 "tierFree": "普通",
                 "tierMember": "会员",
@@ -229,9 +234,39 @@
                 "365a70": "此分享链接已过期",
                 "7c95d5": "共享的分析已超过保存期限，或链接不存在。请在 {v0} 直接查看最新分析。"
             },
-            "analysisSample": {
-                "heading": "{v0} 图表分析",
-                "link": "查看 {v0} 价格区间"
+            "analysisCards": {
+                "analyzedOn": "{date}的分析",
+                "atYearHigh": "持平",
+                "belowYearHigh": "低{percent}%",
+                "close": "收盘",
+                "fearGreed": "恐惧与贪婪",
+                "flow": {
+                    "deathCross": "50日均线跌破了200日均线。",
+                    "down": "走势向下。",
+                    "downBoth": "短期和长期都在下跌。",
+                    "flat": "没有明确方向。",
+                    "goldenCross": "50日均线升破了200日均线。",
+                    "longDown": "长期走势向下。",
+                    "longUp": "长期走势向上。",
+                    "up": "走势向上。",
+                    "upBoth": "短期和长期都在上涨。"
+                },
+                "heading": "现在的走势",
+                "move": {
+                    "monthDown": "近一个月下跌了{percent}%。",
+                    "monthUp": "近一个月上涨了{percent}%。",
+                    "nearHigh": "接近一年最高价。",
+                    "nearLow": "接近一年最低价。",
+                    "recentDown": "最近5天下跌了{percent}%。",
+                    "recentUp": "最近5天上涨了{percent}%。",
+                    "steady": "价格与一个月前相近。"
+                },
+                "notAnalyzed": "尚未分析，按指标计算",
+                "open": "查看价位",
+                "pattern": "形态",
+                "signal": "信号",
+                "start": "开始分析",
+                "yearHigh": "较一年最高价"
             },
             "error": {
                 "729779": "临时错误",
@@ -1310,7 +1345,8 @@
                 "fc81e2": "删除",
                 "addFirst": "添加股票",
                 "holdingQuantity": "数量 {quantity}",
-                "holdingAverage": "均价 {price}"
+                "holdingAverage": "均价 {price}",
+                "mailReport": "通过邮件接收报告"
             },
             "toast": {
                 "holdingDeleted": "已删除 {v0} 的持仓",
@@ -1471,6 +1507,8 @@
                 "removeRecentNamed": "从最近搜索中移除 {v0}（{v1}）"
             },
             "search": {
+                "askAi": "询问 AI",
+                "askAiQuestion": "“{query}”是哪只股票？",
                 "cancel": "取消",
                 "clearAll": "全部清除",
                 "loadFailed": "无法加载搜索结果",
@@ -1543,8 +1581,8 @@
                 "heading": "我的自选股",
                 "more": "查看更多 {v0} 个",
                 "popular": "查看热门股票",
-                "viewAll": "查看全部",
-                "searchCta": "搜索股票"
+                "toResistance": "距阻力位{percent}%",
+                "viewAll": "查看全部"
             },
             "page": {
                 "sort": "排序",
@@ -2761,8 +2799,6 @@
                 "f97073": "(在新标签页中打开)"
             },
             "CrossLinkCards": {
-                "7863c7": "您正在查看的页面",
-                "be1af0": "其他分析选项卡",
                 "next": "接着查看"
             },
             "InfoTooltip": {
@@ -2781,6 +2817,9 @@
                 "regionLabel": "选择地区",
                 "regionUs": "美国",
                 "summary": "摘要"
+            },
+            "MoreDetails": {
+                "label": "查看详情"
             },
             "NewsCardShell": {
                 "074b02": "(新标签页)"
@@ -3497,6 +3536,9 @@
                 "quoteAsOfLoad": "行情以打开页面时为准。",
                 "quoteDelayed": "行情约延迟{v0}分钟。"
             },
+            "ChartMobileActionBar": {
+                "open": "查看完整分析"
+            },
             "CongressSnapshotProse": {
                 "739702": "{v0} 国会交易趋势: {v1}",
                 "9a15c9": "值得关注的人物",
@@ -3531,11 +3573,6 @@
                 "8a9040": "{v0} 基本面综合评估: {v1}",
                 "af0480": "风险因素",
                 "categoryListLabel": "{v0}分类评估列表"
-            },
-            "MobileAnalysisSheet": {
-                "1ce2db": "向上拖动查看分析内容",
-                "2f1956": "AI 分析面板",
-                "3298a7": "调整AI分析面板大小"
             },
             "NewsSnapshotProse": {
                 "0e9c3d": "{v0} 新闻综合情绪: {v1}",
@@ -3672,8 +3709,8 @@
                 "extremeZoneMethodLink": "查看记录的归并规则",
                 "extremeZonePeriodMarket": "统计期间：{v0}至{v1}（该指数有分数的日期）。"
             },
-            "mobileSheet": {
-                "aiAnalysis": "AI 分析"
+            "headerPrice": {
+                "asOf": "{date} 收盘价"
             },
             "relatedGroup": {
                 "aiSemiValueChain": "AI半导体价值链",
@@ -4578,7 +4615,8 @@
                 },
                 "reanalyze": "重新分析",
                 "reanalyzeCooldown": "{minutes, plural, =0 {{seconds}秒} other {{seconds, plural, =0 {{minutes}分钟} other {{minutes}分{seconds}秒}}}}后可以重新分析",
-                "signupSkillUpsell": "注册后即可获得应用全部 {v0} 种分析方法的详细分析。"
+                "signupSkillUpsell": "注册后即可获得应用全部 {v0} 种分析方法的详细分析。",
+                "lockedSentences": "提到支撑位、阻力位或交易价格的句子仅向会员显示。"
             },
             "planCheck": {
                 "aboveEntryZone": "当前价比建议进场区间高 {v0}%，该计划以等待回调为前提。",
@@ -4817,6 +4855,7 @@
             },
             "viewToggle": {
                 "cta": "查看指标与形态详情",
+                "fullText": "阅读全文",
                 "label": "分析显示方式",
                 "lockedCta": "注册后查看全部",
                 "lockedNotice": "入场价、止损价、目标价等部分内容仅向会员显示。",
@@ -4830,6 +4869,18 @@
                 "label": "查看含义"
             },
             "conclusion": {
+                "above": "高 {v0}",
+                "below": "低 {v0}",
+                "current": "现在",
+                "position": {
+                    "aboveResistance": "高于阻力位",
+                    "aboveSupport": "高于支撑位",
+                    "belowResistance": "低于阻力位",
+                    "belowSupport": "低于支撑位",
+                    "between": "在支撑位和阻力位之间",
+                    "nearResistance": "接近阻力位",
+                    "nearSupport": "接近支撑位"
+                },
                 "refreshed": "刚刚已重新分析",
                 "refreshing": "正在重新分析，当前是上次的分析",
                 "sinceLastTitle": "自上次分析（{date}）以来的变化",
@@ -4885,9 +4936,6 @@
             },
             "RecordEntryLink": {
                 "entry": "看看过往分析准不准"
-            },
-            "peekBar": {
-                "open": "查看完整分析"
             }
         },
         "backtesting": {
@@ -5134,6 +5182,9 @@
                 "referenceDistance": "参考目标",
                 "referenceDistanceOf": "{v0}参考目标"
             },
+            "TimeframeSelect": {
+                "label": "K线周期"
+            },
             "TimeframeSelector": {
                 "a4632e": "会员专属时间范围。",
                 "fd0418": "正在验证权限。",
@@ -5240,6 +5291,11 @@
                 "portfolioGroup": "{currency} 持仓",
                 "portfolioTitle": "我的持仓比重与盈亏",
                 "yearPartial": "{year}年 (进行中)"
+            },
+            "keyLevelLines": {
+                "invalidation": "趋势失效价",
+                "resistance": "阻力位",
+                "support": "支撑位"
             }
         },
         "ask-ai-fab": {
@@ -5940,6 +5996,12 @@
                 "resistance": "阻力位",
                 "support": "支撑区间"
             },
+            "HomeCardCarousel": {
+                "autoAdvance": "自动切换卡片",
+                "next": "查看后面的卡片",
+                "previous": "查看前面的卡片",
+                "stocks": "股票"
+            },
             "PopularTickers": {
                 "collapse": "收起",
                 "crypto": "加密货币",
@@ -5950,7 +6012,6 @@
                 "us": "美股"
             },
             "SkillsShowcase": {
-                "158954": "AI 分析方法",
                 "0d2c24": "收起",
                 "allGuides": "查看全部指南",
                 "c78b79": "分析方法类别标签页",
@@ -6602,6 +6663,7 @@
                 "guideLink": "指南",
                 "market": "市场",
                 "myStocks": "我的股票",
+                "newTab": "（新标签页）",
                 "signals": "信号股"
             },
             "HeaderUserMenu": {
@@ -6613,7 +6675,10 @@
                 "ce7156": "认证",
                 "e225a6": "登录",
                 "ecb4cc": "注册",
-                "menuLabel": "用户菜单（{v0}）"
+                "menuLabel": "用户菜单（{v0}）",
+                "tierFree": "普通",
+                "tierMember": "会员",
+                "tierPro": "专业版"
             },
             "githubRepoAria": "{v0} GitHub 仓库（在新标签页中打开）",
             "xAccountAria": "{v0} X (Twitter) 账户（在新标签页中打开）",
@@ -6902,13 +6967,11 @@
             "NewsList": {
                 "850458": "查看原文 →",
                 "17ecc6": "正在确认最新新闻…",
-                "3ea27a": "摘要",
                 "8e5a3a": "查看更多 (剩余 {v0} 条)",
                 "a61f43": "先显示现有新闻，如有新文章将自动添加。",
                 "ac2367": "最新新闻",
                 "b514aa": "新闻收集中…",
                 "b75118": "{v0} 期间没有新消息。",
-                "c67b87": "正文",
                 "d12df8": "AI分析中…"
             },
             "NewsListErrorBoundary": {
@@ -7092,7 +7155,10 @@
                 "fd745f": "基本面分析摘要"
             },
             "IntegratedConclusion": {
-                "85f201": "综合结论"
+                "85f201": "综合结论",
+                "verdict": "判断",
+                "evidence": "相互印证与相互矛盾的依据",
+                "change": "会改变判断的条件"
             },
             "InvestorFlowsSummary": {
                 "listLabel": "资金流向要点",
@@ -7152,7 +7218,7 @@
             "axisFailed": "（{v0} 分析失败）",
             "loading": {
                 "checking": "正在查找已保存的综合分析。",
-                "generating": "正在生成综合分析，大约需要 {v0} 秒。"
+                "generating": "正在生成综合分析，大约需要 {v0} 分钟。"
             },
             "summaryCard": {
                 "title": "一览",
@@ -7365,6 +7431,9 @@
                 "followUpsLabel": "继续提问",
                 "generating": "正在生成回答…",
                 "logLabel": "对话内容",
+                "makingAnalysis": "正在生成新的分析，可能需要一分多钟。",
+                "makingAnalysisQuote": "{name}现价{price}，较前一日{change}。",
+                "makingAnalysisWithChart": "正在生成新的分析，可能需要一分多钟，先为您展示图表。",
                 "marketArticleLink": "行情文章：{title}",
                 "marketLinksLabel": "相关文章",
                 "openOnSiglens": "在 SIGLENS 查看 {symbol}",
@@ -7407,6 +7476,7 @@
                 "groupYesterday": "昨天",
                 "guestBody": "访客只能在此浏览器中重新查看最近的一次对话，保留一天。登录后可保存对话，并使用持仓分析。",
                 "guestCta": "登录",
+                "guestSignup": "注册",
                 "guestTitle": "对话记录",
                 "navigating": "加载中…",
                 "newChat": "新对话",

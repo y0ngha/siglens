@@ -238,7 +238,7 @@ test.describe('헤더 내비와 전역 지역 링크', () => {
             nav.getByRole('link', {
                 name: koMessage('widgets.layout.HeaderNav.signals'),
             })
-        ).toHaveAttribute('href', '/market#signals');
+        ).toHaveAttribute('href', '/market#market-signals');
         await expect(
             nav.getByRole('link', {
                 name: koMessage('widgets.layout.HeaderNav.market'),

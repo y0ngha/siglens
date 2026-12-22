@@ -25,6 +25,11 @@ import { ChartSharePanel } from './ui/chart/ChartSharePanel';
 const OverallView = dynamic(() =>
     import('@/widgets/overall/OverallView').then(m => m.OverallView)
 );
+const OverallPlainSwitch = dynamic(() =>
+    import('@/widgets/overall/OverallPlainSwitch').then(
+        m => m.OverallPlainSwitch
+    )
+);
 const NewsAiSummaryView = dynamic(() =>
     import('@/widgets/news/ui/ai-summary/NewsAiSummaryView').then(
         m => m.NewsAiSummaryView
@@ -73,13 +78,13 @@ export const SHARE_KIND_PANEL_REGISTRY = {
     chart: props => <ChartSharePanel {...props} />,
     // `OverallView.hasOptions`는 required — 판정 근거는 `shareHasOptionsTab` JSDoc.
     overall: ({ result, assetClass, symbol, plain }) => (
-        <PlainAnalysisSwitch plain={plain}>
+        <OverallPlainSwitch result={result} plain={plain}>
             <OverallView
                 result={result}
                 assetClass={assetClass}
                 hasOptions={shareHasOptionsTab(symbol)}
             />
-        </PlainAnalysisSwitch>
+        </OverallPlainSwitch>
     ),
     news: ({ result, plain }) => (
         <PlainAnalysisSwitch plain={plain}>

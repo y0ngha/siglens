@@ -11,9 +11,9 @@
  * 그래서 지금 이 파일이 지키는 것은 정반대다:
  * - bars seed 부재 (되살아나면 7개 탭에 76KB가 다시 실린다)
  * - assetInfo seed는 유지 (updatedAt 0으로 ISR HTML 결정성)
- * - 헤더에 전달되는 `fearGreedSnapshot` (이 PR의 핵심 — 사용자와 JS 미실행
+ * - 헤더에 전달되는 `snapshot` (이 PR의 핵심 — 사용자와 JS 미실행
  *   크롤러가 보는 값이다)
- * - 칩은 세션 키 스냅샷 캐시(`getSymbolFearGreedChipStatic`)에서 읽고 **6h 봉 캐시는 읽지
+ * - 칩은 세션 키 스냅샷 캐시(`getSymbolHeaderSnapshotStatic`)에서 읽고 **6h 봉 캐시는 읽지
  *   않는다** — 레이아웃은 9탭 공유라, 6h 봉 캐시를 읽으면 12h·24h 탭이 전부 6h로 clamp된다
  *   (Next 16.3 `unstable_cache` revalidate lowering, 2026-10 운영 실측)
  * - 조회 실패 시 throw 없이 스냅샷만 null
@@ -31,11 +31,11 @@ const {
     mockNotFound,
     mockGetQuantizedBarsStatic,
     mockGetSeedBarsStatic,
-    mockGetSymbolFearGreedChipStatic,
+    mockGetSymbolHeaderSnapshotStatic,
 } = vi.hoisted(() => ({
     MOCK_EMPTY_INDICATOR_RESULT: { ma: {}, ema: {} } as never,
     mockSetQueryData: vi.fn(),
-    mockGetSymbolFearGreedChipStatic: vi.fn(),
+    mockGetSymbolHeaderSnapshotStatic: vi.fn(),
     mockPrefetchQuery: vi.fn(),
     mockGetAssetInfoResilient: vi.fn(),
     // 실제 next/navigation.notFound()와 동일하게 throw해야, 가드 이후 코드가 실행되지
@@ -146,7 +146,7 @@ vi.mock('@/entities/bars/server/barsStaticCache', () => ({
     getSeedBarsStatic: mockGetSeedBarsStatic,
 }));
 vi.mock('@/entities/bars/server/sessionBarsStaticCache', () => ({
-    getSymbolFearGreedChipStatic: mockGetSymbolFearGreedChipStatic,
+    getSymbolHeaderSnapshotStatic: mockGetSymbolHeaderSnapshotStatic,
 }));
 
 vi.mock('@/features/visitor-ping/ui/SymbolViewPing', () => ({
@@ -170,9 +170,12 @@ const ASSET_INFO = {
     fmpSymbol: 'AAPL',
 };
 const CHIP_SNAPSHOT = {
-    score: 42,
-    label: 'NEUTRAL' as const,
-    confidence: 'full' as const,
+    fearGreed: {
+        score: 42,
+        label: 'NEUTRAL' as const,
+        confidence: 'full' as const,
+    },
+    close: { price: 195.7, changePercent: 0.67, date: '2026-10-06' },
 };
 
 /**
@@ -207,13 +210,13 @@ describe('SymbolLayoutChrome — 봉 seed 없이 공포·탐욕 스냅샷만 내
         mockPrefetchQuery.mockClear();
         mockGetQuantizedBarsStatic.mockClear();
         mockGetSeedBarsStatic.mockClear();
-        mockGetSymbolFearGreedChipStatic.mockReset();
+        mockGetSymbolHeaderSnapshotStatic.mockReset();
         mockGetAssetInfoResilient.mockReset();
         mockGetAssetInfoResilient.mockResolvedValue({
             assetInfo: ASSET_INFO,
             degraded: false,
         });
-        mockGetSymbolFearGreedChipStatic.mockResolvedValue(CHIP_SNAPSHOT);
+        mockGetSymbolHeaderSnapshotStatic.mockResolvedValue(CHIP_SNAPSHOT);
     });
 
     /**
@@ -243,11 +246,11 @@ describe('SymbolLayoutChrome — 봉 seed 없이 공포·탐욕 스냅샷만 내
      * **이 PR의 핵심 계약.** 봉 seed를 없앨 수 있었던 유일한 이유가 "칩 값을
      * 서버가 확정해 prop으로 내려보낸다"이므로, 그게 실제로 일어나는지 단언한다.
      *
-     * 이 단언이 없으면 `const fearGreedSnapshot = null`로 바꿔도 전부 초록이다 —
+     * 이 단언이 없으면 빈 스냅샷으로 바꿔도 전부 초록이다 —
      * 사용자와 JS 미실행 크롤러가 보는 값이 통째로 사라지는데도(리뷰 round 1이
      * 변이로 확인).
      */
-    it('서버가 계산한 공포·탐욕 스냅샷을 헤더에 넘긴다', async () => {
+    it('서버가 계산한 공포·탐욕 스냅샷과 종가를 헤더에 넘긴다', async () => {
         const tree = await SymbolLayoutChrome({
             assetInfo: ASSET_INFO,
             params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
@@ -255,18 +258,14 @@ describe('SymbolLayoutChrome — 봉 seed 없이 공포·탐욕 스냅샷만 내
 
         expect(headerPropsOf(tree)).toEqual(
             expect.objectContaining({
-                fearGreedSnapshot: {
-                    score: 42,
-                    label: 'NEUTRAL',
-                    confidence: 'full',
-                },
+                snapshot: CHIP_SNAPSHOT,
             })
         );
     });
 
     /**
      * 칩 값을 계산한 세션 날짜를 함께 넘긴다. 탭 HTML이 지난 세션에 구워졌으면 브라우저가 이 날짜와
-     * 자기 세션을 비교해 칩만 다시 받는다(`useFreshFearGreedChip`). 날짜가 빠지면 비교할 기준이 없다.
+     * 자기 세션을 비교해 칩만 다시 받는다(`useFreshSymbolHeader`). 날짜가 빠지면 비교할 기준이 없다.
      */
     it('칩 세션 날짜와 시장 프로필을 헤더에 넘긴다', async () => {
         const tree = await SymbolLayoutChrome({
@@ -276,7 +275,7 @@ describe('SymbolLayoutChrome — 봉 seed 없이 공포·탐욕 스냅샷만 내
 
         const props = headerPropsOf(tree);
         expect(props.marketProfile).toBe('us-equity');
-        expect(props.chipSessionDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(props.snapshotSessionDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     });
 
     /**
@@ -293,11 +292,11 @@ describe('SymbolLayoutChrome — 봉 seed 없이 공포·탐욕 스냅샷만 내
 
         expect(mockGetQuantizedBarsStatic).not.toHaveBeenCalled();
         expect(mockGetSeedBarsStatic).not.toHaveBeenCalled();
-        expect(mockGetSymbolFearGreedChipStatic).toHaveBeenCalledTimes(1);
+        expect(mockGetSymbolHeaderSnapshotStatic).toHaveBeenCalledTimes(1);
     });
 
-    it('칩 조회 실패 시 스냅샷은 null (칩이 "데이터 부족"으로 폴백)', async () => {
-        mockGetSymbolFearGreedChipStatic.mockRejectedValue(
+    it('칩 조회 실패 시 칩과 종가가 빈 스냅샷 (칩이 "데이터 부족"으로 폴백)', async () => {
+        mockGetSymbolHeaderSnapshotStatic.mockRejectedValue(
             new Error('FMP down')
         );
         const errorSpy = vi
@@ -310,7 +309,9 @@ describe('SymbolLayoutChrome — 봉 seed 없이 공포·탐욕 스냅샷만 내
         });
 
         expect(headerPropsOf(tree)).toEqual(
-            expect.objectContaining({ fearGreedSnapshot: null })
+            expect.objectContaining({
+                snapshot: { fearGreed: null, close: null },
+            })
         );
         errorSpy.mockRestore();
     });
@@ -358,7 +359,7 @@ describe('SymbolLayoutChrome — 봉 seed 없이 공포·탐욕 스냅샷만 내
             params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
         });
 
-        expect(mockGetSymbolFearGreedChipStatic).toHaveBeenCalledWith(
+        expect(mockGetSymbolHeaderSnapshotStatic).toHaveBeenCalledWith(
             'AAPL',
             'us-equity',
             'AAPL'
@@ -381,7 +382,7 @@ describe('SymbolLayoutChrome — 봉 seed 없이 공포·탐욕 스냅샷만 내
             params: Promise.resolve({ locale: 'ko', symbol: 'btcusd' }),
         });
 
-        expect(mockGetSymbolFearGreedChipStatic).toHaveBeenCalledWith(
+        expect(mockGetSymbolHeaderSnapshotStatic).toHaveBeenCalledWith(
             'BTCUSD',
             'crypto',
             undefined
@@ -393,7 +394,7 @@ describe('SymbolLayoutChrome — 봉 seed 없이 공포·탐욕 스냅샷만 내
      * 칩은 null 스냅샷에서 "데이터 부족" 문구로 폴백한다.
      */
     it('칩 조회 실패 시 throw하지 않는다', async () => {
-        mockGetSymbolFearGreedChipStatic.mockRejectedValue(
+        mockGetSymbolHeaderSnapshotStatic.mockRejectedValue(
             new Error('FMP down')
         );
         vi.spyOn(console, 'error').mockImplementation(() => {});

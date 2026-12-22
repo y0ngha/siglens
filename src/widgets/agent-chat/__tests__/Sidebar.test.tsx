@@ -53,6 +53,7 @@ describe('Sidebar', () => {
                 {...handlers}
                 signedIn
                 loginHref="/login"
+                signupHref="/signup"
                 siteUrl="https://siglens.io"
                 items={items}
                 activeId={null}
@@ -87,6 +88,7 @@ describe('Sidebar', () => {
                 {...handlers}
                 signedIn
                 loginHref="/login"
+                signupHref="/signup"
                 siteUrl="https://siglens.io"
                 items={items}
                 activeId={null}
@@ -102,6 +104,7 @@ describe('Sidebar', () => {
                 {...handlers}
                 signedIn
                 loginHref="/login"
+                signupHref="/signup"
                 siteUrl="https://siglens.io"
                 items={items}
                 activeId={null}
@@ -132,6 +135,7 @@ describe('Sidebar', () => {
                 {...handlers}
                 signedIn
                 loginHref="/login"
+                signupHref="/signup"
                 siteUrl="https://siglens.io"
                 items={items}
                 activeId={null}
@@ -149,6 +153,7 @@ describe('Sidebar', () => {
                 {...handlers}
                 signedIn
                 loginHref="/login"
+                signupHref="/signup"
                 siteUrl="https://siglens.io"
                 items={items}
                 activeId={null}
@@ -175,6 +180,7 @@ describe('Sidebar', () => {
                 {...handlers}
                 signedIn
                 loginHref="/login"
+                signupHref="/signup"
                 siteUrl="https://siglens.io"
                 items={items}
                 activeId={null}
@@ -197,6 +203,7 @@ describe('Sidebar', () => {
                     {...handlers}
                     signedIn
                     loginHref="/login"
+                    signupHref="/signup"
                     siteUrl="https://siglens.io"
                     items={items}
                     activeId={null}
@@ -326,6 +333,7 @@ describe('Sidebar', () => {
                 {...handlers}
                 signedIn
                 loginHref="/login"
+                signupHref="/signup"
                 siteUrl="https://siglens.io"
                 items={items}
                 activeId={null}
@@ -351,6 +359,7 @@ describe('Sidebar', () => {
                     onNavigate={onNavigate}
                     signedIn
                     loginHref="/login"
+                    signupHref="/signup"
                     siteUrl="https://siglens.io"
                     items={items}
                     activeId={null}
@@ -384,6 +393,7 @@ describe('Sidebar', () => {
                     onNavigate={onNavigate}
                     signedIn
                     loginHref="/login"
+                    signupHref="/signup"
                     siteUrl="https://siglens.io"
                     items={items}
                     activeId="c1"
@@ -460,6 +470,7 @@ describe('Sidebar', () => {
                         {...handlers}
                         signedIn
                         loginHref="/login"
+                        signupHref="/signup"
                         siteUrl="https://siglens.io"
                         items={many}
                         activeId="yday"
@@ -498,6 +509,7 @@ describe('Sidebar', () => {
                     {...handlers}
                     signedIn
                     loginHref="/login"
+                    signupHref="/signup"
                     siteUrl="https://siglens.io"
                     items={[]}
                     activeId={null}
@@ -513,6 +525,7 @@ describe('Sidebar', () => {
                     {...handlers}
                     signedIn
                     loginHref="/login"
+                    signupHref="/signup"
                     siteUrl="https://siglens.io"
                     items={items}
                     activeId={null}
@@ -542,6 +555,7 @@ describe('Sidebar', () => {
                 {...handlers}
                 signedIn={false}
                 loginHref="https://siglens.io/login?next=x"
+                signupHref="https://siglens.io/signup?next=x"
                 siteUrl="https://siglens.io"
                 items={[]}
                 activeId={null}
@@ -560,6 +574,15 @@ describe('Sidebar', () => {
         });
         expect(loginLink).toHaveClass('border');
         expect(loginLink).not.toHaveClass('bg-primary-600');
+        // 모바일 대화 화면은 헤더 햄버거가 없어 가입도 이 카드에서 간다. `lg`부터는 헤더가 맡는다.
+        const signupLink = screen.getByRole('link', {
+            name: koMessage('widgets.agent-chat.Sidebar.guestSignup'),
+        });
+        expect(signupLink).toHaveAttribute(
+            'href',
+            'https://siglens.io/signup?next=x'
+        );
+        expect(signupLink).toHaveClass('lg:hidden');
         expect(
             screen.getByRole('link', {
                 name: koMessage('widgets.agent-chat.Sidebar.terms'),
@@ -582,6 +605,7 @@ describe('Sidebar', () => {
                 {...handlers}
                 signedIn={false}
                 loginHref="https://siglens.io/login?next=x"
+                signupHref="https://siglens.io/signup?next=x"
                 siteUrl="https://siglens.io"
                 items={[]}
                 activeId={null}

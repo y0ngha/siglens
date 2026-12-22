@@ -765,6 +765,26 @@ describe('useAutocomplete', () => {
             expect(result.current.isOpen).toBe(true);
         });
 
+        it('드롭다운 안에 있던 포커스가 드롭다운과 입력 밖으로 나가면 닫는다', () => {
+            const { result } = renderOpen();
+            act(() => {
+                result.current.handleDropdownBlur(blurEvent(document.body));
+            });
+
+            expect(result.current.isOpen).toBe(false);
+        });
+
+        it('드롭다운 안에서 입력으로 되돌아가면 닫지 않는다', () => {
+            const { result } = renderOpen();
+            const input = document.createElement('input');
+            result.current.inputRef.current = input;
+            act(() => {
+                result.current.handleDropdownBlur(blurEvent(input));
+            });
+
+            expect(result.current.isOpen).toBe(true);
+        });
+
         it('바깥 클릭으로 닫으면 활성 옵션도 해제한다', () => {
             const { result } = renderOpen();
             act(() => {

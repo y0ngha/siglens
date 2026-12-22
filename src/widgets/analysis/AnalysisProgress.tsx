@@ -12,8 +12,7 @@ import { ANALYSIS_PHASE_COUNT } from './hooks/useAnalysisProgress';
  *
  * 상태와 타이머 로직은 useAnalysisProgress 훅에서 관리한다.
  * 이 컴포넌트는 phaseIndex와 tipIndex를 props로 받아 렌더링만 담당한다.
- * 덕분에 데스크톱·모바일 두 인스턴스가 항상 동일한 진행 상태를 표시하고,
- * 모바일 시트의 unmount/remount 사이클에서도 상태가 초기화되지 않는다.
+ * 덕분에 이 컴포넌트가 다시 마운트돼도 진행 상태가 초기화되지 않는다.
  */
 
 interface AnalysisProgressProps {

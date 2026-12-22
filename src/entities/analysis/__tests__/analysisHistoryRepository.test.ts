@@ -816,6 +816,17 @@ describe('DrizzleAnalysisHistoryRepository.findLatestShareable', () => {
             '[analysisHistoryRepository] findLatestShareable failed:',
             expect.any(Error)
         );
+
+        // 결과를 오래 캐시하는 호출자는 실패를 "없음"과 갈라 받는다.
+        await expect(
+            repository.findLatestShareable({
+                symbols: ['AAPL'],
+                timeframe: '1Day',
+                tab: 'technical',
+                notBefore: new Date('2026-10-26T00:00:00.000Z'),
+                throwOnError: true,
+            })
+        ).rejects.toThrow('select failed');
         consoleError.mockRestore();
     });
 });

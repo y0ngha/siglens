@@ -2,9 +2,9 @@
 
 import { useTranslations } from 'next-intl';
 import { LogoutButton } from '@/features/auth-logout/ui/LogoutButton';
-import { TIER_LABEL } from '@/shared/lib/auth/tierLabel';
 import { cn } from '@/shared/lib/cn';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
+import { useTierLabel } from '../../hooks/useTierLabel';
 import type { HeaderUserMenuUser } from '../../types';
 import { PreferencesSection } from '../preferences/PreferencesSection';
 import { TIER_DOT_COLOR } from './tierDotColor';
@@ -33,6 +33,7 @@ interface UserMenuPanelProps {
 export function UserMenuPanel({ id, user, onNavigate }: UserMenuPanelProps) {
     const t = useTranslations('widgets.layout');
     const tierColor = TIER_DOT_COLOR[user.tier];
+    const tierLabel = useTierLabel(user.tier);
     // 로그아웃은 링크가 아니라 버튼이라 이 목록 밖, 패널 맨 끝에 따로 붙는다.
     // 내 종목은 관심 탭(`/watchlist`)으로 연다 — 보유 탭(`/portfolio`)은 같은 화면 머리의 탭으로 간다.
     const links = [
@@ -60,7 +61,7 @@ export function UserMenuPanel({ id, user, onNavigate }: UserMenuPanelProps) {
                             tierColor
                         )}
                     />
-                    <span>{TIER_LABEL[user.tier]}</span>
+                    <span>{tierLabel}</span>
                 </p>
             </div>
             <ul aria-label={t('HeaderUserMenu.b9a45e')} className="mt-1">

@@ -53,10 +53,8 @@ import { test, expect } from '../support/fixtures';
  *
  * The badge, like the fixture summary, renders inside the desktop analysis panel
  * (named `<section>` → `role="region"` "AI 차트 분석", `md:flex` — visible at Desktop Chrome's
- * default 1280px viewport). The same `AnalysisPanel` tree is also queued for
- * the (off-screen at this viewport, but still present in the DOM) mobile
- * bottom-sheet copy, so locators are scoped to that region throughout
- * to avoid a strict-mode violation, exactly as `symbol-analysis.spec.ts` does.
+ * default 1280px viewport). Locators are scoped to that region throughout,
+ * exactly as `symbol-analysis.spec.ts` does.
  *
  * Routing — `playwright.config.ts`'s `ACCOUNT_SPECS` regex was widened to also
  * match this filename so it runs in the `authed` project (seeded
@@ -215,5 +213,15 @@ test.describe('personalized-analysis badge (authed storageState)', () => {
         await expect(analysisAside(page).getByTestId(BADGE_TESTID)).toHaveCount(
             0
         );
+
+        // 회원은 비회원에게 뺀 가격 문장까지 읽는다(비회원 쪽은 symbol-analysis.spec.ts).
+        await expect(
+            analysisAside(page).getByText('가까운 지지선은 190달러예요.')
+        ).toBeVisible();
+        await expect(
+            analysisAside(page).getByText(
+                koMessage('widgets.analysis.panel.lockedSentences')
+            )
+        ).toHaveCount(0);
     });
 });

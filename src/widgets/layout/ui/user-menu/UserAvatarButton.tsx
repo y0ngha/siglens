@@ -3,8 +3,8 @@
 import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import type { Ref } from 'react';
-import { TIER_LABEL } from '@/shared/lib/auth/tierLabel';
 import { cn } from '@/shared/lib/cn';
+import { useTierLabel } from '../../hooks/useTierLabel';
 import type { HeaderUserMenuUser } from '../../types';
 import { getUserInitial } from '../../utils/userInitial';
 import { TIER_DOT_COLOR } from './tierDotColor';
@@ -31,6 +31,7 @@ export function UserAvatarButton({
     onClick,
 }: UserAvatarButtonProps) {
     const t = useTranslations('widgets.layout');
+    const tierLabel = useTierLabel(user.tier);
     return (
         <button
             ref={ref}
@@ -38,9 +39,7 @@ export function UserAvatarButton({
             onClick={onClick}
             aria-expanded={isOpen}
             aria-controls={isOpen ? panelId : undefined}
-            aria-label={t('HeaderUserMenu.menuLabel', {
-                v0: TIER_LABEL[user.tier],
-            })}
+            aria-label={t('HeaderUserMenu.menuLabel', { v0: tierLabel })}
             className="relative flex size-10 items-center justify-center rounded-full bg-secondary-800 text-sm font-semibold text-secondary-100 transition-colors hover:bg-secondary-700 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
         >
             {user.avatarUrl ? (

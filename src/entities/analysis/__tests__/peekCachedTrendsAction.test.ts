@@ -9,6 +9,11 @@ vi.mock('@y0ngha/siglens-core', async importOriginal => ({
     runAnalysis: generation.runAnalysis,
 }));
 
+const resolveCallerTier = vi.hoisted(() => vi.fn());
+vi.mock('@/entities/auth/server/resolveCallerTier', () => ({
+    resolveCallerTier,
+}));
+
 const cryptoMembership = vi.hoisted(() => vi.fn());
 vi.mock('@/entities/ticker/server/fmpCryptoMembership', () => ({
     fmpCryptoMembership: cryptoMembership,
@@ -75,6 +80,13 @@ function hit(trend: Trend): FilteredAnalysisResult {
     };
 }
 
+/** 가격대가 없는(가려진) 결과. */
+const trendOnly = (trend: Trend) => ({
+    trend,
+    support: null,
+    resistance: null,
+});
+
 /** 심볼별 peek 결과. 없는 심볼은 캐시 미스. */
 function peekReturns(
     bySymbol: Readonly<Record<string, FilteredAnalysisResult | Error>>
@@ -93,6 +105,7 @@ let warn: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
     peek.mockReset();
+    resolveCallerTier.mockReset().mockResolvedValue('free');
     cryptoMembership.mockReset().mockResolvedValue(null);
     generation.runAnalysis.mockReset();
     for (const reader of Object.values(cachedReaders)) reader.mockReset();
@@ -110,7 +123,7 @@ describe('peekCachedTrendsAction', () => {
 
         expect(
             await peekCachedTrendsAction(['AAPL', 'MSFT', 'NVDA'], 'ko')
-        ).toEqual({ AAPL: 'bullish', MSFT: 'bearish' });
+        ).toEqual({ AAPL: trendOnly('bullish'), MSFT: trendOnly('bearish') });
     });
 
     it('차트 탭과 같은 키 입력(기본 시간대, 기본 모델, 추론 끔, 무료 등급, 보유 구간 없음, 요청 로케일, 비교 지수, 시장 맥락)으로 읽는다', async () => {
@@ -229,7 +242,7 @@ describe('peekCachedTrendsAction', () => {
         peekReturns({ AAPL: hit('sideways' as Trend), MSFT: hit('neutral') });
 
         expect(await peekCachedTrendsAction(['AAPL', 'MSFT'], 'ko')).toEqual({
-            MSFT: 'neutral',
+            MSFT: trendOnly('neutral'),
         });
     });
 
@@ -237,7 +250,7 @@ describe('peekCachedTrendsAction', () => {
         peekReturns({ AAPL: new Error('redis down'), MSFT: hit('bullish') });
 
         expect(await peekCachedTrendsAction(['AAPL', 'MSFT'], 'ko')).toEqual({
-            MSFT: 'bullish',
+            MSFT: trendOnly('bullish'),
         });
         expect(warn).toHaveBeenCalledTimes(1);
     });
@@ -251,7 +264,7 @@ describe('peekCachedTrendsAction', () => {
         const pending = peekCachedTrendsAction(['AAPL', 'MSFT'], 'ko');
         await vi.advanceTimersByTimeAsync(2_000);
 
-        expect(await pending).toEqual({ MSFT: 'bearish' });
+        expect(await pending).toEqual({ MSFT: trendOnly('bearish') });
     });
 
     it('새 분석을 만들지 않는다(캐시 읽기만 한다)', async () => {
@@ -260,5 +273,20 @@ describe('peekCachedTrendsAction', () => {
         await peekCachedTrendsAction(['AAPL', 'MSFT'], 'ko');
 
         expect(generation.runAnalysis).not.toHaveBeenCalled();
+    });
+
+    it('회원은 자기 등급 키를 먼저 읽고 없으면 비회원 키로 내려간다', async () => {
+        resolveCallerTier.mockResolvedValue('member');
+        peek.mockImplementation(async (...args: unknown[]) =>
+            args[5] === 'free' ? hit('bullish') : null
+        );
+
+        expect(await peekCachedTrendsAction(['AAPL'], 'ko')).toEqual({
+            AAPL: trendOnly('bullish'),
+        });
+        expect(peek.mock.calls.map(args => args[5])).toEqual([
+            'member',
+            'free',
+        ]);
     });
 });

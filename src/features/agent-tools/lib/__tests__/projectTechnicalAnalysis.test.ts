@@ -1,6 +1,7 @@
 import { PATTERN_BASE_RATES, measuredBaseRateFor } from '@y0ngha/siglens-core';
 import { describe, expect, it } from 'vitest';
 import { projectTechnicalAnalysis } from '@/features/agent-tools/lib/projectTechnicalAnalysis';
+import { LOCKED_PRICE_TEXT } from '@/shared/lib/lockedPriceText';
 
 const BASE = {
     summary: 's',
@@ -53,6 +54,31 @@ const candle = (id: string, detected = true) => ({
 });
 
 describe('projectTechnicalAnalysis', () => {
+    it('gives the model no sentence that carries a hidden price', () => {
+        const locked = `지지는 ${LOCKED_PRICE_TEXT}달러예요.`;
+        const r = projectTechnicalAnalysis({
+            ...BASE,
+            summary: `추세는 중립이에요. ${locked}`,
+            patternSummaries: [
+                { ...pattern('p', 1), summary: `형성 중이에요. ${locked}` },
+            ],
+            strategyResults: [
+                { ...strategy('s', 1), summary: `${locked} 약해요.` },
+            ],
+        } as never);
+
+        expect(r.summary).toBe('추세는 중립이에요.');
+        expect(r.patterns[0].summary).toBe('형성 중이에요.');
+        expect(r.strategies[0].summary).toBe('약해요.');
+    });
+
+    it('keeps a summary that the tier cannot read as null', () => {
+        expect(
+            projectTechnicalAnalysis({ ...BASE, summary: null } as never)
+                .summary
+        ).toBeNull();
+    });
+
     it('drops indicatorResults/trendlines, keeps the untouched fields', () => {
         const r = projectTechnicalAnalysis({
             ...BASE,

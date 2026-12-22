@@ -6,6 +6,7 @@
 import type { StrategyResult } from '@y0ngha/siglens-core';
 import { useSkillLabel } from '@/shared/i18n/skillLabel';
 import { guidePathForSkill } from '@/shared/lib/guideLinkLookup';
+import { withoutLockedPrices } from '@/shared/lib/lockedPriceText';
 import { MarkdownText } from '@/shared/ui/MarkdownText';
 import { GuideHintLink } from '../GuideHintLink';
 import { useReadingRenderContext } from '../hooks/useReadingRenderContext';
@@ -14,6 +15,7 @@ import { parseStructuredSummary } from '../utils/parseStructuredSummary';
 import { renderCycleReading } from '../utils/renderIndicatorReading';
 import { ConfidenceBadge } from './ConfidenceBadge';
 import { CycleReadingSummary } from './CycleReadingSummary';
+import { LockedSentencesNotice } from './LockedSentencesNotice';
 import { SkillAccordionCard } from './SkillAccordionCard';
 import { StructuredSkillSummary } from './StructuredSkillSummary';
 
@@ -34,15 +36,17 @@ interface StrategySummaryProps {
     summary: string;
 }
 
-/** 카드 본문: 대순환 읽기 → 구조화 요약 → 원문 요약 순으로 쓸 수 있는 첫 형태를 그린다. */
+/** 카드 본문: 대순환 읽기 → 구조화 요약 → 원문 요약 순으로 쓸 수 있는 첫 형태를 그린다. 잠긴 가격 문장은 빼고, 그 문장뿐이면 안내만 남긴다. */
 function StrategySummary({ cycleLines, summary }: StrategySummaryProps) {
     if (cycleLines !== null) return <CycleReadingSummary lines={cycleLines} />;
-    const sections = parseStructuredSummary(summary);
+    const { text, hidden } = withoutLockedPrices(summary);
+    if (text === '' && hidden > 0) return <LockedSentencesNotice />;
+    const sections = parseStructuredSummary(text);
     if (sections !== null)
         return <StructuredSkillSummary sections={sections} />;
     return (
         <MarkdownText className="text-xs text-secondary-400">
-            {summary}
+            {text}
         </MarkdownText>
     );
 }

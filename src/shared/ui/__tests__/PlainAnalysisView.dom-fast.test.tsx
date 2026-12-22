@@ -100,4 +100,48 @@ describe('PlainAnalysisView', () => {
         renderView({ text: `**굵게** 표시되면 안 됩니다.${'가'.repeat(5)}` });
         expect(screen.getByText(/\*\*굵게\*\*/)).toBeInTheDocument();
     });
+
+    describe('긴 글 접기', () => {
+        const LONG = '첫 문단입니다.\n\n둘째 문단입니다.\n\n셋째 문단입니다.';
+        const label = messages.widgets.analysis.viewToggle.fullText;
+
+        it('foldRest면 첫 문단만 펼치고 나머지는 "글 전체 보기"로 접는다', () => {
+            renderView({ text: LONG, foldRest: true });
+
+            const details = screen.getByText(label).closest('details');
+            expect(details).not.toHaveAttribute('open');
+            expect(details).toHaveTextContent('둘째 문단입니다.');
+            expect(details).toHaveTextContent('셋째 문단입니다.');
+            expect(details).not.toHaveTextContent('첫 문단입니다.');
+            expect(screen.getByText('첫 문단입니다.')).toBeInTheDocument();
+        });
+
+        it('두 문단 이하의 글은 접지 않는다', () => {
+            renderView({
+                text: '첫 문단입니다.\n\n둘째 문단입니다.',
+                foldRest: true,
+            });
+            expect(screen.queryByText(label)).not.toBeInTheDocument();
+            expect(screen.getByText('둘째 문단입니다.')).toBeInTheDocument();
+        });
+
+        it('foldRest를 주지 않으면 긴 글도 그대로 펼친다', () => {
+            renderView({ text: LONG });
+            expect(screen.queryByText(label)).not.toBeInTheDocument();
+        });
+    });
+
+    it('주제별로 나눈 글을 주면 문단 대신 주제 목록을 그린다', () => {
+        renderView({
+            text: '첫 문단입니다.\n\n둘째 문단입니다.',
+            sections: [
+                { id: 'news', title: '뉴스', paragraphs: ['소식이 있습니다.'] },
+            ],
+        });
+
+        expect(
+            screen.getByRole('heading', { name: '뉴스', level: 3 })
+        ).toBeInTheDocument();
+        expect(screen.queryByText('첫 문단입니다.')).not.toBeInTheDocument();
+    });
 });

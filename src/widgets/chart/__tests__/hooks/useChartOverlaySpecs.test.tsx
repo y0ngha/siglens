@@ -33,16 +33,20 @@ const overlay = (sourceRef: string): ChartOverlay => ({
     labels: [],
 });
 
-function specsFor(referenceOnlyKeys: ReadonlySet<string>) {
+function renderSpecs(
+    referenceOnlyKeys: ReadonlySet<string>,
+    hiddenOverlayKeys: ReadonlySet<string> = new Set(),
+    chartOverlays: ChartOverlay[] = [overlay('a'), overlay('b')]
+) {
     const { result } = renderHook(() =>
         useChartOverlaySpecs({
-            chartOverlays: [overlay('a'), overlay('b')],
+            chartOverlays,
             overlayColors: {},
             overlayItems: [
                 { key: 'a', kind: 'pattern', label: '이중천장' },
                 { key: 'b', kind: 'pattern', label: '이중바닥' },
             ],
-            hiddenOverlayKeys: new Set(),
+            hiddenOverlayKeys,
             highlightedOverlayKey: null,
             bars: BARS,
             rsiPaneIndex: null,
@@ -50,8 +54,11 @@ function specsFor(referenceOnlyKeys: ReadonlySet<string>) {
             referenceOnlyKeys,
         })
     );
-    return result.current.specs;
+    return result.current;
 }
+
+const specsFor = (referenceOnlyKeys: ReadonlySet<string>) =>
+    renderSpecs(referenceOnlyKeys).specs;
 
 const levelOf = (
     specs: ReturnType<typeof specsFor>,
@@ -87,5 +94,34 @@ describe('useChartOverlaySpecs regular-session path', () => {
             { time: 2, value: 100.5 },
             { time: 3, value: 101 },
         ]);
+    });
+});
+
+describe('useChartOverlaySpecs drawnStarts', () => {
+    const late: ChartOverlay = {
+        ...overlay('b'),
+        segments: [seg(3, 5)],
+        levels: [],
+    };
+    const startsOf = (hidden: string[], drawings?: ChartOverlay[]) => [
+        ...renderSpecs(new Set(), new Set(hidden), drawings).drawnStarts,
+    ];
+
+    it('has the start of every drawing that is on', () => {
+        const drawings = [overlay('a'), late];
+        expect(startsOf([], drawings)).toEqual([
+            ['a', 1],
+            ['b', 3],
+        ]);
+        expect(startsOf(['a'], drawings)).toEqual([['b', 3]]);
+    });
+
+    it('takes the earliest start of drawings that share one item', () => {
+        const shared = { ...late, id: 'alternate', sourceRef: 'a' };
+        expect(startsOf([], [shared, overlay('a')])).toEqual([['a', 1]]);
+    });
+
+    it('is empty while every drawing is off', () => {
+        expect(startsOf(['a', 'b'])).toEqual([]);
     });
 });

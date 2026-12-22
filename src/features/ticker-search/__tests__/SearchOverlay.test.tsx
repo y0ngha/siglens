@@ -91,6 +91,31 @@ describe('SearchOverlay', () => {
         onNavigateMock.mockClear();
     });
 
+    it('결과가 없으면 친 말을 AI에게 넘기는 링크와 인기 종목을 함께 보인다', () => {
+        searchState.hasQuery = true;
+        renderOverlay();
+        fireEvent.change(screen.getByRole('searchbox'), {
+            target: { value: ' 엔비디어 ' },
+        });
+
+        const askAi = screen.getByRole('link', {
+            name: new RegExp(koMessage('features.ticker-search.search.askAi')),
+        });
+        expect(decodeURIComponent(askAi.getAttribute('href') ?? '')).toContain(
+            '"엔비디어"'
+        );
+        expect(
+            screen.getByRole('button', { name: /애플/ })
+        ).toBeInTheDocument();
+    });
+
+    it('검색 중이거나 실패했으면 "결과 없음"의 나갈 길을 보이지 않는다', () => {
+        searchState.hasQuery = true;
+        searchState.isError = true;
+        renderOverlay();
+        expect(screen.queryByRole('link')).toBeNull();
+    });
+
     it('닫혀 있으면 아무것도 렌더하지 않는다', () => {
         const { container } = render(
             <SearchOverlay

@@ -1,4 +1,5 @@
 import type { CycleReading, CycleStage, Trend } from '@y0ngha/siglens-core';
+import { withoutLockedPrices } from '@/shared/lib/lockedPriceText';
 import { stripSnapshotMarkdown } from '@/shared/lib/stripSnapshotMarkdown';
 import { createEnumGuard } from './createEnumGuard';
 import { asRecord, narrowCleanString } from './narrowJson';
@@ -102,7 +103,12 @@ function narrowSkillDetection(
 ): NarrowedSkillDetection | null {
     const record = asRecord(value);
     if (record === null) return null;
-    const summary = narrowCleanString(record.summary);
+    // 메일과 광고 페이지에는 가린 가격을 풀 곳이 없어, 그 가격을 말하는 문장을 뺀다.
+    const summary = narrowCleanString(
+        typeof record.summary === 'string'
+            ? withoutLockedPrices(record.summary).text
+            : ''
+    );
     if (summary.length === 0) return null;
 
     return {
@@ -157,7 +163,7 @@ export function narrowTechnicalContent(
 
     const summary =
         typeof record.summary === 'string'
-            ? stripSnapshotMarkdown(record.summary)
+            ? stripSnapshotMarkdown(withoutLockedPrices(record.summary).text)
             : '';
 
     // 감지되지 않은 패턴 줄("이 패턴은 보이지 않아요")은 크롤러·메일에 내보낼 산문이 아니다.

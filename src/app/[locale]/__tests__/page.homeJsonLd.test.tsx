@@ -22,8 +22,8 @@ vi.mock('@/features/mail-alert/hooks/useFearGreedAlertState', () => ({
         queryKey: [],
     }),
 }));
-vi.mock('@/features/watchlist/ui/home/HomeWatchlistSlot', () => ({
-    HomeWatchlistSlot: () => null,
+vi.mock('@/features/watchlist/ui/HomeWatchlistCard', () => ({
+    HomeWatchlistCard: () => null,
 }));
 vi.mock('@/widgets/home/PopularTickers', () => ({
     PopularTickers: () => null,
@@ -31,9 +31,9 @@ vi.mock('@/widgets/home/PopularTickers', () => ({
 vi.mock('@/features/ticker-search/ui/SymbolSearchPanel', () => ({
     SymbolSearchPanel: () => null,
 }));
-// "실제 분석 한 건"은 분석 캐시를 읽는다 — 이 파일의 관심사가 아니라 캐시 없음(블록 없음)으로 둔다.
-vi.mock('@/app/[locale]/(home)/_lib/loadHomeAnalysisSample', () => ({
-    loadHomeAnalysisSample: vi.fn(async () => null),
+// 종목 카드 로더는 이력과 봉을 읽는다 — 이 파일의 관심사가 아니라 카드 없음으로 둔다.
+vi.mock('@/app/[locale]/(home)/_lib/loadHomeAnalysisCards', () => ({
+    loadHomeAnalysisCards: vi.fn(async () => []),
 }));
 // "오늘의 시장" 로더는 FMP·DB 캐시를 읽는다 — 이 파일의 관심사(메타·마크업)와 무관하니 빈 값으로 둔다.
 vi.mock('@/app/[locale]/(home)/_lib/loadHomeTodayMarket', () => ({
@@ -193,8 +193,17 @@ describe('홈 메타데이터·H1·WebPage — 브랜드', () => {
     });
 });
 
+/** 접힌 FAQ 줄 안의 문항 목록. 홈에는 다른 접힌 줄도 있어 `details`를 이 안에서만 찾는다. */
+function faqListOf(container: HTMLElement): HTMLElement {
+    return defined(
+        container.querySelector<HTMLElement>(
+            'ul[aria-labelledby="faq-heading"]'
+        )
+    );
+}
+
 describe('홈 FAQ', () => {
-    it('FAQPage 구조화데이터가 화면 FaqSection과 같은 질문·답변을 쓴다', async () => {
+    it('FAQPage 구조화데이터가 화면 FAQ와 같은 질문·답변을 쓴다', async () => {
         expectFaqSingleSource(await renderHome());
     });
 
@@ -207,7 +216,7 @@ describe('홈 FAQ', () => {
         expect(faq).toBeDefined();
 
         const { container } = render(tree);
-        expect(container.querySelectorAll('summary')).toHaveLength(
+        expect(faqListOf(container).querySelectorAll('summary')).toHaveLength(
             faq!.mainEntity.length
         );
         expect(container.querySelector('dt')).toBeNull();
@@ -217,7 +226,7 @@ describe('홈 FAQ', () => {
         const tree = await renderHome();
         const { container } = render(tree);
 
-        const hrefs = [...container.querySelectorAll('details a')].map(a =>
+        const hrefs = [...faqListOf(container).querySelectorAll('a')].map(a =>
             a.getAttribute('href')
         );
         expect(hrefs).toContain('/market');
@@ -237,7 +246,7 @@ describe('홈 FAQ', () => {
     it('PER/PBR·24/7 같은 글자는 링크가 되지 않는다', async () => {
         const { container } = render(await renderHome());
 
-        const linkTexts = [...container.querySelectorAll('details a')].map(
+        const linkTexts = [...faqListOf(container).querySelectorAll('a')].map(
             a => a.textContent
         );
         expect(linkTexts.every(text => /^\/[A-Za-z]/.test(text ?? ''))).toBe(
@@ -263,7 +272,7 @@ describe('홈 FAQ', () => {
         const faq = collectJsonLdData(tree).find(
             d => d['@type'] === 'FAQPage'
         ) as { mainEntity: { acceptedAnswer: { text: string } }[] };
-        const details = [...container.querySelectorAll('details')];
+        const details = [...faqListOf(container).querySelectorAll('details')];
         expect(details.map(d => d.open)).toEqual(
             faq.mainEntity.map((_, index) => index === 0)
         );

@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { SYMBOL_HEADER_PADDING } from '@/views/symbol/ui/header/headerStyles';
 import { SymbolHeaderShellFallback } from '../SymbolHeaderShellFallback';
 
 vi.mock('@/views/symbol/SymbolTabsSkeleton', () => ({
@@ -36,6 +37,14 @@ describe('SymbolHeaderShellFallback', () => {
         );
         expect(slash?.className).toContain('hidden');
         expect(slash?.className).toContain('sm:inline');
+    });
+
+    it('위아래 여백이 실제 헤더와 같다', () => {
+        const { container } = render(<SymbolHeaderShellFallback />);
+
+        expect(container.querySelector('header')).toHaveClass(
+            ...SYMBOL_HEADER_PADDING.split(' ')
+        );
     });
 
     it('탭 스켈레톤을 포함한다', () => {

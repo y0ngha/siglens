@@ -37,11 +37,12 @@ export interface UseOverallAnalysisReturn {
 /**
  * 종합 분석 훅. 쿼리가 둘이다.
  *
- * - **엿보기**(`GET /api/analysis/overall-peek`): 마운트하면 저장된 최근 분석이 있는지 묻는다. Redis GET
- *   한 번이고 입력 조회·생성이 없다. 적중하면 받기 버튼 없이 바로 보이고, 미스(`null`)도 성공 값으로
+ * - **엿보기**(`GET /api/analysis/overall-peek`): 마운트하면 저장된 최근 분석이 있는지 묻는다. 저장소 읽기뿐이고
+ *   입력 조회·생성이 없다. 적중하면 받기 버튼 없이 바로 보이고, 미스(`null`)도 성공 값으로
  *   세션 동안 담아 다시 묻지 않는다. 엿보기가 실패해도 오류 카드 대신 받기 버튼이다. SSR seed가
  *   마운트 key를 이미 채웠으면 묻지 않고, 크롤러·비색인 페이지(`isPeekAllowed`가 거짓)도 묻지 않는다.
- *   엿보기 결과는 SSR seed처럼 평이화 산문이 없다(`plain: null`).
+ *   저장된 쉬운 글이 있으면 함께 오므로 처음 만든 사람이 본 화면과 같다. 쉬운 글은 분석보다 몇 초 늦게 저장되므로,
+ *   쉬운 글 없이 온 답은 굳히지 않는다. 그런 seed는 마운트하면 한 번 더 묻고, 그런 엿보기는 탭에 다시 오면 다시 묻는다.
  * - **생성**(SSE): 사용자가 받기·다시 시도·다시 분석을 눌렀을 때만 돈다. 같은 key에 SSR seed가 있으면
  *   `initialData`로 채워 두고(생성 없음) 다시 분석만 받는다.
  *
@@ -52,8 +53,8 @@ export function useOverallAnalysis(
     companyName: string,
     timeframe: Timeframe,
     modelId: ModelId,
-    /** 서버에서 peek로 미리 읽은 캐시 분석 서사(SSR seed). 마운트 key에만 적용된다. */
-    initialResult?: OverallAnalysisResponse,
+    /** 서버에서 peek로 미리 읽은 저장된 분석과 그 쉬운 글(SSR seed). 마운트 key에만 적용된다. */
+    initialResult?: WithPlain<OverallAnalysisResponse>,
     /** 회원 "깊은 생각" 토글. 쿼리 키의 일부라 토글하면 별도 캐시 key로 분석한다. */
     reasoning = false,
     /**
@@ -122,14 +123,14 @@ export function useOverallAnalysis(
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
         staleTime: Infinity,
-        // SSR seed는 서버에서 peek로 읽은 서사라 평이화 산문이 없다 — `plain: null`.
-        // 사용자가 재분석하면 스트림이 `plain`을 채워 준다.
-        initialData:
-            seed === undefined ? undefined : { data: seed, plain: null },
+        initialData: seed,
+        // 0이면 "받아 온 적 없음"이다. 이 값으로 seed와 생성 결과를 가른다(`staleTime`이 무한이라 다시 받지는 않는다).
+        initialDataUpdatedAt: 0,
     });
 
+    const isSeedComplete = seed !== undefined && seed.plain !== null;
     const isPeekEnabled =
-        isSettingsHydrated && isPeekAllowed && seed === undefined;
+        isSettingsHydrated && isPeekAllowed && !isSeedComplete;
     const peek = useQuery({
         queryKey: QUERY_KEYS.overallPeek(
             symbol,
@@ -149,22 +150,17 @@ export function useOverallAnalysis(
         retryOnMount: false,
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
-        staleTime: Infinity,
-        // 미스도 세션 동안 기억한다 — 탭을 오갈 때마다 다시 묻지 않는다.
+        // 미스(`null`)도 세션 동안 기억한다 — 탭을 오갈 때마다 다시 묻지 않는다. 쉬운 글만 빠진 답은 예외다(위 JSDoc).
+        staleTime: ({ state }) => (state.data?.plain === null ? 0 : Infinity),
         gcTime: Infinity,
     });
 
     const { error, isFetching, refetch } = query;
-    const peekResult = peek.data ?? null;
-    // 엿보기 결과는 SSR seed처럼 평이화 산문이 없다(`plain: null`). 생성 결과가 있으면 그쪽이 우선이다.
-    const data = useMemo<WithPlain<OverallAnalysisResponse> | undefined>(
-        () =>
-            query.data ??
-            (peekResult === null
-                ? undefined
-                : { data: peekResult, plain: null }),
-        [query.data, peekResult]
-    );
+    // 이 세션에서 만든 결과가 가장 우선이다. 쿼리에 담긴 seed는 앞선 마운트의 것일 수 있어 쓰지 않고, 지금 받은 seed를
+    // 쓴다. seed에 쉬운 글이 없을 때만 엿보기가 앞선다 — 앞서 담아 둔 엿보기가 쉬운 글이 든 새 seed를 덮지 않게.
+    const generated = query.dataUpdatedAt > 0 ? query.data : undefined;
+    const stored = isSeedComplete ? seed : (peek.data ?? seed);
+    const data = generated ?? stored;
     const isChecking = isPeekEnabled && peek.isPending;
     const fallbackMessage = tError('analysisFailed');
     const state = useMemo(

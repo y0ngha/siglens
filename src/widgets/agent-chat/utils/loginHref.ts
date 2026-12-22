@@ -10,6 +10,24 @@ export function loginHref(
     localePrefix: string,
     currentPath: string
 ): string {
+    return authHref('login', siteUrl, localePrefix, currentPath);
+}
+
+/** Sign-up on the main host; it returns the same way as {@link loginHref}. */
+export function signupHref(
+    siteUrl: string,
+    localePrefix: string,
+    currentPath: string
+): string {
+    return authHref('signup', siteUrl, localePrefix, currentPath);
+}
+
+function authHref(
+    page: 'login' | 'signup',
+    siteUrl: string,
+    localePrefix: string,
+    currentPath: string
+): string {
     const handoff = `/api/auth/handoff?to=ai&next=${encodeURIComponent(currentPath)}`;
-    return `${siteUrl}${localePrefix}/login?next=${encodeURIComponent(handoff)}`;
+    return `${siteUrl}${localePrefix}/${page}?next=${encodeURIComponent(handoff)}`;
 }

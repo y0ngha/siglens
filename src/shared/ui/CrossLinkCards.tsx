@@ -7,14 +7,13 @@ import {
     type MarketRegion,
     type TabKey,
 } from '@/shared/config/marketProfile/types';
-import { LINK_ACTION } from '@/shared/lib/buttonStyles';
+import { BUTTON_CHIP, LINK_ACTION } from '@/shared/lib/buttonStyles';
 import { CARD_LINK_CLASSES } from '@/shared/lib/cardStyles';
 import { cn } from '@/shared/lib/cn';
 import {
     INDEXABLE_SYMBOL_TABS,
     type SymbolSeoTab,
 } from '@/shared/lib/seoSymbol';
-import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import { HEADING_SUBSECTION } from '@/shared/lib/typographyStyles';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 
@@ -85,6 +84,9 @@ const INDEXABLE_PAGES: ReadonlySet<PageKey> = new Set(
     )
 );
 
+/** 큰 카드로 권할 화면의 우선순위. 종합 → 차트 → 뉴스. */
+const PRIMARY_ORDER: readonly PageKey[] = ['overall', 'chart', 'news'];
+
 const HREF: Record<PageKey, (symbol: string) => string> = {
     chart: symbol => `/${symbol}`,
     news: symbol => `/${symbol}/news`,
@@ -100,7 +102,7 @@ const HREF: Record<PageKey, (symbol: string) => string> = {
 interface CrossLinkCardsProps {
     /** Ticker symbol (already uppercased). */
     symbol: string;
-    /** The current page — rendered as a non-link "current page" marker (aria-current). */
+    /** The current page — left out of the links. */
     current: PageKey;
     /**
      * Market profile of the symbol. Used to filter ALL_PAGES to only the tabs
@@ -132,7 +134,7 @@ interface CrossLinkCardsProps {
      */
     marketProfile?: MarketProfileId;
     /**
-     * true면 **색인되는 탭**(차트·뉴스·공포탐욕, `INDEXABLE_SYMBOL_TABS`)의 카드만 낸다.
+     * true면 **색인되는 탭**(차트·뉴스·공포탐욕, `INDEXABLE_SYMBOL_TABS`)의 링크만 낸다.
      *
      * 항상-noindex 탭(overall·options·congress·flows)과 데이터가 있을 때만 색인되는 탭(fundamental·financials —
      * 종목마다 갈려 카드 단계에서 알 수 없다)으로 가는 카드는 크롤 예산만 쓴다. 상단 탭 바는 그대로 두므로(내부 nofollow는 PageRank를 모으지 않고 버린다 —
@@ -141,7 +143,7 @@ interface CrossLinkCardsProps {
     indexableOnly?: boolean;
     /**
      * 주면 카드 그리드 대신 **이어서 볼 분석** 링크 몇 개(파란 글자 + 화살표, `LINK_ACTION`)만 낸다.
-     * 순서대로 그리고, 이 종목에 없는 탭과 `current`는 뺀다. 현재 페이지 카드도 그리지 않는다.
+     * 순서대로 그리고, 이 종목에 없는 탭과 `current`는 뺀다.
      *
      * 결과를 다 읽은 사람에게 다음 한 걸음을 권하는 자리(종합 탭)가 쓴다. 상단 탭 바가 모든 탭을
      * 이미 링크하므로 사용자 내비게이션은 줄지 않는다. 링크와 설명 문장은 서버 HTML에 그대로 남는다.
@@ -200,9 +202,10 @@ function CrossLinkNextList({
     );
 }
 
-// 현재 페이지 카드는 self-link로 두지 않고 비활성 div + aria-current="page"로 표시한다.
-// (a) self-link는 SEO 신호가 약하고 접근성에서 혼란을 주며, (b) 6장 그리드에서 한 칸이
-// 빠지면 lg:grid-cols-3 레이아웃이 비대칭이 되어 UX가 어색하다.
+/**
+ * 탭 끝의 "이어서 볼 분석". 다음에 볼 만한 화면 하나를 큰 카드로 권하고 나머지는 작은 링크로 둔다. 같은 크기 카드를 여럿
+ * 늘어놓으면 고르는 일이 되고 모바일에서 두 화면을 넘겼다. 지금 보고 있는 화면은 넣지 않는다(탭 바가 이미 표시한다).
+ */
 export function CrossLinkCards({
     symbol,
     current,
@@ -234,78 +237,57 @@ export function CrossLinkCards({
             />
         );
     }
-    const visiblePages = ALL_PAGES.filter(
-        p => allowedTabKeys.has(p) && (!indexableOnly || INDEXABLE_PAGES.has(p))
+    const pages = ALL_PAGES.filter(
+        p =>
+            p !== current &&
+            allowedTabKeys.has(p) &&
+            (!indexableOnly || INDEXABLE_PAGES.has(p))
     );
+    const primary = PRIMARY_ORDER.find(p => pages.includes(p)) ?? pages[0];
+    if (primary === undefined) return null;
+    const { region } = descriptor;
 
     return (
-        <section
-            className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
-            aria-labelledby={headingId}
-        >
-            {/*
-             * 카드 제목이 h3인데 이 구역에 h2가 없으면, 문서 개요상 h3 여덟
-             * 개가 바로 앞 FAQ의 h2 밑으로 들어간다(심볼 탭 전역). 보이는 제목을
-             * 새로 만들 자리는 아니므로 sr-only h2를 두고
-             * `aria-labelledby`로 랜드마크 이름까지 그쪽에 맡긴다 — `aria-label`을
-             * 그대로 두면 이름은 있지만 개요는 여전히 비어 있다.
-             *
-             * `sr-only`는 `position: absolute`라 그리드 트랙을 차지하지 않는다.
-             */}
-            <h2 id={headingId} className="sr-only">
-                {t('CrossLinkCards.be1af0')}
+        <section className="mt-12" aria-labelledby={headingId}>
+            <h2 id={headingId} className={HEADING_SUBSECTION}>
+                {t('CrossLinkCards.next')}
             </h2>
-            {visiblePages.map(p => {
-                const isCurrent = p === current;
-                const description = tCard(
-                    descriptionKey(p, assetClass, descriptor.region)
-                );
-                const title = tCard(titleKey(p, descriptor.region));
-                if (isCurrent) {
-                    return (
-                        <div
-                            key={p}
-                            aria-current="page"
-                            className={cn(
-                                SURFACE_CARD,
-                                'cursor-default border-primary-500 p-6 ring-1 ring-primary-500/30'
-                            )}
-                        >
-                            <h3 className={HEADING_SUBSECTION}>{title}</h3>
-                            <p className="mt-2 text-sm text-secondary-400">
-                                {description}
-                            </p>
-                            <p className="mt-3 text-xs font-medium text-primary-400">
-                                {t('CrossLinkCards.7863c7')}
-                            </p>
-                        </div>
-                    );
-                }
-                return (
-                    <Link
-                        key={p}
-                        href={HREF[p](symbol)}
-                        // SymbolTabs와 같은 형제 탭 집합을 카드로 한 번 더 노출하는
-                        // 섹션이다. prefetch를 켜두면 같은 페이로드를 탭에 이어 두 번째로
-                        // 예약하게 되므로 끈다.
-                        prefetch={false}
-                        // 보더만으로 배경과 가르지 않는다 — 다른 카드처럼 떠 있는 면
-                        // (`SURFACE_CARD`)이 카드를 드러내고,
-                        // 제목·설명 텍스트가 링크의 식별 수단이라 경계선이 필요 없다
-                        // (DESIGN.md의 경계 예외). 현재 탭 카드와의 구분은 그쪽의
-                        // 브랜드 경계·링이 맡는다.
-                        className={cn(
-                            CARD_LINK_CLASSES,
-                            'p-6 focus-visible:ring-offset-2'
-                        )}
-                    >
-                        <h3 className={HEADING_SUBSECTION}>{title}</h3>
-                        <p className="mt-2 text-sm text-secondary-400">
-                            {description}
-                        </p>
-                    </Link>
-                );
-            })}
+            {/* 탭 바와 같은 형제 탭을 한 번 더 링크하는 자리다. prefetch를 켜면 같은 페이로드를 두 번 예약하므로 끈다. */}
+            <Link
+                href={HREF[primary](symbol)}
+                prefetch={false}
+                className={cn(
+                    CARD_LINK_CLASSES,
+                    'mt-3 flex items-center justify-between gap-4 p-5 focus-visible:ring-offset-2'
+                )}
+            >
+                <span className="min-w-0">
+                    <span className={cn(HEADING_SUBSECTION, 'block')}>
+                        {tCard(titleKey(primary, region))}
+                    </span>
+                    <span className="mt-1 block text-sm text-secondary-400">
+                        {tCard(descriptionKey(primary, assetClass, region))}
+                    </span>
+                </span>
+                <span aria-hidden="true" className="text-primary-400">
+                    →
+                </span>
+            </Link>
+            <ul className="mt-3 flex flex-wrap gap-2">
+                {pages
+                    .filter(p => p !== primary)
+                    .map(p => (
+                        <li key={p}>
+                            <Link
+                                href={HREF[p](symbol)}
+                                prefetch={false}
+                                className={BUTTON_CHIP}
+                            >
+                                {tCard(titleKey(p, region))}
+                            </Link>
+                        </li>
+                    ))}
+            </ul>
         </section>
     );
 }

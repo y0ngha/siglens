@@ -1,4 +1,14 @@
 vi.mock('@/entities/portfolio/hooks/usePortfolioHoldings');
+const mail = vi.hoisted(() => ({
+    settings: undefined as { enabled: boolean } | null | undefined,
+    enabledArgs: [] as boolean[],
+}));
+vi.mock('@/entities/email-report/hooks/useEmailReportSettings', () => ({
+    useEmailReportSettings: ({ enabled }: { enabled: boolean }) => {
+        mail.enabledArgs.push(enabled);
+        return { settings: enabled ? mail.settings : undefined };
+    },
+}));
 
 import { act, renderHook } from '@testing-library/react';
 import { usePortfolioHoldings } from '@/entities/portfolio/hooks/usePortfolioHoldings';
@@ -58,6 +68,8 @@ function setHoldings(overrides: Partial<Holdings> = {}) {
 describe('usePortfolioSection', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mail.settings = undefined;
+        mail.enabledArgs = [];
     });
 
     it('reports loading before hydration', () => {

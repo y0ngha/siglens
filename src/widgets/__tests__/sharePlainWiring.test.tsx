@@ -20,7 +20,11 @@ vi.mock('@/widgets/news/hooks/useNewsAnalysis', () => ({
     useNewsAnalysis: vi.fn(),
 }));
 vi.mock('@/entities/news-article/hooks/useWaitForNewsCards', () => ({
-    useWaitForNewsCards: vi.fn(() => ({ isReady: true, pollError: null })),
+    useWaitForNewsCards: vi.fn(() => ({
+        isReady: true,
+        hasEnded: false,
+        pollError: null,
+    })),
 }));
 vi.mock(
     '@/entities/news-article/actions/ensureNewsCardsAnalyzedAction',
@@ -69,6 +73,7 @@ vi.mock(
         useWaitForNewsCards: vi.fn(
             (_symbol: string, initiallyReady: boolean) => ({
                 isReady: initiallyReady,
+                hasEnded: false,
                 pollError: null,
             })
         ),
@@ -556,7 +561,6 @@ describe('공유 등록 plain 배선', () => {
             timeframeChangeCount: 0,
             initialAnalysis: {} as AnalysisResponse,
             initialAnalysisFailed: false,
-            onMobileSheetContent: vi.fn(),
         };
 
         const baseAnalysisMock = {

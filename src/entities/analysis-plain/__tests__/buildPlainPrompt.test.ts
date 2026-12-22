@@ -1,8 +1,9 @@
 import { globSync } from 'glob';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { LOCKED_PRICE_TEXT } from '@/shared/lib/lockedPriceText';
 import { buildPlainPrompt } from '../lib/buildPlainPrompt';
-import { findUnsupportedNumbers } from '../lib/guardPlainText';
+import { findUnsupportedNumbers } from '../lib/plainNumbers';
 
 const entries = [
     { path: 'summary', text: 'MACD 골든크로스 발생' },
@@ -11,6 +12,25 @@ const entries = [
 const facts = { symbol: 'AAPL', trend: 'bullish', numbers: [1, 2] };
 
 describe('buildPlainPrompt', () => {
+    /**
+     * 프롬프트 바이트가 저장 키라, 가린 가격이 없는 글(회원, 다른 탭)에 규칙이 붙으면 저장된 쉬운 글을 모두 잃는다.
+     */
+    it('가린 가격이 든 산문에만 값을 짐작하지 말라는 규칙을 붙인다', () => {
+        const build = (text: string) =>
+            buildPlainPrompt({
+                entries: [{ path: 'summary', text }],
+                facts: { symbol: 'AAPL', numbers: [] },
+                locale: 'ko',
+            });
+        const rule = '가격을 가린 자리입니다';
+
+        expect(build(`지지선은 ${LOCKED_PRICE_TEXT}달러예요.`)).toContain(rule);
+        expect(build('지지선은 252달러예요.')).not.toContain(rule);
+        expect(build('지지선은 252달러예요.')).toContain(
+            '문단으로만 씁니다.\n- 한국어로 쓰세요.'
+        );
+    });
+
     /**
      * 2026-09-17 운영 크롤: 평이화 산문이 "나눠서 사는 편이 낫습니다"처럼 독자에게
      * 매매를 지시했다. `/about`은 "매수·매도를 권유하지 않습니다"라고 밝히고 있어

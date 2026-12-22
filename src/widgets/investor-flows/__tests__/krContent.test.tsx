@@ -38,6 +38,7 @@ function renderContent(
     const snapshot = makeKrSnapshot();
     return render(
         <KrInvestorFlowsContent
+            interpretation={null}
             snapshot={snapshot}
             scorecard={evaluate(snapshot)}
             readiness={READY}

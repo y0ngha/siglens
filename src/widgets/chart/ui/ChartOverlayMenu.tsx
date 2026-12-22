@@ -154,10 +154,10 @@ export function ChartOverlayMenu({
         return item.label ?? t(KIND_LABEL_KEY[item.kind]);
     };
 
-    // 작도 항목이 없고 "오른쪽 연장" 행만 있을 때는 "차트 작도 0"이 거짓 안내라 개수를 뺀 고정 이름을 쓴다.
+    // 켠 작도가 없으면(기본 상태, 또는 "오른쪽 연장" 행만 있을 때) "차트 작도 (0)"이 볼 것이 없다는 말로 읽혀 개수를 뺀다.
     const baseLabel = t('ChartOverlayMenu.5d0ffc');
     const countLabel =
-        items.length === 0
+        activeCount === 0
             ? null
             : t('ChartOverlayMenu.4b1cdc', { v0: activeCount });
 

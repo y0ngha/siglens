@@ -78,6 +78,14 @@ describe('페이지 단위 메시지 엔트리', () => {
         expect(pageRouteIds).toContain('[symbol]/(page)');
     });
 
+    /** `t.rich`만 부르는 클라이언트 파일을 추출기가 건너뛰면 h1이 키 이름 그대로 나간다. */
+    it('차트 탭 제목(`t.rich`만 쓰는 파일)의 키를 싣는다', () => {
+        expect([
+            ...ancestorClientPaths('[symbol]/(page)'),
+            ...routeClientPaths('[symbol]/(page)'),
+        ]).toContain('views.symbol.chartPageHeading.heading');
+    });
+
     it.each(pageRouteIds)('%s 는 그 페이지가 렌더한다', routeId => {
         const page = readFileSync(
             join(

@@ -14,9 +14,11 @@ import { useAiRunPermission } from '@/features/symbol-model/hooks/useAiRunPermis
 import { useAnalysisSettingsHydrated } from '@/features/symbol-model/hooks/useAnalysisSettingsHydrated';
 import { useDefaultModelId } from '@/features/symbol-model/hooks/useDefaultModelId';
 import { useDefaultReasoning } from '@/features/symbol-model/hooks/useDefaultReasoning';
+import { firstSentence } from '@/shared/lib/firstSentence';
 import { AiAnalysisAwaitingSection } from '@/shared/ui/AiAnalysisAwaitingSection';
 import { PlainAnalysisSwitch } from '@/shared/ui/PlainAnalysisSwitch';
 import { useNewsAnalysis } from './hooks/useNewsAnalysis';
+import { NewsAiLead } from './ui/ai-summary/NewsAiLead';
 import { NewsAiSummaryInlineError } from './ui/ai-summary/NewsAiSummaryInlineError';
 import { NewsAiSummaryView } from './ui/ai-summary/NewsAiSummaryView';
 import { StatusCard } from './ui/ai-summary/StatusCard';
@@ -137,10 +139,15 @@ export function NewsAiSummary({
         return <StatusCard phase="analyzing" />;
     }
 
+    // 기본 보기가 쉬운 말이라 결론 문장도 쉬운 말 쪽에서 뽑는다. 없으면 원문이다.
+    const lead =
+        firstSentence(analysis.plain ?? '') ||
+        firstSentence(analysis.result.currentDriverKo);
+
     return (
-        <>
+        <NewsAiLead sentiment={analysis.result.overallSentiment} lead={lead}>
             <PlainAnalysisSwitch plain={analysis.plain}>
-                <NewsAiSummaryView result={analysis.result} />
+                <NewsAiSummaryView result={analysis.result} shownLead={lead} />
             </PlainAnalysisSwitch>
             <AnalysisFeedback
                 context={{
@@ -151,8 +158,7 @@ export function NewsAiSummary({
                 }}
                 snapshot={analysis.result}
                 plain={analysis.plain}
-                className="mt-3"
             />
-        </>
+        </NewsAiLead>
     );
 }

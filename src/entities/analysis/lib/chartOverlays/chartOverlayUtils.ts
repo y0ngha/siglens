@@ -33,7 +33,10 @@ interface OverlayMarker {
 
 /** LineSeries 하나 = 선분 하나(양 끝 2점, 그릴 땐 `path`) 또는 수평 레벨 하나. */
 export interface OverlayLineSpec {
+    /** 이 선이 속한 on/off 항목(`overlayItemKey`). */
+    itemKey: string;
     paneIndex: number;
+    /** 시작점과 끝점. 시작점이 늘 먼저다. */
     points: [OverlayLinePoint, OverlayLinePoint];
     color: string;
     dashed: boolean;
@@ -279,6 +282,7 @@ export function buildOverlayLineSpecs(
                           );
                 return [
                     {
+                        itemKey: key,
                         paneIndex,
                         points: [from, to],
                         ...(path === null ? {} : { path }),
@@ -301,6 +305,7 @@ export function buildOverlayLineSpecs(
             const faded = reached || reference;
             return [
                 {
+                    itemKey: key,
                     paneIndex: PRICE_PANE_INDEX,
                     points: [
                         { time: l.fromTime, value: l.price },

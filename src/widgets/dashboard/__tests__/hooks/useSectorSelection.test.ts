@@ -78,12 +78,16 @@ describe('useSectorSelection', () => {
         });
 
         expect(result.current.activeTimeframe).toBe('1Hour');
-        expect(mockReplace).toHaveBeenCalledWith('/dashboard?timeframe=1Hour', {
-            scroll: false,
-        });
+        // 봉 주기만 바꿔도 보던 섹터를 함께 적는다 — 서버가 새 화면을 주며 여는 섹터를 바꿔도 탭이 옮겨 가지 않는다.
+        expect(mockReplace).toHaveBeenCalledWith(
+            '/dashboard?sector=XLK&timeframe=1Hour',
+            { scroll: false }
+        );
     });
 
-    it('uses pathname without query when both sector and timeframe are defaults', () => {
+    // 처음 여는 섹터는 그때 종목이 있는 곳이라 날마다 바뀐다. 고른 섹터가 오늘의 첫 화면과 같아도 주소에 남겨, 저장한 주소가 다음
+    // 날에도 같은 섹터를 연다.
+    it('keeps the picked sector in the query even when it is the one that opened', () => {
         const { result } = renderHook(() =>
             useSectorSelection({
                 scope: TEST_SCOPE,
@@ -92,35 +96,16 @@ describe('useSectorSelection', () => {
             })
         );
 
-        // Switch both to defaults → qs should be empty → url = pathname only
         act(() => {
             result.current.handleTimeframeChange('1Day');
         });
         mockReplace.mockClear();
 
         act(() => {
-            result.current.handleSectorChange('XLK');
+            result.current.handleSectorChange('XLF');
         });
 
-        expect(mockReplace).toHaveBeenCalledWith('/dashboard', {
-            scroll: false,
-        });
-    });
-
-    it('omits default sector and timeframe from query string', () => {
-        const { result } = renderHook(() =>
-            useSectorSelection({
-                scope: TEST_SCOPE,
-                initialSector: 'XLF',
-                initialTimeframe: '1Hour',
-            })
-        );
-
-        act(() => {
-            result.current.handleSectorChange('XLK');
-        });
-
-        expect(mockReplace).toHaveBeenCalledWith('/dashboard?timeframe=1Hour', {
+        expect(mockReplace).toHaveBeenCalledWith('/dashboard?sector=XLF', {
             scroll: false,
         });
     });

@@ -67,6 +67,11 @@ export function deriveSearchState(
     };
 }
 
+/** 조회가 끝났고 결과가 없는가. 화면은 이때 나갈 길(AI에게 물어보기, 인기 종목)을 함께 보인다. */
+export function hasNoResults(status: SearchStatus): boolean {
+    return status === 'empty' || status === 'emptyKorean';
+}
+
 /**
  * 검색 상태를 하나로 정한다. 두 표면이 같은 우선순위를 쓰도록 한곳에 둔다.
  *

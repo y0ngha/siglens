@@ -11,7 +11,7 @@ import {
     usePickUntilPopstate,
     useUrlSearchParam,
 } from '@/shared/hooks/useUrlSearchParam';
-import { buildSectorSignalQuery, withQuery } from '../utils/sectorSignalUrl';
+import { buildSectorSignalQuery } from '../utils/sectorSignalUrl';
 
 interface UseSectorSelectionOptions {
     /** 어느 시장의 신호인가. 유효한 섹터 목록과 기본 섹터가 여기서 갈린다. */
@@ -30,7 +30,7 @@ interface UseSectorSelectionReturn {
 /**
  * 딥링크 복원은 `useSearchParams`가 아니라 `useUrlSearchParam`으로 읽는다 — 전자는 이
  * 패널을 CSR bailout시켜 서버 HTML에 스켈레톤만 남긴다. 서버·하이드레이션 렌더는
- * 쿼리 없음(= 첫 섹터·기본 타임프레임, 서버 seed와 같은 화면)이고, 그 직후 URL 값으로
+ * 쿼리 없음(= 처음 여는 섹터·기본 타임프레임, 서버 seed와 같은 화면)이고, 그 직후 URL 값으로
  * 다시 렌더된다. 하이드레이션 불일치는 없다.
  *
  * 사용자가 탭/셀렉터로 고른 값이 URL보다 우선한다(URL 쓰기는 구독자에게 알려지지
@@ -68,9 +68,8 @@ export function useSectorSelection({
         const query = buildSectorSignalQuery(window.location.search, {
             sector: nextSector,
             timeframe: nextTimeframe,
-            defaultSector: scope.signalSectors[0]?.symbol,
         });
-        router.replace(withQuery(pathname, query), { scroll: false });
+        router.replace(`${pathname}?${query}`, { scroll: false });
     };
 
     const handleSectorChange = (sector: string) => {

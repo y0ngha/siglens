@@ -125,7 +125,7 @@ describe('HeaderMobileMenu', () => {
             .map(l => l.getAttribute('href'));
         expect(hrefs).toEqual([
             '/market',
-            '/market#signals',
+            '/market#market-signals',
             '/guide',
             '/watchlist',
             `${AI_SITE_URL}${localePath('ko', '/')}`,
@@ -149,7 +149,11 @@ describe('HeaderMobileMenu', () => {
             })
         ).toBeNull();
         expect(hrefs).toEqual(
-            expect.arrayContaining(['/market', '/market#signals', '/guide'])
+            expect.arrayContaining([
+                '/market',
+                '/market#market-signals',
+                '/guide',
+            ])
         );
     });
 

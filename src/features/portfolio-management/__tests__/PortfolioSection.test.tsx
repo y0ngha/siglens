@@ -14,6 +14,16 @@ import {
 import { koMessage } from '@/shared/test-utils/koMessage';
 
 vi.mock('@/entities/portfolio/hooks/usePortfolioHoldings');
+const mail = vi.hoisted(() => ({
+    settings: undefined as { enabled: boolean } | null | undefined,
+    enabledArgs: [] as boolean[],
+}));
+vi.mock('@/entities/email-report/hooks/useEmailReportSettings', () => ({
+    useEmailReportSettings: ({ enabled }: { enabled: boolean }) => {
+        mail.enabledArgs.push(enabled);
+        return { settings: enabled ? mail.settings : undefined };
+    },
+}));
 
 // TickerAutocomplete pulls in useTickerSearch (react-query + a server action) which
 // is unrelated to what this suite verifies (symbol selection wiring). Stub it with a
@@ -94,6 +104,8 @@ function setHoldings(
 describe('PortfolioSection', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mail.settings = undefined;
+        mail.enabledArgs = [];
     });
 
     it('renders the empty state when there are no holdings', () => {
@@ -250,6 +262,56 @@ describe('PortfolioSection', () => {
         expect(screen.getByRole('status')).toHaveTextContent(
             '애플 보유종목을 저장했어요'
         );
+    });
+
+    it('행 이름은 그 종목 화면으로 가는 링크다', () => {
+        setHoldings({ holdings: [HOLDING] });
+        render(<PortfolioSection />);
+        expect(screen.getByRole('link', { name: '애플' })).toHaveAttribute(
+            'href',
+            '/AAPL'
+        );
+    });
+
+    async function addFirstHolding(): Promise<void> {
+        const user = userEvent.setup();
+        const { save } = setHoldings({ holdings: [] });
+        (save.mutateAsync as ReturnType<typeof vi.fn>).mockResolvedValue({
+            status: 'ok',
+            holding: HOLDING,
+        });
+        render(<PortfolioSection defaultSymbol="AAPL" />);
+        await user.type(screen.getByLabelText('수량'), '10');
+        await user.type(screen.getByLabelText('평단'), '150.5');
+        await user.click(screen.getByRole('button', { name: '추가' }));
+        await screen.findByText('애플 보유종목을 저장했어요');
+    }
+
+    it('저장한 뒤 메일 리포트가 꺼져 있으면 저장 문구 옆에 메일 받기 링크를 둔다', async () => {
+        mail.settings = { enabled: false };
+        await addFirstHolding();
+        expect(
+            screen.getByRole('link', {
+                name: koMessage(
+                    'features.portfolio-management.PortfolioSection.mailReport'
+                ),
+            })
+        ).toHaveAttribute('href', '/email-report');
+    });
+
+    it.each([
+        ['이미 받고 있으면', { enabled: true }],
+        ['아직 모르면', undefined],
+    ])('저장한 뒤 메일을 %s 링크를 두지 않는다', async (_, settings) => {
+        mail.settings = settings;
+        await addFirstHolding();
+        expect(screen.queryByRole('link')).toBeNull();
+    });
+
+    it('저장하기 전에는 메일 수신 설정을 조회하지 않는다', () => {
+        setHoldings({ holdings: [HOLDING] });
+        render(<PortfolioSection />);
+        expect(mail.enabledArgs.every(enabled => !enabled)).toBe(true);
     });
 
     it('surfaces the error message when the save mutation returns an error result', async () => {

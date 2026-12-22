@@ -40,7 +40,8 @@ interface HeaderMobileMenuProps {
  * 내비가 보이는 높이가 줄어든다. 아래의 AI 진입·인증 CTA만 드로어 바닥에 고정한다.
  *
  * 래퍼의 `lg:hidden`은 `Header`의 데스크톱 내비 `hidden lg:flex`와 짝이다 — 한쪽만 바꾸면 두
- * 내비가 동시에 보이거나 둘 다 사라진다.
+ * 내비가 동시에 보이거나 둘 다 사라진다. `data-header-mobile-menu`는 `globals.css`가 읽는다 — 시그렌즈 AI의 대화 화면은 대화 목록
+ * 서랍이 메뉴를 겸하므로 이 햄버거를 감춘다.
  */
 export function HeaderMobileMenu({
     showAuthCta = false,
@@ -54,7 +55,7 @@ export function HeaderMobileMenu({
         useMobileDrawer(pathname);
 
     return (
-        <div className="lg:hidden">
+        <div data-header-mobile-menu="" className="lg:hidden">
             <MobileMenuTrigger
                 ref={triggerRef}
                 isOpen={isOpen}

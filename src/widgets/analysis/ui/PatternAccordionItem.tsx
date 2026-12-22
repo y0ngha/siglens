@@ -13,11 +13,13 @@ import { useSkillLabel } from '@/shared/i18n/skillLabel';
 import { useResolvedLocale } from '@/shared/i18n/useResolvedLocale';
 import { formatAnalysisPrice } from '@/shared/lib/analysisPriceFormat';
 import { guidePathForSkill } from '@/shared/lib/guideLinkLookup';
+import { withoutLockedPrices } from '@/shared/lib/lockedPriceText';
 import { resolvePatternBaseRate } from '@/shared/lib/patternBaseRate';
 import { LABEL_KO } from '@/shared/lib/typographyStyles';
 import { MarkdownText } from '@/shared/ui/MarkdownText';
 import { GuideHintLink } from '../GuideHintLink';
 import type { OverlayCardControls } from '../model/types';
+import { LockedSentencesNotice } from './LockedSentencesNotice';
 import { PatternBaseRateLine } from './PatternBaseRateLine';
 import { SkillAccordionCard } from './SkillAccordionCard';
 
@@ -47,6 +49,7 @@ export function PatternAccordionItem({
         pattern.renderConfig?.label ?? t('AnalysisPanel.fb0cf0');
     const keyPrices = pattern.keyPrices ?? [];
     const guidePath = guidePathForSkill(pattern.skillName, pattern.patternName);
+    const { text: summary, hidden } = withoutLockedPrices(pattern.summary);
 
     return (
         <SkillAccordionCard
@@ -55,9 +58,13 @@ export function PatternAccordionItem({
             trend={pattern.trend}
             overlay={overlay}
         >
-            <MarkdownText className="text-xs text-secondary-400">
-                {pattern.summary}
-            </MarkdownText>
+            {summary === '' && hidden > 0 ? (
+                <LockedSentencesNotice />
+            ) : (
+                <MarkdownText className="text-xs text-secondary-400">
+                    {summary}
+                </MarkdownText>
+            )}
             {keyPrices.length > 0 && (
                 <div className="flex flex-col gap-1">
                     <span className={LABEL_KO}>

@@ -13,11 +13,11 @@ import {
     BUTTON_CHIP_GHOST_SELECTED,
 } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
-import { trackFunnelEvent } from '@/shared/lib/funnel/trackFunnelEvent';
 import { timeframeLabel } from '@/shared/lib/timeframeLabel';
 import { LockIcon } from '@/shared/ui/StrokeIcons';
+import { isTimeframeLocked, pickTimeframe } from './utils/timeframeLock';
 
-interface TimeframeSelectorProps {
+export interface TimeframeSelectorProps {
     value: Timeframe;
     onChange: (timeframe: Timeframe) => void;
     isFreeTier?: boolean;
@@ -67,21 +67,14 @@ export function TimeframeSelector({
                 // 읽히고, 눌러도 프레임은 바뀌지 않으며 툴팁(회원 전용)은 그대로다. 터치
                 // 기기에는 `title` 툴팁이 뜨지 않으므로 `onLockedClick`이 여는 가입 안내가
                 // "왜 안 바뀌는지"를 알리는 유일한 피드백이다.
-                const isLocked =
-                    !isPending && isFreeTier && timeframe !== '1Day';
+                const isLocked = isTimeframeLocked(timeframe, {
+                    isFreeTier,
+                    isTierHydrated,
+                });
                 const titleOf = (): string | undefined => {
                     if (isPending) return t('TimeframeSelector.fd0418');
                     return isLocked ? t('TimeframeSelector.a4632e') : undefined;
                 };
-                const handleClick = (): void => {
-                    if (isLocked) {
-                        trackFunnelEvent('gate_clicked', { gate: 'timeframe' });
-                        onLockedClick?.();
-                        return;
-                    }
-                    onChange(timeframe);
-                };
-
                 const label = timeframeLabel(timeframe, locale);
                 return (
                     <button
@@ -98,7 +91,12 @@ export function TimeframeSelector({
                                 : undefined
                         }
                         title={titleOf()}
-                        onClick={handleClick}
+                        onClick={() =>
+                            pickTimeframe(timeframe, isLocked, {
+                                onChange,
+                                onLockedClick,
+                            })
+                        }
                         aria-pressed={timeframe === value}
                         className={cn(
                             timeframe === value

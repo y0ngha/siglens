@@ -1,5 +1,6 @@
 import { buildOgText } from '@/entities/shared-analysis/server/buildOgText';
 import type { SharedAnalysisSnapshot } from '@/entities/shared-analysis/types';
+import { LOCKED_PRICE_TEXT } from '@/shared/lib/lockedPriceText';
 import { catalogTranslator } from '@/shared/test-utils/catalogTranslator';
 
 // 방향성 라벨(`강세`·`약세`)은 `entities.shared-analysis.og` 카탈로그에서 온다 —
@@ -27,6 +28,17 @@ describe('buildOgText', () => {
         );
         expect(out.description).toContain('상승');
         expect(out.description).not.toContain('둘째 줄');
+    });
+    it('chart: leaves out a sentence that carries a hidden price', () => {
+        const out = buildOgText(
+            snap('chart', {
+                trend: 'bullish',
+                summary: `저항은 ${LOCKED_PRICE_TEXT}달러예요. 상승 추세예요.`,
+            }),
+            tOg
+        );
+        expect(out.description).toBe('현재 추세 강세: 상승 추세예요.');
+        expect(out.tweet).toBe('AAPL 현재 추세 강세: 상승 추세예요.');
     });
     it('chart: frames the trend as the current trend, not a forecast', () => {
         const out = buildOgText(

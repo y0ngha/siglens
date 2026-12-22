@@ -4,6 +4,11 @@ import {
     narrowOverallContent,
 } from '@/entities/seo-snapshot/lib/overallContent';
 import type { MarketProfileId } from '@/shared/config/marketProfile/types';
+import { HEADING_SUBSECTION } from '@/shared/lib/typographyStyles';
+import { useConclusionTitles } from '@/widgets/overall/hooks/useConclusionTitles';
+import { useTopicTitles } from '@/widgets/overall/hooks/useTopicTitles';
+import { splitConclusion } from '@/widgets/overall/utils/splitConclusion';
+import { toPlainSections } from '@/widgets/overall/utils/toPlainSections';
 import { SnapshotBulletList } from '../SnapshotBulletList';
 import { SnapshotSummarySection } from '../SnapshotSummarySection';
 import { LIVE_ANALYSIS_CROSS_REF_KEY } from '../utils/liveAnalysisCrossRef';
@@ -38,6 +43,11 @@ interface OverallSnapshotProseProps {
      * 없으면 토글 없이 원문만 나온다.
      */
     plain?: string | null;
+    /**
+     * 바로 아래 라이브 위젯이 저장된 같은 분석을 쉬운 글과 함께 보여 주는가. 참이면 이 섹션을 접어 같은 글이 두 번
+     * 펼쳐지지 않게 한다(본문은 HTML에 남는다 — `SnapshotProseDisclosure`).
+     */
+    duplicatesLiveWidget?: boolean;
 }
 
 /**
@@ -66,10 +76,13 @@ export function OverallSnapshotProse({
     marketProfile,
     generatedAt,
     plain,
+    duplicatesLiveWidget = false,
 }: OverallSnapshotProseProps) {
     const t = useTranslations('views.symbol');
     const tProse = useTranslations('views.symbol.snapshot.prose');
     const tMisc = useTranslations('shared.ui.misc');
+    const topicTitles = useTopicTitles();
+    const conclusionTitles = useConclusionTitles();
     const narrowed = narrowOverallContent(content);
     if (narrowed === null) return null;
 
@@ -88,6 +101,7 @@ export function OverallSnapshotProse({
             });
         });
 
+    const conclusionParts = splitConclusion(narrowed.integratedConclusionKo);
     const conclusionParagraphs = narrowed.integratedConclusionKo
         .split('\n')
         .map(line => line.trim())
@@ -100,6 +114,22 @@ export function OverallSnapshotProse({
             marketProfile={marketProfile}
             asOf={generatedAt}
             plain={plain}
+            plainSections={toPlainSections(
+                plain,
+                {
+                    ...narrowed,
+                    scenarios: [
+                        ...narrowed.bullishBullets,
+                        ...narrowed.neutralBullets,
+                        ...narrowed.bearishBullets,
+                    ].map(({ trigger, priceRange }) => ({
+                        triggerConditionKo: trigger,
+                        priceRangeKo: priceRange,
+                    })),
+                },
+                topicTitles
+            )}
+            duplicatesLiveWidget={duplicatesLiveWidget}
         >
             <div className="space-y-4 text-sm leading-6 text-secondary-300">
                 {/* 근거는 LIVE_ANALYSIS_CROSS_REF JSDoc 참고 — 두 탭이 동일 문구를 쓴다. */}
@@ -112,13 +142,22 @@ export function OverallSnapshotProse({
                     </p>
                 )}
 
-                {conclusionParagraphs.length > 0 && (
-                    <div className="space-y-2">
-                        {conclusionParagraphs.map((line, i) => (
-                            <p key={`line-${i}-${line}`}>{line}</p>
-                        ))}
+                {conclusionParts?.map(part => (
+                    <div key={part.id} className="space-y-1">
+                        <h3 className={HEADING_SUBSECTION}>
+                            {conclusionTitles[part.id]}
+                        </h3>
+                        <p>{part.text}</p>
                     </div>
-                )}
+                ))}
+                {conclusionParts === null &&
+                    conclusionParagraphs.length > 0 && (
+                        <div className="space-y-2">
+                            {conclusionParagraphs.map((line, i) => (
+                                <p key={`line-${i}-${line}`}>{line}</p>
+                            ))}
+                        </div>
+                    )}
 
                 <SnapshotBulletList
                     title={t('OverallSnapshotProse.da6fd3')}

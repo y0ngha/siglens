@@ -2,7 +2,6 @@
  * 마켓 뉴스 카드 한 장 — 표시 값을 계산하고 `ui/card/`의 조각을 `NewsCardShell`에 꽂는다.
  */
 import { useTranslations } from 'next-intl';
-import type { NewsFeedCategoryId } from '@/entities/market-news/lib/categoryConfig';
 import type { MarketNewsCardItem } from '@/entities/market-news/lib/toCardItem';
 import { useResolvedLocale } from '@/shared/i18n/useResolvedLocale';
 import {
@@ -20,7 +19,6 @@ import { isMarketNewsCardPending } from './utils/marketNewsCardPending';
 import { buildTickerChips } from './utils/tickerChips';
 
 export interface MarketNewsCardProps {
-    category: NewsFeedCategoryId;
     item: MarketNewsCardItem;
     /**
      * 보강 폴링이 끝났음에도 아직 보강되지 않은 카드를 스켈레톤 대신 보강 전 모습으로 그린다.
@@ -30,12 +28,11 @@ export interface MarketNewsCardProps {
 }
 
 /**
- * 마켓 뉴스 카드. 티커 칩(주식 큐레이션 종목만 딥링크)과 원문 링크를 갖고, 보강 전 카드는
+ * 마켓 뉴스 카드. 티커 칩(큐레이션 종목만 딥링크)과 원문 링크를 갖고, 보강 전 카드는
  * 백그라운드 LLM이 끝날 때까지 스켈레톤을 보인다. `priceImpact === 'high'`이면 종목 뉴스
  * 카드처럼 왼쪽에 amber 강조선이 붙는다.
  */
 export function MarketNewsCard({
-    category,
     item,
     enrichmentStopped = false,
 }: MarketNewsCardProps) {
@@ -44,7 +41,7 @@ export function MarketNewsCard({
     const unenriched = isMarketNewsCardPending(item);
     const pending = unenriched && !enrichmentStopped;
     const summary = resolveNewsSummary(item);
-    const chips = buildTickerChips(category, item.tickers);
+    const chips = buildTickerChips(item.tickers);
 
     return (
         <NewsCardShell

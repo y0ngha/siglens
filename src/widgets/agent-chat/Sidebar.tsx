@@ -30,6 +30,7 @@ interface Props {
     readonly localePrefix: string;
     readonly signedIn: boolean;
     readonly loginHref: string;
+    readonly signupHref: string;
     /** Main-site origin, for the legal links and the way back to siglens.io. */
     readonly siteUrl: string;
     /** Applies a rename to the list the parent owns (also used to roll back a failed one). */
@@ -60,6 +61,7 @@ export function Sidebar({
     localePrefix,
     signedIn,
     loginHref,
+    signupHref,
     siteUrl,
     onRenamed,
     onDeleted,
@@ -81,6 +83,7 @@ export function Sidebar({
         return (
             <GuestRail
                 loginHref={loginHref}
+                signupHref={signupHref}
                 siteUrl={siteUrl}
                 localePrefix={localePrefix}
             />

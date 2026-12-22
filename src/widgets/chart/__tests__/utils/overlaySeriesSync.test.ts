@@ -8,6 +8,7 @@ import {
 } from '../../utils/overlaySeriesSync';
 
 const SPEC: OverlayLineSpec = {
+    itemKey: 'p1',
     paneIndex: 0,
     points: [
         { time: 1, value: 10 },

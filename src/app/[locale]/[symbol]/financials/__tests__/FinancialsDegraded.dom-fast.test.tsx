@@ -27,9 +27,11 @@ describe('FinancialsDegraded', () => {
         ).toBeInTheDocument();
     });
 
-    it('renders the cross links with financials marked current', () => {
+    it('renders the cross links', () => {
         expect(
-            screen.getByText(koMessage('shared.ui.CrossLinkCards.7863c7'))
+            screen.getByRole('region', {
+                name: koMessage('shared.ui.CrossLinkCards.next'),
+            })
         ).toBeInTheDocument();
     });
 

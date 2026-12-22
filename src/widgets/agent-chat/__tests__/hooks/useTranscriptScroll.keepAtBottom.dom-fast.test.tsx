@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { UIEvent } from 'react';
 import { describe, expect, it } from 'vitest';
 import { useTranscriptScroll } from '@/widgets/agent-chat/hooks/useTranscriptScroll';
+import { SCROLL_BUTTON_ZONE_PX } from '@/widgets/agent-chat/scrollButtonLayout';
 
 /** 스크롤 상자를 흉내 낸다 — 높이 값과, 후속 질문 칩(없음)을 찾는 질의만 필요하다. */
 function fakeBox(init: {
@@ -104,14 +105,15 @@ function boxWithChips(
     chips: { top: number; bottom: number },
     stripped = false
 ) {
+    // 버튼 띠를 비운 상태면 영역이 띠만큼 줄어 있다.
+    const height = 400 - (stripped ? SCROLL_BUTTON_ZONE_PX : 0);
     const box = {
         scrollHeight: 2000,
         scrollTop: 1500,
-        // 버튼 띠를 비운 상태면 영역이 띠(68px)만큼 줄어 있다.
-        clientHeight: stripped ? 332 : 400,
+        clientHeight: height,
         hasAttribute: () => stripped,
         // 맨 아래에서 100px 떨어져 있다(80px 문턱 밖).
-        getBoundingClientRect: () => ({ top: 0, bottom: stripped ? 332 : 400 }),
+        getBoundingClientRect: () => ({ top: 0, bottom: height }),
         querySelector: () => ({ getBoundingClientRect: () => chips }),
     };
     return box as unknown as HTMLDivElement;

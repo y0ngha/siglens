@@ -200,6 +200,75 @@ describe('AnalysisPanel', () => {
         expect(screen.getByText('요약 텍스트')).toBeInTheDocument();
     });
 
+    it('비회원 글에서 가린 가격 문장을 빼고 한 줄로 알린다', () => {
+        render(
+            <AnalysisPanel
+                showCopyReport
+                symbol="AAPL"
+                analysis={makeAnalysis({
+                    summary: '흐름은 약해요. 지지선은 •••달러예요.',
+                    strategyResults: [
+                        makeStrategy({ summary: '저항은 •••달러예요.' }),
+                    ],
+                })}
+                keyLevels={EMPTY_KEY_LEVELS}
+                timeframe="1Day"
+                lockedInfoDepth={['partial_detail']}
+            />
+        );
+
+        expect(screen.getByText('흐름은 약해요.')).toBeInTheDocument();
+        expect(screen.queryByText(/•••/)).toBeNull();
+        const notice = koMessage('widgets.analysis.panel.lockedSentences');
+        expect(screen.getAllByText(notice)).toHaveLength(1);
+
+        // 설명이 통째로 빠진 카드는 빈칸 대신 같은 알림을 보인다.
+        fireEvent.click(screen.getByRole('button', { name: /Breakout/ }));
+        expect(screen.getAllByText(notice)).toHaveLength(2);
+    });
+
+    it('설명이 원래 빈 카드에는 회원 전용 알림을 두지 않는다', () => {
+        render(
+            <AnalysisPanel
+                showCopyReport
+                symbol="AAPL"
+                analysis={makeAnalysis({
+                    patternSummaries: [makePattern({ summary: '' })],
+                    strategyResults: [makeStrategy({ summary: '' })],
+                })}
+                keyLevels={EMPTY_KEY_LEVELS}
+                timeframe="1Day"
+            />
+        );
+        for (const name of [/상승 삼각형/, /Breakout/]) {
+            fireEvent.click(screen.getByRole('button', { name }));
+        }
+
+        expect(
+            screen.queryByText(
+                koMessage('widgets.analysis.panel.lockedSentences')
+            )
+        ).toBeNull();
+    });
+
+    it('가린 가격이 없으면 알림을 두지 않는다', () => {
+        render(
+            <AnalysisPanel
+                showCopyReport
+                symbol="AAPL"
+                analysis={makeAnalysis()}
+                keyLevels={EMPTY_KEY_LEVELS}
+                timeframe="1Day"
+            />
+        );
+
+        expect(
+            screen.queryByText(
+                koMessage('widgets.analysis.panel.lockedSentences')
+            )
+        ).toBeNull();
+    });
+
     /**
      * 스킬명은 `skills/**.md` front-matter라 36개가 한국어다. 아코디언 제목이라
      * 영어 페이지에서 눈에 바로 띈다. 문자열 자체는 dedupe 키로도 쓰여 못 바꾸므로
@@ -561,6 +630,27 @@ describe('AnalysisPanel', () => {
                 }
             );
         });
+    });
+
+    it('뒤에서 새 분석을 받는 중이면 다시 분석하기를 막는다', () => {
+        const onReanalyze = vi.fn();
+        render(
+            <AnalysisPanel
+                showCopyReport
+                symbol="AAPL"
+                analysis={makeAnalysis()}
+                keyLevels={EMPTY_KEY_LEVELS}
+                timeframe="1Day"
+                onReanalyze={onReanalyze}
+                isReceiving
+            />
+        );
+        const button = screen.getByRole('button', {
+            name: koMessage('widgets.analysis.panel.analyzing'),
+        });
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+        fireEvent.click(button);
+        expect(onReanalyze).not.toHaveBeenCalled();
     });
 
     it('renders the reanalyze button when onReanalyze is provided', () => {
@@ -2323,6 +2413,29 @@ describe('AnalysisPanel — 차트 작도 켜기/끄기 토글 (설계 2026-09-2
         });
         fireEvent.blur(button);
         expect(onClear).toHaveBeenCalledWith('p1');
+    });
+
+    it.each([
+        ['종목 화면은 첫 문단만 펼치고 나머지를 접는다', true],
+        ['공유 화면은 글을 다 펼친다', false],
+    ])('쉬운 글: %s', (_label, foldPlainText) => {
+        render(
+            <AnalysisPanel
+                showCopyReport
+                symbol="AAPL"
+                analysis={makeAnalysis()}
+                keyLevels={EMPTY_KEY_LEVELS}
+                timeframe="1Day"
+                foldPlainText={foldPlainText}
+                plain={'첫 문단입니다.\n\n둘째 문단입니다.\n\n셋째 문단입니다.'}
+            />
+        );
+
+        const second = screen.getByText('둘째 문단입니다.');
+        expect(second.closest('details') !== null).toBe(foldPlainText);
+        expect(
+            screen.getByText('첫 문단입니다.').closest('details')
+        ).toBeNull();
     });
 
     it('plain 뷰에서는 카드 자체가 마운트되지 않아 버튼도 렌더되지 않는다', () => {

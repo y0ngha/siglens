@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 import { GUIDE_PATH } from '@/shared/lib/guidePaths';
-import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { ArrowRightIcon } from '@/shared/ui/StrokeIcons';
 import { useSkillsShowcase } from './hooks/useSkillsShowcase';
@@ -13,13 +12,15 @@ import type { HomeSkillItem } from './utils/toSkillShowcaseItems';
 
 interface SkillsShowcaseProps {
     skills: HomeSkillItem[];
+    /** 구역 이름이 되는 제목의 id. 제목은 이 구역을 여는 접힌 줄이 그린다. */
+    labelledBy: string;
 }
 
 /**
- * 홈의 "AI 분석 기법" 섹션 — 제목·타입 탭·패널·전체 가이드 링크를 조립한다.
+ * 홈의 분석 기법 목록 — 타입 탭·패널·전체 가이드 링크를 조립한다.
  * 상태는 `useSkillsShowcase`, 표현은 `ui/skills-showcase/*`가 맡는다.
  */
-export function SkillsShowcase({ skills }: SkillsShowcaseProps) {
+export function SkillsShowcase({ skills, labelledBy }: SkillsShowcaseProps) {
     const t = useTranslations('widgets.home');
     const {
         activeTab,
@@ -32,15 +33,9 @@ export function SkillsShowcase({ skills }: SkillsShowcaseProps) {
     } = useSkillsShowcase();
 
     return (
-        // 홈의 닫힌 `<details>` 안에서 그려진다(`HomeSkillsDisclosure`) — 바깥 `page-container`가 이미
-        // 가로 거터를 잡고 있어 여기서 또 잡으면 펼칠 때 안쪽으로 한 번 더 들어간다.
-        <section className="pt-6 pb-2">
-            {/* 같은 위계의 h2는 `HEADING_SECTION` 한 곳에서만 정의한다. */}
-            <div className="mb-6 flex items-center gap-1">
-                <h2 className={HEADING_SECTION}>
-                    {t('SkillsShowcase.158954')}
-                </h2>
-            </div>
+        // 홈의 접힌 줄 안에서 그려진다(`HomeDisclosure`) — 바깥 `page-container`가 이미 가로 거터를 잡고 있어
+        // 여기서 또 잡으면 펼칠 때 안쪽으로 한 번 더 들어간다.
+        <section aria-labelledby={labelledBy}>
             <SkillTabs
                 activeTab={activeTab}
                 onChange={handleTabSelect}

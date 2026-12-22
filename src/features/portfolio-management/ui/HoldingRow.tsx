@@ -8,7 +8,10 @@ import type {
 } from '@/entities/portfolio/model';
 import { assetDisplayName, useAssetLabel } from '@/shared/i18n/assetLabel';
 import { resolveLocale } from '@/shared/i18n/locales';
+import { cn } from '@/shared/lib/cn';
 import { trimTrailingZeros } from '@/shared/lib/trimTrailingZeros';
+import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
+import { ArrowRightIcon } from '@/shared/ui/StrokeIcons';
 import { useHoldingRowFocus } from '../hooks/useHoldingRowFocus';
 import { formatHoldingPrice } from '../lib/holdingDisplay';
 import { ACTION_BUTTON, DANGER_BUTTON, ROW_CHROME } from '../lib/holdingStyles';
@@ -31,6 +34,13 @@ interface HoldingRowProps {
     onCancelDelete: (symbol: string) => void;
     onConfirmDelete: (symbol: string) => void;
 }
+
+/**
+ * 이름 링크의 `::after`가 행 전체를 덮어 어디를 눌러도 그 종목 화면으로 간다. 수정·삭제 버튼은 그 위(`z-10`)에 둔다.
+ * 링크 안에 버튼을 넣지 않으려고 행을 `<a>`로 감싸지 않는다.
+ */
+const ROW_LINK =
+    "line-clamp-2 rounded font-semibold break-keep text-secondary-100 after:absolute after:inset-0 after:content-[''] hover:text-primary-300 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none";
 
 /**
  * `PortfolioSection` 목록의 한 행. 표시 모드(수정·삭제 버튼), 인라인 삭제 확인, 인라인 편집 폼을
@@ -71,14 +81,19 @@ export function HoldingRow({
     }
 
     return (
-        <li className={ROW_CHROME}>
+        <li className={cn(ROW_CHROME, 'relative')}>
             <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                     {/* 이름은 두 줄까지 보이고 티커는 둘째 줄에 따로 둔다. 한 줄 `truncate`였을 때 `Netflix Inc. (NFL…`처럼
                         티커가 잘려 무슨 종목인지 알 수 없었다. */}
-                    <div className="line-clamp-2 font-semibold break-keep text-secondary-100">
-                        {name}
-                    </div>
+                    <Link
+                        href={`/${symbol}`}
+                        prefetch={false}
+                        className={ROW_LINK}
+                    >
+                        {name}{' '}
+                        <ArrowRightIcon className="inline size-3.5 text-secondary-500" />
+                    </Link>
                     <div className="mt-0.5 flex flex-wrap gap-x-2 text-sm text-secondary-400 tabular-nums">
                         {name !== symbol && (
                             <span translate="no">{symbol}</span>
@@ -108,7 +123,7 @@ export function HoldingRow({
                 {isConfirmingDelete ? (
                     <div
                         key="confirm"
-                        className="flex shrink-0 items-center gap-2"
+                        className="relative z-10 flex shrink-0 items-center gap-2"
                     >
                         <span className="text-xs text-secondary-400">
                             {t('PortfolioSection.ac4dd7')}
@@ -141,7 +156,7 @@ export function HoldingRow({
                 ) : (
                     <div
                         key="actions"
-                        className="flex shrink-0 items-center gap-2"
+                        className="relative z-10 flex shrink-0 items-center gap-2"
                     >
                         <button
                             ref={editButtonRef}

@@ -34,9 +34,10 @@ export function useHeaderNavLinks(
         },
         {
             key: 'signals',
-            // 시장 화면의 신호별 종목 구역(`id="signals"`). 같은 화면의 한 구역이라 따로 켜지 않는다 — 거기서는
-            // "시장"이 이미 켜져 있고, 해시는 서버가 몰라 켜도 첫 페인트와 어긋난다.
-            href: '/market#signals',
+            // 시장 화면의 오늘 신호 종목 구역(`MARKET_SECTION_IDS.signals`, 테스트가 두 값을 맞춘다). 신호 이름 묶음이 아니라
+            // 종목이 바로 보이는 자리다. 같은 화면의 한 구역이라 따로 켜지 않는다 — "시장"이 이미 켜져 있고, 해시는 서버가 몰라
+            // 켜도 첫 페인트와 어긋난다.
+            href: '/market#market-signals',
             label: t('HeaderNav.signals'),
             active: false,
         },

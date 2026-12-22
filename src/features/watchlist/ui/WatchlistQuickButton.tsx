@@ -7,7 +7,7 @@ import { BELOW_LG_MEDIA_QUERY } from '@/shared/config/viewport';
 import { useEscapeKey } from '@/shared/hooks/useEscapeKey';
 import { useOnClickOutside } from '@/shared/hooks/useOnClickOutside';
 import { cn } from '@/shared/lib/cn';
-import { StarIcon } from '@/shared/ui/StrokeIcons';
+import { StarListIcon } from '@/shared/ui/StrokeIcons';
 import { useWatchlist } from '../hooks/useWatchlist';
 import { WatchlistPreviewPanel } from './WatchlistPreviewPanel';
 
@@ -24,7 +24,7 @@ type OpenMode = 'closed' | 'popover' | 'sheet';
  * 바텀시트로 같은 미리보기(`WatchlistPreviewPanel`, 관심 | 최근 본)를 연다. 어느 쪽으로 열지는 **누르는 순간의**
  * 뷰포트로 정한다 — 렌더 시점에 미디어 쿼리를 읽지 않으므로 서버·클라 마크업이 같다.
  *
- * 폭: PC(`xl` 이상)는 별과 글자(`내 종목`)가 들어가는 최소 폭(1440px ko 실측 88px = 5.5rem)을 잡는다. 개수 배지는
+ * 폭: PC(`xl` 이상)는 아이콘과 글자(`내 종목`)가 들어가는 최소 폭(1440px ko 실측 88px = 5.5rem)을 잡는다. 개수 배지는
  * 하이드레이션 뒤에 붙어 그만큼 버튼이 넓어지고, 남는 폭을 받는 검색창이 줄어든다. 모바일 배지는 아이콘 위에 절대
  * 배치라 폭이 변하지 않는다.
  */
@@ -94,7 +94,7 @@ export function WatchlistQuickButton() {
                         'bg-secondary-800 text-secondary-100 lg:border-primary-500'
                 )}
             >
-                <StarIcon
+                <StarListIcon
                     filled={count !== null && count > 0}
                     className={cn(
                         'size-5 lg:size-4',

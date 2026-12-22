@@ -380,6 +380,19 @@ describe('rewriteToPlainLanguage', () => {
     });
 
     /** 크기 접미사는 도려내서 고쳐지지 않으므로(10배 금액 오류) 짧아도 재시도한다. */
+    it('가린 가격 표시를 옮긴 문장은 되묻지 않고 빼서 저장한다', async () => {
+        callAiProviderRouter.mockResolvedValue(
+            '흐름은 약합니다. 지지선은 •••달러입니다.\n\n거래량은 적습니다.'
+        );
+
+        const text = await rewriteToPlainLanguage(ANALYSIS, 'AAPL', 'ko');
+
+        const expected = '흐름은 약합니다.\n\n거래량은 적습니다.';
+        expect(text).toBe(expected);
+        expect(callAiProviderRouter).toHaveBeenCalledTimes(1);
+        expect(insertCallFor(expected)).toBeDefined();
+    });
+
     it('크기 접미사 위반은 짧아도 재시도한다', async () => {
         callAiProviderRouter
             .mockResolvedValueOnce(`${GOOD}\n\n시가총액은 1,573.1B달러입니다.`)

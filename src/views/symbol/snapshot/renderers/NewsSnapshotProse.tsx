@@ -4,6 +4,7 @@ import {
     narrowNewsContent,
 } from '@/entities/seo-snapshot/lib/newsContent';
 import type { MarketProfileId } from '@/shared/config/marketProfile/types';
+import { firstSentence } from '@/shared/lib/firstSentence';
 import { SnapshotBulletList } from '../SnapshotBulletList';
 import { SnapshotSummarySection } from '../SnapshotSummarySection';
 
@@ -45,6 +46,8 @@ interface NewsSnapshotProseProps {
  * 있으면 리드 문구로, `keyEventsKo`를 핵심 이벤트 목록으로,
  * `upcomingEventsKo`를 다가오는 주요 일정 목록으로 렌더한다.
  *
+ * 펼쳐 두는 것은 첫 문장뿐이고 나머지는 접는다(`lead`) — 이 탭에 온 사람은 뉴스 목록을 보러 왔다.
+ *
  * 네 프로즈 소스 중 단 하나도 값이 없으면 아무것도 렌더하지 않아 — 빈 셸
  * 없이 — 호출부가 기존 placeholder로 폴백하도록 한다. UA 분기 없음 —
  * 사용자·크롤러에게 동일한 마크업(cloaking-safe).
@@ -67,6 +70,20 @@ export function NewsSnapshotProse({
         .map(line => line.trim())
         .filter(line => line.length > 0);
 
+    // 쉬운 말 첫 문장(기본 보기와 같은 글), 없으면 원인 첫 문장, 그것도 없으면 분위기 한 줄. 모두 없으면 산문을 펼친다.
+    const sentimentLine =
+        narrowed.overallSentiment === null
+            ? ''
+            : t('NewsSnapshotProse.0e9c3d', {
+                  v0: symbol,
+                  v1: tLabel(SENTIMENT_LABEL_KEY[narrowed.overallSentiment]),
+              });
+    const lead =
+        firstSentence(plain ?? '') ||
+        firstSentence(driverParagraphs.join(' ')) ||
+        sentimentLine ||
+        undefined;
+
     return (
         <SnapshotSummarySection
             title={t('NewsSnapshotProse.23befe')}
@@ -74,16 +91,12 @@ export function NewsSnapshotProse({
             marketProfile={marketProfile}
             asOf={generatedAt}
             plain={plain}
+            lead={lead}
         >
             <div className="space-y-4 text-sm leading-6 text-secondary-300">
-                {narrowed.overallSentiment !== null && (
+                {sentimentLine !== '' && (
                     <p className="font-medium text-secondary-200">
-                        {t('NewsSnapshotProse.0e9c3d', {
-                            v0: symbol,
-                            v1: tLabel(
-                                SENTIMENT_LABEL_KEY[narrowed.overallSentiment]
-                            ),
-                        })}
+                        {sentimentLine}
                     </p>
                 )}
 

@@ -41,122 +41,28 @@ describe('FaqSection', () => {
     });
 
     describe('collapsible', () => {
-        it('문항마다 details/summary이고 앞쪽 defaultOpenCount개만 열려 있다', () => {
+        it('제목은 그대로이고 문항마다 닫힌 details이며 답변은 문서에 있다', () => {
             const { container } = render(
                 <FaqSection
                     heading="자주 묻는 질문"
                     items={ITEMS}
                     collapsible
-                    defaultOpenCount={1}
                 />
             );
 
-            const details = [...container.querySelectorAll('details')];
-            expect(details.map(d => d.open)).toEqual([true, false]);
             expect(
-                [...container.querySelectorAll('summary')].map(
-                    summary => summary.textContent
-                )
-            ).toEqual(ITEMS.map(item => item.question));
-            expect(container.querySelector('dl')).toBeNull();
-        });
-
-        it('닫힌 문항의 답변도 문서에 있다(서버 HTML에 남는다)', () => {
-            const { container } = render(
-                <FaqSection
-                    heading="자주 묻는 질문"
-                    items={ITEMS}
-                    collapsible
-                />
-            );
-
+                screen.getByRole('heading', {
+                    name: '자주 묻는 질문',
+                    level: 2,
+                })
+            ).toBeInTheDocument();
             expect(
                 [...container.querySelectorAll('details')].map(d => d.open)
             ).toEqual([false, false]);
+            expect(container.querySelector('dl')).toBeNull();
             ITEMS.forEach(({ answer }) =>
                 expect(screen.getByText(answer)).toBeInTheDocument()
             );
-        });
-
-        it('구조화데이터 항목 수와 summary 수가 같다', () => {
-            const { container } = render(
-                <FaqSection
-                    heading="자주 묻는 질문"
-                    items={ITEMS}
-                    collapsible
-                />
-            );
-
-            const entities = buildFaqJsonLd(ITEMS).mainEntity as unknown[];
-            expect(container.querySelectorAll('summary')).toHaveLength(
-                entities.length
-            );
-        });
-
-        it('linkifyPaths와 함께 쓰면 접힌 답변 속 경로도 링크다', () => {
-            render(
-                <FaqSection
-                    heading="자주 묻는 질문"
-                    items={[
-                        { question: '어디?', answer: '/market 에서 봅니다.' },
-                    ]}
-                    collapsible
-                    linkifyPaths
-                />
-            );
-
-            expect(
-                screen.getByRole('link', { name: '/market' })
-            ).toHaveAttribute('href', '/market');
-        });
-    });
-
-    describe('linkifyPaths', () => {
-        const PATH_ITEMS = [
-            {
-                question: '어디서 보나요?',
-                answer: 'SIGLENS의 /market 페이지에서 PER/PBR을 봅니다. 예: /NVDA/overall.',
-            },
-        ];
-
-        it('옵트인하면 답변 속 사이트 경로만 링크로 그린다', () => {
-            render(
-                <FaqSection
-                    heading="자주 묻는 질문"
-                    items={PATH_ITEMS}
-                    linkifyPaths
-                />
-            );
-
-            const links = screen.getAllByRole('link');
-            expect(links.map(l => l.textContent)).toEqual([
-                '/market',
-                '/NVDA/overall',
-            ]);
-            expect(links.map(l => l.getAttribute('href'))).toEqual([
-                '/market',
-                '/NVDA/overall',
-            ]);
-            // 링크 마크업을 걷어낸 글자는 원문과 같다 — 마침표도 그대로 남는다.
-            expect(document.querySelector('dd')?.textContent).toBe(
-                PATH_ITEMS[0].answer
-            );
-        });
-
-        it('옵트인하지 않으면 같은 답변도 링크 없이 글자로만 그린다', () => {
-            render(<FaqSection heading="자주 묻는 질문" items={PATH_ITEMS} />);
-
-            expect(screen.queryAllByRole('link')).toHaveLength(0);
-            expect(screen.getByText(PATH_ITEMS[0].answer)).toBeInTheDocument();
-        });
-
-        it('구조화데이터에는 마크업 없는 원문이 간다', () => {
-            const entities = buildFaqJsonLd(PATH_ITEMS).mainEntity as {
-                acceptedAnswer: { text: string };
-            }[];
-
-            expect(entities[0].acceptedAnswer.text).toBe(PATH_ITEMS[0].answer);
-            expect(entities[0].acceptedAnswer.text).not.toMatch(/<a\b/);
         });
     });
 });

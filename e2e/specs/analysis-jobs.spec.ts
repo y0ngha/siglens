@@ -111,7 +111,7 @@ test.describe('analysis jobs: bot parity + force re-analysis', () => {
             await page.goto('/AAPL');
 
             // 초기 캐시 fixture가 렌더될 때까지 대기(진행 애니메이션 ~9s 포함).
-            // 오프스크린 모바일 시트 사본과의 strict-mode 충돌을 피하려고 데스크톱
+            // 다른 사본 텍스트와의 strict-mode 충돌을 피하려고
             // 분석 패널(이름 붙은 section — role="region", "AI 차트 분석")로 좁힌다.
             const fixtureSummary = page
                 .getByRole('region', {

@@ -8,12 +8,17 @@ import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
+import {
+    clearOverallAnalysisRequest,
+    hasOverallAnalysisRequest,
+} from '@/widgets/overall/utils/overallAnalysisRequest';
 import { ChartAlertLevelsProvider } from '../ui/chart/ChartAlertLevelsContext';
 import { ChartAnalysisNextActions } from '../ui/chart/ChartAnalysisNextActions';
 
 function view() {
     return (
         <ChartAnalysisNextActions
+            symbol="AAPL"
             overallHref="/AAPL/overall"
             askAiLink={null}
             alert={null}
@@ -39,6 +44,7 @@ describe('ChartAnalysisNextActions', () => {
     it('종합 탭이 없는 자산이면 링크를 그리지 않는다', () => {
         render(
             <ChartAnalysisNextActions
+                symbol="AAPL"
                 overallHref={null}
                 askAiLink={null}
                 alert={null}
@@ -52,11 +58,40 @@ describe('ChartAnalysisNextActions', () => {
 describe('ChartAnalysisNextActions 화면 이동 클릭', () => {
     beforeEach(() => {
         trackPathClick.mockReset();
+        clearOverallAnalysisRequest();
     });
+
+    it('"종합 분석 보기"를 누르면 그 종목의 분석 요청을 남긴다', () => {
+        render(view());
+        expect(hasOverallAnalysisRequest('AAPL')).toBe(false);
+
+        fireEvent.click(
+            screen.getByRole('link', {
+                name: koMessage('views.symbol.SymbolPageClient.overallCta'),
+            })
+        );
+
+        expect(hasOverallAnalysisRequest('AAPL')).toBe(true);
+    });
+
+    it.each([{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }])(
+        '새 탭으로 여는 클릭(%o)은 요청을 남기지 않는다',
+        modifier => {
+            render(view());
+            fireEvent.click(
+                screen.getByRole('link', {
+                    name: koMessage('views.symbol.SymbolPageClient.overallCta'),
+                }),
+                modifier
+            );
+            expect(hasOverallAnalysisRequest('AAPL')).toBe(false);
+        }
+    );
 
     it('"종합 분석 보기"는 chart_overall, 감싼 AI 링크는 symbol_ai로 센다', () => {
         render(
             <ChartAnalysisNextActions
+                symbol="AAPL"
                 overallHref="/AAPL/overall"
                 askAiLink={<a href="https://ai.siglens.io/?q=x">AI</a>}
                 alert={null}
@@ -96,6 +131,7 @@ describe('ChartAnalysisNextActions 알림 버튼과 질문 칩', () => {
             <QueryClientProvider client={new QueryClient()}>
                 <ChartAlertLevelsProvider value={levels}>
                     <ChartAnalysisNextActions
+                        symbol="AAPL"
                         overallHref="/AAPL/overall"
                         askAiLink={null}
                         alert={alert}

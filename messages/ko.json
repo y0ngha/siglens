@@ -18,6 +18,11 @@
                 "c6c674": "설정 안 함",
                 "f5162c": "회원 등급",
                 "fa7c86": "회원 탈퇴하기",
+                "linkMail": "메일과 알림",
+                "linkMailBody": "리포트를 받을 요일과 종목 알림을 정해요.",
+                "linkMyStocks": "내 종목",
+                "linkMyStocksBody": "관심종목과 보유종목을 봐요.",
+                "linksLabel": "바로 가기",
                 "siglensApi": "시그렌즈 API",
                 "tierFree": "일반",
                 "tierMember": "회원",
@@ -229,9 +234,39 @@
                 "365a70": "이 공유 링크는 만료됐어요",
                 "7c95d5": "공유된 분석의 보관 기간이 지났거나 없는 링크예요. {v0}에서 최신 분석을 직접 확인하세요."
             },
-            "analysisSample": {
-                "heading": "{v0} 차트 분석",
-                "link": "{v0} 가격대 보기"
+            "analysisCards": {
+                "analyzedOn": "{date} 기준 분석",
+                "atYearHigh": "같은 수준",
+                "belowYearHigh": "{percent}% 아래",
+                "close": "종가",
+                "fearGreed": "공포 탐욕",
+                "flow": {
+                    "deathCross": "50일 평균이 200일 평균 아래로 내려왔어요.",
+                    "down": "내려오는 흐름이에요.",
+                    "downBoth": "짧게 봐도 길게 봐도 내려오는 흐름이에요.",
+                    "flat": "뚜렷한 방향이 없어요.",
+                    "goldenCross": "50일 평균이 200일 평균을 넘어섰어요.",
+                    "longDown": "길게는 내려오는 흐름이에요.",
+                    "longUp": "길게는 오르는 흐름이에요.",
+                    "up": "오르는 흐름이에요.",
+                    "upBoth": "짧게 봐도 길게 봐도 오르는 흐름이에요."
+                },
+                "heading": "지금 이런 흐름이에요",
+                "move": {
+                    "monthDown": "한 달 동안 {percent}% 내렸어요.",
+                    "monthUp": "한 달 동안 {percent}% 올랐어요.",
+                    "nearHigh": "1년 최고가에 가까워요.",
+                    "nearLow": "1년 최저가에 가까워요.",
+                    "recentDown": "최근 5일은 {percent}% 내렸어요.",
+                    "recentUp": "최근 5일은 {percent}% 올랐어요.",
+                    "steady": "한 달 전과 비슷한 가격이에요."
+                },
+                "notAnalyzed": "분석 전, 지표로 계산",
+                "open": "가격대 보기",
+                "pattern": "패턴",
+                "signal": "신호",
+                "start": "분석 시작하기",
+                "yearHigh": "1년 최고가보다"
             },
             "error": {
                 "729779": "일시 오류",
@@ -1470,7 +1505,8 @@
                 "editHolding": "{v0} 보유종목 수정",
                 "fc81e2": "삭제",
                 "holdingAverage": "평단 {price}",
-                "holdingQuantity": "수량 {quantity}"
+                "holdingQuantity": "수량 {quantity}",
+                "mailReport": "메일로 리포트 받기"
             },
             "PortfolioSignupCta": {
                 "body": "평단과 수량을 등록하면 종목마다 최근 가격 범위 안에서 내 평단이 어디쯤인지 보여 드려요.",
@@ -1644,6 +1680,8 @@
                 "removeRecentNamed": "{v0} ({v1}) 최근 검색에서 제거"
             },
             "search": {
+                "askAi": "AI에게 물어보기",
+                "askAiQuestion": "\"{query}\" 어떤 종목이야?",
                 "cancel": "취소",
                 "clearAll": "전체 삭제",
                 "loadFailed": "검색을 불러오지 못했어요",
@@ -1692,7 +1730,7 @@
                 "heading": "내 관심종목",
                 "more": "{v0}개 더 보기",
                 "popular": "인기 종목 보기",
-                "searchCta": "종목 검색하기",
+                "toResistance": "저항선까지 {percent}%",
                 "viewAll": "전체 보기"
             },
             "page": {
@@ -2858,8 +2896,6 @@
                 "f97073": "(새 탭에서 열림)"
             },
             "CrossLinkCards": {
-                "7863c7": "지금 보는 페이지예요",
-                "be1af0": "다른 분석 탭",
                 "next": "이어서 볼 분석"
             },
             "InfoTooltip": {
@@ -2882,6 +2918,9 @@
             "ModelAccessBadge": {
                 "byok": "내 키 필요",
                 "member": "회원"
+            },
+            "MoreDetails": {
+                "label": "자세히 보기"
             },
             "NewsCardShell": {
                 "074b02": "(새 탭)"
@@ -4206,6 +4245,9 @@
                 "quoteAsOfLoad": "시세는 페이지를 연 시점 기준이에요.",
                 "quoteDelayed": "시세는 약 {v0}분 늦게 나와요."
             },
+            "ChartMobileActionBar": {
+                "open": "분석 전체 보기"
+            },
             "CongressSnapshotProse": {
                 "739702": "{v0} 의회 거래 동향: {v1}",
                 "9a15c9": "주목할 인물",
@@ -4240,11 +4282,6 @@
                 "8a9040": "{v0} 펀더멘털 종합 평가: {v1}",
                 "af0480": "위험 요인",
                 "categoryListLabel": "{v0} 카테고리별 평가 목록"
-            },
-            "MobileAnalysisSheet": {
-                "1ce2db": "위로 끌어올리면 분석 전체를 볼 수 있어요",
-                "2f1956": "AI 분석 패널",
-                "3298a7": "AI 분석 패널 크기 조절"
             },
             "NewsSnapshotProse": {
                 "0e9c3d": "{v0} 뉴스 종합 심리: {v1}",
@@ -4385,8 +4422,8 @@
                 "topFactor": "{v0}개 지표 중 {v1} 지표가 평소와 가장 달라요. 과거 값의 {v2}% 지점으로 평소보다 {v3} 나와 있어요.",
                 "vsAnchor": "{v0} 대비 {v1}점 "
             },
-            "mobileSheet": {
-                "aiAnalysis": "AI 분석"
+            "headerPrice": {
+                "asOf": "{date} 종가"
             },
             "relatedGroup": {
                 "aiSemiValueChain": "AI 반도체 밸류체인",
@@ -4542,6 +4579,9 @@
                 "followUpsLabel": "이어서 물어보기",
                 "generating": "답변 생성 중…",
                 "logLabel": "대화 내용",
+                "makingAnalysis": "새 분석을 만들고 있어요. 1분 넘게 걸릴 수 있어요.",
+                "makingAnalysisQuote": "지금 {name} 가격은 {price}, 전일 대비 {change}예요.",
+                "makingAnalysisWithChart": "새 분석을 만들고 있어요. 1분 넘게 걸릴 수 있어서 차트를 먼저 보여 드려요.",
                 "marketArticleLink": "시황 글: {title}",
                 "marketLinksLabel": "관련 글",
                 "newTab": "(새 탭)",
@@ -4584,6 +4624,7 @@
                 "groupYesterday": "어제",
                 "guestBody": "비회원은 마지막 대화 하나만 이 브라우저에서 하루 동안 다시 볼 수 있어요. 로그인하면 대화가 쌓이고, 내 보유 종목 분석도 쓸 수 있어요.",
                 "guestCta": "로그인하기",
+                "guestSignup": "회원가입",
                 "guestTitle": "대화 기록",
                 "navigating": "불러오는 중…",
                 "newChat": "새 대화",
@@ -4736,8 +4777,11 @@
                 "verdictNoEdge": "다른 날에 같은 폭으로 잡은 목표보다 더 잘 닿지는 않았어요."
             },
             "conclusion": {
+                "above": "{v0} 위",
                 "analyzedAt": "분석 시각",
+                "below": "{v0} 아래",
                 "caveat": "분석 시점까지의 흐름을 정리한 내용이며, 예측이 아니에요.",
+                "current": "지금",
                 "htfAligned": "{v0} 추세는 {v1} 흐름이고, 이 차트와 같은 방향이에요.",
                 "htfMixed": "{v0} 추세는 {v1} 흐름이고, 이 차트와 방향이 뚜렷하게 겹치지 않아요.",
                 "htfOpposed": "{v0} 추세는 {v1} 흐름이고, 이 차트와 반대 방향이에요.",
@@ -4759,6 +4803,15 @@
                 "none": "없음",
                 "planVoid": "이탈",
                 "planVoidDescription": "분석 시점의 종가가 이미 이 가격 아래였어요.",
+                "position": {
+                    "aboveResistance": "저항선 위에 있어요",
+                    "aboveSupport": "지지선 위에 있어요",
+                    "belowResistance": "저항선 아래에 있어요",
+                    "belowSupport": "지지선 아래에 있어요",
+                    "between": "지지선과 저항선 사이예요",
+                    "nearResistance": "저항선 가까이에 있어요",
+                    "nearSupport": "지지선 가까이에 있어요"
+                },
                 "progressDaily": "분석 시점에 마지막 일봉이 아직 진행 중이어서 위 내용은 바뀔 수 있어요.",
                 "progressMonthly": "분석 시점에 마지막 월봉이 아직 진행 중이어서 위 내용은 바뀔 수 있어요.",
                 "progressWeekly": "분석 시점에 마지막 주봉이 아직 진행 중이어서 위 내용은 바뀔 수 있어요.",
@@ -4829,6 +4882,7 @@
                 "confidenceMedium": "비중 보통 기법",
                 "confidenceMediumTip1": "이 분석 기법에 미리 정해 둔 비중이 보통이라는 뜻이에요.",
                 "confidenceMediumTip2": "단독으로 보기보다는 다른 지표와 함께 참고하는 게 좋아요.",
+                "lockedSentences": "지지선, 저항선, 매매 가격이 나오는 문장은 회원에게만 보여요.",
                 "meter": {
                     "exhaustedBody": "비회원은 하루 {count, plural, other {#종목}}까지만 진입가, 손절가, 목표가를 볼 수 있어요. 내일 다시 열리고, 가입하면 지금 바로 모든 종목에서 볼 수 있어요.",
                     "exhaustedTitle": "오늘 무료 공개는 끝났어요",
@@ -4839,9 +4893,6 @@
                 "reanalyze": "다시 분석하기",
                 "reanalyzeCooldown": "{minutes, plural, =0 {{seconds}초} other {{seconds, plural, =0 {{minutes}분} other {{minutes}분 {seconds}초}}}} 뒤에 다시 분석할 수 있어요",
                 "signupSkillUpsell": "회원가입하면 {v0}개 분석 기법을 모두 적용한 상세 분석을 받아볼 수 있어요."
-            },
-            "peekBar": {
-                "open": "분석 전체 보기"
             },
             "planCheck": {
                 "aboveEntryZone": "현재가가 권장 진입 구간보다 {v0}% 높아요. 이 계획은 눌림을 기다리는 것을 전제로 해요.",
@@ -5093,6 +5144,7 @@
             },
             "viewToggle": {
                 "cta": "지표와 패턴까지 자세히 보기",
+                "fullText": "글 전체 보기",
                 "label": "분석 표시 방식",
                 "lockedCta": "회원가입하고 전체 보기",
                 "lockedNotice": "진입가, 손절가, 목표가 같은 일부 내용은 회원에게만 보여요.",
@@ -5446,6 +5498,9 @@
                 "referenceDistance": "참고 목표",
                 "referenceDistanceOf": "{v0} 참고 목표"
             },
+            "TimeframeSelect": {
+                "label": "봉 주기"
+            },
             "TimeframeSelector": {
                 "a4632e": "회원 전용 시간 프레임입니다.",
                 "fd0418": "권한을 확인하는 중입니다.",
@@ -5471,6 +5526,11 @@
                 "trend": "추세",
                 "volatility": "변동성",
                 "volume": "거래량"
+            },
+            "keyLevelLines": {
+                "invalidation": "흐름이 깨지는 가격",
+                "resistance": "저항선",
+                "support": "지지선"
             }
         },
         "congress": {
@@ -6151,6 +6211,12 @@
                 "resistance": "저항선",
                 "support": "지지 구간"
             },
+            "HomeCardCarousel": {
+                "autoAdvance": "카드 자동으로 넘기기",
+                "next": "다음 카드 보기",
+                "previous": "이전 카드 보기",
+                "stocks": "종목"
+            },
             "PopularTickers": {
                 "collapse": "접기",
                 "crypto": "암호화폐",
@@ -6161,7 +6227,6 @@
                 "us": "미국 주식"
             },
             "SkillsShowcase": {
-                "158954": "AI 분석 기법",
                 "0d2c24": "접기",
                 "allGuides": "전체 가이드 보기",
                 "c78b79": "분석 기법 카테고리 탭",
@@ -6813,6 +6878,7 @@
                 "guideLink": "가이드",
                 "market": "시장",
                 "myStocks": "내 종목",
+                "newTab": "(새 탭)",
                 "signals": "신호 종목"
             },
             "HeaderUserMenu": {
@@ -6824,7 +6890,10 @@
                 "ce7156": "인증",
                 "e225a6": "로그인",
                 "ecb4cc": "회원가입",
-                "menuLabel": "사용자 메뉴 ({v0})"
+                "menuLabel": "사용자 메뉴 ({v0})",
+                "tierFree": "일반",
+                "tierMember": "회원",
+                "tierPro": "프로"
             },
             "githubRepoAria": "{v0} GitHub 저장소 (새 탭에서 열림)",
             "preferences": {
@@ -7123,13 +7192,11 @@
             "NewsList": {
                 "850458": "원문 보기 →",
                 "17ecc6": "최신 뉴스 확인 중…",
-                "3ea27a": "요약",
                 "8e5a3a": "더보기 ({v0}개 남음)",
                 "a61f43": "기존 뉴스를 먼저 보여 드리고, 새로 들어온 기사가 있으면 자동으로 더해요.",
                 "ac2367": "최근 뉴스",
                 "b514aa": "뉴스 수집 중…",
                 "b75118": "{v0} 동안 들어온 뉴스가 없어요.",
-                "c67b87": "본문",
                 "d12df8": "AI 분석 중…"
             },
             "NewsListErrorBoundary": {
@@ -7303,7 +7370,10 @@
                 "fd745f": "펀더멘털 분석 요약"
             },
             "IntegratedConclusion": {
-                "85f201": "통합 결론"
+                "85f201": "통합 결론",
+                "change": "판단이 바뀌는 조건",
+                "evidence": "서로 맞는 근거와 엇갈리는 근거",
+                "verdict": "판단"
             },
             "InvestorFlowsSummary": {
                 "listLabel": "수급 항목",
@@ -7366,7 +7436,7 @@
             },
             "loading": {
                 "checking": "저장된 종합 분석을 찾고 있어요.",
-                "generating": "종합 분석을 만들고 있어요. {v0}초쯤 걸려요."
+                "generating": "종합 분석을 만들고 있어요. {v0}분쯤 걸려요."
             },
             "summaryCard": {
                 "analyzedAt": "분석 시각",

@@ -8,8 +8,8 @@ vi.mock('@/features/mail-alert/hooks/useFearGreedAlertState', () => ({
         queryKey: [],
     }),
 }));
-vi.mock('@/features/watchlist/ui/home/HomeWatchlistSlot', () => ({
-    HomeWatchlistSlot: () => (
+vi.mock('@/features/watchlist/ui/HomeWatchlistCard', () => ({
+    HomeWatchlistCard: () => (
         <section aria-label="내 관심종목">
             <h2>내 관심종목</h2>
         </section>
@@ -28,9 +28,13 @@ vi.mock('@/features/watchlist/ui/WatchlistPillScope', () => ({
 vi.mock('@/features/ticker-search/ui/SymbolSearchPanel', () => ({
     SymbolSearchPanel: () => null,
 }));
-// "실제 분석 한 건"은 분석 캐시를 읽는다 — 이 파일의 관심사가 아니라 캐시 없음(블록 없음)으로 둔다.
-vi.mock('@/app/[locale]/(home)/_lib/loadHomeAnalysisSample', () => ({
-    loadHomeAnalysisSample: vi.fn(async () => null),
+// 시황 로더는 DB 캐시를 읽는다 — 글이 필요한 테스트만 값을 준다.
+vi.mock('@/app/[locale]/(home)/_lib/loadHomeMarketReports', () => ({
+    loadHomeMarketReports: vi.fn(async () => ({ us: [], kr: [] })),
+}));
+// 종목 카드 로더는 이력과 봉을 읽는다 — 이 파일의 관심사가 아니라 카드 없음으로 둔다.
+vi.mock('@/app/[locale]/(home)/_lib/loadHomeAnalysisCards', () => ({
+    loadHomeAnalysisCards: vi.fn(async () => []),
 }));
 // 오늘의 시장 로더는 FMP·DB 캐시를 읽는다 — 화면에 그려질 값만 고정한다.
 vi.mock('@/app/[locale]/(home)/_lib/loadHomeTodayMarket', () => ({
@@ -83,10 +87,13 @@ vi.mock('next/link', () => ({
     ),
 }));
 
-import { render } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import React from 'react';
+import { marketArticleListItem } from '@/__tests__/fixtures/marketArticleFixtures';
+import { loadHomeMarketReports } from '@/app/[locale]/(home)/_lib/loadHomeMarketReports';
 import Home from '@/app/[locale]/(home)/page';
 import { GUIDE_SEED_CATEGORIES } from '@/entities/guide/types';
+import type { MarketArticleListItem } from '@/entities/market-article/model';
 import {
     SIGNAL_HUBS,
     signalHubPath,
@@ -94,6 +101,7 @@ import {
 import { loadShowcaseSkills } from '@/entities/skill/api';
 import { CRYPTO_CATEGORIES } from '@/shared/config/crypto-categories';
 import { TICKER_CATEGORIES } from '@/shared/config/popular-tickers';
+import { HOME_POPULAR_ANCHOR_ID } from '@/shared/config/watchlist';
 import { guidePathForSkill } from '@/shared/lib/guideLinkLookup';
 import { guideCategoryPath, GUIDE_PATH } from '@/shared/lib/guidePaths';
 import { defined } from '@/shared/test-utils/defined';
@@ -106,8 +114,8 @@ import {
 /**
  * 홈 섹션 구성(WP-25 PR-2) — 순서, 접힌 콘텐츠의 서버 HTML 보존, 메일 카드 자리.
  *
- * 줄이기 작업이 가장 쉽게 깨는 것은 내부 링크다. 인기 종목은 탭·접기로, 기법 카드는 닫힌
- * `<details>`로, FAQ는 `<details>`로 접히지만 **DOM에는 전부 남아야** 크롤러가 따라간다.
+ * 줄이기 작업이 가장 쉽게 깨는 것은 내부 링크다. 아래쪽 구역은 모두 닫힌 `<details>` 줄이고
+ * 인기 종목은 그 안에서 탭·접기로 한 번 더 접히지만 **DOM에는 전부 남아야** 크롤러가 따라간다.
  * 그래서 이 파일은 위젯을 목으로 대체하지 않고 실제 인기 종목·기법 목록(`skills/` 파일)·
  * 오늘의 시장을 렌더해 링크 집합을 단언한다.
  */
@@ -131,6 +139,18 @@ function mainHrefs(container: HTMLElement): Set<string> {
         Array.from(main?.querySelectorAll('a[href]') ?? []).map(
             a => a.getAttribute('href') ?? ''
         )
+    );
+}
+
+/** 홈 아래쪽 접힌 줄 하나(`HomeDisclosure`)를 제목으로 찾는다. 줄 안에 든 FAQ 문항의 `details`는 제목(h2)이 없다. */
+function homeRow(
+    container: HTMLElement,
+    heading: string
+): HTMLDetailsElement | undefined {
+    return Array.from(
+        container.querySelectorAll<HTMLDetailsElement>('main details')
+    ).find(row =>
+        row.querySelector('summary > h2')?.textContent?.includes(heading)
     );
 }
 
@@ -168,6 +188,98 @@ describe('홈 섹션 순서', () => {
     });
 });
 
+describe('홈 아래쪽은 접힌 줄이다', () => {
+    it('가격대, 기법, 인기 종목, FAQ가 모두 닫힌 줄이고 그 위 구역은 펼쳐 있다', async () => {
+        const { container } = await renderHome('ko');
+
+        [
+            '가격대는 이렇게 정해요',
+            '분석 기법',
+            '인기 종목',
+            '자주 묻는',
+        ].forEach(heading =>
+            expect(homeRow(container, heading)?.open).toBe(false)
+        );
+        expect(homeRow(container, '오늘의 시장')).toBeUndefined();
+        expect(homeRow(container, '내 관심종목')).toBeUndefined();
+    });
+
+    it('인기 종목 줄은 빈 관심종목 카드가 찾아오는 앵커(#popular)를 갖는다', async () => {
+        const { container } = await renderHome('ko');
+
+        expect(homeRow(container, '인기 종목')).toHaveAttribute(
+            'id',
+            HOME_POPULAR_ANCHOR_ID
+        );
+    });
+
+    it('FAQ 줄을 펼치면 첫 문항(브랜드 소개)만 열려 있다', async () => {
+        const { container } = await renderHome('ko');
+
+        const items = [
+            ...(homeRow(container, '자주 묻는')?.querySelectorAll('details') ??
+                []),
+        ];
+        expect(items.length).toBeGreaterThan(1);
+        expect(items.map(item => item.open)).toEqual(
+            items.map((_, index) => index === 0)
+        );
+    });
+});
+
+describe('홈 시황', () => {
+    const report = (
+        market: 'us' | 'kr',
+        sessionDate: string
+    ): MarketArticleListItem =>
+        marketArticleListItem({
+            market,
+            kind: 'close',
+            sessionDate,
+            slug: sessionDate,
+            title: `${market} ${sessionDate} 마감`,
+        });
+    const REPORTS = {
+        us: [report('us', '2026-12-11'), report('us', '2026-12-10')],
+        kr: [report('kr', '2026-12-11')],
+    };
+
+    it('ko: 시장마다 가장 새 글은 오늘의 시장 첫 줄에, 나머지는 접힌 시황 줄에 한 번씩만 있다', async () => {
+        vi.mocked(loadHomeMarketReports).mockResolvedValueOnce(REPORTS);
+        const { container } = await renderHome('ko');
+
+        const market = screen.getByRole('region', { name: '오늘의 시장' });
+        const lead = within(market).getAllByRole('link', { name: /마감$/ });
+        expect(lead.map(link => link.getAttribute('href'))).toEqual([
+            '/market/daily/us/2026-12-11',
+            '/market/daily/kr/2026-12-11',
+        ]);
+        const row = homeRow(container, '시황');
+        expect(row?.textContent).toContain('us 2026-12-10 마감');
+        expect(row?.textContent).not.toContain('us 2026-12-11 마감');
+    });
+
+    // 이 파일의 번역은 늘 한국어 카탈로그다 — 로케일은 어느 글을 어디에 두는지만 바꾼다.
+    it('en: 제목이 한국어 원문이라 첫 줄에 올리지 않고 모두 접힌 줄에 둔다', async () => {
+        vi.mocked(loadHomeMarketReports).mockResolvedValueOnce(REPORTS);
+        const { container } = await renderHome('en');
+
+        const market = screen.getByRole('region', { name: '오늘의 시장' });
+        expect(
+            within(market).queryByRole('link', { name: /마감$/ })
+        ).toBeNull();
+        expect(homeRow(container, '시황')?.textContent).toContain(
+            'us 2026-12-11 마감'
+        );
+    });
+
+    it('글이 없으면 시황 줄을 두지 않는다', async () => {
+        const { container } = await renderHome('ko');
+
+        expect(homeRow(container, '시황')).toBeUndefined();
+    });
+});
+
 describe('홈 내부 링크는 접혀도 서버 HTML에 남는다', () => {
     it('모든 인기 종목(미국·한국·암호화폐) 링크가 탭·접기와 관계없이 있다', async () => {
         const { container } = await renderHome('ko');
@@ -186,11 +298,7 @@ describe('홈 내부 링크는 접혀도 서버 HTML에 남는다', () => {
         const skills = await loadShowcaseSkills();
         expect(skills.length).toBeGreaterThan(0);
 
-        const closedSkillDetails = Array.from(
-            container.querySelectorAll<HTMLDetailsElement>('main details')
-        ).find(d =>
-            d.querySelector('summary')?.textContent?.includes('분석 기법')
-        );
+        const closedSkillDetails = homeRow(container, '분석 기법');
         expect(closedSkillDetails).toBeDefined();
         expect(closedSkillDetails?.open).toBe(false);
         expect(closedSkillDetails?.querySelector('summary')?.textContent).toBe(

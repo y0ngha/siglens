@@ -2,7 +2,8 @@
  * 오른쪽 아래에 떠 있는 "AI에게 묻기" 링크(`/[symbol]/*`·차트 가이드 항목).
  *
  * 차트 탭에서는 `AskAiInlineLink`가 패널 본문에 있으므로 이 버튼은 숨겨진다
- * (`globals.css`의 `[data-ask-ai-inline]` 규칙).
+ * (`globals.css`의 `[data-ask-ai-inline]` 규칙). `lg` 이상에서는 헤더에 같은 이름의 버튼이 늘 보이므로 숨고, 보던 탭에
+ * 맞는 질문은 그 버튼이 이어받는다(`askAiTargetStore`).
  */
 import { getTranslations } from 'next-intl/server';
 import { aiAskUrl } from '@/shared/config/aiHost';
@@ -36,7 +37,7 @@ type AskAiFabProps = AskAiFabSource & {
 const FAB_POSITION =
     'fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-60 md:right-[max(1.5rem,env(safe-area-inset-right))] md:bottom-6';
 const FAB_SHAPE =
-    'inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium shadow-lg';
+    'inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium shadow-lg lg:hidden';
 /*
  * 채움(primary) 면이 아니라 중립 면 + 컨트롤 경계다. 이 버튼은 다른 서비스(ai.siglens.io)로 나가는 보조 출구인데,
  * 채움이면 어느 화면에서든 가장 눈에 띄는 버튼이 되어 그 화면의 주 행동(분석 보기, 종목 등록)을 가렸다
@@ -94,6 +95,7 @@ export async function AskAiFab(props: AskAiFabProps) {
         <AskAiFabLink
             href={ask(prefill)}
             hrefByTab={hrefByTab}
+            path={name === undefined ? undefined : 'symbol_ai'}
             className={cn(
                 FAB_CLASS_NAME,
                 props.iconOnlyOnMobile && FAB_ICON_ONLY_MOBILE

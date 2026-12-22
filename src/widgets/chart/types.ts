@@ -30,3 +30,10 @@ export interface ToggleSetting {
     checked: boolean;
     onChange: (checked: boolean) => void;
 }
+
+/** 차트가 기본으로 그리는 세 가격. 보이지 않거나 없는 값은 `null`이다. */
+export interface ChartKeyLevels {
+    readonly resistance: number | null;
+    readonly support: number | null;
+    readonly invalidation: number | null;
+}

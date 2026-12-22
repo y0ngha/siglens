@@ -36,12 +36,15 @@ vi.mock('@/widgets/chart/hooks/useChartSync', () => ({
 vi.mock('@/widgets/chart/StockChart', () => ({
     StockChart: ({
         onRightGutterChange,
+        initialView,
     }: {
         onRightGutterChange?: (pixels: number) => void;
+        initialView?: string;
     }) => (
         <button
             type="button"
             data-testid="stock-chart"
+            data-initial-view={initialView}
             onClick={() => onRightGutterChange?.(88)}
         >
             report gutter
@@ -157,11 +160,10 @@ const props = {
     companyName: 'Apple',
     timeframe: '1Day' as const,
     timeframeChangeCount: 0,
-    onMobileSheetContent: vi.fn(),
     fmpSymbol: 'AAPL',
 };
 
-describe('ChartContent — 차트 오른쪽 여백 배선', () => {
+describe('ChartContent — 차트 시간축 배선', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         analysisMock.mockReturnValue(analysisReturn());
@@ -180,5 +182,20 @@ describe('ChartContent — 차트 오른쪽 여백 배선', () => {
         fireEvent.click(await screen.findByTestId('stock-chart'));
 
         expect(setRightOffsetPixelsMock).toHaveBeenCalledWith(88);
+    });
+
+    it('종목 차트는 최근 봉이 읽히는 간격으로 연다', async () => {
+        render(
+            <ChartContent
+                {...props}
+                initialAnalysis={FALLBACK_ANALYSIS}
+                initialAnalysisFailed={true}
+            />
+        );
+
+        expect(await screen.findByTestId('stock-chart')).toHaveAttribute(
+            'data-initial-view',
+            'recent'
+        );
     });
 });

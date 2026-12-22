@@ -215,7 +215,8 @@ export async function shortenRevalidateForBuildDegrade(): Promise<void> {
  *  - 큐레이션 종목만: 봉·스냅샷 읽기 실패(`getBarsStatic`·세션 봉·`getSeoSnapshotsStatic`·
  *    `getAssetInfoResilient`). 롱테일은 noindex라 재생성 비용을 쓰지 않는다.
  *  - 전 종목: FMP 탭 데이터 실패(`getProfileResilient`, 펀더멘털 섹션 `degradeSection`, 재무 빈
- *    스냅샷, 의회 거래 degrade, 뉴스 탭 실적·등급)와 뉴스 카테고리 목록 실패. 렌더 경로 FMP는 짧은
+ *    스냅샷, 의회 거래 degrade, 뉴스 탭 실적·등급), 뉴스 카테고리 목록 실패, 차트 탭의 지난 분석
+ *    읽기 실패(`peekPastAnalysisStatic`). 렌더 경로 FMP는 짧은
  *    예산(`renderBudget.ts`)으로 돌아 일시 지연만으로도 degrade될 수 있어, 방문자가 보는 빈 카드가
  *    24h 굳지 않게 한다. ISR은 방문이 있어야 재생성하므로 비용은 장애가 이어지는 동안 방문당 최대
  *    5분에 한 번의 재렌더다.

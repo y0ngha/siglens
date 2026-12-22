@@ -55,7 +55,11 @@ vi.mock(
         ...(await importOriginal<
             typeof import('@/entities/news-article/hooks/useWaitForNewsCards')
         >()),
-        useWaitForNewsCards: vi.fn(() => ({ isReady: true, pollError: null })),
+        useWaitForNewsCards: vi.fn(() => ({
+            isReady: true,
+            hasEnded: false,
+            pollError: null,
+        })),
     })
 );
 vi.mock('next/navigation', () => ({
@@ -153,9 +157,12 @@ describe('OverallContent 사용자 분석 플로우 (userEvent)', () => {
 
     it('저장된 분석이 있으면 받기 버튼 없이 요약 카드와 결과를 바로 보여 준다', async () => {
         mockPeek.mockResolvedValue({
-            ...DONE_RESULT,
-            headlineKo: '약세가 이어지고 있어요. 다만 반등 신호도 보여요.',
-            analyzedAt: '2026-12-04T00:02:00.000Z',
+            data: {
+                ...DONE_RESULT,
+                headlineKo: '약세가 이어지고 있어요. 다만 반등 신호도 보여요.',
+                analyzedAt: '2026-12-04T00:02:00.000Z',
+            },
+            plain: null,
         });
 
         renderOverall();

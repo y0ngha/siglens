@@ -21,7 +21,7 @@ const DEFAULT_ANALYSIS_VIEW: AnalysisViewMode = 'plain';
  * 표시 모드 훅.
  *
  * `usePersistentState`는 `useSyncExternalStore` 기반이라 같은 key를 쓰는 인스턴스가
- * 자동으로 함께 갱신된다 — 데스크톱 패널과 `MobileAnalysisSheet`가 동시에 마운트되는
+ * 자동으로 함께 갱신된다 — 여러 컴포넌트가 동시에 마운트되는
  * 구조라 이 성질이 필요하다. 다른 탭의 변경도 반영된다.
  */
 export function useAnalysisView(): [

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { LOCKED_PRICE_TEXT } from '@/shared/lib/lockedPriceText';
 import {
     narrowCycleReading,
     narrowTechnicalContent,
@@ -52,6 +53,27 @@ describe('narrowCycleReading', () => {
 });
 
 describe('narrowTechnicalContent', () => {
+    it('메일과 광고 페이지에 실을 글에서 가린 가격 문장을 뺀다', () => {
+        const locked = `지지는 ${LOCKED_PRICE_TEXT}달러예요.`;
+
+        const narrowed = narrowTechnicalContent({
+            summary: `**추세**\n\n중립이에요. ${locked}`,
+            patternSummaries: [
+                { detected: true, patternName: '쐐기', summary: locked },
+                {
+                    detected: true,
+                    patternName: '깃발',
+                    summary: `${locked} 형성 중이에요.`,
+                },
+            ],
+        });
+
+        expect(narrowed?.summary).toBe('추세\n\n중립이에요.');
+        expect(narrowed?.patternSummaries.map(p => p.summary)).toEqual([
+            '형성 중이에요.',
+        ]);
+    });
+
     const pattern = (detected: unknown, summary = '패턴 요약') => ({
         patternName: 'double_top',
         detected,

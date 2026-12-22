@@ -67,11 +67,11 @@ export const QUERY_KEYS = {
     symbolFearGreed: (symbol: string, fmpSymbol?: string) =>
         ['symbol-fear-greed', upper(symbol), fmpSymbol] as const,
     /**
-     * 헤더 공포·탐욕 칩의 새 세션 값(`getSymbolFearGreedChipAction`). 세션 날짜가 키라 세션이 넘어가면
+     * 종목 머리(공포·탐욕 칩, 마지막 종가)의 새 세션 값(`getSymbolHeaderSnapshotAction`). 세션 날짜가 키라 세션이 넘어가면
      * 새 항목이 되고, 같은 세션 안에서는 탭을 옮겨도 다시 부르지 않는다.
      */
-    symbolFearGreedChip: (symbol: string, sessionDate: string) =>
-        ['symbol-fear-greed-chip', upper(symbol), sessionDate] as const,
+    symbolHeaderSnapshot: (symbol: string, sessionDate: string) =>
+        ['symbol-header-snapshot', upper(symbol), sessionDate] as const,
     /**
      * 프리·애프터마켓 봉(표시 전용). `bars` 키와 **접두사부터 다르다** — `barsPrefix` 취소·무효화가
      * 확장 봉을 건드리지 않고, 정규장 봉의 캐시 항목과 섞이지 않는다.
@@ -148,11 +148,21 @@ export const QUERY_KEYS = {
     backtestRun: (runId: string) => ['backtest-run', runId] as const,
     watchlist: () => ['watchlist'] as const,
     /**
-     * 홈 관심종목 카드 행의 흐름(캐시된 분석 추세). 분석 캐시가 로케일별이라 로케일을 넣고, 보이는 행이 바뀌면(탭·뷰포트)
+     * 홈 관심종목 카드 행의 흐름과 가격대(캐시된 분석). 가격대는 등급이 정하므로 보는 사람의 등급을 넣는다.
+     * 분석 캐시가 로케일별이라 로케일을 넣고, 보이는 행이 바뀌면(탭·뷰포트)
      * 다른 키다. 심볼은 순서 그대로 잇는다 — 같은 목록이 같은 순서로 다시 오면 같은 키다.
      */
-    watchlistTrends: (locale: Locale, symbols: readonly string[]) =>
-        ['watchlist-trends', locale, symbols.map(upper).join(',')] as const,
+    watchlistTrends: (
+        locale: Locale,
+        symbols: readonly string[],
+        viewerTier: Tier
+    ) =>
+        [
+            'watchlist-trends',
+            locale,
+            symbols.map(upper).join(','),
+            viewerTier,
+        ] as const,
     emailReportSettings: () => ['email-report-settings'] as const,
     /**
      * 알림 메일 대화상자가 열릴 때 읽는 이 화면 항목의 상태. 회원 세션·쿠키마다 답이 달라서 대화상자가

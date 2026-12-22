@@ -1,6 +1,6 @@
 const state = vi.hoisted(() => ({
     user: undefined as unknown,
-    holdings: [] as Array<{ symbol: string }>,
+    holdings: [] as Array<{ symbol: string; quantity?: string }>,
     holdingsLoading: false,
     watchlist: [] as Array<{ symbol: string }>,
     watchlistHydrated: true,
@@ -218,6 +218,81 @@ describe('useEmailReportNudge', () => {
             expect(result.current.nudge).toBeNull();
             expect(readMemberNudgeRecord('u-1').setupShown).toBe(true);
             expect(readMemberNudgeRecord('u-2').setupShown).toBe(false);
+        });
+
+        it('이 탭에서 첫 종목을 저장한 회원에게는 띄우지 않고, 다음을 위해 기록하지 않는다', () => {
+            state.holdings = [];
+            const { result, rerender } = renderHook(() =>
+                useEmailReportNudge()
+            );
+
+            state.holdings = [{ symbol: 'AAPL' }];
+            rerender();
+
+            expect(result.current.nudge).toBeNull();
+            expect(readMemberNudgeRecord('u-1').setupShown).toBe(false);
+            expect(state.settingsEnabledArgs.every(e => !e)).toBe(true);
+        });
+
+        it('보유종목을 조회하지 않는 관심종목 화면에서 담고 나가도 띄우지 않는다', () => {
+            state.pathname = '/watchlist';
+            state.holdingsLoading = true;
+            state.holdings = [];
+            const { result, rerender } = renderHook(() =>
+                useEmailReportNudge()
+            );
+
+            state.watchlist = [{ symbol: 'TSLA' }];
+            rerender();
+            state.pathname = '/market';
+            state.holdingsLoading = false;
+            rerender();
+
+            expect(result.current.nudge).toBeNull();
+        });
+
+        it('하나를 빼고 다른 하나를 담아 개수가 같아도 띄우지 않는다', () => {
+            state.pathname = '/watchlist';
+            state.watchlist = [{ symbol: 'TSLA' }];
+            const { result, rerender } = renderHook(() =>
+                useEmailReportNudge()
+            );
+
+            state.watchlist = [{ symbol: 'NVDA' }];
+            rerender();
+            state.pathname = '/market';
+            rerender();
+
+            expect(result.current.nudge).toBeNull();
+        });
+
+        it('있던 보유종목의 수량을 고쳐 저장해도 띄우지 않는다', () => {
+            state.pathname = '/portfolio';
+            state.holdings = [{ symbol: 'AAPL', quantity: '1' }];
+            const { result, rerender } = renderHook(() =>
+                useEmailReportNudge()
+            );
+
+            state.holdings = [{ symbol: 'AAPL', quantity: '2' }];
+            rerender();
+            state.pathname = '/market';
+            rerender();
+
+            expect(result.current.nudge).toBeNull();
+        });
+
+        it('종목이 있던 회원이 이 탭에서 하나 더 담아도 띄우지 않는다', () => {
+            // 이미 판정이 나지 않게 수신 설정을 늦게 준다 — 그사이 담은 경우다.
+            state.settings = undefined;
+            const { result, rerender } = renderHook(() =>
+                useEmailReportNudge()
+            );
+
+            state.watchlist = [{ symbol: 'TSLA' }];
+            state.settings = OFF;
+            rerender();
+
+            expect(result.current.nudge).toBeNull();
         });
 
         it('close는 모달을 닫고 다시 띄우지 않는다', () => {

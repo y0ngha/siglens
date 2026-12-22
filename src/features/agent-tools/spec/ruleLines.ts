@@ -30,7 +30,7 @@ export function agentToolRuleLines(
             "- Higher timeframe: a bars result's higherTimeframe is the next larger timeframe's trend and tally; when it disagrees with the requested timeframe, say so.",
         available.has('run_fresh_analysis') &&
             available.has('get_cached_analysis') &&
-            '- If get_cached_analysis returns found:false or stale:true, call run_fresh_analysis right away (do not ask permission); it takes up to a few minutes and the UI shows progress.',
+            '- If get_cached_analysis returns found:false, call run_fresh_analysis right away (do not ask permission); the UI shows progress. On stale:true, answer now: current bars first, then the analysis with its date, and offer a new analysis in one closing sentence. Run it only if the user asks for a new or latest one or accepts.',
         available.has('get_news') &&
             `- If get_news returns nothing useful for the period the user asks about, ${newsGapRule}.`,
         available.has('get_news') &&

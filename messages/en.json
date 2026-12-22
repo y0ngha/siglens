@@ -18,6 +18,11 @@
                 "c6c674": "Not set",
                 "f5162c": "Membership Level",
                 "fa7c86": "Delete account",
+                "linkMail": "Mail & Alerts",
+                "linkMailBody": "Choose your report days and stock alerts.",
+                "linkMyStocks": "My Stocks",
+                "linkMyStocksBody": "See your watchlist and holdings.",
+                "linksLabel": "Shortcuts",
                 "siglensApi": "SIGLENS API",
                 "tierFree": "Free",
                 "tierMember": "Member",
@@ -229,9 +234,39 @@
                 "365a70": "This share link has expired.",
                 "7c95d5": "The shared analysis has passed its retention period or the link does not exist. Check the latest analysis directly on {v0}."
             },
-            "analysisSample": {
-                "heading": "{v0} chart analysis",
-                "link": "View {v0} price levels"
+            "analysisCards": {
+                "analyzedOn": "Analysis as of {date}",
+                "atYearHigh": "At the high",
+                "belowYearHigh": "{percent}% below",
+                "close": "Close",
+                "fearGreed": "Fear & Greed",
+                "flow": {
+                    "deathCross": "The 50-day average moved below the 200-day.",
+                    "down": "The trend is down.",
+                    "downBoth": "It is falling in both the short and long term.",
+                    "flat": "There is no clear direction.",
+                    "goldenCross": "The 50-day average moved above the 200-day.",
+                    "longDown": "The long-term trend is down.",
+                    "longUp": "The long-term trend is up.",
+                    "up": "The trend is up.",
+                    "upBoth": "It is rising in both the short and long term."
+                },
+                "heading": "What stocks are doing now",
+                "move": {
+                    "monthDown": "Down {percent}% over the past month.",
+                    "monthUp": "Up {percent}% over the past month.",
+                    "nearHigh": "It is close to its one-year high.",
+                    "nearLow": "It is close to its one-year low.",
+                    "recentDown": "Down {percent}% in the last 5 days.",
+                    "recentUp": "Up {percent}% in the last 5 days.",
+                    "steady": "The price is close to a month ago."
+                },
+                "notAnalyzed": "Not analyzed yet, from indicators",
+                "open": "See price levels",
+                "pattern": "Pattern",
+                "signal": "Signal",
+                "start": "Start analysis",
+                "yearHigh": "From one-year high"
             },
             "error": {
                 "729779": "Temporary Error",
@@ -1310,7 +1345,8 @@
                 "fc81e2": "Delete",
                 "addFirst": "Add a stock",
                 "holdingQuantity": "Qty {quantity}",
-                "holdingAverage": "Avg. price {price}"
+                "holdingAverage": "Avg. price {price}",
+                "mailReport": "Get reports by email"
             },
             "toast": {
                 "holdingDeleted": "Removed the {v0} holding",
@@ -1471,6 +1507,8 @@
                 "removeRecentNamed": "Remove {v0} ({v1}) from recent searches"
             },
             "search": {
+                "askAi": "Ask AI",
+                "askAiQuestion": "What stock is \"{query}\"?",
                 "cancel": "Cancel",
                 "clearAll": "Clear all",
                 "loadFailed": "Could not load search results",
@@ -1543,8 +1581,8 @@
                 "heading": "My Watchlist",
                 "more": "View {v0} more",
                 "popular": "View Popular Stocks",
-                "viewAll": "View All",
-                "searchCta": "Search stocks"
+                "toResistance": "{percent}% to resistance",
+                "viewAll": "View All"
             },
             "page": {
                 "sort": "Sort",
@@ -2761,8 +2799,6 @@
                 "f97073": "(Opens in new tab)"
             },
             "CrossLinkCards": {
-                "7863c7": "Current Page",
-                "be1af0": "Other Analysis Tabs",
                 "next": "Read next"
             },
             "InfoTooltip": {
@@ -2781,6 +2817,9 @@
                 "regionLabel": "Select Region",
                 "regionUs": "US",
                 "summary": "Summary"
+            },
+            "MoreDetails": {
+                "label": "See details"
             },
             "NewsCardShell": {
                 "074b02": "(New tab)"
@@ -3497,6 +3536,9 @@
                 "quoteAsOfLoad": "Prices are as of when you opened the page.",
                 "quoteDelayed": "Prices are delayed by about {v0} minutes."
             },
+            "ChartMobileActionBar": {
+                "open": "See full analysis"
+            },
             "CongressSnapshotProse": {
                 "739702": "{v0} Congressional Trades Trend: {v1}",
                 "9a15c9": "Notable Figures",
@@ -3531,11 +3573,6 @@
                 "8a9040": "{v0} Fundamentals Overall Assessment: {v1}",
                 "af0480": "Risk Factors",
                 "categoryListLabel": "{v0} assessment by category"
-            },
-            "MobileAnalysisSheet": {
-                "1ce2db": "Drag up to view analysis details",
-                "2f1956": "AI Analysis Panel",
-                "3298a7": "Resize AI Analysis Panel"
             },
             "NewsSnapshotProse": {
                 "0e9c3d": "{v0} News Overall Sentiment: {v1}",
@@ -3672,8 +3709,8 @@
                 "extremeZoneMethodLink": "How records are grouped",
                 "extremeZonePeriodMarket": "Period: {v0} to {v1} (days with a score for this index)."
             },
-            "mobileSheet": {
-                "aiAnalysis": "AI analysis"
+            "headerPrice": {
+                "asOf": "Close, {date}"
             },
             "relatedGroup": {
                 "aiSemiValueChain": "AI semiconductor value chain",
@@ -4578,7 +4615,8 @@
                 },
                 "reanalyze": "Analyze again",
                 "reanalyzeCooldown": "You can run the analysis again in {minutes, plural, =0 {{seconds} sec} other {{seconds, plural, =0 {{minutes} min} other {{minutes} min {seconds} sec}}}}",
-                "signupSkillUpsell": "Sign up to get a detailed analysis with all {v0} analysis techniques applied."
+                "signupSkillUpsell": "Sign up to get a detailed analysis with all {v0} analysis techniques applied.",
+                "lockedSentences": "Sentences with support, resistance or trade prices are shown to members only."
             },
             "planCheck": {
                 "aboveEntryZone": "The current price is {v0}% above the suggested entry zone. This plan assumes you wait for a pullback.",
@@ -4817,6 +4855,7 @@
             },
             "viewToggle": {
                 "cta": "See indicators and patterns in detail",
+                "fullText": "Read the full text",
                 "label": "Analysis display mode",
                 "lockedCta": "Sign up to see everything",
                 "lockedNotice": "Entry, Stop Loss and target prices are shown to members only.",
@@ -4830,6 +4869,18 @@
                 "label": "Meaning"
             },
             "conclusion": {
+                "above": "{v0} above",
+                "below": "{v0} below",
+                "current": "Now",
+                "position": {
+                    "aboveResistance": "Above resistance",
+                    "aboveSupport": "Above support",
+                    "belowResistance": "Below resistance",
+                    "belowSupport": "Below support",
+                    "between": "Between support and resistance",
+                    "nearResistance": "Near resistance",
+                    "nearSupport": "Near support"
+                },
                 "refreshed": "Just re-analyzed",
                 "refreshing": "New analysis running. Showing the last one.",
                 "sinceLastTitle": "Changes since last analysis ({date})",
@@ -4885,9 +4936,6 @@
             },
             "RecordEntryLink": {
                 "entry": "See how past analyses turned out"
-            },
-            "peekBar": {
-                "open": "See full analysis"
             }
         },
         "backtesting": {
@@ -5134,6 +5182,9 @@
                 "referenceDistance": "Reference target",
                 "referenceDistanceOf": "{v0} reference target"
             },
+            "TimeframeSelect": {
+                "label": "Timeframe"
+            },
             "TimeframeSelector": {
                 "a4632e": "Member-exclusive timeframe.",
                 "fd0418": "Checking permissions.",
@@ -5240,6 +5291,11 @@
                 "portfolioGroup": "{currency} Holdings",
                 "portfolioTitle": "My Holdings (Weight and P&L)",
                 "yearPartial": "{year} (Partial)"
+            },
+            "keyLevelLines": {
+                "invalidation": "Invalidation Price",
+                "resistance": "Resistance",
+                "support": "Support"
             }
         },
         "ask-ai-fab": {
@@ -5940,6 +5996,12 @@
                 "resistance": "Resistance",
                 "support": "Support zone"
             },
+            "HomeCardCarousel": {
+                "autoAdvance": "Advance cards automatically",
+                "next": "Show next cards",
+                "previous": "Show previous cards",
+                "stocks": "Stocks"
+            },
             "PopularTickers": {
                 "collapse": "Show less",
                 "crypto": "Crypto",
@@ -5950,7 +6012,6 @@
                 "us": "US stocks"
             },
             "SkillsShowcase": {
-                "158954": "AI Analysis Techniques",
                 "0d2c24": "Collapse",
                 "allGuides": "Browse the full guide",
                 "c78b79": "Analysis Technique Categories Tab",
@@ -6602,6 +6663,7 @@
                 "guideLink": "Guide",
                 "market": "Market",
                 "myStocks": "My Stocks",
+                "newTab": "(opens in a new tab)",
                 "signals": "Signal Stocks"
             },
             "HeaderUserMenu": {
@@ -6613,7 +6675,10 @@
                 "ce7156": "Authentication",
                 "e225a6": "Log In",
                 "ecb4cc": "Sign Up",
-                "menuLabel": "User menu ({v0})"
+                "menuLabel": "User menu ({v0})",
+                "tierFree": "Free",
+                "tierMember": "Member",
+                "tierPro": "Pro"
             },
             "githubRepoAria": "{v0} GitHub repository (opens in a new tab)",
             "xAccountAria": "{v0} X (Twitter) account (opens in a new tab)",
@@ -6902,13 +6967,11 @@
             "NewsList": {
                 "850458": "View Original →",
                 "17ecc6": "Checking for latest news...",
-                "3ea27a": "Summary",
                 "8e5a3a": "Show more ({v0} remaining)",
                 "a61f43": "Existing news is displayed first, and new articles are automatically added as they arrive.",
                 "ac2367": "Recent News",
                 "b514aa": "Collecting news...",
                 "b75118": "No news in {v0}.",
-                "c67b87": "Body",
                 "d12df8": "AI analyzing..."
             },
             "NewsListErrorBoundary": {
@@ -7092,7 +7155,10 @@
                 "fd745f": "Fundamentals Analysis Summary"
             },
             "IntegratedConclusion": {
-                "85f201": "Integrated Conclusion"
+                "85f201": "Integrated Conclusion",
+                "verdict": "Verdict",
+                "evidence": "Where the evidence agrees and conflicts",
+                "change": "What would change the verdict"
             },
             "InvestorFlowsSummary": {
                 "listLabel": "Investor flows items",
@@ -7152,7 +7218,7 @@
             "axisFailed": " ({v0} analysis failed)",
             "loading": {
                 "checking": "Looking for a saved overall analysis.",
-                "generating": "Building the overall analysis. It takes about {v0} seconds."
+                "generating": "Building the overall analysis. This takes about {v0, plural, one {# minute} other {# minutes}}."
             },
             "summaryCard": {
                 "title": "At a glance",
@@ -7365,6 +7431,9 @@
                 "followUpsLabel": "Ask a follow-up",
                 "generating": "Generating a reply…",
                 "logLabel": "Conversation Log",
+                "makingAnalysis": "Preparing a new analysis. This can take over a minute.",
+                "makingAnalysisQuote": "{name} is at {price} now, {change} from the previous close.",
+                "makingAnalysisWithChart": "Preparing a new analysis. This can take over a minute, so here is the chart first.",
                 "marketArticleLink": "Market recap: {title}",
                 "marketLinksLabel": "Related reads",
                 "openOnSiglens": "View {symbol} on SIGLENS",
@@ -7407,6 +7476,7 @@
                 "groupYesterday": "Yesterday",
                 "guestBody": "As a guest, you can reopen only your last conversation in this browser for one day. Log in to keep all your conversations and to analyze your own holdings.",
                 "guestCta": "Log in",
+                "guestSignup": "Sign Up",
                 "guestTitle": "Conversation history",
                 "navigating": "Loading…",
                 "newChat": "New chat",

@@ -93,12 +93,18 @@ describe('SkillsShowcase', () => {
         });
     });
 
-    it('renders the heading', () => {
-        render(<SkillsShowcase skills={[]} />);
+    it('takes its name from the row heading and draws no heading of its own', () => {
+        render(
+            <>
+                <h2 id="skills-heading">분석 기법</h2>
+                <SkillsShowcase skills={[]} labelledBy="skills-heading" />
+            </>
+        );
 
         expect(
-            screen.getByRole('heading', { name: /AI 분석 기법/ })
+            screen.getByRole('region', { name: '분석 기법' })
         ).toBeInTheDocument();
+        expect(screen.getAllByRole('heading')).toHaveLength(1);
     });
 
     /**
@@ -108,7 +114,10 @@ describe('SkillsShowcase', () => {
      */
     it('en: 한국어 스킬명을 카탈로그로 표시한다', () => {
         renderWithIntl(
-            <SkillsShowcase skills={[makeSkill('다이버전스 전략')]} />,
+            <SkillsShowcase
+                skills={[makeSkill('다이버전스 전략')]}
+                labelledBy="skills-heading"
+            />,
             { locale: 'en' }
         );
 
@@ -132,7 +141,10 @@ describe('SkillsShowcase', () => {
             description:
                 '상위 시간대에서 추세 방향을 확인하고 하위 시간대에서 최적의 진입 타이밍을 잡는 체계적 분석 프레임워크',
         };
-        renderWithIntl(<SkillsShowcase skills={[skill]} />, { locale: 'en' });
+        renderWithIntl(
+            <SkillsShowcase skills={[skill]} labelledBy="skills-heading" />,
+            { locale: 'en' }
+        );
 
         // 'strategy' 타입 스킬은 'all' 탭과 'strategy' 탭 양쪽 패널에 렌더된다
         // (숨김 패널도 크롤러 접근성을 위해 DOM에 남긴다) — 개수만 확인한다.
@@ -158,7 +170,10 @@ describe('SkillsShowcase', () => {
             description:
                 'Bearish Engulfing two-candle reversal interpretation guide with Bulkowski measured rates',
         };
-        renderWithIntl(<SkillsShowcase skills={[skill]} />, { locale: 'ko' });
+        renderWithIntl(
+            <SkillsShowcase skills={[skill]} labelledBy="skills-heading" />,
+            { locale: 'ko' }
+        );
 
         expect(
             screen.getAllByText(
@@ -178,7 +193,7 @@ describe('SkillsShowcase', () => {
 
     it('renders skill cards with names and descriptions', () => {
         const skills = [makeSkill('RSI'), makeSkill('MACD')];
-        render(<SkillsShowcase skills={skills} />);
+        render(<SkillsShowcase skills={skills} labelledBy="skills-heading" />);
 
         expect(screen.getAllByText('RSI').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('MACD').length).toBeGreaterThanOrEqual(1);
@@ -189,13 +204,13 @@ describe('SkillsShowcase', () => {
 
     it('does not render the confidence percentage', () => {
         const skills = [makeSkill('Bollinger', 'indicator_guide')];
-        render(<SkillsShowcase skills={skills} />);
+        render(<SkillsShowcase skills={skills} labelledBy="skills-heading" />);
 
         expect(screen.queryByText('75%')).not.toBeInTheDocument();
     });
 
     it('renders the tab list', () => {
-        render(<SkillsShowcase skills={[]} />);
+        render(<SkillsShowcase skills={[]} labelledBy="skills-heading" />);
 
         expect(screen.getByRole('tablist')).toBeInTheDocument();
         expect(screen.getByRole('tab', { name: /전체/ })).toBeInTheDocument();
@@ -207,7 +222,7 @@ describe('SkillsShowcase', () => {
             type: undefined,
             description: 'desc',
         };
-        render(<SkillsShowcase skills={[skill]} />);
+        render(<SkillsShowcase skills={[skill]} labelledBy="skills-heading" />);
 
         // The card renders, but its name/badge row holds only the name span —
         // no type-badge span next to it.
@@ -220,7 +235,7 @@ describe('SkillsShowcase', () => {
         const skills = Array.from({ length: 14 }, (_, i) =>
             makeSkill(`skill-${i}`)
         );
-        render(<SkillsShowcase skills={skills} />);
+        render(<SkillsShowcase skills={skills} labelledBy="skills-heading" />);
 
         expect(
             screen.getByRole('button', { name: '더 보기 (2개)' })
@@ -231,7 +246,7 @@ describe('SkillsShowcase', () => {
         const skills = Array.from({ length: 12 }, (_, i) =>
             makeSkill(`skill-${i}`)
         );
-        render(<SkillsShowcase skills={skills} />);
+        render(<SkillsShowcase skills={skills} labelledBy="skills-heading" />);
 
         expect(
             screen.queryByRole('button', { name: /더 보기/ })
@@ -251,7 +266,7 @@ describe('SkillsShowcase', () => {
         const skills = Array.from({ length: 14 }, (_, i) =>
             makeSkill(`skill-${i}`)
         );
-        render(<SkillsShowcase skills={skills} />);
+        render(<SkillsShowcase skills={skills} labelledBy="skills-heading" />);
 
         expect(
             screen.getByRole('button', { name: '접기' })
@@ -277,14 +292,14 @@ describe('SkillsShowcase', () => {
         const skills = Array.from({ length: 14 }, (_, i) =>
             makeSkill(`skill-${i}`)
         );
-        render(<SkillsShowcase skills={skills} />);
+        render(<SkillsShowcase skills={skills} labelledBy="skills-heading" />);
 
         await user.click(screen.getByRole('button', { name: /더 보기/ }));
         expect(toggleShowAll).toHaveBeenCalledTimes(1);
     });
 
     it('섹션 끝에 전체 가이드 링크가 있다', () => {
-        render(<SkillsShowcase skills={[]} />);
+        render(<SkillsShowcase skills={[]} labelledBy="skills-heading" />);
 
         expect(
             screen.getByRole('link', {
@@ -294,7 +309,12 @@ describe('SkillsShowcase', () => {
     });
 
     it('탭 패널 6개를 모두 DOM에 두되 활성 패널만 보인다', () => {
-        render(<SkillsShowcase skills={[makeSkill('RSI')]} />);
+        render(
+            <SkillsShowcase
+                skills={[makeSkill('RSI')]}
+                labelledBy="skills-heading"
+            />
+        );
 
         const panels = screen.getAllByRole('tabpanel', { hidden: true });
         expect(panels).toHaveLength(6);
@@ -313,6 +333,7 @@ describe('SkillsShowcase 신뢰도 표시 제거', () => {
         const { container } = render(
             <SkillsShowcase
                 skills={[makeSkill('RSI'), makeSkill('MACD'), makeSkill('OBV')]}
+                labelledBy="skills-heading"
             />
         );
 

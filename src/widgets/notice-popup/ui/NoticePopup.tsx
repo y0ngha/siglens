@@ -83,7 +83,7 @@ export function NoticePopup() {
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby={MODAL_TITLE_ID}
-                // 바텀시트 토큰은 `MobileAnalysisSheet`과 맞춘다(상단 라운드,
+                // 바텀시트 토큰(상단 라운드,
                 // secondary-700 보더, safe-area 여백). sm 이상에서 중앙 카드로 돌아간다.
                 // 페이지의 카드를 덮는 다이얼로그라 경계선을 유지하는 `SURFACE_FLOATING`이다.
                 // 표면이 모든 모서리를 lg로 둥글리므로, 모바일 바텀시트는

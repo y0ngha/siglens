@@ -211,7 +211,7 @@ const LAYOUT_READS: readonly CacheRead[] = [
     },
     // 예전 getQuantizedBarsStatic(6h)을 대체한 헤더 공포·탐욕 칩
     {
-        token: 'getSymbolFearGreedChipStatic',
+        token: 'getSymbolHeaderSnapshotStatic',
         revalidate: time.SESSION_KEYED_CACHE_REVALIDATE_SECONDS,
     },
     // 피어 8종 getAssetInfoResilient → getAssetInfoStatic
@@ -280,7 +280,7 @@ const PAGE_READS: Readonly<Record<string, readonly PageRead[]>> = {
     'overall/page.tsx': [
         { token: 'getNewsList', revalidate: NEWS_LIST_REVALIDATE_SECONDS },
         {
-            token: "'peek:overall'",
+            token: "'peek:overall-v2'",
             revalidate: OVERALL_PEEK_REVALIDATE_SECONDS,
         },
         {

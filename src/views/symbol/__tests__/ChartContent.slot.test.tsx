@@ -155,7 +155,6 @@ const props = {
     companyName: 'Apple',
     timeframe: '1Day' as const,
     timeframeChangeCount: 0,
-    onMobileSheetContent: vi.fn(),
     fmpSymbol: 'AAPL',
 };
 
@@ -196,21 +195,16 @@ describe('ChartContent 슬롯 규칙', () => {
         const SLOT = <span data-testid="end-slot">slot</span>;
         const real = { ...FALLBACK_ANALYSIS, summary: 'AAPL 상승' };
 
-        const renderWithEndSlot = (
-            analysis: AnalysisResponse,
-            onMobileSheetContent = vi.fn()
-        ) => {
+        const renderWithEndSlot = (analysis: AnalysisResponse) => {
             baseAnalysis.mockReturnValue(analysisReturn(analysis));
             render(
                 <ChartContent
                     {...props}
-                    onMobileSheetContent={onMobileSheetContent}
                     initialAnalysis={analysis}
                     initialAnalysisFailed={analysis === FALLBACK_ANALYSIS}
                     panelEndSlot={SLOT}
                 />
             );
-            return onMobileSheetContent;
         };
 
         it('슬롯을 주지 않으면 아무것도 더하지 않는다', () => {
@@ -244,26 +238,6 @@ describe('ChartContent 슬롯 규칙', () => {
                 screen.getByTestId('end-slot')
             );
         });
-
-        it.each([
-            ['서사 없음', FALLBACK_ANALYSIS],
-            ['서사 있음', real],
-        ] as const)(
-            '%s: 모바일 시트로 올라가는 콘텐츠에도 같은 슬롯이 들어 있다',
-            (_label, analysis) => {
-                const onMobileSheetContent = renderWithEndSlot(analysis);
-
-                // 데스크톱 패널 사본 하나가 이미 화면에 있다.
-                expect(screen.getAllByTestId('end-slot')).toHaveLength(1);
-
-                const sheetContent =
-                    onMobileSheetContent.mock.lastCall?.[0] ?? null;
-                expect(sheetContent).not.toBeNull();
-                render(<div data-testid="sheet">{sheetContent}</div>);
-
-                expect(screen.getAllByTestId('end-slot')).toHaveLength(2);
-            }
-        );
     });
 
     describe('chartHeaderStartSlot (차트 헤더 띠 왼쪽 칸)', () => {
@@ -279,18 +253,13 @@ describe('ChartContent 슬롯 규칙', () => {
             );
         };
 
-        // 차트 제목 줄에는 일봉에서 낸 현재가·전일 대비가 늘 먼저 놓이고, 호출부 슬롯(시간외 시세)은 그 뒤에 붙는다.
-        it('슬롯이 없으면 StockChart 헤더 칸에는 일봉 시세 줄만 넣는다', () => {
+        // 현재가와 전일 대비는 제목 줄이 크게 보인다(`ChartQuoteLine`) — 띠에 한 번 더 적지 않는다.
+        it('슬롯이 없으면 StockChart 헤더 칸은 비어 있다', () => {
             renderWithSlot(undefined);
 
-            const host = screen.getByTestId('stock-chart-stub');
-            const quote = host.querySelector('[data-chart-quote]');
-            expect(quote).not.toBeNull();
-            // 마지막 두 봉(100 → 110)의 종가와 전일 대비 +10%.
-            expect(quote).toHaveTextContent('$110.00');
-            expect(quote).toHaveTextContent('+10.00%');
-            expect(host.textContent).toBe(quote?.textContent);
-            expect(screen.queryByTestId('corner-slot')).toBeNull();
+            expect(
+                screen.getByTestId('stock-chart-stub')
+            ).toBeEmptyDOMElement();
         });
 
         it('슬롯은 별도 절대 위치 래퍼 없이 StockChart 헤더 띠의 headerStartSlot으로 넘어간다', () => {

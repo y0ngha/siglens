@@ -295,6 +295,35 @@ export const StarIcon = ({ filled = false, className }: StarIconProps) => (
     </svg>
 );
 
+/**
+ * 별이 붙은 목록. 헤더의 "내 종목"이 쓴다 — 종목 화면의 ☆(담기)와 같은 별 하나로 두면 두 버튼이 같은 일로 보이고, 줄만
+ * 그리면 햄버거 메뉴와 구분되지 않는다. `filled`면 별만 채운다(담은 종목이 있음).
+ */
+export const StarListIcon = ({ filled = false, className }: StarIconProps) => (
+    <Icon className={className}>
+        <path d="M4 6h16M4 12h7M4 18h6" />
+        <path
+            d="M17.2 12.1 18.3 14.8 21.3 15.1 19.1 17 19.7 19.9 17.2 18.3 14.7 19.9 15.3 17 13.1 15.1 16.1 14.8z"
+            fill={filled ? 'currentColor' : 'none'}
+            strokeWidth="1.5"
+        />
+    </Icon>
+);
+
+/** 저절로 넘어가는 것을 멈춘다. */
+export const PauseIcon = ({ className }: IconProps) => (
+    <Icon className={className}>
+        <path d="M9 5v14M15 5v14" />
+    </Icon>
+);
+
+/** 멈춘 것을 다시 돌린다. */
+export const PlayIcon = ({ className }: IconProps) => (
+    <Icon className={className}>
+        <path d="M7 5l12 7-12 7z" />
+    </Icon>
+);
+
 interface BellIconProps extends IconProps {
     readonly filled?: boolean;
 }

@@ -38,7 +38,11 @@ vi.mock('@/entities/auth/server/getCurrentUser', () => ({
 vi.mock('@/entities/api-key/actions/getRegisteredProvidersAction', () => ({
     getRegisteredProvidersAction: vi.fn(async () => []),
 }));
-vi.mock('@/shared/ui/LocaleLink', () => ({ LocaleLink: () => null }));
+vi.mock('@/shared/ui/LocaleLink', () => ({
+    LocaleLink: ({ href, children }: { href: string; children: ReactNode }) => (
+        <a href={href}>{children}</a>
+    ),
+}));
 vi.mock('next/navigation', () => ({
     redirect: vi.fn(() => {
         throw new Error('NEXT_REDIRECT');
@@ -46,6 +50,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 import { redirect } from 'next/navigation';
+import type { ReactNode } from 'react';
 import { renderToReadableStream } from 'react-dom/server';
 import { getCurrentUser } from '@/entities/auth/server/getCurrentUser';
 import { AccountContent } from '../AccountContent';
@@ -101,6 +106,20 @@ describe('AccountContent', () => {
 
         expect(html).toContain('<dd class="text-secondary-100">회원</dd>');
         expect(html).not.toContain('Member');
+    });
+
+    it('프로필 다음에 내 종목과 메일 설정으로 가는 길을 두고, API 키는 그 뒤에 온다', async () => {
+        vi.mocked(getCurrentUser).mockResolvedValue(MEMBER);
+
+        const html = await renderHtml();
+
+        const myStocks = html.indexOf('href="/watchlist"');
+        const mail = html.indexOf('href="/email-report"');
+        const byok = html.indexOf('data-testid="byok-section"');
+        expect(html.indexOf('a@b.c')).toBeLessThan(myStocks);
+        expect(myStocks).toBeGreaterThan(-1);
+        expect(myStocks).toBeLessThan(mail);
+        expect(mail).toBeLessThan(byok);
     });
 
     it('탈퇴 영역 앞에 테두리 로그아웃 버튼을 둔다', async () => {

@@ -73,6 +73,8 @@ export interface UseAutocompleteReturn {
     handleFocus: () => void;
     /** 포커스가 입력과 드롭다운 밖으로 나가면(Tab) 드롭다운을 닫는다. */
     handleBlur: (e: FocusEvent<HTMLInputElement>) => void;
+    /** 드롭다운 안의 링크에서 포커스가 입력과 드롭다운 밖으로 나가면(Tab) 닫는다. */
+    handleDropdownBlur: (e: FocusEvent<HTMLDivElement>) => void;
     handleSearchClick: () => void;
     navigate: (symbol: string, label?: string) => void;
     prefetch: (symbol: string) => void;
@@ -223,6 +225,18 @@ export function useAutocomplete({
         [close]
     );
 
+    const handleDropdownBlur = useCallback(
+        (e: FocusEvent<HTMLDivElement>) => {
+            const next = e.relatedTarget;
+            const staysInside =
+                next instanceof Node &&
+                (next === inputRef.current ||
+                    dropdownRef.current?.contains(next) === true);
+            if (!staysInside) close();
+        },
+        [close]
+    );
+
     // 바깥 클릭 훅은 자기가 부를 `close`가 선언된 뒤에 둔다(콜백을 입력으로 받는다).
     useOnClickOutside([inputRef, dropdownRef], close);
 
@@ -275,6 +289,7 @@ export function useAutocomplete({
         handleKeyDown,
         handleFocus,
         handleBlur,
+        handleDropdownBlur,
         handleSearchClick: requestSubmit,
         navigate,
         prefetch: prefetchSymbol,

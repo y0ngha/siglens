@@ -4,6 +4,7 @@ import { isMailAlertLaunched } from '@/entities/mail-alert/lib/mailAlertConstant
 import { useCurrentLocale } from '@/shared/i18n/LocaleContext';
 import { brandName } from '@/shared/lib/brandName';
 import { SymbolTabsSkeleton } from '@/views/symbol/SymbolTabsSkeleton';
+import { SYMBOL_HEADER_PADDING } from '@/views/symbol/ui/header/headerStyles';
 
 /**
  * 종목 진입 골격(`SymbolEntrySkeleton`)의 헤더 자리 — `SymbolLayoutHeader`의 바깥 모양을 그대로 본뜬
@@ -12,6 +13,7 @@ import { SymbolTabsSkeleton } from '@/views/symbol/SymbolTabsSkeleton';
  *
  * - **폭 구조가 같아야 한다.** 폭 규약이 갈리면 셸 자신의 브레드크럼과 탭이 어긋나고 전환 때 그만큼
  *   튄다. 현재 규약은 전폭 `px-4`다(근거는 `SymbolLayoutHeader` JSDoc).
+ * - **위아래 여백이 같아야 한다.** 모바일이 데스크탑보다 좁다. 두 쪽이 `SYMBOL_HEADER_PADDING`을 함께 쓴다.
  * - **행 구조가 같아야 한다.** 모바일(sm 미만)은 이름 블록이 두 줄(이름 / 티커·공포 탐욕 칩)이고, sm 이상은
  *   이름 옆에 칩이 붙는 한 줄이다. 두 줄 합(42px)도 컨트롤(44px)보다 낮아 헤더 높이는 어느 폭에서든 같다 —
  *   차트 라우트는 첫 뷰포트 세로 예산이 빠듯해 헤더가 커지면 그만큼 캔들이 줄어든다.
@@ -24,7 +26,7 @@ export function SymbolHeaderShellFallback() {
     // 실제 헤더의 홈 마디(`brandName(locale)`)와 글자가 같아야 전환 때 폭이 튀지 않는다.
     const locale = useCurrentLocale();
     return (
-        <header className="py-3" aria-hidden="true">
+        <header className={SYMBOL_HEADER_PADDING} aria-hidden="true">
             <div className="flex items-center gap-2 px-4 sm:gap-4">
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2">
                     <div className="flex min-w-0 items-center gap-2">

@@ -188,7 +188,6 @@ describe('ChartContent × useAnonAnalysisNudge integration (real hook, race betw
         timeframeChangeCount: 0,
         initialAnalysis: {} as AnalysisResponse,
         initialAnalysisFailed: false,
-        onMobileSheetContent: vi.fn(),
     };
 
     beforeEach(() => {

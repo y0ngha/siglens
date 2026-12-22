@@ -44,8 +44,9 @@ export function stripSnapshotMarkdown(text: string): string {
             // `BRKA와 BRKB`. 이 결과가 `<meta name="description">`으로도 나가게
             // 되면서(seoSnapshotDescription.ts) 경계를 넣었다. `\w`는 `u` 플래그
             // 없이 한글을 포함하지 않으므로 `*강조*입니다`는 그대로 벗겨진다.
-            .replace(/(?<![\w*])\*(?=\S)(.+?)(?<=\S)\*(?![\w*])/g, '$1')
-            .replace(/(?<![\w_])_(?=\S)(.+?)(?<=\S)_(?![\w_])/g, '$1')
+            // 앞 글자는 후방 탐색 대신 `$1`로 읽어 되돌려 놓는다(TOOLCHAIN.md#TC-36).
+            .replace(/(^|[^\w*])\*(\S(?:.*?\S)??)\*(?![\w*])/g, '$1$2')
+            .replace(/(^|[^\w_])_(\S(?:.*?\S)??)_(?![\w_])/g, '$1$2')
             // Line-leading heading markers: "#", "##", ... "######"
             .replace(/^#{1,6}\s+/gm, '')
             // Line-leading bullet markers: "- ", "* ", "+ "

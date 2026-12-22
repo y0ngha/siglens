@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { renderHook, render, act } from '@testing-library/react';
+import { useCanAnimate } from '@/shared/hooks/useCanAnimate';
 import {
     parseReplayLine,
     type ReplayScenario,
 } from '@/shared/lib/replay/replayScript';
-import { useCanAnimate } from '@/widgets/replay/hooks/useCanAnimate';
 import { useReplayPlayback } from '@/widgets/replay/hooks/useReplayPlayback';
 import { completeFrame } from '@/widgets/replay/utils/replayPlayer';
 
-vi.mock('../useCanAnimate', () => ({
+vi.mock('@/shared/hooks/useCanAnimate', () => ({
     useCanAnimate: vi.fn(),
 }));
 

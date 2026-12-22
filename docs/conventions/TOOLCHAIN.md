@@ -217,15 +217,16 @@ Windows 7/8.1에서 올릴 수 있는 마지막 Chrome이라 실제 사용자가
 
 - **지원한다:** Chrome·Edge 109+, iOS Safari 15+(15.0~15.3 포함), 그 밖 브라우저는 최신 2개 버전. Chrome·Edge 109는
   `browserslist`(`package.json`)에 들어 있지 않은 **정책상 하한**이다 — 문법 변환 대상은 browserslist가 정하고, 내장
-  API는 이 규칙과 폴리필이 맡는다.
-- **지원하지 않는다:** Chrome·Edge 109 미만, iOS 15 미만, IE. 이 환경의 오류는 고치지 않는다. 폴리필 덕에 일부가 우연히
-  동작해도 보장하지 않는다.
+  API는 폴리필이 맡는다.
+- **지원하지 않는다:** Chrome·Edge 109 미만, iOS 15 미만, IE. 이 환경의 오류는 고치지 않는다.
 - 하한에 없는 메서드는 `src/shared/lib/legacyBrowserPolyfills.ts`가 `instrumentation-client.ts`에서 앱 코드보다 먼저
   채운다. 채우는 목록은 그 파일이 원본이다(e2e 삭제 목록과의 일치는 `src/__tests__/guards/legacyBrowserPolyfillParity.test.ts`).
 - 그 밖에 하한보다 새 API(`Object.groupBy`·`Map.groupBy`, Set 연산 메서드, `Promise.withResolvers`, `Array.prototype.with`·
   `toSpliced`, `structuredClone` 등)는 서버 전용 코드에서만 쓴다. 클라이언트에서 필요하면 같은 파일에 명세대로
   폴리필을 추가하고, `e2e/specs/legacy-browser.spec.ts`의 삭제 목록에도 넣는다.
-- `@y0ngha/siglens-core`의 브라우저 진입점은 core 쪽에서 ES2022로 막혀 있다(core `tsconfig.client.json`).
+- `@y0ngha/siglens-core`의 브라우저 진입점은 core가 같은 기준으로 막는다(`tsconfig.client.json`, `verify:dist`).
+- 클라이언트에 닿는 정규식에 후방 탐색을 쓰지 않는다. iOS 16.4 미만은 그 파일을 못 읽는다. `legacy-browser.spec.ts`가
+  막는다. `resolutions`의 `mdast-util-gfm-autolink-literal`은 iOS 16.4 미만 지원을 접을 때 푼다.
 
 ```ts
 // ❌ 클라이언트 컴포넌트에서 폴리필에 없는 API

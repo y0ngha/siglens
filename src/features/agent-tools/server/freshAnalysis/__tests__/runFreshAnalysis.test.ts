@@ -1094,7 +1094,7 @@ describe('run_fresh_analysis 수급 게이트', () => {
 
 describe('캐시 히트를 fresh로 위장하지 않는다', () => {
     /**
-     * 시스템 프롬프트는 `get_cached_analysis`가 `stale:true`를 돌려줬을 때 모델을
+     * 시스템 프롬프트는 `get_cached_analysis`가 `stale:true`를 돌려줬고 사용자가 새 분석을 청했을 때 모델을
      * 이 툴로 보낸다. 같은 저장 분석이 `source:'fresh'` + `stale:false`로 되돌아오면
      * 모델은 자기가 방금 갱신했다고 믿고 단정적으로 말한다 — 그게 이 단언이 막는
      * 회귀다(변이 검증: 이 단언이 없으면 옛 버그 코드로 되돌려도 전 스위트 초록).

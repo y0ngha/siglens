@@ -59,22 +59,27 @@ describe('ChartConclusionStrip', () => {
      * happy-dom에는 레이아웃이 없어 높이를 잴 수 없다. 높이를 정하는 것은 뿌리의 고정 2행 그리드이므로, 세 상태가
      * 같은 뿌리 클래스를 쓰는지로 고정한다.
      */
-    it('대기·결과·없음 세 상태가 같은 고정 높이 그리드를 쓴다', () => {
-        const classes = (
-            [
-                { status: 'pending' },
-                { status: 'ready', peek: peek() },
-                { status: 'none' },
-            ] as const
-        ).map(state => {
+    it('대기와 가격이 보이는 결과는 두 줄, 가격이 없으면 빈 둘째 줄 없이 한 줄이다', () => {
+        const rowsOf = (
+            state: Parameters<typeof peekState.mockReturnValue>[0]
+        ): boolean => {
             peekState.mockReturnValue(state);
             const { container, unmount } = renderStrip();
-            const className = strip(container).className;
+            const hasTwoRows = strip(container).className.includes(
+                'grid-rows-[1.5rem_1.25rem]'
+            );
             unmount();
-            return className;
-        });
-        expect(classes[0]).toContain('grid-rows-[1.5rem_1.25rem]');
-        expect(new Set(classes).size).toBe(1);
+            return hasTwoRows;
+        };
+        expect(rowsOf({ status: 'pending' })).toBe(true);
+        expect(rowsOf({ status: 'ready', peek: peek() })).toBe(true);
+        expect(
+            rowsOf({
+                status: 'ready',
+                peek: { ...peek(), support: null, resistance: null },
+            })
+        ).toBe(false);
+        expect(rowsOf({ status: 'none' })).toBe(false);
     });
 
     it('대기 중이면 aria-busy이고 차트 분석 링크는 그대로 있다', () => {

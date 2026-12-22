@@ -4,6 +4,7 @@ import { useCallback, useState, useSyncExternalStore } from 'react';
 import { useCurrentUser } from '@/entities/auth/hooks/useCurrentUser';
 import { useEmailReportSettings } from '@/entities/email-report/hooks/useEmailReportSettings';
 import { usePortfolioHoldings } from '@/entities/portfolio/hooks/usePortfolioHoldings';
+import type { PortfolioHoldingView } from '@/entities/portfolio/model';
 import { useWatchlist } from '@/features/watchlist/hooks/useWatchlist';
 import { useAppPathname } from '@/shared/i18n/useAppPathname';
 import { hasNudgeShownThisSession } from '@/shared/lib/nudgeSession';
@@ -31,6 +32,34 @@ interface OpenNudge {
     nudge: EmailReportNudge;
 }
 
+/**
+ * 이 탭에서 회원의 목록을 처음 알게 된 때의 종목. 그때 없던 항목이 있으면 이 탭에서 담거나 저장한 것이다(개수로 비교하면 하나를
+ * 빼고 다른 하나를 담은 것을 놓친다). 두 목록을 따로 고정한다 —
+ * `/watchlist`에서는 보유종목을 조회하지 않아, 함께 기다리면 거기서 담은 것이 처음부터 있던 것으로 잡힌다.
+ */
+interface ListAtEntry {
+    userId: string;
+    /** `holdingKey` 목록. 아직 모르면 `null`. */
+    holdings: readonly string[] | null;
+    /** 아직 모르면 `null`. */
+    watchlist: readonly string[] | null;
+}
+
+/** 보유 항목의 지문. 수량이나 평단만 고쳐 저장해도 달라진다. */
+function holdingKey(holding: PortfolioHoldingView): string {
+    return `${holding.symbol}|${holding.quantity}|${holding.averagePrice}`;
+}
+
+/** 처음 안 목록에 없던 항목이 지금 있는가. 아직 모르는 목록은 더한 것이 없다고 본다. */
+function hasNewEntry(
+    current: readonly string[],
+    atEntry: readonly string[] | null
+): boolean {
+    if (atEntry === null) return false;
+    const known = new Set(atEntry);
+    return current.some(key => !known.has(key));
+}
+
 /** {@link useEmailReportNudge}의 결과. 호스트(`EmailReportNudgeHost`)가 모달을 그리는 데 쓴다. */
 export interface UseEmailReportNudgeResult {
     /** 지금 띄울 넛지(현재 회원의 것만). 없으면 `null`. */
@@ -45,6 +74,7 @@ export interface UseEmailReportNudgeResult {
  * 1. **설정 권유(회원당 1회, 어느 페이지에서든)** — 보유 또는 관심종목이 있고, 이메일이 인증됐고,
  *    메일 리포트가 꺼진 회원. 수신 설정은 후보일 때만 조회한다(모든 페이지에서 회원마다
  *    Server Action을 보내지 않도록). 이미 켠 회원은 기록해 두고 다시 조회하지 않는다.
+ *    이 탭에서 종목을 담거나 보유를 저장한 회원은 후보가 아니다 — 그 자리의 알림이 메일을 권한다.
  * 2. **종목 담기 권유** — 리포트 대상(보유∪관심) 밖 종목을 누적 3회 이상 분석하면. 같은 종목엔 한 번,
  *    종목 넛지끼리 7일 간격(`memberNudgePolicy`). 횟수 집계는 `useSymbolNudgeCandidates`가 한다.
  *
@@ -63,6 +93,7 @@ export function useEmailReportNudge(): UseEmailReportNudgeResult {
     // 이 탭에서 수신 설정이 꺼진 것으로 확인된 회원. 알려진 동안은 종목 넛지 후보를 만들지 않아
     // 분석할 때마다 수신 설정을 다시 조회하지 않는다(쿼리 staleTime 1분 뒤에는 재조회된다).
     const [reportOffUserId, setReportOffUserId] = useState<string | null>(null);
+    const [listAtEntry, setListAtEntry] = useState<ListAtEntry | null>(null);
     const pathname = useAppPathname();
     const { data: user } = useCurrentUser();
     // 관심종목은 헤더 메뉴 뱃지가 같은 React Query 키로 이미 받아 두므로 추가 요청이 없다.
@@ -98,6 +129,29 @@ export function useEmailReportNudge(): UseEmailReportNudgeResult {
         watchlist.isHydrated && !watchlist.isIdentityPending;
     const symbolCount = countReportSymbols(holdings, watchlist.items);
 
+    // 렌더 중 조정 — 각 목록을 처음 알게 된 렌더에서 한 번만 고정한다. 회원이 바뀌면 새 회원의 목록으로 다시 잡는다.
+    const holdingKeys = holdings.map(holdingKey);
+    const watchedSymbols = watchlist.items.map(item => item.symbol);
+    const entry = listAtEntry?.userId === userId ? listAtEntry : null;
+    const holdingsAtEntry =
+        entry?.holdings ?? (hasHoldings ? holdingKeys : null);
+    const watchlistAtEntry =
+        entry?.watchlist ?? (isWatchlistKnown ? watchedSymbols : null);
+    if (
+        userId !== null &&
+        (holdingsAtEntry !== (entry?.holdings ?? null) ||
+            watchlistAtEntry !== (entry?.watchlist ?? null))
+    ) {
+        setListAtEntry({
+            userId,
+            holdings: holdingsAtEntry,
+            watchlist: watchlistAtEntry,
+        });
+    }
+    const hasAddedThisTab =
+        hasNewEntry(holdingKeys, holdingsAtEntry) ||
+        hasNewEntry(watchedSymbols, watchlistAtEntry);
+
     const isSetupCandidate =
         isVerifiedMember &&
         isSetupNudgeCandidate({
@@ -107,6 +161,7 @@ export function useEmailReportNudge(): UseEmailReportNudgeResult {
             isExcluded,
             storedSetupShown,
             isDecidedThisTab: setupDecision?.userId === user.id,
+            hasAddedThisTab,
         });
     const awaitingSymbol =
         symbolPending?.status === 'awaiting' && symbolPending.userId === userId

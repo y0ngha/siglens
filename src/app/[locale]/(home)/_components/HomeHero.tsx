@@ -1,6 +1,7 @@
 import { SymbolSearchPanel } from '@/features/ticker-search/ui/SymbolSearchPanel';
 import type { Locale } from '@/shared/i18n/locales';
 import { BUTTON_CHIP, LINK_ACTION } from '@/shared/lib/buttonStyles';
+import { cn } from '@/shared/lib/cn';
 import { brandIntroName, SYMBOLS_PATH } from '@/shared/lib/seo';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { HeroIllustration } from '@/widgets/home/HeroIllustration';
@@ -27,6 +28,11 @@ interface HomeHeroProps {
     readonly locale: Locale;
     readonly copy: HomeHeroCopy;
     readonly popular: readonly HomeHeroPopularItem[];
+    /**
+     * 히어로 바로 아래에 종목 카드가 서는가. 참이면 모바일(`sm` 미만)에서 인기 종목 칩과 소개 문장을 감춘다 — 카드 위의
+     * 이름표가 같은 종목으로 가는 칩이고, 그 자리만큼 카드가 올라와 첫 화면에서 실제 결과가 보인다.
+     */
+    readonly hasCardsBelow?: boolean;
 }
 
 /**
@@ -39,10 +45,16 @@ interface HomeHeroProps {
  *
  * 서버 컴포넌트다. 문구는 이미 번역된 문자열로 받아 이 컴포넌트는 배치만 맡는다.
  */
-export function HomeHero({ locale, copy, popular }: HomeHeroProps) {
+export function HomeHero({
+    locale,
+    copy,
+    popular,
+    hasCardsBelow = false,
+}: HomeHeroProps) {
+    const hiddenOnMobile = hasCardsBelow && 'max-sm:hidden';
     return (
         <div className="relative grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10">
-            <div className="text-center lg:text-left">
+            <div className="sm:text-center lg:text-left">
                 {/*
                     제목 크기는 뷰포트가 아니라 자기 글상자 폭을 따른다. `lg`에서 히어로가 2단으로 갈리며
                     텍스트 컬럼이 좁아지는데 `vw` 기준 clamp은 그걸 볼 수 없다. 래퍼를 컨테이너로 삼아
@@ -51,16 +63,16 @@ export function HomeHero({ locale, copy, popular }: HomeHeroProps) {
                     제목은 한 문장("종목 하나를 넣으면 지켜볼 가격대를 정리해 드려요", 24자)이라 예전 명사구
                     제목보다 두 배쯤 길다. 같은 크기로 두면 모바일 첫 화면을 제목이 다 쓰므로 크기를 한 단계 낮췄다:
                     `lg` 글상자(약 620px)에서 6cqw는 37px쯤이라 문장이 `text-balance`로 두 줄, 브랜드 줄까지 세 줄이다.
-                    하한 1.75rem은 모바일(글상자 약 358px)에서 문장 두세 줄 + 브랜드 한 줄에 든다. 상한 2.75rem은
-                    글상자 최대치(`max-w-2xl` 672px)에서 도달하지 않는 안전장치다. 로케일마다 규칙을 나누지 않는다.
+                    상한 2.75rem은 글상자 최대치(`max-w-2xl` 672px)에서 도달하지 않는 안전장치다. 모바일은 1.5rem 고정이고
+                    브랜드 줄은 본문 크기다 — 아래 종목 카드가 첫 화면에 들어와야 한다. 로케일마다 규칙을 나누지 않는다.
 
                     두 구절은 모든 폭에서 줄을 나눈다. 둘째 구절은 브랜드명(`brandIntroName`)이다 — H1에 한글
                     표기가 들어가야 "시그렌즈" 검색이 홈으로 온다.
                 */}
-                <div className="@container mx-auto max-w-sm sm:max-w-2xl lg:mx-0">
-                    <h1 className="text-[clamp(1.75rem,6cqw,2.75rem)] leading-[1.2] font-bold tracking-tight text-balance text-secondary-50">
+                <div className="@container sm:mx-auto sm:max-w-2xl lg:mx-0">
+                    <h1 className="text-2xl leading-[1.2] font-bold tracking-tight text-balance text-secondary-50 sm:text-[clamp(1.75rem,6cqw,2.75rem)]">
                         {copy.headline}{' '}
-                        <span className="block text-primary-300">
+                        <span className="block text-primary-300 max-sm:mt-1 max-sm:text-sm">
                             {brandIntroName(locale)}
                         </span>
                     </h1>
@@ -74,7 +86,7 @@ export function HomeHero({ locale, copy, popular }: HomeHeroProps) {
                     id="search"
                     data-home-hero-search=""
                     tabIndex={-1}
-                    className="mt-7 flex w-full scroll-mt-24 justify-center focus:outline-none lg:justify-start"
+                    className="mt-4 flex w-full scroll-mt-24 justify-center focus:outline-none sm:mt-7 lg:justify-start"
                 >
                     <SymbolSearchPanel
                         className="max-w-2xl lg:max-w-none"
@@ -84,7 +96,12 @@ export function HomeHero({ locale, copy, popular }: HomeHeroProps) {
                 {/* 무엇을 칠지 모르는 첫 방문자의 다음 행동. 검색 빈 화면과 같은 인기 종목에서 몇 개만 칩으로 두고,
                     끝의 "전체 보기"가 인기 종목 화면(`/symbols`)으로 간다. 칩은 이동이라 채움이 아니라 테두리다. */}
                 {popular.length > 0 && (
-                    <div className="mt-4 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+                    <div
+                        className={cn(
+                            'mt-4 flex flex-wrap items-center gap-2 sm:justify-center lg:justify-start',
+                            hiddenOnMobile
+                        )}
+                    >
                         <span className="text-xs text-secondary-400">
                             {copy.popularLabel}
                         </span>
@@ -112,7 +129,10 @@ export function HomeHero({ locale, copy, popular }: HomeHeroProps) {
                 {/* `data-home-hero-guest-only`: 회원과 다시 온 사람은 `lg` 미만에서 감춘다(`globals.css`) — 관심종목이 첫 화면에 들게. */}
                 <p
                     data-home-hero-guest-only=""
-                    className="mx-auto mt-6 max-w-md text-base leading-relaxed text-secondary-400 sm:max-w-2xl sm:text-lg lg:mx-0"
+                    className={cn(
+                        'mt-4 text-base leading-relaxed text-secondary-400 sm:mx-auto sm:max-w-2xl sm:text-lg lg:mx-0',
+                        hiddenOnMobile
+                    )}
                 >
                     {copy.intro}
                 </p>

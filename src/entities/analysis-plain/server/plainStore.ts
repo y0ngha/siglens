@@ -24,7 +24,7 @@ let loggedDbUnavailable = false;
 /**
  * 저장 키의 `input_digest`. **원문 산문 + 사실 블록의 해시**이고, 로케일과
  * 프롬프트 버전은 복합 PK의 다른 열이다(`analysis_plain_texts`). 사실 블록 중
- * 실시간 현재가(`facts.currentPrice`)만은 해시에서 뺀다 — 이유는 `rewriteToPlainLanguage`의 호출부 주석.
+ * 실시간 현재가(`facts.currentPrice`)만은 해시에서 뺀다 — 이유는 `plainInputDigest`(`server/plainInput.ts`).
  *
  * 심볼·모델·타임프레임을 키에 넣지 않는다 — 같은 입력이면 결과가 같고, 입력이
  * 조금이라도 바뀌면 해시가 달라져 스스로 무효화된다.

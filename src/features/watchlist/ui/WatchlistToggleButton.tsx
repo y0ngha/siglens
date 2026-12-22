@@ -29,7 +29,10 @@ interface WatchlistToggleButtonProps {
      * 평소 링크를 둔다(담기 자체는 이미 끝났다).
      */
     resolveAddedAction?: () => Promise<ToastAction | null>;
-    /** 관심종목 0개인 첫 방문자에게 1회 코치 마크(종목 헤더만). */
+    /**
+     * 관심종목이 비어 있는 **회원**에게 1회 코치 마크(종목 헤더만). 비회원에게는 띄우지 않는다 — 처음 온 사람이 분석을
+     * 막 보는 순간 결론과 탭을 덮는다. 담기 자체는 비회원도 되고, 담은 뒤 토스트가 무엇이 됐는지 말해 준다.
+     */
     showCoachMark?: boolean;
     className?: string;
 }
@@ -55,10 +58,11 @@ export function WatchlistToggleButton({
     const t = useTranslations('features.watchlist');
     const limitId = useId();
     const coachId = useId();
-    const { has, toggle, isHydrated, isAtLimit, limit, items } = useWatchlist();
+    const { has, toggle, isHydrated, isAtLimit, limit, items, isMember } =
+        useWatchlist();
     const { showToast } = useToast();
     const coach = useWatchlistCoachMark({
-        enabled: showCoachMark && isHydrated && items.length === 0,
+        enabled: showCoachMark && isMember && isHydrated && items.length === 0,
     });
 
     const pressed = isHydrated && has(symbol);

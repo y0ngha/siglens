@@ -15,6 +15,10 @@ const { mockGetSeoSnapshotsStatic } = vi.hoisted(() => ({
     mockGetSeoSnapshotsStatic: vi.fn(),
 }));
 
+// 저장된 쉬운 글 읽기는 DB와 시세 어댑터를 끌고 온다 — 이 페이지의 배선만 보므로 끊는다.
+vi.mock('@/entities/analysis-plain/server/readStoredPlainText', () => ({
+    readStoredPlainText: vi.fn(async () => null),
+}));
 vi.mock('@/entities/seo-snapshot/server/getSnapshotStatic', () => ({
     getSeoSnapshotsStatic: mockGetSeoSnapshotsStatic,
 }));

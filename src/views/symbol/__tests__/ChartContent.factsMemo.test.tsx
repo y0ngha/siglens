@@ -192,7 +192,6 @@ describe('ChartContent 지표 요약', () => {
         timeframeChangeCount: 0,
         initialAnalysis: {} as AnalysisResponse,
         initialAnalysisFailed: false,
-        onMobileSheetContent: vi.fn(),
     };
 
     it('분석 진행 값만 바뀌면 지표 요약을 다시 그리지 않는다', () => {

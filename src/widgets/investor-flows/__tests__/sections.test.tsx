@@ -716,10 +716,28 @@ describe('AsOfNotice', () => {
 });
 
 describe('InvestorFlowsContent', () => {
+    it('AI 해석 자리는 점수 카드 바로 다음이다', () => {
+        const snapshot = makeSnapshot();
+        const { container } = render(
+            <InvestorFlowsContent
+                interpretation={<div data-testid="interpretation" />}
+                snapshot={snapshot}
+                scorecard={evaluate(snapshot)}
+                finraEnabled
+                regShoEnabled
+                readiness={READY_READINESS}
+            />
+        );
+        expect(container.children[1]).toBe(
+            screen.getByTestId('interpretation')
+        );
+    });
+
     it('FINRA 켜짐 + 데이터 있음이면 공매도 섹션을 그린다', () => {
         const snapshot = makeSnapshot();
         render(
             <InvestorFlowsContent
+                interpretation={null}
                 snapshot={snapshot}
                 scorecard={evaluate(snapshot)}
                 finraEnabled
@@ -739,6 +757,7 @@ describe('InvestorFlowsContent', () => {
         });
         render(
             <InvestorFlowsContent
+                interpretation={null}
                 snapshot={snapshot}
                 scorecard={evaluate(snapshot, false)}
                 finraEnabled={false}
@@ -760,6 +779,7 @@ describe('InvestorFlowsContent', () => {
         const snapshot = makeSnapshot({ shortInterest: [], shortVolume: [] });
         render(
             <InvestorFlowsContent
+                interpretation={null}
                 snapshot={snapshot}
                 scorecard={evaluate(snapshot)}
                 finraEnabled
@@ -782,6 +802,7 @@ describe('InvestorFlowsContent', () => {
         const snapshot = makeSnapshot({ insider: { transactions: [] } });
         render(
             <InvestorFlowsContent
+                interpretation={null}
                 snapshot={snapshot}
                 scorecard={evaluate(snapshot)}
                 finraEnabled

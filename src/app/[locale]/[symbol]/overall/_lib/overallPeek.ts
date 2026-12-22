@@ -1,7 +1,9 @@
 import {
     DEEPSEEK_V4_1_FLASH_MODEL,
     peekOverallAnalysisCache,
+    type OverallAnalysisResponse,
 } from '@y0ngha/siglens-core';
+import { readStoredPlainText } from '@/entities/analysis-plain/server/readStoredPlainText';
 import { overallPeekTag } from '@/entities/analysis/lib/overallPeekTag';
 import { getPeekMarketContextStatic } from '@/entities/market-expectations/api/getPeekMarketContextStatic';
 import { staticSymbolCache } from '@/shared/cache/staticSymbolCache';
@@ -9,19 +11,24 @@ import { DEFAULT_TIMEFRAME } from '@/shared/config/market';
 import { SECONDS_PER_HALF_DAY } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { Locale } from '@/shared/i18n/locales';
+import type { WithPlain } from '@/shared/lib/plainEnvelope';
 
 /**
  * 종합 분석 peek 정적 캐시의 revalidate. `[symbol]` 탭 revalidate clamp 가드가 이 값을 직접 읽는다.
  */
 export const OVERALL_PEEK_REVALIDATE_SECONDS = SECONDS_PER_HALF_DAY;
 
-/** 종합 분석 캐시 엿보기 결과 — MISS·손상·읽기 실패는 모두 `null`이다. */
-export type OverallPeekResult = Awaited<
-    ReturnType<typeof peekOverallAnalysisCache>
-> | null;
+/** 저장된 종합 분석과 그 쉬운 글 — MISS·손상·읽기 실패는 모두 `null`이다. */
+export type OverallPeekResult = WithPlain<OverallAnalysisResponse> | null;
 
 /**
- * 종합 탭 SSR이 쓰는 종합 분석 캐시 엿보기(읽기 전용 — enqueue·생성 없음).
+ * 종합 탭 SSR이 쓰는 종합 분석 캐시 엿보기(읽기 전용 — enqueue·생성 없음). 쉬운 글은 저장된 것만 함께 읽는다 — 이
+ * 글이 없으면 쉽게보기가 기본인데도 원본으로 시작한다.
+ *
+ * 쉬운 글은 분석보다 몇 초 늦게 저장되고 DB 읽기는 실패할 수 있어, `plain: null`인 항목이 이 캐시의 수명(12시간)
+ * 동안 남을 수 있다. 알고 받아들인다: 사람은 클라가 마운트하면서 한 번 더 물어 쉬운 글을 받고(`useOverallAnalysis`),
+ * 엿보지 않는 크롤러는 다음 재생성까지 원본 본문을 읽는다 — 원본도 온전한 본문이다. 보강 하나 때문에 재생성을 앞당기지
+ * 않는다(src/app/CLAUDE.md#AP-1의 "선택적 보강").
  *
  * 키를 익명·SSR 기본 방문자가 캐시를 쓰는 키와 맞춘다. 그래야 HIT한다:
  * - 모델은 `SymbolModelContext` 기본값과 같은 DeepSeek flash다(클라가 그 값을 그대로 보낸다).
@@ -47,15 +54,15 @@ export async function loadOverallPeek(
         });
     return staticSymbolCache(
         [
-            'peek:overall',
+            'peek:overall-v2',
             symbol,
             DEEPSEEK_V4_1_FLASH_MODEL,
             locale,
             marketDigest,
         ],
         symbol,
-        () =>
-            peekOverallAnalysisCache(
+        async () => {
+            const data = await peekOverallAnalysisCache(
                 symbol,
                 companyName,
                 DEFAULT_TIMEFRAME,
@@ -65,7 +72,13 @@ export async function loadOverallPeek(
                 undefined,
                 locale,
                 marketOptions
-            ),
+            );
+            if (data === null) return null;
+            return {
+                data,
+                plain: await readStoredPlainText(data, symbol, locale),
+            };
+        },
         // 프리웜이 종합 분석을 데운 뒤 이 항목만 털 수 있게 한다(`overallPeekTag`).
         [overallPeekTag(symbol)],
         OVERALL_PEEK_REVALIDATE_SECONDS
