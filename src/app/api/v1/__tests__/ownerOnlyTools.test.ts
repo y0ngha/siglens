@@ -3,9 +3,9 @@ vi.mock('@/shared/api/publicApiEnabled', () => ({
     isPublicApiEnabled: mockLaunched,
 }));
 
+import { isOwnerOnlyMode } from '@/app/api/v1/ownerOnlyMode';
 import {
     findOwnerOnlyToolSpec,
-    isOwnerOnlyMode,
     ownerOnlyToolSpecs,
 } from '@/app/api/v1/ownerOnlyTools';
 import {

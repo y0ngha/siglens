@@ -230,7 +230,7 @@ describe('POST /api/v1/mcp', () => {
             );
             expect(rest?.description).not.toContain('prepare_analysis');
             expect(cached?.description).toMatch(
-                /technical analysis with prepare_analysis, not run_fresh_analysis/
+                /missing analysis with prepare_analysis, not run_fresh_analysis/
             );
             expect(cached?.description).toContain(rest?.description);
         });

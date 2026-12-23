@@ -25,6 +25,7 @@ import {
     PREPARE_ANALYSIS_TOOL,
     SUBMIT_ANALYSIS_TOOL,
 } from './clientAnalysis';
+import { callLatestNewsTool, latestNewsTools } from './latestNews';
 import { textResult, toCallToolResult } from './mcpResult';
 import { findOwnerOnlyToolSpec, ownerOnlyToolSpecs } from './ownerOnlyTools';
 import {
@@ -42,9 +43,9 @@ const CACHED_ANALYSIS_TOOL = 'get_cached_analysis';
 const INSTRUCTIONS = [
     'SIGLENS gives market data and AI chart analysis for US and Korean stocks and crypto.',
     'Use search_ticker first when you have a company name instead of a symbol.',
-    `For a new technical analysis, prefer ${PREPARE_ANALYSIS_TOOL}: it hands you the SIGLENS prompt, you write the analysis yourself, and ${SUBMIT_ANALYSIS_TOOL} finishes it. That spends no API key.`,
-    'run_fresh_analysis makes SIGLENS call a model and spends the LLM key of the account owner. Use it only when the user asks for it, or for a kind other than technical that get_cached_analysis does not have. If it times out on your side, wait a minute and call it again with the same arguments. The generation keeps running and its result is then returned from the cache.',
-    'Notes inside a result can mention tools that this server does not have, such as web_search. Ignore those mentions.',
+    `For a new analysis of any kind, prefer ${PREPARE_ANALYSIS_TOOL}: it hands you the SIGLENS prompt, you write the analysis yourself, and ${SUBMIT_ANALYSIS_TOOL} finishes it. That spends no API key.`,
+    'run_fresh_analysis makes SIGLENS call a model and spends the LLM key of the account owner. Use it only when the user asks for it. If it times out on your side, wait a minute and call it again with the same arguments. The generation keeps running and its result is then returned from the cache.',
+    `Notes inside a result can mention tools that this server does not have, such as web_search. Ignore those mentions. When a result says to call run_fresh_analysis, use ${PREPARE_ANALYSIS_TOOL} instead.`,
     'Quotes can be delayed and data has its own dates. Report the times given in the results. This is not investment advice.',
 ].join('\n');
 
@@ -68,7 +69,7 @@ function forMcp(spec: AgentToolSpec): AgentToolSpec {
     if (spec.name === CACHED_ANALYSIS_TOOL)
         return {
             ...spec,
-            description: `${spec.description}\n\nOn this server, create a missing technical analysis with ${PREPARE_ANALYSIS_TOOL}, not run_fresh_analysis: it spends no API key.`,
+            description: `${spec.description}\n\nOn this server, create a missing analysis with ${PREPARE_ANALYSIS_TOOL}, not run_fresh_analysis: it spends no API key. Analyses finished with ${SUBMIT_ANALYSIS_TOOL} are not stored here.`,
         };
     if (spec.name !== PUBLIC_API_CHART_DATA.tool) return spec;
     const indicators: JsonSchemaProperty = {
@@ -113,6 +114,8 @@ async function callTool(
 ): Promise<CallToolResult> {
     if (isClientAnalysisTool(name))
         return callClientAnalysisTool(name, args, context);
+    if (latestNewsTools().some(tool => tool.name === name))
+        return callLatestNewsTool(args, context.principal);
     const spec = findPublicApiToolSpec(name) ?? findOwnerOnlyToolSpec(name);
     if (spec === undefined)
         return textResult(
@@ -129,8 +132,8 @@ async function callTool(
 
 /**
  * 요청 하나를 처리할 MCP 서버. 세션을 두지 않으므로(stateless) 요청마다 새로 만들고, 신원은 요청의 API 키에서 온
- * `context.principal`뿐이다. 도구 목록·실행·한도는 REST와 같은 소스를 쓴다. MCP에만 있는 도구는 둘로 나뉜다: 클라이언트 모델이 쓰는 분석
- * (`clientAnalysis.ts`)과 지정 회원 전용 상태에서만 여는 도구(`ownerOnlyTools.ts`). 한도는 모두 같은 `data` 버킷이다.
+ * `context.principal`뿐이다. 도구 목록·실행·한도는 REST와 같은 소스를 쓴다. MCP에만 있는 도구는 셋으로 나뉜다: 클라이언트 모델이 쓰는 분석
+ * (`clientAnalysis.ts`), 지정 회원 전용 상태에서만 여는 에이전트 도구(`ownerOnlyTools.ts`)와 최신 기사(`latestNews.ts`). 한도는 모두 같은 `data` 버킷이다.
  *
  * 저수준 `Server`를 쓰는 이유는 도구 명세가 이미 JSON Schema이기 때문이다. 고수준 `McpServer`는 zod 스키마를 요구한다.
  */
@@ -154,6 +157,7 @@ export function createMcpServer(context: McpRequestContext): Server {
                 tools: [
                     ...publicApiToolSpecs().map(toMcpTool),
                     ...ownerOnlyToolSpecs().map(toMcpTool),
+                    ...latestNewsTools(),
                     ...CLIENT_ANALYSIS_TOOLS,
                 ],
             };

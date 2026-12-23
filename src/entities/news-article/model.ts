@@ -1,7 +1,7 @@
 /**
  * news-article 엔티티의 타입 정의 — 위젯 훅이 구현 모듈(`lib/`·`actions/`) 대신 여기서 타입을 import한다.
  */
-import type { RunNewsAnalysisResult } from '@y0ngha/siglens-core';
+import type { NewsItem, RunNewsAnalysisResult } from '@y0ngha/siglens-core';
 import type {
     AnalysisGateBlockedResult,
     NewsDisplayItem,
@@ -42,4 +42,22 @@ export interface NewsRow extends NewsDisplayItem {
     symbol: string;
     /** LLM 분석이 붙은 시각. 분석 전에는 null. */
     analyzedAt: Date | null;
+}
+
+/**
+ * 최신 기사를 찾은 출처 하나의 결과. `failed`는 기사가 없는 것이 아니라 가져오지 못한 것이고, `skipped`는 검색할 한국어 이름을
+ * 몰라 찾지 않은 것이다.
+ */
+export interface LatestNewsSource {
+    readonly name: 'FMP' | 'Naver' | 'Yahoo Finance';
+    readonly status: 'ok' | 'failed' | 'skipped';
+    /** 찾은 기사 수(중복 제외). */
+    readonly count: number;
+}
+
+/** 출처에서 방금 가져온 기사. */
+export interface LatestNews {
+    /** 최신순. 아직 아무 모델도 분류하지 않은 원문이다. */
+    readonly articles: readonly NewsItem[];
+    readonly sources: readonly LatestNewsSource[];
 }

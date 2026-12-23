@@ -13,12 +13,12 @@ import { GET_MARKET_ISSUE_TOOL } from '@/features/agent-tools/spec/getMarketIssu
 import { GET_MARKET_REPORT_TOOL } from '@/features/agent-tools/spec/getMarketReport';
 import { SCAN_SYMBOLS_TOOL } from '@/features/agent-tools/spec/scanSymbols';
 import { GET_MY_WATCHLIST_TOOL } from '@/features/agent-tools/spec/watchlistAlertTools';
-import { isPublicApiEnabled } from '@/shared/api/publicApiEnabled';
 import { CRYPTO_TRACKED_APPROX_COUNT } from '@/shared/config/dashboard-tickers-crypto';
 import {
     MACRO_SLOT_MINUTES,
     MACRO_SNAPSHOT_RETENTION_DAYS,
 } from '@/shared/config/macroPulse';
+import { isOwnerOnlyMode } from './ownerOnlyMode';
 import { agentSpecsWithTexts } from './publicApiTools';
 import type { PublicToolText } from './publicToolTexts';
 
@@ -161,11 +161,6 @@ const OWNER_ONLY_TOOL_TEXTS: Readonly<Record<string, PublicToolText>> = {
         ].join('\n'),
     },
 };
-
-/** 지정 회원 전용 상태인가. 전체 출시면 공개 계약의 도구만 남긴다. */
-export function isOwnerOnlyMode(): boolean {
-    return !isPublicApiEnabled();
-}
 
 /** 지금 MCP에 더할 지정 회원 전용 도구의 명세. 전체 출시 상태면 비어 있다. */
 export function ownerOnlyToolSpecs(): AgentToolSpec[] {
