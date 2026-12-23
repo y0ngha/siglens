@@ -11,6 +11,7 @@ import type {
 } from '@y0ngha/siglens-core';
 import { cache } from 'react';
 import { getOrSetCache } from '@/shared/cache/getOrSetCache';
+import { revenueKeySuffix } from '@/shared/cache/revenueKeySuffix';
 import { FMP_STATEMENTS_CACHE_TTL_SECONDS } from '@/shared/config/time';
 import { cachedListWithLimit } from './cachedListWithLimit';
 import { sym } from './symKey';
@@ -37,7 +38,7 @@ const cashFlowKey = (symbol: string, period: StatementPeriod): string =>
     `financials:cashflow:${sym(symbol)}:${period}`;
 
 const incomeGrowthKey = (symbol: string, period: StatementPeriod): string =>
-    `financials:income-growth:${sym(symbol)}:${period}`;
+    `financials:income-growth:${sym(symbol)}:${period}${revenueKeySuffix(symbol)}`;
 
 /**
  * `FinancialStatementsProvider`를 감싸 메서드별 Redis 캐싱을 주입하는 데코레이터.
@@ -50,7 +51,8 @@ const incomeGrowthKey = (symbol: string, period: StatementPeriod): string =>
  * 장애 결과는 캐싱되지 않는다(`getOrSetCache`는 fetcher가 throw하면 set을 건너뜀) —
  * 이후 요청에서 재시도할 수 있다.
  *
- * 키 스킴: `financials:<type>:<SYM>:<period>` — 예) `financials:income:AAPL:annual`.
+ * 키 스킴: `financials:<type>:<SYM>:<period>` — 예) `financials:income:AAPL:annual`. 매출이 든 income·income-growth·
+ * financial-growth는 한국 종목이면 끝에 `:v2`가 붙는다(`revenueKeySuffix`).
  * symbol은 항상 대문자로 정규화해 대소문자 차이로 캐시가 분리되는 것을 막는다.
  * `limit`은 캐시 키에 포함하지 않는다 — 대신 항상 `MAX_STATEMENT_LIMIT`로 fetch·캐싱하고
  * 호출자의 `limit`은 읽을 때 slice로 적용한다(상세는 `MAX_STATEMENT_LIMIT` JSDoc 참고).
@@ -65,7 +67,7 @@ export class CachedFinancialStatementsProvider implements FinancialStatementsPro
             limit: number
         ): Promise<IncomeStatementRow[]> =>
             cachedListWithLimit(
-                `financials:income:${sym(symbol)}:${period}`,
+                `financials:income:${sym(symbol)}:${period}${revenueKeySuffix(symbol)}`,
                 TTL,
                 limit,
                 () =>
@@ -157,7 +159,7 @@ export class CachedFinancialStatementsProvider implements FinancialStatementsPro
             limit: number
         ): Promise<FinancialGrowthRow[]> =>
             cachedListWithLimit(
-                `financials:financial-growth:${sym(symbol)}:${period}`,
+                `financials:financial-growth:${sym(symbol)}:${period}${revenueKeySuffix(symbol)}`,
                 TTL,
                 limit,
                 () =>
@@ -224,7 +226,7 @@ export class CachedFinancialStatementsProvider implements FinancialStatementsPro
 
     /**
      * 최신 연간 손익 성장률 한 행. {@link getLatestAnnualCashFlow}와 같은 이유로
-     * `financials:income-growth:<SYM>:annual` 키를 공유하고, FMP 장애는 throw한다.
+     * `getIncomeStatementGrowths`의 연간 키(`incomeGrowthKey`)를 공유하고, FMP 장애는 throw한다.
      */
     getLatestAnnualIncomeGrowth = cache(
         async (symbol: string): Promise<IncomeGrowthRow | null> => {

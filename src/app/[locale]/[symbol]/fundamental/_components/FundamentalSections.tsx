@@ -24,6 +24,7 @@ import {
     type PageGradesConsensus,
 } from '@/shared/api/fmp/loadPageGradesConsensus';
 import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
+import { revenueKeySuffix } from '@/shared/cache/revenueKeySuffix';
 import { staticSymbolCache } from '@/shared/cache/staticSymbolCache';
 import { isKrEquitySymbol } from '@/shared/config/marketProfile/registry';
 import { SECONDS_PER_DAY } from '@/shared/config/time';
@@ -231,7 +232,7 @@ export async function ProfitabilitySection({ symbol }: SymbolSectionProps) {
 /** 성장 차트. 실패하면 `GrowthChart(null)`의 빈 상태. */
 export async function GrowthSection({ symbol }: SymbolSectionProps) {
     const growth = await loadSection(
-        'fundamental:growth',
+        `fundamental:growth${revenueKeySuffix(symbol)}`,
         symbol,
         () => getIncomeStatementGrowth(symbol),
         '[GrowthSection] getIncomeStatementGrowth failed, degrading to null:',

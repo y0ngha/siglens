@@ -88,6 +88,22 @@ describe('getFinancialsSnapshot (server — single source)', () => {
             ]);
         });
 
+        it('한국 종목은 매출이 든 세 항목만 새 세대 키로 읽는다', async () => {
+            await getFinancialsSnapshot('005930.KS');
+
+            const prefixes = mockStaticSymbolCache.mock.calls.map(
+                ([[prefix]]) => prefix
+            );
+            expect(prefixes).toEqual([
+                'financials:income:v2',
+                'financials:balance',
+                'financials:cashflow',
+                'financials:income-growth:v2',
+                'financials:financial-growth:v2',
+                'financials:cashflow-growth',
+            ]);
+        });
+
         it('모든 fetch에 `financials:${SYMBOL}` extraTag(대문자)를 전달한다', async () => {
             await getFinancialsSnapshot('aapl');
 

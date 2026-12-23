@@ -22,6 +22,7 @@ export interface YahooStatementRaw {
     periodType?: string;
     // income
     totalRevenue?: number;
+    operatingRevenue?: number;
     grossProfit?: number;
     operatingIncome?: number;
     netIncome?: number;
@@ -73,6 +74,19 @@ function lookbackStart(period: StatementPeriod): string {
     return toUtcIsoDate(d);
 }
 
+/**
+ * 매출이 빠진 행을 `operatingRevenue`로 채운다.
+ *
+ * yahoo 시계열이 `totalRevenue`를 어느 종목에도 주지 않는다(2026-12-23 실측, 미국 종목도 같다. EPS와 주식 수도 함께
+ * 빠졌다). 그대로 두면 매출과 이익률이 모두 비어 재무 점수표의 수익성을 매길 수 없다. 한국 상장사 15곳을 비교하니
+ * `operatingRevenue`는 매출원가가 있는 10곳에서 매출총이익 + 매출원가와 같았고, 매출원가가 없는 은행·보험사에도 있었다.
+ * 둘 다 없는 종목(증권사 한 곳)은 빈 채로 둔다.
+ */
+function withRevenue(row: YahooStatementRaw): YahooStatementRaw {
+    const revenue = row.totalRevenue ?? row.operatingRevenue;
+    return revenue === undefined ? row : { ...row, totalRevenue: revenue };
+}
+
 async function fetchModule(
     symbol: string,
     module: 'financials' | 'balance-sheet' | 'cash-flow',
@@ -99,7 +113,9 @@ async function fetchModule(
         // 완전히 달라지는 넓은 형태라 세 제표의 합집합인 우리 타입과 구조적으로
         // 대응하지 않는다. `YahooStatementRaw`는 모든 필드를 optional로 선언하고
         // 매핑 단계가 결측을 `null`로 흡수하므로 형상이 어긋나도 런타임에서 안전하다.
-        return (rows as unknown as YahooStatementRaw[]).toReversed();
+        return (rows as unknown as YahooStatementRaw[])
+            .toReversed()
+            .map(withRevenue);
     } catch (e) {
         console.warn(
             '[yahooStatements] fetch failed',
