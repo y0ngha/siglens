@@ -13,6 +13,8 @@ const principal: ApiKeyPrincipal = {
     userId: 'u1',
     tier: 'member',
 };
+const OWNER_USER_ID = '11111111-1111-4111-8111-111111111111';
+const STRANGER_USER_ID = '99999999-9999-4999-8999-999999999999';
 const req = (headers: Record<string, string> = {}): Request =>
     new Request('https://siglens.io/api/v1/me', { headers });
 
@@ -56,6 +58,34 @@ describe('requireApiKey', () => {
         const b = await requireApiKey(req());
         if (a.ok || b.ok) throw new Error('expected failures');
         expect(await a.response.text()).toBe(await b.response.text());
+    });
+
+    it('지정 회원 전용 상태에서 지정되지 않은 회원의 유효한 키는 모르는 키와 같은 401이다', async () => {
+        vi.stubEnv('PUBLIC_API_ENABLED', '');
+        vi.stubEnv('PUBLIC_API_OWNER_USER_IDS', OWNER_USER_ID);
+        mockAuth.mockResolvedValue({
+            status: 'ok',
+            principal: { ...principal, userId: STRANGER_USER_ID },
+        });
+        const stranger = await requireApiKey(req());
+        mockAuth.mockResolvedValue({ status: 'invalid' });
+        const unknown = await requireApiKey(req());
+        if (stranger.ok || unknown.ok) throw new Error('expected failures');
+        expect(stranger.response.status).toBe(401);
+        expect(await stranger.response.text()).toBe(
+            await unknown.response.text()
+        );
+    });
+
+    it('지정 회원 전용 상태에서 지정된 회원의 키는 통과한다', async () => {
+        vi.stubEnv('PUBLIC_API_ENABLED', '');
+        vi.stubEnv('PUBLIC_API_OWNER_USER_IDS', OWNER_USER_ID);
+        const owner = { ...principal, userId: OWNER_USER_ID };
+        mockAuth.mockResolvedValue({ status: 'ok', principal: owner });
+        await expect(requireApiKey(req())).resolves.toEqual({
+            ok: true,
+            principal: owner,
+        });
     });
 
     it('unavailable은 401이 아니라 503 + Retry-After', async () => {

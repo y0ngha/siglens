@@ -52,6 +52,8 @@ export interface BuildOpenApiDocumentInput {
     baseUrl: string;
     /** 실제로 노출하는 도구 스펙만. 여기 없는 도구는 문서에도 없다(SKILL.md·`/tools`와 같은 소스). */
     tools: readonly AgentToolSpec[];
+    /** 사람이 읽는 개발자 문서 URL. 그 페이지가 닫혀 있으면 `null`이고 `externalDocs`를 싣지 않는다. */
+    developerGuideUrl: string | null;
 }
 
 const BEARER_SCHEME = 'bearerAuth';
@@ -646,11 +648,12 @@ function buildInfoDescription(baseUrl: string): string {
  * `inputSchema`가 요청 본문이다 — SKILL.md·`GET /tools`와 같은 `tools` 입력에서 나오므로 새 도구는 문서에도
  * 자동으로 나타난다. 한도·상수는 `shared/config/publicApi`에서 읽고 문구에 숫자를 따로 적지 않는다.
  *
- * 순수 함수다(네트워크·환경 변수 없음). 이 문서는 인증 없이 공개되므로 비밀이 들어갈 자리가 없다.
+ * 순수 함수다(네트워크·환경 변수 없음). 전체 출시 상태에서는 인증 없이 공개되는 문서라 비밀을 싣지 않는다.
  */
 export function buildOpenApiDocument({
     baseUrl,
     tools,
+    developerGuideUrl,
 }: BuildOpenApiDocumentInput): OpenApiDocument {
     return {
         openapi: OPENAPI_VERSION,
@@ -667,10 +670,14 @@ export function buildOpenApiDocument({
                 description: 'SIGLENS',
             },
         ],
-        externalDocs: {
-            description: 'Developer guide',
-            url: `${baseUrl}/developers`,
-        },
+        ...(developerGuideUrl === null
+            ? {}
+            : {
+                  externalDocs: {
+                      description: 'Developer guide',
+                      url: developerGuideUrl,
+                  },
+              }),
         security: SECURED,
         tags: [
             {

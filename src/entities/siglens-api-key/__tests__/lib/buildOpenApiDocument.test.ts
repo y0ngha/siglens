@@ -81,7 +81,11 @@ const fresh: AgentToolSpec = {
 const BASE_URL = 'https://example.test';
 const tools = [quote, bars, noArgs, fresh];
 const build = (list: readonly AgentToolSpec[] = tools): OpenApiDocument =>
-    buildOpenApiDocument({ baseUrl: BASE_URL, tools: list });
+    buildOpenApiDocument({
+        baseUrl: BASE_URL,
+        tools: list,
+        developerGuideUrl: null,
+    });
 
 type Obj = Record<string, unknown>;
 const at = (doc: unknown, ...keys: string[]): Obj =>

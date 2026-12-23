@@ -8,16 +8,22 @@ import {
     withApiErrorBoundary,
 } from '../apiResponse';
 import { publicApiToolSpecs } from '../publicApiTools';
+import { requireDocAccess } from '../requireDocAccess';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * `GET /api/v1/skill` — SKILL.md. 인증이 없다: 계정 화면의 "Skill 내려받기"가 브라우저
+ * `GET /api/v1/skill` — SKILL.md. 전체 출시 상태에서는 인증이 없다(지정 회원 전용 상태는 `requireDocAccess`가 막는다): 계정 화면의 "Skill 내려받기"가 브라우저
  * 링크로 받기 때문이고(Bearer 헤더를 못 싣는다), 내용은 공개 도구 스펙과 사용법뿐 비밀이
  * 없다. 도구 목록은 `/api/v1/tools`와 같은 소스(`publicApiToolSpecs`)에서 만든다.
  */
-export async function GET(): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
     return withApiErrorBoundary('skill', async () => {
+        const denied = await requireDocAccess(
+            request,
+            PUBLIC_API_DOC_ROBOTS_HEADERS
+        );
+        if (denied !== null) return denied;
         try {
             const markdown = buildSkillMarkdown({
                 baseUrl: SITE_URL,

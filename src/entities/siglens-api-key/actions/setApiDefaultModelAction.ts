@@ -10,7 +10,10 @@ import type {
     ReachableApiDefaultModelErrorCode,
     SetApiDefaultModelState,
 } from '@/entities/siglens-api-key/model';
-import { isPublicApiEnabled } from '@/shared/api/publicApiEnabled';
+import {
+    canUsePublicApi,
+    isPublicApiReachable,
+} from '@/shared/api/publicApiAccess';
 import { getDatabaseClient } from '@/shared/db/client';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 
@@ -19,6 +22,13 @@ const ERROR_MESSAGE_KEY: Record<ReachableApiDefaultModelErrorCode, string> = {
     invalid_model: 'invalidModel',
     provider_key_missing: 'modelProviderKeyMissing',
     server_error: 'serverError',
+};
+
+/** 공개 API를 쓸 수 없는 회원의 거절. UI에서 도달하지 않는 직접 호출 전용이라 번역 키를 두지 않는다. */
+const NOT_AVAILABLE: SetApiDefaultModelState = {
+    status: 'error',
+    code: 'not_available',
+    message: 'The API default model is not available.',
 };
 
 async function errorState(
@@ -42,17 +52,12 @@ export async function setApiDefaultModelAction(
     _prevState: SetApiDefaultModelState,
     formData: FormData
 ): Promise<SetApiDefaultModelState> {
-    // 서버 액션은 화면 밖에서도 직접 호출할 수 있다 — 출시 전에는 화면을 가리는 것만으로 부족하다.
-    if (!isPublicApiEnabled())
-        return {
-            status: 'error',
-            code: 'not_available',
-            // UI에서 도달하지 않는 직접 호출 전용 거절이라 번역 키를 두지 않는다.
-            message: 'The API default model is not available.',
-        };
+    // 서버 액션은 화면 밖에서도 직접 호출할 수 있다 — 화면을 가리는 것만으로 부족하다.
+    if (!isPublicApiReachable()) return NOT_AVAILABLE;
     try {
         const user = await getCurrentUser();
         if (user === null) return await errorState('unauthenticated');
+        if (!canUsePublicApi(user.id)) return NOT_AVAILABLE;
 
         const raw = formData.get('model');
         if (typeof raw !== 'string') return await errorState('invalid_model');

@@ -574,7 +574,14 @@ export const ENV_REGISTRY = [
         requirement: 'override',
         sources: ['ssm'],
         readBy: ['siglens'],
-        note: 'Public Open API launch flag; unset = OFF (/developers and /api/v1/* return 404). Read at build time for static pages.',
+        note: 'Public Open API launch flag; unset = OFF (/developers returns 404, /api/v1/* too unless PUBLIC_API_OWNER_USER_IDS is set). Read at build time for static pages.',
+    },
+    {
+        name: 'PUBLIC_API_OWNER_USER_IDS',
+        requirement: 'override',
+        sources: ['ssm'],
+        readBy: ['siglens'],
+        note: 'Comma-separated users.id allowed to use /api/v1/* while PUBLIC_API_ENABLED is off; unset = nobody. Runtime only.',
     },
     {
         name: 'REG_SHO_THRESHOLD_DATA_ENABLED',

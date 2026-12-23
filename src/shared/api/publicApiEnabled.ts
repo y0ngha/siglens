@@ -7,14 +7,15 @@ const TRUTHY_FLAG_VALUES: readonly string[] = ['true', '1', 'on', 'yes'];
  * ═══════════════════════════════════════════════════════════════════════════════
  *
  * 공개 API(`/api/v1/*` REST, API 키, Agent Skill, 개발자 포털 `/developers`)는 코드가 모두 들어 있지만
- * 아직 출시하지 않았다. 이 플래그 하나로 노출 면 전부를 가린다:
+ * 아직 출시하지 않았다. 이 플래그 하나로 노출 면 전부를 가린다. 전체 출시 없이 지정한 회원만 쓰게 하는 길은
+ * `PUBLIC_API_OWNER_USER_IDS`(`publicApiAccess.ts`)이고, 아래 "꺼지면"은 그 값도 비어 있을 때다:
  *
  *     PUBLIC_API_ENABLED=true
  *
  *  - 꺼지면(기본):
  *    - `/developers`(모든 로케일)는 `notFound()`(404, noindex)이고 sitemap·푸터 링크에서 빠진다.
  *    - `/api/v1/*` 모든 라우트는 인증·한도·DB보다 먼저 404 `{ error: { code: 'not_found' } }`를 돌려준다
- *      (`withApiErrorBoundary`가 한 곳에서 검사한다).
+ *      (`withApiErrorBoundary`가 한 곳에서 `isPublicApiReachable`로 검사한다).
  *    - `/account`의 "시그렌즈 API" 섹션(키 목록·발급·API 기본 모델·Skill)은 렌더되지 않고, 그 데이터 액션도
  *      호출하지 않는다. API 키·기본 모델 서버 액션은 직접 호출돼도 `not_available`로 거절한다.
  *  - 웹사이트 자체의 BYOK("AI 모델 API 키") 섹션과 ai.siglens.io 에이전트는 이 플래그와 무관하게 동작한다.

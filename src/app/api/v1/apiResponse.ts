@@ -1,5 +1,5 @@
 import { constants } from 'node:http2';
-import { isPublicApiEnabled } from '@/shared/api/publicApiEnabled';
+import { isPublicApiReachable } from '@/shared/api/publicApiAccess';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 
 const {
@@ -136,9 +136,9 @@ export async function withApiErrorBoundary(
     label: string,
     handler: () => Promise<Response>
 ): Promise<Response> {
-    // 출시 플래그가 꺼져 있으면 인증·한도·DB보다 먼저 끊는다. 모든 v1 라우트가 이 경계를 거치므로
+    // 쓸 수 있는 회원이 아무도 없으면(출시 전이고 지정 회원도 없음) 인증·한도·DB보다 먼저 끊는다. 모든 v1 라우트가 이 경계를 거치므로
     // 새 라우트도 우회하지 못한다(`publicApiLaunchFlag.route.test.ts`가 라우트 파일을 전수 검사한다).
-    if (!isPublicApiEnabled())
+    if (!isPublicApiReachable())
         return apiError(API_STATUS.notFound, 'not_found', 'Not found.');
     try {
         return await handler();

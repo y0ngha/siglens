@@ -80,6 +80,7 @@ function sectionTree(
                 byokSectionId="byok-keys"
                 apiBaseUrl="https://example.test/api/v1"
                 skillHref="/api/v1/skill"
+                docsHref="/developers"
                 {...props}
             />
         </>
@@ -127,6 +128,17 @@ describe('SiglensApiKeySection', () => {
                 ),
             })
         ).toHaveAttribute('href', '/developers');
+    });
+
+    it('문서 페이지가 닫혀 있으면(docsHref null) 문서 링크를 그리지 않는다', () => {
+        renderSection({ docsHref: null });
+        expect(
+            screen.queryByRole('link', {
+                name: koMessage(
+                    'features.siglens-api-key-management.SiglensApiKeySection.docsLink'
+                ),
+            })
+        ).not.toBeInTheDocument();
     });
 
     describe('키 목록', () => {
