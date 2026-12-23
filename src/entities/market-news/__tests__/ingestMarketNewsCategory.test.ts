@@ -5,6 +5,9 @@ vi.mock('@/shared/db/client', () => ({
     getDatabaseClient: vi.fn(() => ({ db: {} })),
 }));
 vi.mock('@/shared/api/e2eEnv', () => ({ isE2E: vi.fn(() => false) }));
+vi.mock('@/shared/api/naver/naverArticleBody', () => ({
+    fetchNaverArticleBody: vi.fn(async () => null),
+}));
 vi.mock('@y0ngha/siglens-core', async importOriginal => ({
     ...(await importOriginal<typeof import('@y0ngha/siglens-core')>()),
     runNewsCardAnalysis: vi.fn(),
@@ -25,6 +28,7 @@ import { revalidateTag } from 'next/cache';
 // 2. Static imports
 import { inspect } from 'node:util';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import * as articleBodyModule from '@/shared/api/naver/naverArticleBody';
 import * as clientModule from '../api/getMarketNewsClient';
 import { ingestMarketNewsCategory } from '../api/ingestMarketNewsCategory';
 import * as flagsModule from '../api/marketNewsRefreshFlags';
@@ -58,7 +62,10 @@ const DONE = {
 let attachAnalysis: ReturnType<typeof vi.fn>;
 
 function setupFeed(
-    items: ReturnType<typeof makeItem>[],
+    items: (ReturnType<typeof makeItem> & {
+        bodyTruncated?: boolean;
+        articleBodyUrl?: string;
+    })[],
     analyzed: string[] = []
 ) {
     vi.mocked(clientModule.getMarketNewsClient).mockReturnValue({
@@ -247,5 +254,106 @@ describe('ingestMarketNewsCategory', () => {
             'secret-body'
         );
         errorSpy.mockRestore();
+    });
+
+    describe('네이버 기사 페이지 본문', () => {
+        const ARTICLE_URL =
+            'https://n.news.naver.com/mnews/article/055/0001234567';
+        const SNIPPET =
+            '코스피가 장중 5,300선을 넘었다가 오후 들어 상승폭을 줄여…';
+        const FULL_BODY =
+            '코스피가 올랐습니다.\n기관만 1조원 넘게 순매수하며 지수를 끌어올렸습니다.';
+
+        function naverItem(
+            overrides: { bodyTruncated?: boolean; articleBodyUrl?: string } = {}
+        ) {
+            return {
+                ...makeItem('kr-1'),
+                symbol: '__NEWS_KR__',
+                source: 'Naver News',
+                bodyEn: SNIPPET,
+                bodyTruncated: true,
+                articleBodyUrl: ARTICLE_URL,
+                ...overrides,
+            };
+        }
+
+        it('잘린 조각 대신 읽어 온 본문으로 요약하고, 저장하는 bodyKo는 조각으로 둔다', async () => {
+            vi.mocked(
+                articleBodyModule.fetchNaverArticleBody
+            ).mockResolvedValue({
+                text: FULL_BODY,
+                truncated: false,
+            });
+            setupFeed([naverItem()]);
+
+            await ingestMarketNewsCategory('kr', { logLabel: 'test' });
+
+            expect(
+                articleBodyModule.fetchNaverArticleBody
+            ).toHaveBeenCalledWith(ARTICLE_URL);
+            expect(core.runNewsCardAnalysis).toHaveBeenCalledWith({
+                item: expect.objectContaining({
+                    bodyEn: FULL_BODY,
+                    bodyTruncated: false,
+                }),
+            });
+            expect(attachAnalysis).toHaveBeenCalledWith(
+                'kr-1',
+                expect.objectContaining({ bodyKo: SNIPPET, summaryKo: '요약' }),
+                expect.any(Date)
+            );
+        });
+
+        it('상한에서 잘린 본문은 잘렸다고 알린다', async () => {
+            vi.mocked(
+                articleBodyModule.fetchNaverArticleBody
+            ).mockResolvedValue({
+                text: FULL_BODY,
+                truncated: true,
+            });
+            setupFeed([naverItem()]);
+
+            await ingestMarketNewsCategory('kr', { logLabel: 'test' });
+
+            expect(core.runNewsCardAnalysis).toHaveBeenCalledWith({
+                item: expect.objectContaining({
+                    bodyEn: FULL_BODY,
+                    bodyTruncated: true,
+                }),
+            });
+        });
+
+        it('본문을 못 읽으면 조각으로 요약하고 분석 결과를 그대로 저장한다', async () => {
+            vi.mocked(
+                articleBodyModule.fetchNaverArticleBody
+            ).mockResolvedValue(null);
+            setupFeed([naverItem()]);
+
+            await ingestMarketNewsCategory('kr', { logLabel: 'test' });
+
+            expect(core.runNewsCardAnalysis).toHaveBeenCalledWith({
+                item: expect.objectContaining({ bodyEn: SNIPPET }),
+            });
+            expect(attachAnalysis).toHaveBeenCalledWith(
+                'kr-1',
+                DONE.result,
+                expect.any(Date)
+            );
+        });
+
+        it('기사 페이지 주소가 없거나 본문이 잘리지 않았으면 읽지 않는다', async () => {
+            setupFeed([
+                naverItem({ articleBodyUrl: undefined }),
+                { ...naverItem({ bodyTruncated: false }), id: 'kr-2' },
+            ]);
+
+            await ingestMarketNewsCategory('kr', { logLabel: 'test' });
+
+            expect(
+                articleBodyModule.fetchNaverArticleBody
+            ).not.toHaveBeenCalled();
+            expect(core.runNewsCardAnalysis).toHaveBeenCalledTimes(2);
+        });
     });
 });

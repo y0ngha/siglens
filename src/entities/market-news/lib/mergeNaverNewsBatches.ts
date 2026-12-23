@@ -1,6 +1,20 @@
+import type { NewsItem } from '@y0ngha/siglens-core';
 import { toNaverNewsItem } from '@/entities/news-article/lib/toNaverNewsItem';
+import { isNaverArticleUrl } from '@/shared/api/naver/naverArticleUrl';
 import type { NaverNewsItem } from '@/shared/api/naver/naverSearch';
 import type { MarketNewsItem } from './marketNewsClientPort';
+
+/**
+ * 네이버 기사 페이지(`link`)가 있으면 분석 직전에 본문을 읽을 수 있게 주소를 붙인다. 저장 주소(`url`)는 원문 링크를
+ * 앞세우므로 네이버 페이지 주소는 여기서만 남는다.
+ */
+function withArticleBodyUrl(
+    raw: NaverNewsItem,
+    item: NewsItem | null
+): (NewsItem & { articleBodyUrl?: string }) | null {
+    if (item === null || !isNaverArticleUrl(raw.link)) return item;
+    return { ...item, articleBodyUrl: raw.link };
+}
 
 /**
  * 질의별 네이버 결과를 하나의 시장 피드로 합친다 — 정규화 불가·lookback 밖 기사를
@@ -17,7 +31,7 @@ export function mergeNaverNewsBatches(
 ): MarketNewsItem[] {
     return batches
         .flat()
-        .map(raw => toNaverNewsItem(raw, sentinel))
+        .map(raw => withArticleBodyUrl(raw, toNaverNewsItem(raw, sentinel)))
         .filter((item): item is NonNullable<typeof item> => item !== null)
         .filter(item => new Date(item.publishedAt) >= cutoff)
         .filter(

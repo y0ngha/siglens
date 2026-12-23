@@ -52,6 +52,7 @@ export const OFFLINE_BUILD_SERVICE = {
     PERP_FUNDING: 'PerpFunding',
     ECOS: 'ECOS',
     FED: 'FederalReserve',
+    NAVER_NEWS: 'NaverNews',
 } as const;
 
 export type OfflineBuildService =

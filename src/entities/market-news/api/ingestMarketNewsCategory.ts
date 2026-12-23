@@ -2,6 +2,10 @@ import 'server-only';
 import { runNewsCardAnalysis, type NewsItem } from '@y0ngha/siglens-core';
 import { revalidateTag } from 'next/cache';
 import { isE2E } from '@/shared/api/e2eEnv';
+import {
+    fetchNaverArticleBody,
+    type NaverArticleBody,
+} from '@/shared/api/naver/naverArticleBody';
 import { getDatabaseClient } from '@/shared/db/client';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { logActionError } from '@/shared/lib/logActionError';
@@ -87,12 +91,21 @@ export type IngestMarketNewsCategoryResult =
  *   같은 skip 정책).
  */
 async function analyzeAndPersist(
-    item: NewsItem,
+    item: MarketNewsItem,
     repo: DrizzleMarketNewsRepository,
     logLabel: string
 ): Promise<boolean> {
-    const analyzed = await runNewsCardAnalysis({ item });
-    const { titleKo, summaryKo } = analyzed.result;
+    const body = await readArticleBody(item);
+    const analyzed = await runNewsCardAnalysis({
+        item: body === null ? item : withFullBody(item, body),
+    });
+    // 본문은 요약에만 쓴다. 한국어 기사의 `bodyKo`는 모델이 받은 본문을 그대로 옮긴 것이라, 읽어 온 본문이면 기사 전문이
+    // 저장돼 화면 카드에 실린다. 그래서 저장하는 `bodyKo`는 예전처럼 검색 조각으로 둔다.
+    const result =
+        body === null
+            ? analyzed.result
+            : { ...analyzed.result, bodyKo: item.bodyEn };
+    const { titleKo, summaryKo } = result;
     if (titleKo.trim() === '' && summaryKo.trim() === '') {
         console.warn(
             `[${logLabel}] empty card analysis — skipping persist for ${item.id}`
@@ -100,7 +113,7 @@ async function analyzeAndPersist(
         return false;
     }
     try {
-        await repo.attachAnalysis(item.id, analyzed.result, new Date());
+        await repo.attachAnalysis(item.id, result, new Date());
     } catch (error) {
         // Drizzle 오류 메시지는 바인딩된 값(번역·요약 본문)을 담는다. 원본은 안전 필드만
         // 로그에 남기고, 호출부 로그에 실릴 reason은 본문이 없는 오류로 바꿔 던진다.
@@ -108,6 +121,23 @@ async function analyzeAndPersist(
         throw new Error(`attachAnalysis failed for ${item.id}`);
     }
     return true;
+}
+
+/**
+ * 네이버 기사 페이지가 있고 피드가 준 본문이 잘린 조각이면 기사 페이지에서 본문을 읽는다. 검색 조각(~120자)만 요약하면
+ * 모델이 뒷부분을 지어 넣어, 본문과 반대인 요약이 시황 글의 근거로 들어갔다. 못 읽으면 `null`이고 조각으로 요약한다.
+ */
+async function readArticleBody(
+    item: MarketNewsItem
+): Promise<NaverArticleBody | null> {
+    if (item.articleBodyUrl === undefined || item.bodyTruncated !== true) {
+        return null;
+    }
+    return fetchNaverArticleBody(item.articleBodyUrl);
+}
+
+function withFullBody(item: MarketNewsItem, body: NaverArticleBody): NewsItem {
+    return { ...item, bodyEn: body.text, bodyTruncated: body.truncated };
 }
 
 interface UpsertOutcome {
