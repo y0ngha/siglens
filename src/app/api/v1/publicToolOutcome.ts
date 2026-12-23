@@ -18,9 +18,10 @@ export type PublicToolOutcome =
       };
 
 /**
- * 사전 검사(인증·한도·모델·키·캐시 미스)를 모두 통과한 **긴 생성**. 라우트가 이 결과를 받으면 200 + 공백
+ * 사전 검사(인증·한도·모델·키·캐시 미스)를 모두 통과한 **긴 생성**. REST 도구 라우트는 이 결과를 받으면 200 + 공백
  * heartbeat 스트림으로 응답하고, `completion`이 끝나면 최종 JSON을 쓴다. 이 시점 이후의 실패는 상태 코드를
- * 바꿀 수 없어 200 본문의 `{ error }`로 나간다.
+ * 바꿀 수 없어 200 본문의 `{ error }`로 나간다. MCP는 `completion`을 기다렸다가 결과 하나로 답하고, 그동안의 연결 유지는
+ * 전송 계층의 SSE keep-alive가 맡는다.
  */
 export interface PublicToolStream {
     streaming: true;

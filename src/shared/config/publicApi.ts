@@ -160,6 +160,22 @@ export const PUBLIC_API_CHART_DATA = {
 } as const;
 
 /**
+ * MCP 엔드포인트(`/api/v1/mcp`)의 상수.
+ *
+ * `maxResultChars`: MCP 결과는 클라이언트 모델의 컨텍스트에 통째로 들어간다. `PUBLIC_API_RESULT_CAPS`의 가장 큰 도구
+ * 상한(32,000자)은 그대로 통과하고, 지표 전부를 담은 `get_chart_data`(기본 봉 수에서
+ * `PUBLIC_API_CHART_DATA_MEASURED_SIZES.equity.short`)는 넘는 값으로 잡았다. 넘으면
+ * 자르지 않고 줄여서 다시 부르라는 오류를 준다.
+ * `maxRequestChars`: JSON-RPC 봉투까지 포함한 요청 본문 상한. REST 도구 인자 상한(`PUBLIC_API_MAX_BODY_CHARS`)의 두 배다.
+ */
+export const PUBLIC_API_MCP = {
+    serverName: 'siglens',
+    version: '1.0.0',
+    maxResultChars: 50_000,
+    maxRequestChars: 16_384,
+} as const;
+
+/**
  * `get_chart_data`에 **모든 지표**를 요청했을 때의 응답 JSON 문자 수(2026-10, 결정적 합성 일봉 1,000개를 실제
  * `calculateIndicators` → `roundIndicators` → `buildChartData`에 통과시켜 잼; 실제 FMP 데이터가 아니다). 문서
  * (SKILL.md·OpenAPI)와 `maxResponseChars` 근거가 모두 이 값을 읽는다. 측정한 봉 수는 `shortBars`·`longBars`

@@ -6,7 +6,7 @@ const TRUTHY_FLAG_VALUES: readonly string[] = ['true', '1', 'on', 'yes'];
  * 공개 Open API 출시 플래그 — 기본값 꺼짐(OFF).
  * ═══════════════════════════════════════════════════════════════════════════════
  *
- * 공개 API(`/api/v1/*` REST, API 키, Agent Skill, 개발자 포털 `/developers`)는 코드가 모두 들어 있지만
+ * 공개 API(`/api/v1/*` REST와 MCP, API 키, Agent Skill, 개발자 포털 `/developers`)는 코드가 모두 들어 있지만
  * 아직 출시하지 않았다. 이 플래그 하나로 노출 면 전부를 가린다. 전체 출시 없이 지정한 회원만 쓰게 하는 길은
  * `PUBLIC_API_OWNER_USER_IDS`(`publicApiAccess.ts`)이고, 아래 "꺼지면"은 그 값도 비어 있을 때다:
  *

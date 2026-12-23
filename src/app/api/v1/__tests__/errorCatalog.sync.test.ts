@@ -53,6 +53,9 @@ const documented = new Set(API_ERROR_DOCS.map(doc => doc.code));
  */
 const LAUNCH_GATE_ONLY_CODES: ReadonlySet<string> = new Set(['not_found']);
 
+/** MCP 결과 안에서만 나가는 코드. 카탈로그는 REST 응답을 서술하는 OpenAPI 문서의 원천이라 올리지 않는다. */
+const MCP_ONLY_CODES: ReadonlySet<string> = new Set(['result_too_large']);
+
 describe('apiErrorCatalog vs the codes src/app/api/v1 emits', () => {
     const emitted = emittedCodes();
 
@@ -66,7 +69,9 @@ describe('apiErrorCatalog vs the codes src/app/api/v1 emits', () => {
         expect(
             [...emitted].filter(
                 code =>
-                    !documented.has(code) && !LAUNCH_GATE_ONLY_CODES.has(code)
+                    !documented.has(code) &&
+                    !LAUNCH_GATE_ONLY_CODES.has(code) &&
+                    !MCP_ONLY_CODES.has(code)
             )
         ).toEqual([]);
     });
@@ -77,6 +82,13 @@ describe('apiErrorCatalog vs the codes src/app/api/v1 emits', () => {
 
     it('keeps the launch-gate-only codes out of the public catalog', () => {
         for (const code of LAUNCH_GATE_ONLY_CODES) {
+            expect(emitted).toContain(code);
+            expect(documented).not.toContain(code);
+        }
+    });
+
+    it('keeps the MCP-only codes out of the REST catalog', () => {
+        for (const code of MCP_ONLY_CODES) {
             expect(emitted).toContain(code);
             expect(documented).not.toContain(code);
         }
