@@ -104,6 +104,12 @@ describe('dropSeenArticles', () => {
         expect(left.map(({ id }) => id)).toEqual(['c']);
     });
 
+    it('한 출처가 같은 주소를 제목만 바꿔 두 번 줘도 앞선 것만 남긴다', () => {
+        const first = article('a', 2, { titleEn: 'first title' });
+        const again = article('a', 1, { titleEn: 'edited title' });
+        expect(dropSeenArticles([first, again], [])).toEqual([first]);
+    });
+
     it('제목이 같아도 며칠 넘게 떨어져 나온 기사는 다른 기사다', () => {
         const titleEn = 'Why Nvidia Stock Is Falling Today';
         const today = article('new', 0, { titleEn });

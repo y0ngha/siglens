@@ -5717,7 +5717,7 @@
             },
             "gradeGauge": {
                 "aria": "财务综合评分 {v0} 分，等级 {v1}",
-                "ariaNoScore": "无财务综合评分，等级 {v0}"
+                "ariaNoScore": "暂无财务综合评分"
             },
             "metricLabel": {
                 "accrualRatio": "应计比率",
@@ -5792,6 +5792,11 @@
                 "operatingIncomeGrowth": "营业利润增长",
                 "operatingLeverage": "经营杠杆",
                 "revenueAccel": "营收增长加速"
+            },
+            "scorecardInsufficient": {
+                "axis": "数据不足，未计入评分。",
+                "composite": "数据不足，无法计算综合评分。",
+                "summary": "{top}优秀（{topGrade}），{bottom}数据不足"
             }
         },
         "fundamental": {

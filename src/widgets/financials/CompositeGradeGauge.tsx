@@ -10,11 +10,11 @@ import { GaugeTicks } from './ui/gauge/GaugeTicks';
 import { GAUGE_VIEWBOX_H, GAUGE_VIEWBOX_W } from './utils/gaugeGeometry';
 
 interface CompositeGradeGaugeProps {
-    /** 종합 점수 0–100. `null`이면 숫자 자리에 "-"를 보인다. */
+    /** 종합 점수 0–100. `null`이면 바늘을 그리지 않고 숫자 자리에 "-"를 보인다. */
     score: number | null;
-    /** 점수에서 산출한 등급 글자. */
-    grade: FinancialsGrade;
-    /** 가장 강한 축과 약한 축을 짚는 한 줄 요약(로케일 문장, core의 `strongestAxis`·`weakestAxis`). */
+    /** 점수에서 산출한 등급 글자. 점수가 없으면 `null`. */
+    grade: FinancialsGrade | null;
+    /** 게이지 아래 한 줄 문장(로케일 문장). 점수가 있으면 강한 축과 약한 축의 요약, 없으면 데이터가 부족하다는 안내다. */
     summary: string;
 }
 
@@ -31,8 +31,8 @@ export function CompositeGradeGauge({
 }: CompositeGradeGaugeProps) {
     const tGauge = useTranslations('widgets.financials.gradeGauge');
     const ariaLabel =
-        score === null
-            ? tGauge('ariaNoScore', { v0: grade })
+        score === null || grade === null
+            ? tGauge('ariaNoScore')
             : tGauge('aria', { v0: score, v1: grade });
 
     return (
@@ -45,7 +45,7 @@ export function CompositeGradeGauge({
             >
                 <GaugeArc />
                 <GaugeTicks />
-                <GaugeNeedle score={score} />
+                {score !== null && <GaugeNeedle score={score} />}
             </svg>
             <GaugeReadout score={score} grade={grade} summary={summary} />
         </div>

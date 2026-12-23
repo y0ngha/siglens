@@ -4297,7 +4297,7 @@
     "widgets.financials.StatementTable.99a09e": "99a09e17e12d",
     "widgets.financials.StatementTable.b488b1": "b488b19c3b87",
     "widgets.financials.gradeGauge.aria": "9358458b393f",
-    "widgets.financials.gradeGauge.ariaNoScore": "56768fe45012",
+    "widgets.financials.gradeGauge.ariaNoScore": "91535e051708",
     "widgets.financials.periodToggle.annual": "ce9526b78fff",
     "widgets.financials.periodToggle.quarter": "bc176944a95c",
     "widgets.financials.periodToggle.quarterUnavailable": "62df96951613",
@@ -5715,5 +5715,8 @@
     "widgets.overall.IntegratedConclusion.verdict": "9526b2c8726c",
     "widgets.overall.IntegratedConclusion.evidence": "effc628875cf",
     "widgets.overall.IntegratedConclusion.change": "a329ab4ecccf",
-    "widgets.analysis.panel.lockedSentences": "53f1f9c4abda"
+    "widgets.analysis.panel.lockedSentences": "53f1f9c4abda",
+    "widgets.financials.scorecardInsufficient.axis": "94866b16164b",
+    "widgets.financials.scorecardInsufficient.composite": "6531e65b8112",
+    "widgets.financials.scorecardInsufficient.summary": "7c243c642d5f"
 }

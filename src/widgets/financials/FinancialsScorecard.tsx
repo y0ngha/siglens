@@ -47,6 +47,9 @@ export function FinancialsScorecard({
         bottom: composite.weakestAxis,
         bottomGrade: scorecard[composite.weakestAxis].grade,
     };
+    // 자료가 있는 축이 하나뿐이면 core는 자료가 없는 축을 `weakestAxis`로 준다. 그 축을 "주의(F)"로 읽히게 하지 않는다.
+    const hasUnscoredBottom =
+        scorecard[composite.weakestAxis].insufficientData === true;
     const summaryAxisLabel = {
         growth: tSummaryAxis('growth'),
         quality: tSummaryAxis('quality'),
@@ -67,16 +70,36 @@ export function FinancialsScorecard({
             </h2>
 
             <div className="mb-8">
-                <CompositeGradeGauge
-                    score={composite.score}
-                    grade={composite.grade}
-                    summary={t('compositeSummary', {
-                        top: summaryAxisLabel[summaryAxes.top],
-                        topGrade: summaryAxes.topGrade,
-                        bottom: summaryAxisLabel[summaryAxes.bottom],
-                        bottomGrade: summaryAxes.bottomGrade,
-                    })}
-                />
+                {composite.insufficientData ? (
+                    <CompositeGradeGauge
+                        score={null}
+                        grade={null}
+                        summary={t('scorecardInsufficient.composite')}
+                    />
+                ) : (
+                    <CompositeGradeGauge
+                        score={composite.score}
+                        grade={composite.grade}
+                        summary={
+                            hasUnscoredBottom
+                                ? t('scorecardInsufficient.summary', {
+                                      top: summaryAxisLabel[summaryAxes.top],
+                                      topGrade: summaryAxes.topGrade,
+                                      bottom: summaryAxisLabel[
+                                          summaryAxes.bottom
+                                      ],
+                                  })
+                                : t('compositeSummary', {
+                                      top: summaryAxisLabel[summaryAxes.top],
+                                      topGrade: summaryAxes.topGrade,
+                                      bottom: summaryAxisLabel[
+                                          summaryAxes.bottom
+                                      ],
+                                      bottomGrade: summaryAxes.bottomGrade,
+                                  })
+                        }
+                    />
+                )}
             </div>
 
             {/* 모바일은 한 열이다. 두 열이면 카드가 133~170px로 좁아져 "수익성과 / 질", "영업이익 / 성장률"처럼

@@ -5717,7 +5717,7 @@
             },
             "gradeGauge": {
                 "aria": "Composite financial score {v0}, grade {v1}",
-                "ariaNoScore": "No composite financial score, grade {v0}"
+                "ariaNoScore": "No overall financial score"
             },
             "metricLabel": {
                 "accrualRatio": "Accrual ratio",
@@ -5792,6 +5792,11 @@
                 "operatingIncomeGrowth": "Operating income growth",
                 "operatingLeverage": "Operating leverage",
                 "revenueAccel": "Revenue growth accelerating"
+            },
+            "scorecardInsufficient": {
+                "axis": "Not enough data, so this axis is left out of the score.",
+                "composite": "There is not enough data to calculate an overall score.",
+                "summary": "Strong {top} ({topGrade}), not enough data for {bottom}"
             }
         },
         "fundamental": {

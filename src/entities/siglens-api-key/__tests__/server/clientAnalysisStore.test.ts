@@ -142,6 +142,21 @@ describe('clientAnalysisStore', () => {
             );
         });
 
+        it.each([
+            ['없는 값', null],
+            ['글자', 'text'],
+            ['시각이 없는 값', { result }],
+            ['시각이 글자가 아닌 값', { ...record, savedAt: 1 }],
+            ['결과가 없는 값', { savedAt: record.savedAt }],
+            ['결과가 빈 값', { ...record, result: null }],
+            ['결과가 글자인 값', { ...record, result: 'text' }],
+        ])('%s은 없는 것으로 본다', async (_name, value) => {
+            redis.get.mockResolvedValue(value);
+            await expect(
+                readClientAxisResult('user-7', news)
+            ).resolves.toBeNull();
+        });
+
         it('시간대는 시간대마다 따로 만드는 분석의 키에만 들어간다', async () => {
             redis.get.mockResolvedValue(record);
             await expect(readClientAxisResult('user-7', news)).resolves.toBe(
