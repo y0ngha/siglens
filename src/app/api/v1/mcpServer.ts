@@ -26,6 +26,7 @@ import {
     SUBMIT_ANALYSIS_TOOL,
 } from './clientAnalysis';
 import { textResult, toCallToolResult } from './mcpResult';
+import { findOwnerOnlyToolSpec, ownerOnlyToolSpecs } from './ownerOnlyTools';
 import {
     findPublicApiToolSpec,
     PUBLIC_API_FRESH_ANALYSIS_TOOL,
@@ -112,7 +113,7 @@ async function callTool(
 ): Promise<CallToolResult> {
     if (isClientAnalysisTool(name))
         return callClientAnalysisTool(name, args, context);
-    const spec = findPublicApiToolSpec(name);
+    const spec = findPublicApiToolSpec(name) ?? findOwnerOnlyToolSpec(name);
     if (spec === undefined)
         return textResult(
             errorBody('unknown_tool', 'No such tool. See tools/list.'),
@@ -128,8 +129,8 @@ async function callTool(
 
 /**
  * 요청 하나를 처리할 MCP 서버. 세션을 두지 않으므로(stateless) 요청마다 새로 만들고, 신원은 요청의 API 키에서 온
- * `context.principal`뿐이다. 도구 목록·실행·한도는 REST와 같은 소스를 쓴다. 클라이언트 모델이 쓰는 분석 도구 두 개만 예외로, MCP에만 있고
- * `clientAnalysis.ts`가 맡는다(한도는 같은 `data` 버킷).
+ * `context.principal`뿐이다. 도구 목록·실행·한도는 REST와 같은 소스를 쓴다. MCP에만 있는 도구는 둘로 나뉜다: 클라이언트 모델이 쓰는 분석
+ * (`clientAnalysis.ts`)과 지정 회원 전용 상태에서만 여는 도구(`ownerOnlyTools.ts`). 한도는 모두 같은 `data` 버킷이다.
  *
  * 저수준 `Server`를 쓰는 이유는 도구 명세가 이미 JSON Schema이기 때문이다. 고수준 `McpServer`는 zod 스키마를 요구한다.
  */
@@ -152,6 +153,7 @@ export function createMcpServer(context: McpRequestContext): Server {
             return {
                 tools: [
                     ...publicApiToolSpecs().map(toMcpTool),
+                    ...ownerOnlyToolSpecs().map(toMcpTool),
                     ...CLIENT_ANALYSIS_TOOLS,
                 ],
             };

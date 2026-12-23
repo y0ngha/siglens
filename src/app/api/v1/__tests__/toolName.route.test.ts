@@ -20,6 +20,7 @@ vi.mock('@/features/agent-tools/server/createToolExecutor', () => ({
             'get_my_portfolio',
             'run_fresh_analysis',
             'web_search',
+            'get_market_report',
         ]),
     createToolExecutor: vi.fn(),
 }));
@@ -29,6 +30,7 @@ vi.mock('@/app/api/v1/executePublicTool', () => ({
 }));
 
 import { POST } from '@/app/api/v1/tools/[name]/route';
+import { GET as listTools } from '@/app/api/v1/tools/route';
 import { RateLimiterUnavailableError } from '@/entities/siglens-api-key/server/rateLimit';
 
 const principal = {
@@ -592,5 +594,45 @@ describe('POST /api/v1/tools/{name} — 실행과 응답', () => {
         const response = await call('get_quote');
         expect(response.status).toBe(500);
         expect(await response.text()).not.toContain('secret');
+    });
+});
+
+describe('지정 회원 전용 상태의 REST', () => {
+    const ownerId = '00000000-0000-4000-8000-000000000007';
+
+    beforeEach(() => {
+        vi.stubEnv('PUBLIC_API_ENABLED', '');
+        vi.stubEnv('PUBLIC_API_OWNER_USER_IDS', ownerId);
+        mockAuth.mockResolvedValue({
+            status: 'ok',
+            principal: { ...principal, userId: ownerId },
+        });
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it('MCP에만 여는 도구는 이 상태에서도 부를 수 없다', async () => {
+        const response = await call('get_market_report', { market: 'us' });
+        expect(response.status).toBe(404);
+        await expect(response.json()).resolves.toMatchObject({
+            error: { code: 'unknown_tool' },
+        });
+        expect(mockExecute).not.toHaveBeenCalled();
+        // 같은 회원이 공개 도구는 부를 수 있다(상태 설정이 잘못돼 거절된 것이 아니다).
+        expect((await call('get_quote')).status).toBe(200);
+    });
+
+    it('도구 목록에도 나오지 않는다', async () => {
+        const response = await listTools(
+            new Request('https://siglens.io/api/v1/tools', {
+                headers: { authorization: 'Bearer slk_x' },
+            })
+        );
+        expect(response.status).toBe(200);
+        const listed = JSON.stringify(await response.json());
+        expect(listed).toContain('get_quote');
+        expect(listed).not.toContain('get_market_report');
     });
 });

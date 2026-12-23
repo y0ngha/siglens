@@ -17,7 +17,7 @@ import {
 } from '@/features/agent-tools/spec/watchlistAlertTools';
 import { TIMEFRAMES } from '@/shared/config/market';
 import { CHART_DATA_TOOL_SPEC } from './chartDataToolSpec';
-import { PUBLIC_TOOL_TEXTS } from './publicToolTexts';
+import { PUBLIC_TOOL_TEXTS, type PublicToolText } from './publicToolTexts';
 
 /**
  * 에이전트가 쓰는 도구 중 공개 API에 **내보내지 않는** 것.
@@ -46,9 +46,13 @@ import { PUBLIC_TOOL_TEXTS } from './publicToolTexts';
  *   건너뛴다 — 영문 이름으로 답하고, 번역 없는 결과는 웹이 읽는 캐시·임시 항목이 아니라 API 전용 키(1시간)에만
  *   남겨 웹의 번역을 막지 않으면서 반복 호출이 FMP/Yahoo를 다시 부르지 않게 한다. 번역 함수 자체도 같은 정책을 마지막으로 한 번 더 확인한다(`koreanTranslator`).
  *
+ * 아래에서 "공개 API에서 제외"와 "`allowUnofficialSources: false`"는 **전체 출시 상태**(`PUBLIC_API_ENABLED`)의 규칙이다. 지정 회원
+ * 전용 상태에서는 재배포가 아니므로 `ownerOnlyTools.ts`의 도구를 MCP에서 열고, 비공식 소스를 읽는 필드도 싣는다
+ * (`executePublicTool`). `web_search`·`get_x_posts`·`show_chart`·`propose_price_alert`는 두 상태 모두 SiglensAI 에이전트에서만 쓴다.
+ *
  * `get_analyst_views`·`get_macro_quotes`(2026-11): LLM은 부르지 않지만 Yahoo Finance의 비공식 엔드포인트
  *   (`quoteSummary`·선물/환율 `quote`·`chart`)를 읽는다. Yahoo는 재배포 약관이 없어 제3자 개발자에게 그대로
- *   내보내면 라이선스 위험이 커서 **공개 API에서는 제외**한다. SiglensAI 에이전트에서만 쓴다.
+ *   내보내면 라이선스 위험이 커서 **공개 API에서는 제외**한다.
  *   `get_fundamentals`는 공개 API에 남지만, 새 Yahoo 보강 필드(`consensusAnalysts`·`consensusSource`·
  *   `priceTargetSource`·`priceTargetYahoo`·`targetSourcesDisagree`·실적 세션·대체 날짜 등)는
  *   `allowUnofficialSources: false`일 때 도구가 Yahoo를 부르지도 내보내지도 않는다. 미국 종목의 투자의견 건수도
@@ -67,14 +71,14 @@ import { PUBLIC_TOOL_TEXTS } from './publicToolTexts';
  *
  * `get_theme_snapshot`·`get_index_history_stats`(2026-11): **공개 API에서 제외**한다. 한국 테마 종목 일봉과 KOSPI·KOSDAQ
  *   월봉이 Yahoo Finance 비공식 엔드포인트를 거친다(재배포 약관 없음). 테마 바스켓은 SIGLENS가 고른 묶음이라
- *   제3자 API 계약으로 고정하기도 이르다. SiglensAI 에이전트에서만 쓴다.
+ *   제3자 API 계약으로 고정하기도 이르다.
  *
  * `get_swing_history`(2026-11): **공개 API에서 제외**한다. 한국 종목 일봉 이력이 Yahoo Finance 비공식 엔드포인트를
- *   거치고, 미국 종목은 캐시 미스마다 FMP 일봉 구간 6개를 읽는다. SiglensAI 에이전트에서만 쓴다.
+ *   거치고, 미국 종목은 캐시 미스마다 FMP 일봉 구간 6개를 읽는다.
  *
  * `get_price_stats`(2026-11): **공개 API에서 제외**한다. 한국 종목·KOSPI·KOSDAQ 일봉 이력이 Yahoo Finance 비공식 엔드포인트를
  *   거치고, 미국 종목은 5년 캐시에 닿지 않는 기간(`max`·10년 등)이면 캐시 미스마다 FMP 일봉 구간 6개를 읽는다(미국 지수는 항상).
- *   종가 이력 위의 계산 결과라 제3자 API 계약으로 고정하기도 이르다. SiglensAI 에이전트에서만 쓴다.
+ *   종가 이력 위의 계산 결과라 제3자 API 계약으로 고정하기도 이르다.
  *
  * `show_chart`(2026-11): **공개 API에서 제외**한다. 답변 아래 그림을 그리는 표시 전용 도구라 결과(`{rendered, kind, summary}`)가
  *   제3자 API 계약에 쓸모가 없고, 그림 데이터는 `emitChart`로만 나가는데 API 실행기에는 그 길이 없다(데이터는 각
@@ -82,21 +86,20 @@ import { PUBLIC_TOOL_TEXTS } from './publicToolTexts';
  *
  * `get_my_watchlist`·`propose_price_alert`(2026-11): **공개 API에서 제외**한다. 관심종목을 API 키로 읽을지는 별도 결정이고,
  *   알림 제안은 카드 블록(`emitChart`)으로만 의미가 있는데 API 실행기에는 그 길이 없다(제안은 아무것도 만들지 않는다).
- *   SiglensAI 에이전트에서만 쓴다.
  *
  * `scan_symbols`(2026-12): **공개 API에서 제외**한다. 한 번의 호출이 종목 수십 개의 봉을 읽어(추적 코인 목록, 직접 지정 30)
  *   회원 단위 분당/일 한도가 "호출 1회 = 요청 1건"이라는 전제를 깨고, `watchlist` 묶음은 회원의 관심종목을 API 키로 읽는 별도 결정이
- *   필요한 길이다. 종목마다 이미 있는 `get_bars_indicators`가 API의 계약이다. SiglensAI 에이전트에서만 쓴다.
+ *   필요한 길이다. 종목마다 이미 있는 `get_bars_indicators`가 API의 계약이다.
  *
  * `get_market_expectations`(2026-12): **공개 API에서 제외**한다. 값이 예측시장(Kalshi·Polymarket)·연방기금 선물(Yahoo)·CFTC·
  *   Deribit·펀딩비 같은 제3자 출처이고, 예측시장·Yahoo는 재배포 약관이 없거나 제한적이라 제3자 개발자에게 그대로 내보내면
  *   라이선스 위험이 크다. 확률은 5%p로 묶은 표시용 값이고 "무엇을 선반영이라 말할 수 있나"가 출처 종류에 달린 문구 규칙이라
  *   API 계약으로 고정하기도 이르다. 같은 이유로 `get_market_overview`·`get_economy`의 `outlook` 필드도 실행기를
- *   `allowUnofficialSources: false`로 만든 공개 경로에서는 `null`이다(`readOutlookField`). SiglensAI 에이전트에서만 쓴다.
+ *   `allowUnofficialSources: false`로 만든 공개 경로에서는 `null`이다(`readOutlookField`).
  *
  * `get_market_report`·`get_market_issue`(2026-12): **공개 API에서 제외**한다. 두 도구는 SIGLENS가 발행한 시장 글과 이슈 페이지를
  *   읽기만 하고 LLM·외부 호출이 없지만(정적 캐시 로더), 글의 표 스냅샷은 FMP·Yahoo 시세와 네이버 증권 매매동향을 담고 있어 그대로
- *   제3자에게 내보내면 재배포가 된다. 이슈 결과는 외부 매체 기사 링크와 AI가 쓴 해설을 함께 싣는다. SiglensAI 에이전트에서만 쓴다.
+ *   제3자에게 내보내면 재배포가 된다. 이슈 결과는 외부 매체 기사 링크와 AI가 쓴 해설을 함께 싣는다.
  *
  * 나머지 도구의 감사: LLM 호출이 없다.
  * - `get_cached_analysis`·`get_market_overview`·`get_economy`의 AI 산출물은 `peek*`(읽기 전용 캐시/DB)만
@@ -106,7 +109,7 @@ import { PUBLIC_TOOL_TEXTS } from './publicToolTexts';
  *   예외 처리: 한국 종목 `get_investor_flows`의 `krInvestorTrend`(2026-10-24)는 키 없이 네이버 증권의 비공식 모바일 JSON
  *   (`m.stock.naver.com`)을 읽는다. 공식 API·약관이 없는 소스를 제3자 개발자에게 재배포하는 것은 라이선스 위험이 커서
  *   **공개 API에서는 제외**한다 — 실행기를 `allowUnofficialSources: false`로 만들어(`executePublicTool`) 도구가 네이버를
- *   부르지도 않고 `krInvestorTrend`·`trendNote` 키도 응답에서 빠진다. SiglensAI 에이전트에서만 쓴다. LLM이 아니고
+ *   부르지도 않고 `krInvestorTrend`·`trendNote` 키도 응답에서 빠진다. LLM이 아니고
  *   공유 캐시를 거치며, 회원 단위 분당/일 한도(`PUBLIC_API_RATE_LIMITS.data`)가 호출 수를 묶는다.
  * - `get_guide`·`get_my_portfolio`·`get_news`(저장분)는 DB(와 보유종목 시세 캐시)만 읽는다.
  *
@@ -165,9 +168,12 @@ function apiEnum(
         : prop;
 }
 
-/** 에이전트 명세를 공개 API 명세로 바꾼다: 외부용 설명을 입히고, 분석 도구의 시간대와 `model` 인자를 연다. */
-function toApiSpec(spec: AgentToolSpec): AgentToolSpec {
-    const text = PUBLIC_TOOL_TEXTS[spec.name];
+/** 에이전트 명세를 API 명세로 바꾼다: `texts`의 외부용 설명을 입히고, 분석 도구의 시간대와 `model` 인자를 연다. */
+function toApiSpec(
+    spec: AgentToolSpec,
+    texts: Readonly<Record<string, PublicToolText>>
+): AgentToolSpec {
+    const text = texts[spec.name];
     if (text === undefined)
         throw new Error(`No public API text for tool: ${spec.name}`);
     const properties = Object.fromEntries(
@@ -209,6 +215,21 @@ export function isPublicApiOnlyTool(name: string): boolean {
     return PUBLIC_API_ONLY_TOOL_SPECS.some(spec => spec.name === name);
 }
 
+/**
+ * `texts`에 설명이 있고 지금 실행할 수 있는 에이전트 도구의 API 명세. 설명 목록이 곧 노출 목록이라, 부르는 쪽이 어떤 목록을
+ * 넘기는지가 무엇이 나가는지를 정한다.
+ */
+export function agentSpecsWithTexts(
+    texts: Readonly<Record<string, PublicToolText>>
+): AgentToolSpec[] {
+    const names = new Set(
+        [...availableToolNames()].filter(name => Object.hasOwn(texts, name))
+    );
+    return selectToolSetSpecs(SIGLENS_AGENT_TOOL_SET, names).map(spec =>
+        toApiSpec(spec, texts)
+    );
+}
+
 /** 공개 API가 노출하는 에이전트 도구 이름 집합: 지금 실행할 수 있고 외부용 설명이 있는 것. */
 export function publicApiToolNames(): ReadonlySet<string> {
     return new Set(
@@ -221,9 +242,7 @@ export function publicApiToolNames(): ReadonlySet<string> {
 /** 노출 도구의 명세(순서는 `SIGLENS_AGENT_TOOL_SET.tools` 그대로, 루프 전용 필드는 뺀다). */
 export function publicApiToolSpecs(): AgentToolSpec[] {
     return [
-        ...selectToolSetSpecs(SIGLENS_AGENT_TOOL_SET, publicApiToolNames()).map(
-            toApiSpec
-        ),
+        ...agentSpecsWithTexts(PUBLIC_TOOL_TEXTS),
         ...PUBLIC_API_ONLY_TOOL_SPECS,
     ];
 }
@@ -234,5 +253,5 @@ export function findPublicApiToolSpec(name: string): AgentToolSpec | undefined {
     if (apiOnly !== undefined) return apiOnly;
     if (!publicApiToolNames().has(name)) return undefined;
     const [spec] = selectToolSetSpecs(SIGLENS_AGENT_TOOL_SET, new Set([name]));
-    return spec === undefined ? undefined : toApiSpec(spec);
+    return spec === undefined ? undefined : toApiSpec(spec, PUBLIC_TOOL_TEXTS);
 }

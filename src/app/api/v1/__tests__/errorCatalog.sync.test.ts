@@ -59,6 +59,11 @@ const MCP_ONLY_CODES: ReadonlySet<string> = new Set([
     'analysis_not_found',
     'analysis_outdated',
     'invalid_answer',
+    // `get_macro_quotes`는 지정 회원 전용 상태의 MCP에만 나간다.
+    'no_instruments',
+    'too_many_instruments',
+    'date_in_future',
+    'date_out_of_retention',
 ]);
 
 describe('apiErrorCatalog vs the codes src/app/api/v1 emits', () => {

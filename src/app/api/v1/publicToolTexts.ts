@@ -8,13 +8,17 @@ export interface PublicToolText {
     readonly arguments?: Readonly<Record<string, string>>;
 }
 
+/** `outlook`은 재배포할 수 없는 출처라 전체 출시 상태에서는 늘 null이다(`readOutlookField`). 두 상태에서 모두 맞는 문장으로 적는다. */
+const OUTLOOK_NOTE =
+    '- `outlook`, when it is not null, is what markets expect of the next big scheduled event: `event`, its `topOutcome` with `prob` in percent, and `sourceKind`. Only `futures` means priced in; `prediction_market` is what bettors think.';
+
 const TIMEFRAME_FOR_ANALYSIS =
     'Bar interval of the analysis, for technical and overall only. Default 1Day.';
 
 /**
- * 공개 API가 내보내는 에이전트 도구와 그 외부용 설명. **이 목록이 곧 노출 목록이다**(`publicApiToolNames`): 여기 없는
- * 에이전트 도구는 API에 나가지 않는다. 새 도구를 내보내려면 `PUBLIC_API_EXCLUDED_TOOLS` 주석의 감사 기준으로 먼저 확인하고
- * 설명을 적는다.
+ * 공개 API가 내보내는 에이전트 도구와 그 외부용 설명. **이 목록이 곧 공개 계약의 노출 목록이다**(`publicApiToolNames`):
+ * 여기 없는 에이전트 도구는 REST와 문서에 나가지 않는다(지정 회원 전용 상태의 MCP가 더 여는 도구는 `ownerOnlyTools.ts`에
+ * 따로 있다). 새 도구를 내보내려면 `PUBLIC_API_EXCLUDED_TOOLS` 주석의 감사 기준으로 먼저 확인하고 설명을 적는다.
  *
  * 에이전트 명세의 설명을 그대로 쓰지 않는 이유는 그 글이 사이트 안 챗 모델에게 주는 답변 규칙이기 때문이다. API에 없는
  * 도구(`web_search` 등)를 부르라고 하고, 턴당 횟수처럼 API에 없는 제약을 말한다. 여기서는 무엇을 돌려주고 값을 어떻게
@@ -127,7 +131,7 @@ export const PUBLIC_TOOL_TEXTS: Readonly<Record<string, PublicToolText>> = {
             '- `sectorBreadth` counts sector ETFs, not stocks.',
             '- For crypto, the scan covers a curated list of coins and `countsBySector` groups them by kind. `fearGreed`, `sectors` and `sectorBreadth` are empty.',
             "- `latestArticle` and `activeIssues` (US only) link to SIGLENS's latest market article and the issues it follows.",
-            '- `outlook` is always null in this API.',
+            OUTLOOK_NOTE,
         ].join('\n'),
     },
     get_economy: {
@@ -138,7 +142,7 @@ export const PUBLIC_TOOL_TEXTS: Readonly<Record<string, PublicToolText>> = {
             '- `calendar.coverage` is the span of the calendar, and `calendar.omitted` counts the events left out of it by impact. Without `from` and `to` it covers the coming weeks.',
             '- Pass both `from` and `to` to read another period. That call returns only the calendar.',
             '- Months ahead, the calendar holds only major events, so an empty range can mean that nothing is scheduled yet.',
-            '- `outlook` is always null in this API.',
+            OUTLOOK_NOTE,
         ].join('\n'),
         arguments: {
             country: 'Which economy. Default us.',

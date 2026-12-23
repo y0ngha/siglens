@@ -127,7 +127,8 @@ export interface ToolExecutorOptions {
     resultCaps?: ToolResultCaps;
     /**
      * `false` keeps tools off unofficial external sources (see `ToolRuntime.allowUnofficialSources`).
-     * Default `true` (the agent). The public API passes `false` — it redistributes tool output to third parties.
+     * Default `true` (the agent). The public API passes `false` once it is open to every
+     * member, because it then redistributes tool output to third parties, and `true` while only the operator's accounts use it.
      */
     allowUnofficialSources?: boolean;
     /**
