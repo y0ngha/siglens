@@ -12,20 +12,15 @@ import type { ApiKeyPrincipal } from '@/entities/siglens-api-key/model';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
 import { resolveAssetInfoOrNull } from '@/entities/ticker/server/resolveAssetInfo';
 import { resolveKrxTickTable } from '@/entities/ticker/server/resolveKrxTickTable';
-import {
-    loadOverallHistoryInputs,
-    loadTechnicalAnalysisInputs,
-} from '@/features/agent-tools/server/freshAnalysis/freshAnalysisInputs';
+import { loadOverallHistoryInputs } from '@/features/agent-tools/server/freshAnalysis/freshAnalysisInputs';
 import type { Outcome } from '@/features/agent-tools/server/freshAnalysis/runFreshAnalysis';
-import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
-import { benchmarkFor } from '@/shared/config/marketProfile/benchmark';
-import { getDescriptor } from '@/shared/config/marketProfile/registry';
 import type { Locale } from '@/shared/i18n/locales';
 import {
     ByokOnlyRoutingError,
     resolveCallerKeyOptions,
     type AnalysisCaller,
 } from '@/shared/lib/byokOnly';
+import { loadTechnicalPromptOptions } from './technicalPromptOptions';
 
 /** `prepareRunner`가 입력을 모으는 데 쓰는 요청 정보. */
 export interface RunnerInput {
@@ -75,16 +70,16 @@ export async function prepareRunner(input: RunnerInput): Promise<Runner> {
 
     // 캐시 확인과 생성이 같은 이력 입력을 보게 한다(캐시 키에 접히는 값이라 둘이 어긋나면 안 되고,
     // 같은 조회를 두 번 하지 않는다). 첫 호출 때만 읽는다.
-    const technicalInputs = once(() =>
-        loadTechnicalAnalysisInputs({
+    const technicalOptions = once(() =>
+        loadTechnicalPromptOptions({
             symbol,
             timeframe,
+            locale,
+            principal,
             profile,
             fmpSymbol: asset?.fmpSymbol,
-            userId: principal.userId,
-            tier: principal.tier,
-            positionBucketLogTag:
-                '[api/v1] run_fresh_analysis position bucket resolution failed, degrading to no-bucket:',
+            krxTickTable,
+            logTag: '[api/v1] run_fresh_analysis',
         })
     );
     const overallInputs = once(() =>
@@ -104,35 +99,14 @@ export async function prepareRunner(input: RunnerInput): Promise<Runner> {
             );
         switch (kind) {
             case 'technical': {
-                const inputs = await technicalInputs();
-                const descriptor = getDescriptor(profile);
                 const options: SubmitAnalysisOptions = {
+                    ...(await technicalOptions()),
                     modelId: model,
-                    marketDataProvider: getCachedMarketDataProvider(
-                        inputs.session
-                    ),
-                    session: inputs.session,
-                    assetClass: descriptor.assetClass,
-                    currency: descriptor.priceFormat.currency,
-                    krxTickTable,
-                    benchmark: benchmarkFor(profile, symbol),
-                    tierContext: {
-                        userId: principal.userId,
-                        tier: caller.tier,
-                    },
                     reasoning: false,
-                    locale,
                     skipEnqueueIfMiss: cacheOnly,
                     signal,
                     // 서버 키 fallback 금지: `providerFallback`을 켜지 않는다(`keyPolicy: 'byok-only'`도 core에서
                     // 이를 끈다). 사용자가 고른 모델이므로 실패는 그대로 드러나야 한다.
-                    priorAnalyses: inputs.priorAnalyses,
-                    marketEvents: inputs.marketEvents,
-                    earningsDates: inputs.earningsDates,
-                    positionBucket: inputs.positionBucket,
-                    ...(inputs.marketContext !== undefined
-                        ? { marketContext: inputs.marketContext }
-                        : {}),
                     ...resolveCallerKeyOptions(caller, cacheOnly),
                 };
                 return (await runAnalysis(

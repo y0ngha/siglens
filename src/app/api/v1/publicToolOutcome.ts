@@ -1,6 +1,9 @@
-/** 응답 `meta`에 실리는, 분석 도구만 쓰는 필드. `source`는 공유 캐시 적중(`cache`)인지 새로 만들었는지(`fresh`). */
+/**
+ * 응답 `meta`에 실리는, 분석 도구만 쓰는 필드. `source`는 공유 캐시 적중(`cache`), 서버가 새로 만든 것(`fresh`), 클라이언트 모델이
+ * 쓴 것(`client`, MCP의 `submit_analysis`만)을 가른다.
+ */
 export interface PublicToolMeta {
-    source?: 'cache' | 'fresh';
+    source?: 'cache' | 'fresh' | 'client';
     model?: string;
 }
 

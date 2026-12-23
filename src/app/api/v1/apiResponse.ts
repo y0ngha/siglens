@@ -42,8 +42,8 @@ export interface ApiMeta {
     tool?: string;
     /** 결과가 크기 상한에 걸려 `{ truncated, preview }`로 접혔다. 접히지 않았으면 키 자체가 없다. */
     truncated?: true;
-    /** 분석 도구만: 공유 캐시 적중(`cache`)인지 사용자 키로 새로 만들었는지(`fresh`). */
-    source?: 'cache' | 'fresh';
+    /** 분석 도구만: 공유 캐시 적중(`cache`), 사용자 키로 새로 만든 것(`fresh`), MCP 클라이언트의 모델이 쓴 것(`client`). */
+    source?: 'cache' | 'fresh' | 'client';
     /** 분석 도구만: 실제로 쓴(또는 캐시를 읽은) 모델. */
     model?: string;
 }

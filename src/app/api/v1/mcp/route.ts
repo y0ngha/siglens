@@ -57,7 +57,8 @@ async function readMessage(request: Request): Promise<McpMessageOutcome> {
  * `POST /api/v1/mcp` — 공개 API 도구를 MCP(Streamable HTTP)로 여는 엔드포인트. 인증은 REST와 같은
  * `Authorization: Bearer slk_...`다.
  *
- * 세션을 두지 않는다(stateless): 도구가 모두 요청·응답 한 번으로 끝나고, 인스턴스가 바뀌어도 이어지는 상태가 없다. 그래서
+ * MCP 세션을 두지 않는다(stateless): 도구 호출은 저마다 요청·응답 한 번으로 끝난다. 요청 사이에 이어지는 것은 `prepare_analysis`가
+ * Redis에 회원별로 남기는 기록 하나뿐이라, `submit_analysis`가 다른 인스턴스에 닿아도 이어진다. 그래서
  * 서버가 먼저 보내는 알림용 `GET` 스트림과 세션 종료용 `DELETE`는 내보내지 않고, Next가 405로 답한다(MCP 명세가 허용한다).
  *
  * 서버와 전송 계층은 요청마다 만들고 따로 닫지 않는다. 밖에서 잡고 있는 참조가 없고, 전송 계층의 유일한 타이머(keep-alive)는

@@ -16,6 +16,7 @@ import { ByokOnlyRoutingError } from '@/shared/lib/byokOnly';
 import { API_STATUS } from './apiResponse';
 import {
     isTruncatedEnvelope,
+    type PublicToolMeta,
     type PublicToolOutcome,
 } from './publicToolOutcome';
 
@@ -38,13 +39,12 @@ export function fail(
     };
 }
 
-/** 캐시 적중 또는 새 생성의 분석 결과를 `unwrap`해 크기 상한을 적용한 성공 결과로 만든다. */
-export function success(
+/** 분석 결과를 `unwrap`해 크기 상한을 적용한 성공 결과로 만든다. */
+export function analysisSuccess(
     kind: string,
     timeframe: Timeframe,
     outcome: Outcome,
-    source: 'cache' | 'fresh',
-    model: ModelId
+    meta: PublicToolMeta
 ): PublicToolOutcome {
     const unwrapped = unwrap(
         kind,
@@ -59,8 +59,19 @@ export function success(
         ok: true,
         data,
         truncated: isTruncatedEnvelope(data),
-        meta: { source, model },
+        meta,
     };
+}
+
+/** 캐시 적중 또는 서버가 새로 만든 분석의 성공 결과. */
+export function success(
+    kind: string,
+    timeframe: Timeframe,
+    outcome: Outcome,
+    source: 'cache' | 'fresh',
+    model: ModelId
+): PublicToolOutcome {
+    return analysisSuccess(kind, timeframe, outcome, { source, model });
 }
 
 /** `unwrap`이 실패 시 돌려주는 `{ error, code }`에서 `code`만 꺼낸다(캐스트 없이). */

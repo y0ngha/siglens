@@ -21,7 +21,12 @@ vi.mock(
 );
 vi.mock('@/features/agent-tools/server/createToolExecutor', () => ({
     availableToolNames: () =>
-        new Set(['search_ticker', 'get_quote', 'run_fresh_analysis']),
+        new Set([
+            'search_ticker',
+            'get_quote',
+            'get_cached_analysis',
+            'run_fresh_analysis',
+        ]),
     createToolExecutor: vi.fn(),
 }));
 vi.mock('@/app/api/v1/executePublicTool', () => ({
@@ -132,12 +137,20 @@ describe('POST /api/v1/mcp', () => {
             expect(client.getInstructions()).toContain('run_fresh_analysis');
         });
 
-        it('get_chart_data를 뺀 도구는 REST와 같은 이름·설명·인자로 낸다', async () => {
+        it('MCP에만 있거나 MCP용으로 고친 도구를 뺀 나머지는 REST와 같은 이름·설명·인자로 낸다', async () => {
             const { tools } = await (await connect()).listTools();
+            const mcpOnly = new Set(['prepare_analysis', 'submit_analysis']);
+            // 이 두 도구는 MCP용으로 설명이나 인자를 고친다.
+            const adapted = new Set([
+                'get_cached_analysis',
+                PUBLIC_API_CHART_DATA.tool,
+            ]);
             const others = tools.filter(
-                tool => tool.name !== PUBLIC_API_CHART_DATA.tool
+                tool => !adapted.has(tool.name) && !mcpOnly.has(tool.name)
             );
-            expect(others).toHaveLength(tools.length - 1);
+            expect(others).toHaveLength(
+                tools.length - adapted.size - mcpOnly.size
+            );
             expect(
                 others.map(({ name, description, inputSchema }) => ({
                     name,
@@ -147,7 +160,7 @@ describe('POST /api/v1/mcp', () => {
                 }))
             ).toEqual(
                 publicApiToolSpecs()
-                    .filter(spec => spec.name !== PUBLIC_API_CHART_DATA.tool)
+                    .filter(spec => !adapted.has(spec.name))
                     .map(spec => ({
                         name: spec.name,
                         description: spec.description,
@@ -166,6 +179,21 @@ describe('POST /api/v1/mcp', () => {
                     .filter(tool => tool.annotations?.readOnlyHint !== true)
                     .map(tool => tool.name)
             ).toEqual(['run_fresh_analysis']);
+        });
+
+        it('get_cached_analysis는 REST 설명에 키를 쓰지 않는 길을 덧붙인다', async () => {
+            const { tools } = await (await connect()).listTools();
+            const cached = tools.find(
+                ({ name }) => name === 'get_cached_analysis'
+            );
+            const rest = publicApiToolSpecs().find(
+                ({ name }) => name === 'get_cached_analysis'
+            );
+            expect(rest?.description).not.toContain('prepare_analysis');
+            expect(cached?.description).toMatch(
+                /technical analysis with prepare_analysis, not run_fresh_analysis/
+            );
+            expect(cached?.description).toContain(rest?.description);
         });
 
         it('get_chart_data는 지표를 골라 적게 하고 크기 상한을 알린다', async () => {
