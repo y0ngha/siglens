@@ -3529,12 +3529,12 @@
                 "ruleBody": "这是仅通过规则计算的得分，没有AI叙述。数据来源：{source}。"
             },
             "ChartContent": {
-                "93c3a3": "图表仅显示常规时段股价。",
                 "d1a23e": "调整面板宽度",
-                "extendedHoursNotice": "阴影区间为盘前和盘后（延长时段）交易。指标和AI分析仅使用常规时段K线。",
+                "extendedHoursNotice": "阴影区间为盘前和盘后（延长时段）交易。指标、AI分析和图表绘制均以常规时段为准。",
                 "f69071": "AI图表分析",
                 "quoteAsOfLoad": "行情以打开页面时为准。",
-                "quoteDelayed": "行情约延迟{v0}分钟。"
+                "quoteDelayed": "行情约延迟{v0}分钟。",
+                "regularSessionBasis": "指标、AI分析和图表绘制均以常规时段为准。"
             },
             "ChartMobileActionBar": {
                 "open": "查看完整分析"

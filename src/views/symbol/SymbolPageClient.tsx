@@ -259,8 +259,9 @@ export function SymbolPageClient({
                     {/* 타임프레임 전환 중엔 새 봉이 올 때까지 이전 차트를 그대로 두고
                         (transition) 그 위를 덮어 "바뀌는 중"임을 즉시 보여준다. */}
                     {isTimeframeSwitching && (
-                        // 모바일은 행이 분석 본문까지 길어, 띠 + 차트 높이만 덮는다(스피너가 화면 밖으로 가지 않게).
-                        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-[calc(var(--symbol-glance-h)+var(--symbol-mobile-chart-h))] items-center justify-center bg-secondary-900/40 md:bottom-0 md:h-auto">
+                        // 행이 차트보다 길다(모바일은 분석 본문, md+는 아래 광고 줄). 차트 높이만 덮어 스피너가 화면 밖으로 가거나
+                        // 광고를 가리지 않게 한다.
+                        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-[calc(var(--symbol-glance-h)+var(--symbol-mobile-chart-h))] items-center justify-center bg-secondary-900/40 md:h-(--symbol-chart-h)">
                             <Spinner size="xl" />
                         </div>
                     )}

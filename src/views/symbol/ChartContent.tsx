@@ -20,6 +20,8 @@ import { useBars } from '@/entities/bars/hooks/useBars';
 import { hasFormingBar } from '@/entities/bars/lib/quantizeBars';
 import { buildTechnicalFacts } from '@/entities/bars/lib/technicalFacts';
 import { useExtendedBars } from '@/entities/extended-bars/hooks/useExtendedBars';
+import { SuppressSymbolBottomAd } from '@/features/ad-slot/model/SymbolBottomAdContext';
+import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import { useAnonAnalysisNudge } from '@/features/analysis-nudge/hooks/useAnonAnalysisNudge';
 import { useSymbolHolding } from '@/features/portfolio-holding/hooks/useSymbolHolding';
 import { deriveChartStatus } from '@/features/share/lib/deriveChartStatus';
@@ -106,6 +108,8 @@ function conclusionStripStatusOf(
 
 /** 분석 영역의 `id` — 모바일 액션 바의 목적지다. */
 const ANALYSIS_SECTION_ID = 'chart-analysis';
+/** 모바일에서 차트와 분석 사이에 오는 광고 자리. 액션 바가 광고를 덮지 않게 이 자리에서 거둔다. */
+const AD_REGION_ID = 'chart-ad';
 
 interface ErrorBannerProps {
     message: string;
@@ -875,7 +879,7 @@ export function ChartContent({
         // 차트 높이에 맞추고 넘치는 분석은 패널 안에서 스크롤한다.
         <div
             ref={rowRef}
-            className="flex w-full flex-col md:flex-row md:items-start"
+            className="flex w-full flex-col md:flex-row md:flex-wrap md:items-start"
         >
             {/* 차트 영역. 모바일은 페이지 한 장이 스크롤한다: 판정 띠(자기 높이), 그 아래 확정 높이
                 (`--symbol-mobile-chart-h`)의 캔들·거래량·안내 상자, 그 아래 분석 영역.
@@ -984,16 +988,14 @@ export function ChartContent({
                         )}
                         <p className="ml-auto text-right text-[10px] text-secondary-500">
                             {/*
-                             * 시간외 안내는 **지금 그려지는 것**과 맞아야 한다. 시간외 봉이 그려지면(미국 주식
-                             * 인트라데이, 토글 켜짐) "차트는 Pre-market, After-market 주가를 반영하지 않습니다"가
-                             * 화면과 모순이라, 음영이 시간외 거래이고 지표·AI 분석은 정규장 봉만 쓴다고 말한다.
-                             * 그 밖(일봉·토글 꺼짐·한국 주식)은 기존 문구다. 암호화폐는 24/7 거래라 장전·장후
-                             * 세션 구분 자체가 없어 두 문구 모두 표시하지 않는다.
+                             * 지표, AI 분석, 작도가 정규장 봉만 본다는 안내다. 시간외 봉이 그려지면(미국 주식 인트라데이, 토글 켜짐)
+                             * 음영이 시간외 거래라는 설명을 앞에 붙인다. 차트에 무엇이 그려지는지("정규장 주가만")는 토글에 따라
+                             * 달라지고 화면이 이미 보여 주므로 말하지 않는다. 암호화폐는 24/7 거래라 정규장이 없어 표시하지 않는다.
                              */}
                             {extendedBars.length > 0
                                 ? t('ChartContent.extendedHoursNotice')
                                 : marketProfile !== 'crypto' &&
-                                  t('ChartContent.93c3a3')}
+                                  t('ChartContent.regularSessionBasis')}
                             {/* 지연 분(分)은 시장 프로파일이 안다(미국·암호화폐 0, 국내 20).
                         예전에는 전 시장에 "최대 15분 지연"을 박아 실시간인 시장에도
                         지연이라고 말했다. */}
@@ -1018,14 +1020,36 @@ export function ChartContent({
                 aria-valuemax={panelMaxWidth}
                 className={cn(
                     // `self-stretch`: 부모 행이 `items-start`라 이게 없으면 높이 0으로
-                    // 접혀 잡을 것이 사라진다. 행의 높이(= 차트·패널 공통의
-                    // `--symbol-chart-h`)를 그대로 덮어, 경계 어디서든 잡아 폭을 조절한다.
+                    // 접혀 잡을 것이 사라진다. 첫 줄의 높이(= 차트·패널 공통의
+                    // `--symbol-chart-h`, 아래 광고 줄은 빼고)를 그대로 덮어, 경계 어디서든 잡아 폭을 조절한다.
                     'border-secondary-700 hover:border-primary-600 focus-visible:border-primary-600 hidden w-1 cursor-col-resize border-l transition-colors outline-none md:block md:self-stretch',
                     isDragging && 'border-primary-500'
                 )}
                 onMouseDown={handleDragStart}
                 onKeyDown={handleKeyDown}
             />
+
+            {/* 광고 — 첫 핵심 블록(판정 띠와 차트) 다음. 모바일은 차트와 분석 사이, md+는 `order-last basis-full`로 차트와
+                패널 줄 아래 한 줄을 통째로 쓴다. 패널 안에는 두지 않는다. 따로 스크롤되는 상자이고 재분석 버튼과 붙는다.
+                한 자리를 CSS로만 옮겨 광고 단위가 페이지에 하나만 있게 한다(두 벌을 두면 한쪽을 숨겨야 한다).
+
+                봉이 없는 차트("차트 데이터가 없어요")는 내용이 없는 화면이라 하단 광고까지 끈다(AdSense 금지).
+
+                위 여백은 광고가 아니라 이 상자가 든다. 액션 바는 이 상자가 화면에 닿을 때 사라지므로, 여백이 안쪽에 있으면
+                광고가 보이기도 전에 바가 없어진다. 광고가 없으면(Pro 등) 여백도 없다. */}
+            <div
+                id={AD_REGION_ID}
+                className="not-empty:mt-8 md:order-last md:basis-full"
+            >
+                {bars.length > 0 ? (
+                    <AdSlot
+                        placement="symbol-content"
+                        className="mx-4 mt-0 mb-4 md:mb-0"
+                    />
+                ) : (
+                    <SuppressSymbolBottomAd />
+                )}
+            </div>
 
             {/* 모바일은 차트 아래에 그대로 흐르는 블록이다(안쪽 스크롤 없음).
                 md+: 차트와 같은 `--symbol-chart-h`로 높이를 확정하고, 넘치는 분석은 패널
@@ -1065,6 +1089,7 @@ export function ChartContent({
             {showsActionBar && (
                 <ChartMobileActionBar
                     targetId={ANALYSIS_SECTION_ID}
+                    hideAtId={AD_REGION_ID}
                     askAiLink={mobileAskAiLink}
                 />
             )}

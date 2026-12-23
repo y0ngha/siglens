@@ -143,13 +143,16 @@ vi.mock('@/widgets/fear-greed/FearGreedPage', () => ({
         hideSelfNormWarning?: boolean;
         hideSampleFooter?: boolean;
         hasSeed?: boolean;
+        afterGaugeSlot?: React.ReactNode;
     }) => (
         <div
             data-testid="fear-greed-gauge"
             data-has-seed={String(props.hasSeed)}
             data-hide-self-norm={String(props.hideSelfNormWarning === true)}
             data-hide-sample-footer={String(props.hideSampleFooter === true)}
-        />
+        >
+            {props.afterGaugeSlot}
+        </div>
     ),
 }));
 vi.mock('@/features/ad-slot/model/SymbolBottomAdContext', () => ({
@@ -356,7 +359,7 @@ describe('SymbolFearGreedPage — SSR factor summary wiring', () => {
         expect(gauge).toHaveAttribute('data-hide-sample-footer', 'true');
     });
 
-    it('광고는 게이지 다음, 요인 요약 앞에 둔다', async () => {
+    it('광고는 게이지 컴포넌트의 점수 다음 자리로 넘긴다', async () => {
         mockGetQuantizedBarsStatic.mockResolvedValue(BARS_WITH_DATA);
 
         render(
@@ -367,17 +370,7 @@ describe('SymbolFearGreedPage — SSR factor summary wiring', () => {
 
         const ad = screen.getByTestId('ad-slot');
         expect(ad).toHaveAttribute('data-placement', 'fear-greed');
-        const gauge = screen.getByTestId('fear-greed-gauge');
-        const summary = screen
-            .getByText(/AAPL 공포 탐욕 지수 요약/)
-            .closest('section') as Element;
-        expect(
-            gauge.compareDocumentPosition(ad) & Node.DOCUMENT_POSITION_FOLLOWING
-        ).toBeTruthy();
-        expect(
-            ad.compareDocumentPosition(summary) &
-                Node.DOCUMENT_POSITION_FOLLOWING
-        ).toBeTruthy();
+        expect(screen.getByTestId('fear-greed-gauge')).toContainElement(ad);
     });
 
     it('점수가 있으면 공통 하단 광고를 끄지 않는다', async () => {
@@ -598,13 +591,9 @@ describe('SymbolFearGreedPage — 시장 지수 링크', () => {
         expect(card).toHaveAttribute('data-symbol', 'AAPL');
         expect(card).toHaveAttribute('data-name', 'Apple Inc.');
         const gauge = screen.getByTestId('fear-greed-gauge');
-        const ad = screen.getByTestId('ad-slot');
         expect(
             gauge.compareDocumentPosition(card) &
                 Node.DOCUMENT_POSITION_FOLLOWING
-        ).toBeTruthy();
-        expect(
-            card.compareDocumentPosition(ad) & Node.DOCUMENT_POSITION_FOLLOWING
         ).toBeTruthy();
     });
 

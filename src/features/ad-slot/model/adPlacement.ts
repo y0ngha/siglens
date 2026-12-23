@@ -5,10 +5,19 @@ import {
 } from '@/shared/lib/adsense';
 
 /**
- * 광고 자리. `symbol-bottom`은 `/[symbol]` 9개 탭 공통(관련 종목 칩 뒤), `fear-greed`는 게이지 다음,
- * `news`는 AI 뉴스 요약 다음, `guide`는 가이드 글 본문 앞부분 다음이다. 모두 첫 화면 아래나 끝 근처다.
+ * 광고 자리. `symbol-content`는 하단 광고까지 스크롤이 긴 종목 탭(차트·펀더멘털·재무제표·수급·옵션)의 첫
+ * 핵심 블록 다음, `symbol-bottom`은 `/[symbol]` 9개 탭 공통(관련 종목 칩 뒤), `fear-greed`는 현재 점수
+ * 게이지 다음, `news`는 뉴스 목록 다음, `guide`는 가이드 글 본문 앞부분 다음이다.
+ *
+ * 맨 위(본문 앞)에는 두지 않는다. 광고는 첫 사람 입력 뒤에 요청하므로 맨 위 자리는 빈 상자로 지나가고,
+ * 본문을 첫 화면 밖으로 민다.
  */
-export type AdPlacement = 'symbol-bottom' | 'fear-greed' | 'news' | 'guide';
+export type AdPlacement =
+    | 'symbol-content'
+    | 'symbol-bottom'
+    | 'fear-greed'
+    | 'news'
+    | 'guide';
 
 export interface AdSize {
     readonly width: number;
@@ -40,6 +49,11 @@ const BANNER = {
 } as const;
 
 export const AD_PLACEMENTS: Readonly<Record<AdPlacement, AdPlacementConfig>> = {
+    'symbol-content': {
+        ...BANNER,
+        slotId: ADSENSE_SLOTS.SYMBOL_CONTENT,
+        load: 'lazy',
+    },
     'symbol-bottom': {
         ...BANNER,
         slotId: ADSENSE_SLOTS.SYMBOL_BOTTOM,

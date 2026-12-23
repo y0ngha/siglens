@@ -20,6 +20,7 @@ import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { getProfileResilient } from '@/entities/ticker/server/getProfileResilient';
+import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import {
     flagNoindexDegradedRender,
     shortenRevalidateForRuntimeDegrade,
@@ -281,6 +282,9 @@ export default async function FundamentalPage({ params }: Props) {
                     남는 경계는 클라 위젯 `FundamentalAiSummary`의 것 하나뿐이다
                     (`src/__tests__/guards/serverDataSuspenseBoundaries.test.ts`). */}
                 <ProfileSection symbol={upper} locale={locale} />
+
+                {/* 광고 — 요약과 회사 소개를 읽은 뒤. 사실 카드는 비면 그려지지 않으므로 늘 내용이 있는 프로필 뒤에 둔다. */}
+                <AdSlot placement="symbol-content" />
 
                 {/* AI 위젯은 클라 훅으로 데이터를 받아 ISR HTML에 골격만 남긴다 — 크롤러가 읽는 AI
                     문장은 이 스냅샷 산문뿐이다. */}

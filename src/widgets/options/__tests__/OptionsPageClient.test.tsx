@@ -15,6 +15,12 @@ vi.mock('@/features/symbol-model/hooks/useAnalysisSettingsHydrated', () => ({
     useAnalysisSettingsHydrated: () => true,
 }));
 
+vi.mock('@/features/ad-slot/ui/AdSlot', () => ({
+    AdSlot: ({ placement }: { placement: string }) => (
+        <div data-testid="ad-slot" data-placement={placement} />
+    ),
+}));
+
 vi.mock('@/shared/ui/CrossLinkCards', () => ({
     CrossLinkCards: () => <div data-testid="cross-links" />,
 }));
@@ -433,5 +439,25 @@ describe('OptionsPageClient', () => {
         );
         expect(screen.getByTestId('chain-table')).toBeInTheDocument();
         expect(screen.getByTestId('cross-links')).toBeInTheDocument();
+    });
+
+    it('광고는 핵심 지표 다음, 행사가별 차트 앞에 둔다', () => {
+        render(
+            <OptionsPageClient
+                symbol="AAPL"
+                companyName="Apple"
+                snapshot={SNAPSHOT}
+                slots={SLOTS}
+            />
+        );
+
+        const ad = screen.getByTestId('ad-slot');
+        expect(ad).toHaveAttribute('data-placement', 'symbol-content');
+        expect(ad.previousElementSibling).toBe(
+            screen.getByTestId('metrics-row')
+        );
+        expect(ad.nextElementSibling).toContainElement(
+            screen.getByTestId('oi-chart')
+        );
     });
 });

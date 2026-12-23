@@ -376,27 +376,27 @@ describe('ChartContent', () => {
         expect(separator.getAttribute('aria-label')).toBe('패널 너비 조절');
     });
 
-    it('renders the disclaimer text for equity (default)', () => {
-        render(<ChartContent {...defaultProps} />);
-        expect(screen.getByText(/차트에는 정규장 주가만 나와요/)).toBeDefined();
-    });
+    describe('정규장 기준 안내 — 자산군 게이팅', () => {
+        it.each(['us-equity', 'kr-equity'] as const)(
+            '%s는 지표, AI 분석, 작도가 정규장 기준이라고 말한다',
+            marketProfile => {
+                render(
+                    <ChartContent
+                        {...defaultProps}
+                        marketProfile={marketProfile}
+                    />
+                );
+                expect(
+                    screen.getByText(
+                        /지표, AI 분석, 차트 작도는 모두 정규장 기준이에요/
+                    )
+                ).toBeInTheDocument();
+            }
+        );
 
-    describe('Pre-market/After-market 면책 문구 — 자산군 게이팅', () => {
-        it('equity(기본값)에서는 Pre-market/After-market 문구를 렌더한다', () => {
-            render(
-                <ChartContent {...defaultProps} marketProfile="us-equity" />
-            );
-            expect(
-                screen.getByText(/차트에는 정규장 주가만 나와요/)
-            ).toBeDefined();
-        });
-
-        it('crypto에서는 Pre-market/After-market 문구를 렌더하지 않는다', () => {
-            // 암호화폐는 24/7 거래 — 장전/장후 세션이 없으므로 면책 문구가 사실과 다르다.
+        it('crypto는 정규장이 없어 말하지 않는다', () => {
             render(<ChartContent {...defaultProps} marketProfile="crypto" />);
-            expect(
-                screen.queryByText(/차트에는 정규장 주가만 나와요/)
-            ).toBeNull();
+            expect(screen.queryByText(/정규장/)).toBeNull();
         });
     });
 

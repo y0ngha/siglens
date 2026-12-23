@@ -3,9 +3,12 @@ import { koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { ChartMobileActionBar } from '@/views/symbol/ui/chart/ChartMobileActionBar';
 
-const visibility = vi.hoisted(() => ({ value: true }));
+const visibility = vi.hoisted(() => ({ value: true, observed: '' }));
 vi.mock('@/views/symbol/hooks/useChartActionBarVisible', () => ({
-    useChartActionBarVisible: () => visibility.value,
+    useChartActionBarVisible: (id: string) => {
+        visibility.observed = id;
+        return visibility.value;
+    },
 }));
 
 const scrollIntoView = vi.fn();
@@ -16,6 +19,7 @@ function renderBar() {
             <div id="target" tabIndex={-1} />
             <ChartMobileActionBar
                 targetId="target"
+                hideAtId="ad"
                 askAiLink={<a href="https://ai.example">ask</a>}
             />
         </>
@@ -43,6 +47,13 @@ describe('ChartMobileActionBar', () => {
 
         expect(openLink()).toHaveAttribute('href', '#target');
         expect(screen.getByRole('link', { name: 'ask' })).toBeInTheDocument();
+    });
+
+    // 바가 광고를 덮거나 바의 버튼이 광고에 붙으면 실수 클릭이 된다.
+    it('goes away at the ad region above the analysis section', () => {
+        renderBar();
+
+        expect(visibility.observed).toBe('ad');
     });
 
     it('renders nothing focusable while hidden', () => {

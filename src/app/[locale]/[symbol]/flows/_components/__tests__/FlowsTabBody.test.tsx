@@ -30,6 +30,11 @@ vi.mock('@/widgets/investor-flows/InvestorFlowsContent', () => ({
         </div>
     ),
 }));
+vi.mock('@/features/ad-slot/ui/AdSlot', () => ({
+    AdSlot: ({ placement }: { placement: string }) => (
+        <div data-testid="ad-slot" data-placement={placement} />
+    ),
+}));
 vi.mock('@/widgets/investor-flows/InvestorFlowsSummary', () => ({
     InvestorFlowsSummary: ({ symbol }: { symbol: string }) => (
         <div data-testid="ai-summary" data-symbol={symbol} />
@@ -105,23 +110,34 @@ describe('FlowsTabBody', () => {
         expect(empty.dataset.shortCollecting).toBe('true');
     });
 
-    it('한국 종목은 AI 해석을 본문의 점수 카드 아래 자리에 넘긴다', () => {
+    it('한국 종목은 광고와 그다음 AI 해석을 본문의 점수 카드 아래 자리에 넘긴다', () => {
         const { container } = render(
             <FlowsTabBody flows={flows({})} symbol="005930.KS" krListing />
         );
 
-        expect(order(container)).toEqual(['kr-content', 'ai-summary']);
+        expect(order(container)).toEqual([
+            'kr-content',
+            'ad-slot',
+            'ai-summary',
+        ]);
+        expect(screen.getByTestId('ad-slot').dataset.placement).toBe(
+            'symbol-content'
+        );
         expect(screen.getByTestId('ai-summary').dataset.symbol).toBe(
             '005930.KS'
         );
     });
 
-    it('미국 종목도 AI 해석을 본문의 점수 카드 아래 자리에 넘긴다', () => {
+    it('미국 종목도 광고와 그다음 AI 해석을 본문의 점수 카드 아래 자리에 넘긴다', () => {
         const { container } = render(
             <FlowsTabBody flows={flows({})} symbol="AAPL" krListing={false} />
         );
 
-        expect(order(container)).toEqual(['us-content', 'ai-summary']);
+        expect(order(container)).toEqual([
+            'us-content',
+            'ad-slot',
+            'ai-summary',
+        ]);
         expect(screen.getByTestId('us-content').dataset.finra).toBe('true');
     });
 });

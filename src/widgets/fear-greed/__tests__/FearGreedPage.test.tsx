@@ -370,4 +370,37 @@ describe('FearGreedPage', () => {
             });
         });
     });
+
+    describe('afterGaugeSlot (현재 점수 다음 자리)', () => {
+        const slot = <div data-testid="slot" />;
+
+        it('기간별 비교와 그룹 점수 사이에 그린다', () => {
+            mockUseFearGreedFromSymbol.mockReturnValue({
+                snapshot: baseSnapshot,
+                history: [],
+                dataUpdatedAt: SEED_UPDATED_AT,
+            });
+            const { getByTestId, getByRole } = render(
+                <FearGreedPage symbol="NVDA" afterGaugeSlot={slot} />
+            );
+
+            const wrapper = getByTestId('slot').parentElement;
+            const groups = getByRole('heading', { name: /수급 그룹/ });
+            expect(wrapper?.previousElementSibling?.tagName).toBe('SECTION');
+            expect(wrapper?.nextElementSibling).toContainElement(groups);
+        });
+
+        it('점수가 없으면 그리지 않는다', () => {
+            mockUseFearGreedFromSymbol.mockReturnValue({
+                snapshot: null,
+                history: [],
+                dataUpdatedAt: SEED_UPDATED_AT,
+            });
+            const { queryByTestId } = render(
+                <FearGreedPage symbol="NVDA" afterGaugeSlot={slot} />
+            );
+
+            expect(queryByTestId('slot')).toBeNull();
+        });
+    });
 });
