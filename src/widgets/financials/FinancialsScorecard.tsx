@@ -39,22 +39,29 @@ export function FinancialsScorecard({
         'widgets.financials.compositeSummaryAxis'
     );
     const { composite } = scorecard;
-    // core의 `composite.summaryKo`는 한국어 고정이라, core가 함께 주는 축 키(`strongestAxis`·`weakestAxis`)로
-    // 로케일 문장을 그린다.
-    const summaryAxes = {
-        top: composite.strongestAxis,
-        topGrade: scorecard[composite.strongestAxis].grade,
-        bottom: composite.weakestAxis,
-        bottomGrade: scorecard[composite.weakestAxis].grade,
-    };
-    // 자료가 있는 축이 하나뿐이면 core는 자료가 없는 축을 `weakestAxis`로 준다. 그 축을 "주의(F)"로 읽히게 하지 않는다.
-    const hasUnscoredBottom =
-        scorecard[composite.weakestAxis].insufficientData === true;
     const summaryAxisLabel = {
         growth: tSummaryAxis('growth'),
         quality: tSummaryAxis('quality'),
         solvency: tSummaryAxis('solvency'),
         cash: tSummaryAxis('cash'),
+    };
+    /**
+     * 게이지 아래 문장. core의 `composite.summaryKo`는 한국어 고정이라, core가 함께 주는 축 키로 로케일 문장을 만든다. 자료가 있는
+     * 축이 하나뿐이면 core는 자료가 없는 축을 `weakestAxis`로 주므로, 그 축을 "주의(F)"로 읽히게 하지 않는다.
+     */
+    const summarize = (): string => {
+        if (composite.insufficientData)
+            return t('scorecardInsufficient.composite');
+        const strongest = scorecard[composite.strongestAxis];
+        const weakest = scorecard[composite.weakestAxis];
+        const named = {
+            top: summaryAxisLabel[composite.strongestAxis],
+            topGrade: strongest.grade,
+            bottom: summaryAxisLabel[composite.weakestAxis],
+        };
+        return weakest.insufficientData
+            ? t('scorecardInsufficient.summary', named)
+            : t('compositeSummary', { ...named, bottomGrade: weakest.grade });
     };
 
     return (
@@ -70,36 +77,11 @@ export function FinancialsScorecard({
             </h2>
 
             <div className="mb-8">
-                {composite.insufficientData ? (
-                    <CompositeGradeGauge
-                        score={null}
-                        grade={null}
-                        summary={t('scorecardInsufficient.composite')}
-                    />
-                ) : (
-                    <CompositeGradeGauge
-                        score={composite.score}
-                        grade={composite.grade}
-                        summary={
-                            hasUnscoredBottom
-                                ? t('scorecardInsufficient.summary', {
-                                      top: summaryAxisLabel[summaryAxes.top],
-                                      topGrade: summaryAxes.topGrade,
-                                      bottom: summaryAxisLabel[
-                                          summaryAxes.bottom
-                                      ],
-                                  })
-                                : t('compositeSummary', {
-                                      top: summaryAxisLabel[summaryAxes.top],
-                                      topGrade: summaryAxes.topGrade,
-                                      bottom: summaryAxisLabel[
-                                          summaryAxes.bottom
-                                      ],
-                                      bottomGrade: summaryAxes.bottomGrade,
-                                  })
-                        }
-                    />
-                )}
+                <CompositeGradeGauge
+                    score={composite.insufficientData ? null : composite.score}
+                    grade={composite.insufficientData ? null : composite.grade}
+                    summary={summarize()}
+                />
             </div>
 
             {/* 모바일은 한 열이다. 두 열이면 카드가 133~170px로 좁아져 "수익성과 / 질", "영업이익 / 성장률"처럼
