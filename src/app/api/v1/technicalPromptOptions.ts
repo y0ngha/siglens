@@ -1,26 +1,16 @@
 import 'server-only';
-import type {
-    AnalysisHandoffOptions,
-    KrxTickTable,
-    Timeframe,
-} from '@y0ngha/siglens-core';
-import type { ApiKeyPrincipal } from '@/entities/siglens-api-key/model';
+import type { AnalysisHandoffOptions } from '@y0ngha/siglens-core';
 import { loadTechnicalAnalysisInputs } from '@/features/agent-tools/server/freshAnalysis/freshAnalysisInputs';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { benchmarkFor } from '@/shared/config/marketProfile/benchmark';
 import { getDescriptor } from '@/shared/config/marketProfile/registry';
-import type { MarketProfileId } from '@/shared/config/marketProfile/types';
-import type { Locale } from '@/shared/i18n/locales';
+import type { ClientAnalysisRequest } from './clientAnalysisRequest';
 
 /** `loadTechnicalPromptOptions`의 입력. 종목 정보는 호출부가 이미 찾아 둔 값이다. */
-export interface TechnicalPromptRequest {
-    readonly symbol: string;
-    readonly timeframe: Timeframe;
-    readonly locale: Locale;
-    readonly principal: ApiKeyPrincipal;
-    readonly profile: MarketProfileId;
-    readonly fmpSymbol: string | undefined;
-    readonly krxTickTable: KrxTickTable | undefined;
+interface TechnicalPromptRequest extends Omit<
+    ClientAnalysisRequest,
+    'kind' | 'companyName'
+> {
     /** 보유종목 조회 실패 로그의 머리말. */
     readonly logTag: string;
 }

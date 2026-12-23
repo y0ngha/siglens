@@ -257,6 +257,32 @@ export async function searchNaverNews(
 }
 
 /**
+ * 실패를 던지는 네이버 뉴스 검색. "기사 없음"과 "가져오지 못함"을 구분해 알려야 하는 호출부(최신 기사 도구)용이다.
+ * {@link searchNaverNews}는 둘 다 `[]`로 돌려준다.
+ */
+export async function searchNaverNewsOrThrow(
+    query: string,
+    display: number,
+    sort: NaverSearchSort
+): Promise<NaverNewsItem[]> {
+    const creds = credentials();
+    if (!creds) throw new Error('naver news credentials are missing');
+    const outcome = await requestNaver<NaverNewsItem>(
+        NAVER_NEWS_ENDPOINT,
+        {
+            query,
+            display: String(Math.min(display, NAVER_MAX_DISPLAY)),
+            sort,
+        },
+        creds
+    );
+    if (outcome.ok) return outcome.items;
+    throw new Error(
+        `naver news ${outcome.kind}${outcome.status === undefined ? '' : ` ${outcome.status}`}`
+    );
+}
+
+/**
  * 네이버 웹문서 검색 1회 — 정부·기관·기업 페이지처럼 뉴스가 아닌 한국어 웹을 위한
  * 보조 경로(에이전트 `web_search`). 뉴스와 같은 계약(절대 throw하지 않음). 로그는
  * `/news/kr` 알람 필터(`non-OK response`)와 겹치지 않는 문구를 쓴다 — 이 경로의

@@ -2,10 +2,8 @@ import 'server-only';
 import type { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js';
 import {
     completeAnalysisHandoff,
-    prepareAnalysisHandoff,
-    TOOL_TIMEOUT_MS,
     validateArgs,
-    type AnalysisHandoff,
+    type CompleteAnalysisHandoffResult,
     type JsonSchemaObject,
     type Timeframe,
 } from '@y0ngha/siglens-core';
@@ -13,25 +11,36 @@ import type { ApiKeyPrincipal } from '@/entities/siglens-api-key/model';
 import {
     readClientAnalysis,
     saveClientAnalysis,
+    saveClientAxisResult,
+    type ClientAnalysisRecord,
+    type ClientAnalysisSubject,
 } from '@/entities/siglens-api-key/server/clientAnalysisStore';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
+import { correctKrSymbolSuffix } from '@/entities/ticker/server/koreanNameStore';
 import { resolveAssetInfoOrNull } from '@/entities/ticker/server/resolveAssetInfo';
 import { resolveKrxTickTable } from '@/entities/ticker/server/resolveKrxTickTable';
-import { DEFAULT_TIMEFRAME } from '@/features/agent-tools/server/freshAnalysis/runFreshAnalysis';
-import { TIMEFRAMES } from '@/shared/config/market';
+import { DEFAULT_TIMEFRAME, TIMEFRAMES } from '@/shared/config/market';
 import { PUBLIC_API_CLIENT_ANALYSIS } from '@/shared/config/publicApi';
 import { isAdmissibleSymbolShape } from '@/shared/config/ticker';
-import { SECONDS_PER_MINUTE } from '@/shared/config/time';
+import { SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { Locale } from '@/shared/i18n/locales';
-import { runWithoutServerLlm } from '@/shared/lib/serverLlmPolicy';
-import { withTimeout } from '@/shared/lib/withTimeout';
+import {
+    CLIENT_ANALYSIS_KINDS,
+    isClientAnalysisKind,
+    usesTimeframe,
+    type ClientAnalysisKind,
+} from '@/shared/lib/clientAnalysisKinds';
 import { API_STATUS } from './apiResponse';
 import { invalidArgs } from './callPublicTool';
+import {
+    prepareClientAnalysis,
+    type PreparedPrompt,
+} from './clientAnalysisPrepare';
 import { analysisSuccess, fail, type Failure } from './freshAnalysisOutcomes';
 import { toCallToolResult } from './mcpResult';
 import { decideRateLimit } from './rateLimitHeaders';
-import { loadTechnicalPromptOptions } from './technicalPromptOptions';
+import { runWithinToolLimit } from './runWithinToolLimit';
 
 export const PREPARE_ANALYSIS_TOOL = 'prepare_analysis';
 export const SUBMIT_ANALYSIS_TOOL = 'submit_analysis';
@@ -40,6 +49,10 @@ const LOG_TAG = `[api/v1/mcp] ${PREPARE_ANALYSIS_TOOL}`;
 
 const STATE_TTL_MINUTES =
     PUBLIC_API_CLIENT_ANALYSIS.stateTtlSeconds / SECONDS_PER_MINUTE;
+const RESULT_TTL_HOURS =
+    PUBLIC_API_CLIENT_ANALYSIS.resultTtlSeconds / SECONDS_PER_HOUR;
+const INTRADAY_RESULT_TTL_MINUTES =
+    PUBLIC_API_CLIENT_ANALYSIS.intradayResultTtlSeconds / SECONDS_PER_MINUTE;
 
 const PREPARE_SCHEMA = {
     type: 'object',
@@ -49,10 +62,17 @@ const PREPARE_SCHEMA = {
             description:
                 'Ticker symbol as used on SIGLENS (e.g. AAPL, 005930.KS, BTCUSD). Use search_ticker first when unsure.',
         },
+        kind: {
+            type: 'string',
+            enum: CLIENT_ANALYSIS_KINDS,
+            description:
+                'Which analysis to write. Default technical. Crypto has technical, news and overall only. congress covers US stocks only.',
+        },
         timeframe: {
             type: 'string',
             enum: TIMEFRAMES,
-            description: 'Bar interval of the analysis. Default 1Day.',
+            description:
+                'Bar interval, for technical and overall only. Default 1Day.',
         },
     },
     required: ['symbol'],
@@ -82,9 +102,13 @@ export const CLIENT_ANALYSIS_TOOLS: readonly Tool[] = [
     {
         name: PREPARE_ANALYSIS_TOOL,
         description: [
-            'Start a technical chart analysis that you write yourself, with the prompt SIGLENS gives its own model. No API key is spent.',
+            'Start a SIGLENS analysis that you write yourself, with the prompt SIGLENS gives its own model. No API key is spent.',
             '',
-            `The result holds an analysis id, instructions, the market data and the JSON schema of the answer. Write the answer from them alone, then call ${SUBMIT_ANALYSIS_TOOL}. The result is long (over 100,000 characters) and the id works for ${STATE_TTL_MINUTES} minutes.`,
+            `The result holds an analysis id, instructions, the data and the JSON schema of the answer. Write the answer from them alone, then call ${SUBMIT_ANALYSIS_TOOL}. The result is long (a technical one is over 100,000 characters) and the id works for ${STATE_TTL_MINUTES} minutes.`,
+            '',
+            `- \`overall\` is written from the technical, fundamental, news and options analyses: the ones you submitted in the last ${RESULT_TTL_HOURS} hours (${INTRADAY_RESULT_TTL_MINUTES} minutes for technical below 1Day) or the ones stored on SIGLENS. The result says which it used, with the time each was made when that is known. \`analysis_inputs_missing\` lists the ones to prepare and submit first.`,
+            '- `news` fetches the newest articles and adds the ones SIGLENS has stored.',
+            '- `options` covers the main expirations up to about 6 months.',
         ].join('\n'),
         inputSchema: {
             ...PREPARE_SCHEMA,
@@ -104,7 +128,7 @@ export const CLIENT_ANALYSIS_TOOLS: readonly Tool[] = [
     {
         name: SUBMIT_ANALYSIS_TOOL,
         description: [
-            `Finish an analysis started with ${PREPARE_ANALYSIS_TOOL}. SIGLENS checks the prices and patterns, fills in the risk level, the trend and the indicator cards from its own calculations, and returns the final analysis. Report that result to the user, not your draft.`,
+            `Finish an analysis started with ${PREPARE_ANALYSIS_TOOL}. SIGLENS checks it and returns the final analysis. For a technical analysis it also corrects the prices and patterns, and fills in the risk level, the trend and the indicator cards from its own calculations. Report the returned analysis to the user, not your draft.`,
             '',
             'On `invalid_answer`, fix what the message says and submit again with the same id. Only you receive the result. It is not published on SIGLENS.',
         ].join('\n'),
@@ -128,6 +152,7 @@ export const CLIENT_ANALYSIS_TOOLS: readonly Tool[] = [
     },
 ];
 
+/** 이 이름이 클라이언트 모델이 쓰는 분석 도구인가. MCP 서버가 REST 도구보다 먼저 가려낸다. */
 export function isClientAnalysisTool(name: string): boolean {
     return CLIENT_ANALYSIS_TOOLS.some(tool => tool.name === name);
 }
@@ -137,20 +162,35 @@ interface ClientAnalysisContext {
     readonly locale: Locale;
 }
 
+/** 안내 문장에 쓰는 분석의 이름. */
+const ANALYSIS_TITLES: Readonly<Record<ClientAnalysisKind, string>> = {
+    technical: 'technical analysis',
+    overall: 'overall analysis',
+    news: 'news analysis',
+    options: 'options analysis',
+    fundamental: 'fundamental analysis',
+    financials: 'financial statements analysis',
+    congress: 'congressional trades analysis',
+    investorFlows: 'investor flows analysis',
+};
+
 /**
  * 프롬프트는 JSON 봉투에 넣지 않고 글 그대로 싣는다. 이스케이프된 긴 문자열은 클라이언트 모델이 읽기 어렵고 토큰도 더 든다.
+ * 다른 도구의 크기 상한(`PUBLIC_API_MCP.maxResultChars`)도 거치지 않는다. 잘리면 분석을 쓸 수 없고, 도구의 `_meta`가 더 큰
+ * 상한(`maxPromptChars`)을 클라이언트에 따로 알린다.
  */
 function promptResult(
     id: string,
-    symbol: string,
-    timeframe: Timeframe,
-    handoff: AnalysisHandoff
+    { symbol, kind, timeframe }: ClientAnalysisSubject,
+    handoff: PreparedPrompt
 ): CallToolResult {
+    const bars = usesTimeframe(kind) ? ` on ${timeframe} bars` : '';
     const sections = [
         [
             `analysis_id: ${id}`,
             '',
-            `Write the SIGLENS technical analysis of ${symbol} on ${timeframe} bars yourself. Follow INSTRUCTIONS as the rules for the answer and do what REQUEST asks, using only the data in it. Then call ${SUBMIT_ANALYSIS_TOOL} with this analysis_id and, as \`answer\`, one JSON object that follows RESPONSE SCHEMA. Do not show that JSON to the user.`,
+            `Write the SIGLENS ${ANALYSIS_TITLES[kind]} of ${symbol}${bars} yourself. Follow INSTRUCTIONS as the rules for the answer and do what REQUEST asks, using only the data in it. Then call ${SUBMIT_ANALYSIS_TOOL} with this analysis_id and, as \`answer\`, one JSON object that follows RESPONSE SCHEMA. Do not show that JSON to the user.`,
+            ...(handoff.notes === undefined ? [] : ['', handoff.notes]),
         ].join('\n'),
         `# INSTRUCTIONS\n\n${handoff.system}`,
         `# REQUEST\n\n${handoff.prompt}`,
@@ -171,8 +211,8 @@ async function prepare(
 
     const validated = validateArgs(PREPARE_SCHEMA, args);
     if (!validated.ok) return refuse(invalidArgs(validated.issues));
-    const symbol = String(validated.value.symbol).toUpperCase();
-    if (!isAdmissibleSymbolShape(symbol))
+    const requested = String(validated.value.symbol).toUpperCase();
+    if (!isAdmissibleSymbolShape(requested))
         return refuse(
             fail(
                 API_STATUS.badRequest,
@@ -180,6 +220,9 @@ async function prepare(
                 'A symbol argument is not a valid ticker shape.'
             )
         );
+    const kind = validated.value.kind ?? 'technical';
+    if (!isClientAnalysisKind(kind))
+        return refuse(invalidArgs([{ path: 'kind', message: 'unknown kind' }]));
     // 안전한 캐스트: `PREPARE_SCHEMA`의 열거가 `TIMEFRAMES`라 검증을 통과한 값은 그중 하나다.
     const timeframe =
         (validated.value.timeframe as Timeframe | undefined) ??
@@ -187,78 +230,95 @@ async function prepare(
     const limit = await decideRateLimit(principal.userId, 'data');
     if (!limit.ok) return refuse(limit);
 
-    const build = async (): Promise<CallToolResult> => {
-        const [profile, asset, krxTickTable] = await Promise.all([
-            resolveMarketProfile(symbol),
-            resolveAssetInfoOrNull(symbol, PREPARE_ANALYSIS_TOOL),
-            resolveKrxTickTable(symbol),
-        ]);
-        const handoff = await prepareAnalysisHandoff(
-            symbol,
-            asset?.name ?? symbol,
-            timeframe,
-            asset?.fmpSymbol,
-            await loadTechnicalPromptOptions({
+    return runWithinToolLimit(
+        PREPARE_ANALYSIS_TOOL,
+        { symbol: requested, kind, timeframe },
+        async () => {
+            const symbol = await correctKrSymbolSuffix(requested);
+            const [profile, asset, krxTickTable] = await Promise.all([
+                resolveMarketProfile(symbol),
+                resolveAssetInfoOrNull(symbol, PREPARE_ANALYSIS_TOOL),
+                resolveKrxTickTable(symbol),
+            ]);
+            const subject: ClientAnalysisSubject = {
                 symbol,
+                kind,
                 timeframe,
                 locale,
-                principal,
-                profile,
-                fmpSymbol: asset?.fmpSymbol,
-                krxTickTable,
-                logTag: LOG_TAG,
-            })
-        );
-        if (handoff.status === 'error') {
-            const { tier, allowedTimeframes } = handoff.error;
-            return refuse(
-                fail(
-                    API_STATUS.forbidden,
-                    'timeframe_not_allowed',
-                    'This timeframe is not available for the account tier.',
-                    { tier, allowedTimeframes }
-                )
+            };
+            const prepared = await prepareClientAnalysis(
+                {
+                    ...subject,
+                    principal,
+                    profile,
+                    companyName: asset?.name ?? symbol,
+                    fmpSymbol: asset?.fmpSymbol,
+                    krxTickTable,
+                },
+                LOG_TAG
             );
+            if ('ok' in prepared) return refuse(prepared);
+            const id = await saveClientAnalysis(principal.userId, {
+                ...subject,
+                state: prepared.state,
+            });
+            return promptResult(id, subject, prepared);
         }
-        if (handoff.dataAsOf === null)
-            return refuse(
-                fail(
-                    API_STATUS.notFound,
-                    'bars_not_found',
-                    'No price bars exist for this symbol and timeframe.'
-                )
-            );
-        const id = await saveClientAnalysis(principal.userId, {
-            symbol,
-            timeframe,
-            state: handoff.state,
-        });
-        return promptResult(id, symbol, timeframe, handoff);
-    };
-    // 회사명 번역이 사이트의 LLM 키를 쓰지 않게 막는다(`executePublicTool`과 같은 규칙).
-    const work = runWithoutServerLlm(build);
-    const result = await withTimeout<CallToolResult | 'timeout'>(
-        work,
-        TOOL_TIMEOUT_MS.free,
-        'timeout'
     );
-    if (result !== 'timeout') return result;
-    console.warn(LOG_TAG, 'timed out', { symbol, timeframe });
-    // `work`는 뒤에서 계속 돈다. 응답을 이미 보낸 뒤의 실패도 기록에 남긴다.
-    work.catch((error: unknown) =>
+}
+
+type CompletedAnalysis = Extract<
+    CompleteAnalysisHandoffResult,
+    { status: 'done' }
+>;
+
+/** 종합 분석의 재료가 되는 네 종류만 보관한다. 실패해도 이미 끝난 분석은 돌려준다. */
+async function keepForOverall(
+    userId: string,
+    { symbol, timeframe, locale }: ClientAnalysisRecord,
+    completed: CompletedAnalysis
+): Promise<void> {
+    const subject = { symbol, timeframe, locale };
+    try {
+        switch (completed.kind) {
+            case 'technical':
+                // 등급에 맞춰 거르기 전의 분석이다. 결과로 돌려주지는 않지만 종합 프롬프트에는 실리므로, 잠긴 항목이 있는 등급(free)의
+                // 회원도 거기서 볼 수 있다. 지정 회원만 쓰는 동안은 그대로 두고, 전체 출시 전에 다시 정해야 한다.
+                return await saveClientAxisResult(
+                    userId,
+                    { ...subject, kind: completed.kind },
+                    completed.unfilteredResult
+                );
+            case 'fundamental':
+                return await saveClientAxisResult(
+                    userId,
+                    { ...subject, kind: completed.kind },
+                    completed.result
+                );
+            case 'news':
+                return await saveClientAxisResult(
+                    userId,
+                    { ...subject, kind: completed.kind },
+                    completed.result
+                );
+            case 'options':
+                return await saveClientAxisResult(
+                    userId,
+                    { ...subject, kind: completed.kind },
+                    completed.result
+                );
+            case 'financials':
+            case 'congress':
+            case 'investorFlows':
+            case 'overall':
+                return;
+        }
+    } catch (error) {
         console.error(
-            LOG_TAG,
-            'failed after the timeout:',
+            `[api/v1/mcp] ${SUBMIT_ANALYSIS_TOOL} could not keep the result:`,
             redactDbErrorForLog(error)
-        )
-    );
-    return refuse(
-        fail(
-            API_STATUS.gatewayTimeout,
-            'tool_timeout',
-            'The tool did not finish before its deadline.'
-        )
-    );
+        );
+    }
 }
 
 async function submit(
@@ -313,8 +373,9 @@ async function submit(
                 )
             );
         case 'done':
+            await keepForOverall(principal.userId, record, completed);
             return toCallToolResult(
-                analysisSuccess('technical', record.timeframe, completed, {
+                analysisSuccess(completed.kind, record.timeframe, completed, {
                     source: 'client',
                 }),
                 SUBMIT_ANALYSIS_TOOL

@@ -1230,6 +1230,12 @@
         "text": "코스피, 코스닥 등 국내 증시 주요 뉴스를 네이버 뉴스에서 모았습니다."
     },
     {
+        "file": "src/entities/news-article/server/fetchLatestNews.ts",
+        "line": 67,
+        "reason": "non-component-module",
+        "text": "`${names.query} 주가`"
+    },
+    {
         "file": "src/entities/signal-history/api.ts",
         "line": 804,
         "reason": "developer-diagnostic",

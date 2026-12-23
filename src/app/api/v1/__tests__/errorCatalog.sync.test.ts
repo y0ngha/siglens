@@ -57,6 +57,7 @@ const LAUNCH_GATE_ONLY_CODES: ReadonlySet<string> = new Set(['not_found']);
 const MCP_ONLY_CODES: ReadonlySet<string> = new Set([
     'result_too_large',
     'analysis_not_found',
+    'analysis_inputs_missing',
     'analysis_outdated',
     'invalid_answer',
     // `get_macro_quotes`는 지정 회원 전용 상태의 MCP에만 나간다.
