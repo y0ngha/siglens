@@ -1171,6 +1171,30 @@ describe('getCachedAnalysisTool', () => {
             }
         );
 
+        it("timeframe '1Hour'는 날짜가 아니라 순간을 비교한다: 같은 날 뒤에 나온 봉도 새 봉으로 센다", async () => {
+            const generatedAt = new Date('2026-09-17T14:00:00.000Z');
+            vi.setSystemTime(generatedAt);
+            peekAnalysis.mockResolvedValue({
+                result: {
+                    ...technicalCachedResult.result,
+                    analyzedAt: generatedAt.toISOString(),
+                },
+                lockedInfoDepth: [],
+            });
+            getCachedBars.mockResolvedValue({
+                bars: ['15', '16', '17', '18'].map(hour =>
+                    barAt(Date.parse(`2026-09-17T${hour}:00:00.000Z`) / 1000)
+                ),
+                indicators: { ma: {} },
+            });
+            const r = (await getCachedAnalysisTool(
+                { symbol: 'AAPL', tab: 'technical', timeframe: '1Hour' },
+                ctx,
+                rt
+            )) as { stale: boolean };
+            expect(r.stale).toBe(true);
+        });
+
         it('overall: analyzedAt이 있으면 봉 기준 staleness를 계산한다 (core OverallAnalysisResponse.analyzedAt)', async () => {
             const generatedAt = new Date('2026-09-10T00:00:00.000Z');
             // Freeze "now" AT generatedAt — without this, this test
