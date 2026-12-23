@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.138.1](https://github.com/y0ngha/siglens/compare/v0.138.0...v0.138.1) (2026-12-23)
+
+### Bug Fixes
+
+* 한국 시황 입력에 실적·배당락을 못 모음으로 적지 않고 core 3.20.1을 적용한다 ([#1688](https://github.com/y0ngha/siglens/issues/1688)) ([7414976](https://github.com/y0ngha/siglens/commit/7414976adbd068d900c292e642f874a2bc99f5e7))
+
 # [0.138.0](https://github.com/y0ngha/siglens/compare/v0.137.6...v0.138.0) (2026-12-22)
 
 ### Bug Fixes
