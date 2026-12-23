@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.138.2](https://github.com/y0ngha/siglens/compare/v0.138.1...v0.138.2) (2026-12-23)
+
+### Bug Fixes
+
+* siglens-core 3.21.1 적용, 한국 시황 작성 지시의 어긋난 예시 제거 ([#1689](https://github.com/y0ngha/siglens/issues/1689)) ([0f491b2](https://github.com/y0ngha/siglens/commit/0f491b2851690a7943ac9e58ac07885953676afd))
+
 ## [0.138.1](https://github.com/y0ngha/siglens/compare/v0.138.0...v0.138.1) (2026-12-23)
 
 ### Bug Fixes
