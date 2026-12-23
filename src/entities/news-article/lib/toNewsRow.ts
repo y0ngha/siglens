@@ -37,15 +37,13 @@ export function toNewsRow(row: NewsDbRow): NewsRow {
         url: row.url,
         publishedAt: row.publishedAt.toISOString(),
         titleEn: row.titleEn,
-        // `body_en`은 읽지 않는다 — 이 경로의 소비자(집계 분석 프롬프트)가 그 값을
-        // 쓰지 않기 때문이다. core에서 `bodyEn`을 읽는 곳은 카드 프롬프트
-        // (`newsCardPrompt`)뿐인데, 그쪽 입력은 DB 행이 아니라 FMP 응답 객체다
-        // (`analyzeNewsCards(ingested.fresh)`). 즉 DB에서 원문을 실어 오면 전량
-        // 버려진다.
+        // `body_en`은 읽지 않는다 — 이 행을 받는 집계 분석 프롬프트는 카드가 붙은 기사에서 그 값을 쓰지 않는다.
+        // core에서 `bodyEn`을 읽는 곳은 카드 분석(`newsCardPrompt`, `runNewsCardAnalysis`)과 카드가 없는 기사의
+        // 집계 프롬프트(`newsPrompt`)인데, 둘 다 입력이 DB 행이 아니라 피드에서 막 받은 기사다
+        // (`analyzeNewsCards(ingested.fresh)`, `fetchLatestNews`). 즉 DB에서 원문을 실어 오면 전량 버려진다.
         //
-        // ⚠️ core가 집계/다이제스트 프롬프트에서 `bodyEn`을 읽기 시작하면 이 값이
-        // 조용히 null이 되어 품질만 떨어진다. core 업그레이드 시
-        // `grep -rn bodyEn node_modules/@y0ngha/siglens-core/dist`로 확인할 것.
+        // ⚠️ core가 카드가 붙은 기사에서도 `bodyEn`을 읽기 시작하면 이 값이 조용히 null이 되어 품질만 떨어진다.
+        // core 업그레이드 시 `grep -rn bodyEn node_modules/@y0ngha/siglens-core/dist`로 확인할 것.
         bodyEn: null,
         titleKo: row.titleKo,
         bodyKo: row.bodyKo,
