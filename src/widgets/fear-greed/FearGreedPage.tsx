@@ -131,13 +131,11 @@ function FearGreedPageBody({
                 </section>
 
                 {/* 음수 여백은 이 컨테이너의 `p-4 md:p-6`을 되돌린다. 그대로 두면 폭이 360px 화면에서 296px, 768px
-                    화면에서 688px라 320px과 728px 광고가 잘린다. 슬롯이 아무것도 그리지 않으면(Pro 등) 상자를 접어
+                    화면에서 688px라 320px과 728px 광고가 잘린다. 슬롯이 없거나 아무것도 그리지 않으면(Pro 등) 상자를 접어
                     그리드 간격이 두 번 생기지 않게 한다. */}
-                {afterGaugeSlot !== undefined && (
-                    <div className="-mx-4 empty:hidden md:order-last md:col-span-2 md:-mx-6">
-                        {afterGaugeSlot}
-                    </div>
-                )}
+                <div className="-mx-4 empty:hidden md:order-last md:col-span-2 md:-mx-6">
+                    {afterGaugeSlot}
+                </div>
 
                 <section className="flex flex-col gap-3">
                     <h2 className="sr-only">{t('FearGreedPage.0506ae')}</h2>

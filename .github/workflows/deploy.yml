@@ -206,12 +206,12 @@ jobs:
                       `# GIT_SHA carries the release version (IMAGE_TAG), not a commit SHA. It is baked as buildId and used as the per-release S3 page-cache prefix (siglens-isr/<GIT_SHA>/pages/...); the data cache uses DATA_CACHE_VERSION instead (cache-handler/config.mjs).` \
                       --build-arg PRERENDER_LOCALES=${{ vars.PRERENDER_LOCALES }} \
                       --build-arg FMP_AT_BUILD=${{ vars.FMP_AT_BUILD || 'best-effort' }} \
-                      --build-arg GIT_SHA=${IMAGE_TAG} \
-                      --build-arg NEXT_BUILD_DATE=${NEXT_BUILD_DATE} \
+                      --build-arg GIT_SHA="${IMAGE_TAG}" \
+                      --build-arg NEXT_BUILD_DATE="${NEXT_BUILD_DATE}" \
                       `# ⚠️ 버킷 이름은 infra/aws/12-isr-cache.sh, infra/aws/deploy.sh, .github/workflows/deploy.yml 3곳에서 동기화되어야 한다.` \
                       --build-arg ISR_CACHE_BUCKET=siglens-isr-cache \
                       --load \
-                      -t ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.ap-northeast-2.amazonaws.com/siglens:${IMAGE_TAG} \
+                      -t "${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.ap-northeast-2.amazonaws.com/siglens:${IMAGE_TAG}" \
                       .
 
             # Run the arm64 binary natively to confirm the entrypoint is the right architecture.
@@ -223,12 +223,12 @@ jobs:
               run: |
                   docker run --rm --platform linux/arm64 \
                       --entrypoint /sbin/tini \
-                      ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.ap-northeast-2.amazonaws.com/siglens:${IMAGE_TAG} \
+                      "${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.ap-northeast-2.amazonaws.com/siglens:${IMAGE_TAG}" \
                       -- node -e "console.log('arm64 boot ok')"
 
             - name: Push image to ECR
               run: |
-                  docker push ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.ap-northeast-2.amazonaws.com/siglens:${IMAGE_TAG}
+                  docker push "${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.ap-northeast-2.amazonaws.com/siglens:${IMAGE_TAG}"
 
             # PINNED_AMI (M1): the launch template uses a deliberately pinned AMI, not
             # "latest AL2023" resolved fresh each deploy. The pin lives in the repo
