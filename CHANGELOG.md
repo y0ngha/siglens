@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.141.1](https://github.com/y0ngha/siglens/compare/v0.141.0...v0.141.1) (2026-12-23)
+
+### Bug Fixes
+
+* 한국 시황 글 입력에 기사 발행 시각과 장중 기사 표시를 싣는다 ([#1699](https://github.com/y0ngha/siglens/issues/1699)) ([418baba](https://github.com/y0ngha/siglens/commit/418baba1b52f1955aaffa277242142588681cdd7))
+
 # [0.141.0](https://github.com/y0ngha/siglens/compare/v0.140.0...v0.141.0) (2026-12-23)
 
 ### Features
