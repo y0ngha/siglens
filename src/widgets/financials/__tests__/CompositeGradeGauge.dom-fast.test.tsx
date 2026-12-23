@@ -38,10 +38,29 @@ describe('CompositeGradeGauge', () => {
 
     it('renders null score as a dash placeholder', () => {
         render(
-            <CompositeGradeGauge score={null} grade="F" summary="데이터 없음" />
+            <CompositeGradeGauge
+                score={null}
+                grade={null}
+                summary="데이터 없음"
+            />
         );
         expect(screen.getByText('-')).toBeInTheDocument();
         expect(screen.queryByText('null')).not.toBeInTheDocument();
+    });
+
+    it('draws the needle only when there is a score', () => {
+        const { container, rerender } = render(
+            <CompositeGradeGauge score={0} grade="F" summary="테스트" />
+        );
+        expect(container.querySelector('polygon')).toBeInTheDocument();
+        rerender(
+            <CompositeGradeGauge
+                score={null}
+                grade={null}
+                summary="데이터 없음"
+            />
+        );
+        expect(container.querySelector('polygon')).not.toBeInTheDocument();
     });
 
     it('has role="img" on the SVG', () => {

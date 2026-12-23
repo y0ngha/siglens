@@ -5717,7 +5717,7 @@
             },
             "gradeGauge": {
                 "aria": "財務総合スコア{v0}点、グレード{v1}",
-                "ariaNoScore": "財務総合スコアなし、グレード{v0}"
+                "ariaNoScore": "財務総合スコアなし"
             },
             "metricLabel": {
                 "accrualRatio": "アクルーアル比率",
@@ -5792,6 +5792,11 @@
                 "operatingIncomeGrowth": "営業利益の成長",
                 "operatingLeverage": "営業レバレッジ",
                 "revenueAccel": "売上成長の加速"
+            },
+            "scorecardInsufficient": {
+                "axis": "データが足りないため、スコアには反映していません。",
+                "composite": "データが足りず、総合スコアを計算できませんでした。",
+                "summary": "{top}が優秀（{topGrade}）、{bottom}はデータ不足"
             }
         },
         "fundamental": {

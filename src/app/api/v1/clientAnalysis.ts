@@ -283,7 +283,7 @@ async function keepForOverall(
         switch (completed.kind) {
             case 'technical':
                 // 등급에 맞춰 거르기 전의 분석이다. 결과로 돌려주지는 않지만 종합 프롬프트에는 실리므로, 잠긴 항목이 있는 등급(free)의
-                // 회원도 거기서 볼 수 있다. 지정 회원만 쓰는 동안은 그대로 두고, 전체 출시 전에 다시 정해야 한다.
+                // 회원도 거기서 볼 수 있다. 이 도구를 지정 회원만 쓴다는 전제에서만 괜찮다.
                 return await saveClientAxisResult(
                     userId,
                     { ...subject, kind: completed.kind },

@@ -111,6 +111,21 @@ export interface ClientAxisRecord<K extends keyof ClientAxisResults> {
     readonly result: ClientAxisResults[K];
 }
 
+/** 보관한 축 분석의 모양인가. 결과의 속은 보지 않는다: 저장할 때 core가 검증했고, 종류는 키가 정한다. */
+function isClientAxisRecord<K extends keyof ClientAxisResults>(
+    value: unknown
+): value is ClientAxisRecord<K> {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        'savedAt' in value &&
+        typeof value.savedAt === 'string' &&
+        'result' in value &&
+        typeof value.result === 'object' &&
+        value.result !== null
+    );
+}
+
 /** 분봉의 기술적 분석은 금세 낡으므로 짧게 둔다. */
 function resultTtlSeconds({ kind, timeframe }: ClientAnalysisSubject): number {
     const { resultTtlSeconds: daily, intradayResultTtlSeconds: intraday } =
@@ -135,13 +150,11 @@ export async function saveClientAxisResult<K extends keyof ClientAxisResults>(
     });
 }
 
-/** 이 회원이 만들어 둔 축 분석. 없거나 만료됐으면 `null`. */
+/** 이 회원이 만들어 둔 축 분석. 없거나 만료됐거나 모양이 다르면 `null`. */
 export async function readClientAxisResult<K extends keyof ClientAxisResults>(
     userId: string,
     subject: ClientAnalysisSubject & { readonly kind: K }
 ): Promise<ClientAxisRecord<K> | null> {
-    // 안전한 캐스트: 이 키는 `saveClientAxisResult`만 쓰고, 종류가 키에 들어 있어 같은 종류의 결과만 나온다.
-    return (await requireRedis().get(
-        resultKey(userId, subject)
-    )) as ClientAxisRecord<K> | null;
+    const value: unknown = await requireRedis().get(resultKey(userId, subject));
+    return isClientAxisRecord<K>(value) ? value : null;
 }

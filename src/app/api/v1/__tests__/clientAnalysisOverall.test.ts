@@ -277,6 +277,23 @@ describe('prepareOverall', () => {
         expect(mocks.prepareOverallHandoff).not.toHaveBeenCalled();
     });
 
+    it.each([
+        ['technical', mocks.peekTechnical, null],
+        ['fundamental', mocks.runFundamentalAnalysis, MISS],
+        ['news', mocks.news, MISS],
+        ['options', mocks.options, MISS],
+    ])(
+        '%s 하나만 없어도 그것을 알리고 프롬프트를 만들지 않는다',
+        async (axis, lookup, miss) => {
+            lookup.mockResolvedValue(miss);
+            await expect(prepareOverall(request)).resolves.toEqual({
+                status: 'axes_missing',
+                missing: [axis],
+            });
+            expect(mocks.prepareOverallHandoff).not.toHaveBeenCalled();
+        }
+    );
+
     it('등급 때문에 일부가 잠긴 기술적 분석은 재료로 쓰지 않는다', async () => {
         mocks.peekTechnical.mockResolvedValue({
             cached: { result: 'locked', lockedInfoDepth: ['riskLevel'] },

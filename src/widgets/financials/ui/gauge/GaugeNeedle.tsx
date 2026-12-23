@@ -9,8 +9,8 @@ import {
 } from '../../utils/gaugeGeometry';
 
 interface GaugeNeedleProps {
-    /** 종합 점수. `null`이면 0점 위치에 둔다. */
-    score: number | null;
+    /** 종합 점수. */
+    score: number;
 }
 
 /** 점수 각도로 회전한 삼각형 바늘. */

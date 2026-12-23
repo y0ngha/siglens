@@ -27,9 +27,10 @@ const financialsTag = (symbol: string): string[] => [
  *
  * 소비자: app의 `/[symbol]/financials` 데이터 로더, quarter Server Action
  * (`getFinancialsQuarterAction`), analysis entity의 종합 분석. 6-fetch+normalize의
- * 단일 구현이라 cache key(`['financials:income', symbol, period]` 등. 매출이 든 세 항목은 `revenueKeySuffix`가 붙는다)와 tag
+ * 단일 구현이라 cache key(`['financials:income', symbol, period]` 등)와 tag
  * (`financials:${SYMBOL}`)가 여기서만 정의되고, 호출 경로와 무관하게 같은 Next data
- * cache 엔트리를 재사용한다. 서버 전용(I/O) 모듈이다.
+ * cache 엔트리를 재사용한다. 매출이 든 세 항목의 key에는 `revenueKeySuffix`가 붙는다.
+ * 서버 전용(I/O) 모듈이다.
  *
  * 각 fetch는 `cacheNonEmpty`로 Next data cache에 저장된다(24h revalidate,
  * `symbol:${SYMBOL}` + `financials:${SYMBOL}` 태그). 빈 결과는 캐싱하지 않아 FMP

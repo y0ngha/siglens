@@ -5932,7 +5932,7 @@
             },
             "gradeGauge": {
                 "aria": "재무 종합 점수 {v0}점, 등급 {v1}",
-                "ariaNoScore": "재무 종합 점수 없음, 등급 {v0}"
+                "ariaNoScore": "재무 종합 점수 없음"
             },
             "metricLabel": {
                 "accrualRatio": "발생액 비율",
@@ -5955,6 +5955,11 @@
                 "annual": "연간",
                 "quarter": "분기",
                 "quarterUnavailable": "분기 재무제표를 불러오지 못해 연간 기준으로 보여 드려요."
+            },
+            "scorecardInsufficient": {
+                "axis": "데이터가 부족해 점수에 반영하지 않았어요.",
+                "composite": "데이터가 부족해 종합 점수를 계산하지 못했어요.",
+                "summary": "{top} 우수({topGrade}), {bottom}은 데이터 부족"
             },
             "section": {
                 "balanceSheet": "재무상태표",

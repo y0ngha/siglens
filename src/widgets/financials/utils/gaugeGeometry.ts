@@ -126,18 +126,16 @@ export function tickLabelPlacement(value: number): {
     };
 }
 
-/** 점수를 게이지 범위로 자른다. 점수가 없으면 0으로 둔다. */
-function clampScore(score: number | null): number {
-    return score === null
-        ? SCORE_MIN
-        : Math.min(SCORE_MAX, Math.max(SCORE_MIN, score));
+/** 점수를 게이지 범위로 자른다. */
+function clampScore(score: number): number {
+    return Math.min(SCORE_MAX, Math.max(SCORE_MIN, score));
 }
 
 /**
  * 바늘 회전각(도). 바늘은 오른쪽(100점)을 향하게 그려 두므로 `(100 - 점수) * 1.8°`만큼 왼쪽으로
  * 돌린다.
  */
-export function needleRotationDeg(score: number | null): number {
+export function needleRotationDeg(score: number): number {
     return -(SCORE_MAX - clampScore(score)) * DEGREES_PER_SCORE_UNIT;
 }
 

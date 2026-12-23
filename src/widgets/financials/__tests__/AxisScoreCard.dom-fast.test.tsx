@@ -200,6 +200,35 @@ describe('AxisScoreCard', () => {
         ).not.toBeInTheDocument();
     });
 
+    it('says the data is missing instead of showing the placeholder grade and score', () => {
+        render(
+            <AxisScoreCard
+                title="수익성과 질"
+                axisKey="quality"
+                axis={{
+                    ...SAMPLE_AXIS,
+                    score: 0,
+                    grade: 'F',
+                    signals: [],
+                    insufficientData: true,
+                }}
+            />
+        );
+        expect(
+            screen.getByText(
+                koMessage('widgets.financials.scorecardInsufficient.axis')
+            )
+        ).toBeInTheDocument();
+        expect(screen.queryByText('F')).not.toBeInTheDocument();
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+        // The metrics stay: they show which ones are missing.
+        expect(
+            screen.getByText(
+                koMessage('widgets.financials.metricLabel.netMargin')
+            )
+        ).toBeInTheDocument();
+    });
+
     it('renders the axis score value', () => {
         render(
             <AxisScoreCard title="성장성" axisKey="growth" axis={SAMPLE_AXIS} />

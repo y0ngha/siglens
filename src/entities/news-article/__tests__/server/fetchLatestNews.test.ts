@@ -218,6 +218,16 @@ describe('fetchLatestNews', () => {
         expect(first).not.toBe(second);
     });
 
+    it('10분 동안 다시 쓴다', async () => {
+        await fetchUs();
+        expect(mocks.getOrSet).toHaveBeenCalledExactlyOnceWith(
+            expect.any(String),
+            600,
+            expect.any(Function),
+            expect.any(Function)
+        );
+    });
+
     it('네이버 키가 없으면 그 출처를 뺀다', async () => {
         mocks.hasNaver.mockReturnValue(false);
         const { sources } = await fetchUs();
