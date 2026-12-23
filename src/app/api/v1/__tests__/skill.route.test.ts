@@ -47,6 +47,8 @@ import { GET } from '@/app/api/v1/skill/route';
 import { SIGLENS_AGENT_TOOL_SET } from '@/features/agent-tools/spec/agentToolSet';
 import { PUBLIC_API_RATE_LIMITS } from '@/shared/config/publicApi';
 
+const REQUEST = new Request('https://siglens.io/api/v1/skill');
+
 /** 마크다운의 도구 섹션 제목(### `name`)만 뽑는다 — 설명문 속 언급과 구분하려고 제목으로 센다. */
 function toolHeadings(markdown: string): string[] {
     return [...markdown.matchAll(/^### `([a-z_]+)`$/gm)].map(m => m[1]);
@@ -54,7 +56,7 @@ function toolHeadings(markdown: string): string[] {
 
 describe('GET /api/v1/skill', () => {
     it('인증 없이 text/markdown으로 내려준다', async () => {
-        const response = await GET();
+        const response = await GET(REQUEST);
         expect(response.status).toBe(200);
         expect(response.headers.get('Content-Type')).toBe(
             'text/markdown; charset=utf-8'
@@ -64,14 +66,14 @@ describe('GET /api/v1/skill', () => {
     });
 
     it('노출 도구를 정확히 나열한다(스펙 순서 그대로)', async () => {
-        const markdown = await (await GET()).text();
+        const markdown = await (await GET(REQUEST)).text();
         const exposed = publicApiToolSpecs().map(spec => spec.name);
         expect(toolHeadings(markdown)).toEqual(exposed);
         expect(exposed).toHaveLength(16);
     });
 
     it('get_investor_flows(수급)를 나열하고, 서버 LLM 키를 쓰지 않는 데이터 도구로 설명한다', async () => {
-        const markdown = await (await GET()).text();
+        const markdown = await (await GET(REQUEST)).text();
         expect(toolHeadings(markdown)).toContain('get_investor_flows');
         const section = markdown.slice(
             markdown.indexOf('### `get_investor_flows`'),
@@ -88,7 +90,7 @@ describe('GET /api/v1/skill', () => {
     });
 
     it('web_search는 나열하지 않고 run_fresh_analysis는 나열한다', async () => {
-        const markdown = await (await GET()).text();
+        const markdown = await (await GET(REQUEST)).text();
         const headings = toolHeadings(markdown);
         expect(headings).not.toContain('web_search');
         expect(headings).toContain('run_fresh_analysis');
@@ -98,7 +100,7 @@ describe('GET /api/v1/skill', () => {
     });
 
     it('run_fresh_analysis 섹션은 API 전용 설명과 model 인자를 담는다(에이전트의 "턴당 3회" 안내가 아니다)', async () => {
-        const markdown = await (await GET()).text();
+        const markdown = await (await GET(REQUEST)).text();
         const section = markdown.slice(
             markdown.indexOf('### `run_fresh_analysis`'),
             markdown.indexOf(
@@ -112,7 +114,7 @@ describe('GET /api/v1/skill', () => {
     });
 
     it('기본 URL은 사이트 URL 설정에서 온다', async () => {
-        const markdown = await (await GET()).text();
+        const markdown = await (await GET(REQUEST)).text();
         expect(markdown).toContain(
             'curl -s -X POST https://example.test/api/v1/tools/<name>'
         );
@@ -120,13 +122,13 @@ describe('GET /api/v1/skill', () => {
     });
 
     it('기본 로케일 안내는 앱 기본(ko)이다', async () => {
-        const markdown = await (await GET()).text();
+        const markdown = await (await GET(REQUEST)).text();
         expect(markdown).toContain('(default `ko`');
         expect(markdown).not.toContain('(default `en`');
     });
 
     it('run_fresh_analysis가 노출되므로 BYOK 안내와 ai 한도를 싣는다', async () => {
-        const markdown = await (await GET()).text();
+        const markdown = await (await GET(REQUEST)).text();
         expect(markdown).toContain('(BYOK)');
         expect(markdown).toContain('`byok_key_required`');
         expect(markdown).toContain(
@@ -145,7 +147,7 @@ describe('GET /api/v1/skill — generation failure', () => {
         const errorSpy = vi
             .spyOn(console, 'error')
             .mockImplementation(() => undefined);
-        const response = await GET();
+        const response = await GET(REQUEST);
         errorSpy.mockRestore();
         expect(response.status).toBe(500);
         expect(response.headers.get('X-Robots-Tag')).toBe('noindex');

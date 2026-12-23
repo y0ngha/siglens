@@ -10,7 +10,10 @@ import type {
     SiglensApiKeyActionErrorCode,
 } from '@/entities/siglens-api-key/model';
 import { revokeApiKeyAuth } from '@/entities/siglens-api-key/server/apiKeyAuthCache';
-import { isPublicApiEnabled } from '@/shared/api/publicApiEnabled';
+import {
+    canUsePublicApi,
+    isPublicApiReachable,
+} from '@/shared/api/publicApiAccess';
 import { getDatabaseClient } from '@/shared/db/client';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 
@@ -23,6 +26,13 @@ const ERROR_MESSAGE_KEY: Partial<Record<SiglensApiKeyActionErrorCode, string>> =
         not_found: 'notFound',
     };
 const FALLBACK_MESSAGE_KEY = 'serverError';
+
+/** 공개 API를 쓸 수 없는 회원의 거절. UI에서 도달하지 않는 직접 호출 전용이라 번역 키를 두지 않는다. */
+const NOT_AVAILABLE: RevokeSiglensApiKeyState = {
+    status: 'error',
+    code: 'not_available',
+    message: 'API keys are not available.',
+};
 
 async function errorState(
     code: ReachableSiglensApiKeyErrorCode
@@ -43,17 +53,12 @@ export async function revokeSiglensApiKeyAction(
     _prevState: RevokeSiglensApiKeyState,
     formData: FormData
 ): Promise<RevokeSiglensApiKeyState> {
-    // 서버 액션은 화면 밖에서도 직접 호출할 수 있다 — 출시 전에는 화면을 가리는 것만으로 부족하다.
-    if (!isPublicApiEnabled())
-        return {
-            status: 'error',
-            code: 'not_available',
-            // UI에서 도달하지 않는 직접 호출 전용 거절이라 번역 키를 두지 않는다.
-            message: 'API keys are not available.',
-        };
+    // 서버 액션은 화면 밖에서도 직접 호출할 수 있다 — 화면을 가리는 것만으로 부족하다.
+    if (!isPublicApiReachable()) return NOT_AVAILABLE;
     try {
         const user = await getCurrentUser();
         if (user === null) return await errorState('unauthenticated');
+        if (!canUsePublicApi(user.id)) return NOT_AVAILABLE;
 
         const keyId = formData.get('keyId');
         if (typeof keyId !== 'string' || !UUID_PATTERN.test(keyId))

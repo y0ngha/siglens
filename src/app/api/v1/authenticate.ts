@@ -1,5 +1,6 @@
 import type { ApiKeyPrincipal } from '@/entities/siglens-api-key/model';
 import { authenticateApiKey } from '@/entities/siglens-api-key/server/apiKeyAuth';
+import { canUsePublicApi } from '@/shared/api/publicApiAccess';
 import { apiError, API_STATUS } from './apiResponse';
 
 /** 키 저장소 장애 시 클라이언트가 기다릴 초. */
@@ -12,14 +13,14 @@ export type AuthOutcome =
 
 /**
  * `Authorization: Bearer slk_...`만 본다. 세션 쿠키는 읽지 않는다 — 브라우저 세션이 있는
- * 요청이 키 없이 통과하는 경로를 만들지 않기 위해서다. 실패 사유(형식·없는 키·폐기·미인증)는
- * 구분하지 않고 같은 401을 낸다.
+ * 요청이 키 없이 통과하는 경로를 만들지 않기 위해서다. 실패 사유(형식·없는 키·폐기·미인증·지정 회원 전용
+ * 상태에서 지정되지 않은 회원의 키)는 구분하지 않고 같은 401을 낸다.
  */
 export async function requireApiKey(request: Request): Promise<AuthOutcome> {
     const result = await authenticateApiKey(
         request.headers.get('authorization')
     );
-    if (result.status === 'ok')
+    if (result.status === 'ok' && canUsePublicApi(result.principal.userId))
         return { ok: true, principal: result.principal };
     if (result.status === 'unavailable')
         return {

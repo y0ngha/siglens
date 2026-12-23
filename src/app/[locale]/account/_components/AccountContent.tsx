@@ -13,9 +13,14 @@ import {
 } from '@/features/siglens-api-key-management/lib/buildApiModelOptions';
 import { DefaultModelForm } from '@/features/siglens-api-key-management/ui/DefaultModelForm';
 import { SiglensApiKeySection } from '@/features/siglens-api-key-management/ui/SiglensApiKeySection';
+import {
+    canUsePublicApi,
+    isPublicApiReachable,
+} from '@/shared/api/publicApiAccess';
 import { isPublicApiEnabled } from '@/shared/api/publicApiEnabled';
 import {
     API_KEY_MAX_ACTIVE_PER_USER,
+    DEVELOPERS_PATH,
     PUBLIC_API_BASE_PATH,
 } from '@/shared/config/publicApi';
 import type { Locale } from '@/shared/i18n/locales';
@@ -155,18 +160,18 @@ export interface AccountContentProps {
  * `/account` 회원 본문 — 프로필·내 종목과 메일 링크·AI 모델 API 키·시그렌즈 API·로그아웃·탈퇴 영역.
  * 쿠키로 세션을 읽으므로 페이지의 Suspense 안에서 그려 머리말이 먼저 스트리밍되게 한다.
  * 세션과 키 데이터는 한 번에 병렬로 읽는다 — 키 액션들은 비회원이면 DB를 읽지 않고 빈 값을
- * 돌려주므로 세션 확인을 기다렸다 시작할 이유가 없다. 공개 API 출시 전에는 "시그렌즈 API"
- * 섹션을 그리지 않고 그 데이터도 읽지 않는다.
+ * 돌려주므로 세션 확인을 기다렸다 시작할 이유가 없다. "시그렌즈 API" 섹션은 공개 API를 쓸 수 있는 회원에게만
+ * 그린다(`canUsePublicApi`). 쓸 수 있는 회원이 아무도 없으면 그 데이터도 읽지 않는다.
  */
 export async function AccountContent({ locale }: AccountContentProps) {
     const t = await getTranslations('app.account');
-    const publicApiEnabled = isPublicApiEnabled();
+    const publicApiReachable = isPublicApiReachable();
     const [user, rawProviders, siglensApiKeys, apiDefaultModel] =
         await Promise.all([
             getCurrentUser(),
             getRegisteredProvidersAction(),
-            publicApiEnabled ? listSiglensApiKeysAction() : null,
-            publicApiEnabled ? getApiDefaultModelAction() : null,
+            publicApiReachable ? listSiglensApiKeysAction() : null,
+            publicApiReachable ? getApiDefaultModelAction() : null,
         ]);
     if (!user) redirect(localePathToLogin(locale, ACCOUNT_PATH));
     const registeredProviders = rawProviders.map(({ provider }) => provider);
@@ -192,7 +197,7 @@ export async function AccountContent({ locale }: AccountContentProps) {
                 <ApiKeySection registeredProviders={registeredProviders} />
             </section>
 
-            {publicApiEnabled && (
+            {canUsePublicApi(user.id) && (
                 <section
                     aria-label={t('page.siglensApi')}
                     className={cn(SURFACE_CARD, 'space-y-4 p-6')}
@@ -205,6 +210,8 @@ export async function AccountContent({ locale }: AccountContentProps) {
                         byokSectionId={ACCOUNT_API_KEYS_SECTION_ID}
                         apiBaseUrl={`${SITE_URL}${PUBLIC_API_BASE_PATH}`}
                         skillHref={`${PUBLIC_API_BASE_PATH}/skill`}
+                        // 지정 회원 전용 상태에서는 `/developers`가 404다.
+                        docsHref={isPublicApiEnabled() ? DEVELOPERS_PATH : null}
                         defaultModelSlot={
                             <DefaultModelForm
                                 defaultModel={apiDefaultModel}

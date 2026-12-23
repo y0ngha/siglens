@@ -115,6 +115,17 @@ describe('Account page - 공개 API 출시 플래그', () => {
         expect(html).not.toContain('aria-label="시그렌즈 API"');
     });
 
+    it('지정 회원 전용: 누구인지 모르는 로딩 스켈레톤에는 시그렌즈 API 섹션을 그리지 않는다', async () => {
+        vi.stubEnv('PUBLIC_API_ENABLED', '');
+        vi.stubEnv(
+            'PUBLIC_API_OWNER_USER_IDS',
+            '11111111-1111-4111-8111-111111111111'
+        );
+        const html = await renderSkeletonHtml();
+        expect(html).toContain('aria-label="AI 모델 API 키 로딩 중"');
+        expect(html).not.toContain('aria-label="시그렌즈 API"');
+    });
+
     it('켜짐: 로딩 스켈레톤이 시그렌즈 API 섹션을 그린다', async () => {
         vi.stubEnv('PUBLIC_API_ENABLED', 'true');
         const html = await renderSkeletonHtml();

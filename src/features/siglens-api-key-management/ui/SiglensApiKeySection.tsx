@@ -3,7 +3,6 @@
 import { useTranslations } from 'next-intl';
 import { useRef, type ReactNode } from 'react';
 import type { SiglensApiKeySummary } from '@/entities/siglens-api-key/model';
-import { DEVELOPERS_PATH } from '@/shared/config/publicApi';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import { LocaleLink } from '@/shared/ui/LocaleLink';
 import { useRevealedKey } from '../hooks/useRevealedKey';
@@ -25,6 +24,8 @@ interface SiglensApiKeySectionProps {
     apiBaseUrl: string;
     /** Skill 파일 경로(`/api/v1/skill`). */
     skillHref: string;
+    /** 개발자 문서 경로. 문서 페이지가 닫혀 있으면 `null`이고 링크를 그리지 않는다. */
+    docsHref: string | null;
     /** 키 목록과 시작 가이드 사이에 들어갈 영역(API 기본 모델 선택). 서버 컴포넌트가 데이터를 채워 넘긴다. */
     defaultModelSlot?: ReactNode;
     /** 등록한 BYOK LLM 키가 하나라도 있는가 — 없으면 발급 전에 안내 모달을 연다. */
@@ -80,6 +81,7 @@ export function SiglensApiKeySection({
     emailVerified,
     apiBaseUrl,
     skillHref,
+    docsHref,
     defaultModelSlot,
     hasByokKey,
     byokSectionId,
@@ -110,13 +112,15 @@ export function SiglensApiKeySection({
                     {t('SiglensApiKeySection.description')}
                 </p>
                 {/* 개발자 포털로 가는 계정 쪽 입구 — 키를 만든 사람이 엔드포인트·도구 레퍼런스를 찾는 곳. */}
-                <LocaleLink
-                    href={DEVELOPERS_PATH}
-                    prefetch={false}
-                    className="mt-2 inline-flex min-h-11 items-center rounded text-sm text-secondary-300 underline underline-offset-2 hover:text-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
-                >
-                    {t('SiglensApiKeySection.docsLink')}
-                </LocaleLink>
+                {docsHref !== null && (
+                    <LocaleLink
+                        href={docsHref}
+                        prefetch={false}
+                        className="mt-2 inline-flex min-h-11 items-center rounded text-sm text-secondary-300 underline underline-offset-2 hover:text-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                    >
+                        {t('SiglensApiKeySection.docsLink')}
+                    </LocaleLink>
+                )}
             </div>
 
             {revealedKey !== null && (

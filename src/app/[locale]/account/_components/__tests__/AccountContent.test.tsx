@@ -13,7 +13,11 @@ vi.mock('@/features/api-key-management/ui/ApiKeySection', () => ({
 vi.mock(
     '@/features/siglens-api-key-management/ui/SiglensApiKeySection',
     () => ({
-        SiglensApiKeySection: () => <div data-testid="siglens-api">API</div>,
+        SiglensApiKeySection: ({ docsHref }: { docsHref: string | null }) => (
+            <div data-testid="siglens-api" data-docs={docsHref ?? 'none'}>
+                API
+            </div>
+        ),
     })
 );
 vi.mock('@/features/siglens-api-key-management/ui/DefaultModelForm', () => ({
@@ -55,6 +59,7 @@ import { renderToReadableStream } from 'react-dom/server';
 import { getCurrentUser } from '@/entities/auth/server/getCurrentUser';
 import { AccountContent } from '../AccountContent';
 
+const OWNER_ID = '11111111-1111-4111-8111-111111111111';
 const MEMBER = {
     id: 'u1',
     email: 'a@b.c',
@@ -152,6 +157,44 @@ describe('AccountContent', () => {
         expect(getDefaultModel).not.toHaveBeenCalled();
     });
 
+    it('지정 회원 전용 상태에서 지정된 회원에게는 문서 링크 없이 섹션을 그린다', async () => {
+        vi.stubEnv('PUBLIC_API_ENABLED', '');
+        vi.stubEnv('PUBLIC_API_OWNER_USER_IDS', OWNER_ID);
+        vi.mocked(getCurrentUser).mockResolvedValue({
+            ...(MEMBER as object),
+            id: OWNER_ID,
+        } as never);
+
+        const html = await renderHtml();
+
+        expect(html).toContain('data-testid="siglens-api" data-docs="none"');
+    });
+
+    it('지정 회원 전용 상태에서 키·기본 모델 액션을 한 번씩 부른다', async () => {
+        vi.stubEnv('PUBLIC_API_ENABLED', '');
+        vi.stubEnv('PUBLIC_API_OWNER_USER_IDS', OWNER_ID);
+        vi.mocked(getCurrentUser).mockResolvedValue({
+            ...(MEMBER as object),
+            id: OWNER_ID,
+        } as never);
+
+        await renderHtml();
+
+        expect(listKeys).toHaveBeenCalledTimes(1);
+        expect(getDefaultModel).toHaveBeenCalledTimes(1);
+    });
+
+    it('지정 회원 전용 상태에서 다른 회원에게는 섹션을 그리지 않는다', async () => {
+        vi.stubEnv('PUBLIC_API_ENABLED', '');
+        vi.stubEnv('PUBLIC_API_OWNER_USER_IDS', OWNER_ID);
+        vi.mocked(getCurrentUser).mockResolvedValue(MEMBER);
+
+        const html = await renderHtml();
+
+        expect(html).not.toContain('data-testid="siglens-api"');
+        expect(html).not.toContain('aria-label="시그렌즈 API"');
+    });
+
     it('출시 플래그가 켜져 있으면 시그렌즈 API 섹션을 그린다', async () => {
         vi.stubEnv('PUBLIC_API_ENABLED', 'true');
         vi.mocked(getCurrentUser).mockResolvedValue(MEMBER);
@@ -159,7 +202,9 @@ describe('AccountContent', () => {
         const html = await renderHtml();
 
         expect(html).toContain('aria-label="시그렌즈 API"');
-        expect(html).toContain('data-testid="siglens-api"');
+        expect(html).toContain(
+            'data-testid="siglens-api" data-docs="/developers"'
+        );
     });
 
     it('출시 플래그가 켜져 있으면 키·기본 모델 액션을 한 번씩 부른다', async () => {

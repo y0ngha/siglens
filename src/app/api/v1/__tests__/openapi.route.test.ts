@@ -48,6 +48,8 @@ import { GET as getYaml } from '@/app/api/v1/openapi.yaml/route';
 import { OPENAPI_CACHE_CONTROL } from '@/app/api/v1/openApiDocument';
 import { publicApiToolSpecs } from '@/app/api/v1/publicApiTools';
 
+const REQUEST = new Request('https://siglens.io/api/v1/openapi.json');
+
 type Json = { paths: Record<string, unknown>; servers: { url: string }[] };
 
 const toolPaths = (doc: Json): string[] =>
@@ -55,7 +57,7 @@ const toolPaths = (doc: Json): string[] =>
 
 describe('GET /api/v1/openapi.json', () => {
     it('serves the document without authentication and with a public cache header', async () => {
-        const response = await getJson();
+        const response = await getJson(REQUEST);
         expect(response.status).toBe(200);
         expect(response.headers.get('Content-Type')).toContain(
             'application/json'
@@ -68,19 +70,19 @@ describe('GET /api/v1/openapi.json', () => {
     });
 
     it('keeps the file out of search indexes (the readable docs live at /developers)', async () => {
-        const response = await getJson();
+        const response = await getJson(REQUEST);
         expect(response.headers.get('X-Robots-Tag')).toBe('noindex');
     });
 
     it('lists exactly the exposed tools (same source as SKILL.md and /tools)', async () => {
-        const doc = (await (await getJson()).json()) as Json;
+        const doc = (await (await getJson(REQUEST)).json()) as Json;
         const exposed = publicApiToolSpecs().map(spec => `/tools/${spec.name}`);
         expect(toolPaths(doc)).toEqual(exposed);
         expect(exposed).toHaveLength(16);
     });
 
     it('exposes get_investor_flows as a data tool: symbol input, no model argument (no server LLM)', async () => {
-        const doc = (await (await getJson()).json()) as Json;
+        const doc = (await (await getJson(REQUEST)).json()) as Json;
         expect(toolPaths(doc)).toContain('/tools/get_investor_flows');
         const operation = JSON.stringify(
             doc.paths['/tools/get_investor_flows']
@@ -90,7 +92,7 @@ describe('GET /api/v1/openapi.json', () => {
     });
 
     it('leaves web_search out although the executor has it, and keeps run_fresh_analysis with its BYOK notes', async () => {
-        const doc = (await (await getJson()).json()) as Json;
+        const doc = (await (await getJson(REQUEST)).json()) as Json;
         expect(Object.keys(doc.paths)).not.toContain('/tools/web_search');
         const fresh = JSON.stringify(doc.paths['/tools/run_fresh_analysis']);
         expect(fresh).toContain('BYOK');
@@ -100,7 +102,7 @@ describe('GET /api/v1/openapi.json', () => {
     });
 
     it("keeps every tool's full agent description unchanged (the /developers page no longer shows it)", async () => {
-        const doc = (await (await getJson()).json()) as Json;
+        const doc = (await (await getJson(REQUEST)).json()) as Json;
         for (const spec of publicApiToolSpecs()) {
             const operation = doc.paths[`/tools/${spec.name}`] as {
                 post: { description: string };
@@ -109,7 +111,7 @@ describe('GET /api/v1/openapi.json', () => {
                 operation.post.description.startsWith(spec.description)
             ).toBe(true);
         }
-        const yamlDoc = parse(await (await getYaml()).text()) as Json;
+        const yamlDoc = parse(await (await getYaml(REQUEST)).text()) as Json;
         for (const spec of publicApiToolSpecs()) {
             const operation = yamlDoc.paths[`/tools/${spec.name}`] as {
                 post: { description: string };
@@ -121,14 +123,14 @@ describe('GET /api/v1/openapi.json', () => {
     });
 
     it('takes the server URL from the site URL setting', async () => {
-        const doc = (await (await getJson()).json()) as Json;
+        const doc = (await (await getJson(REQUEST)).json()) as Json;
         expect(doc.servers[0]?.url).toBe('https://example.test/api/v1');
     });
 });
 
 describe('GET /api/v1/openapi.yaml', () => {
     it('serves YAML with the same cache policy', async () => {
-        const response = await getYaml();
+        const response = await getYaml(REQUEST);
         expect(response.status).toBe(200);
         expect(response.headers.get('Content-Type')).toBe(
             'application/yaml; charset=utf-8'
@@ -140,7 +142,7 @@ describe('GET /api/v1/openapi.yaml', () => {
     });
 
     it('is the same document as the JSON one: one path per exposed tool, top-level keys in order', async () => {
-        const yaml = await (await getYaml()).text();
+        const yaml = await (await getYaml(REQUEST)).text();
         expect(yaml.startsWith('openapi: "3.1.0"\n')).toBe(true);
         for (const spec of publicApiToolSpecs())
             expect(yaml).toContain(`\n  "/tools/${spec.name}":\n`);
@@ -159,8 +161,8 @@ describe('GET /api/v1/openapi.yaml', () => {
     });
 
     it('parses back to exactly the JSON document (real exposed tools)', async () => {
-        const json = await (await getJson()).json();
-        const yaml = await (await getYaml()).text();
+        const json = await (await getJson(REQUEST)).json();
+        const yaml = await (await getYaml(REQUEST)).text();
         expect(parse(yaml)).toEqual(json);
     });
 });
@@ -180,7 +182,7 @@ describe('openapi routes when generation fails', () => {
             const errorSpy = vi
                 .spyOn(console, 'error')
                 .mockImplementation(() => undefined);
-            const response = await get();
+            const response = await get(REQUEST);
             errorSpy.mockRestore();
             expect(response.status).toBe(500);
             expect(response.headers.get('Access-Control-Allow-Origin')).toBe(

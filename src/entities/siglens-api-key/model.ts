@@ -58,7 +58,7 @@ export type SiglensApiKeyActionErrorCode =
     | 'limit_reached'
     | 'not_found'
     | 'server_error'
-    /** 공개 API 출시 플래그가 꺼져 있다(`isPublicApiEnabled`). 직접 호출된 액션만 받는다. */
+    /** 이 회원은 공개 API를 쓸 수 없다(`canUsePublicApi`). 직접 호출된 액션만 받는다. */
     | 'not_available';
 
 /**
@@ -95,7 +95,7 @@ export type ApiDefaultModelErrorCode =
     | 'invalid_model'
     | 'provider_key_missing'
     | 'server_error'
-    /** 공개 API 출시 플래그가 꺼져 있다(`isPublicApiEnabled`). 직접 호출된 액션만 받는다. */
+    /** 이 회원은 공개 API를 쓸 수 없다(`canUsePublicApi`). 직접 호출된 액션만 받는다. */
     | 'not_available';
 
 /** 화면에서 도달할 수 있는 키 액션 오류 코드 — 번역 키가 있는 코드만(`not_available`은 직접 호출 전용). */

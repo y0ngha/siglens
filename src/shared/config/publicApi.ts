@@ -10,7 +10,7 @@
 export const PUBLIC_API_BASE_PATH = '/api/v1';
 
 /**
- * 인증 없이 받는 문서 경로(`PUBLIC_API_BASE_PATH` 아래). 라우트 폴더, OpenAPI 문서의 `paths`,
+ * 문서 경로(`PUBLIC_API_BASE_PATH` 아래). 전체 출시 상태에서는 인증 없이 받고, 지정 회원 전용 상태에서는 그 회원만 받는다. 라우트 폴더, OpenAPI 문서의 `paths`,
  * `/developers`의 내려받기 링크가 같은 값을 쓴다.
  */
 export const PUBLIC_API_DOC_PATHS = {
