@@ -1,5 +1,11 @@
 # Changelog
 
+# [0.141.0](https://github.com/y0ngha/siglens/compare/v0.140.0...v0.141.0) (2026-12-23)
+
+### Features
+
+* 긴 종목 탭에 광고 자리를 더하고 차트 안내를 정규장 기준으로 변경 ([#1701](https://github.com/y0ngha/siglens/issues/1701)) ([5f46eec](https://github.com/y0ngha/siglens/commit/5f46eec9da5605959746d499bcf25d6232667fe2))
+
 # [0.140.0](https://github.com/y0ngha/siglens/compare/v0.139.0...v0.140.0) (2026-12-23)
 
 ### Bug Fixes
