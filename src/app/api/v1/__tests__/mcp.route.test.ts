@@ -195,6 +195,10 @@ describe('POST /api/v1/mcp', () => {
                 error: { code: 'unknown_tool' },
             });
             expect(mockExecute).not.toHaveBeenCalled();
+            // 인자가 빠진 호출이라, 도구가 열려 있을 때만 인자 오류가 난다.
+            expect((await callTool('get_latest_news', {})).body).toMatchObject({
+                error: { code: 'unknown_tool' },
+            });
 
             vi.stubEnv('PUBLIC_API_ENABLED', '');
             vi.stubEnv(
@@ -209,6 +213,9 @@ describe('POST /api/v1/mcp', () => {
                 },
             });
             expect(await namesNow()).toContain('get_market_report');
+            expect((await callTool('get_latest_news', {})).body).toMatchObject({
+                error: { code: 'invalid_args' },
+            });
             const opened = await callTool('get_market_report', args);
             expect(opened.isError).toBe(false);
             expect(mockExecute).toHaveBeenCalledExactlyOnceWith(
@@ -230,7 +237,7 @@ describe('POST /api/v1/mcp', () => {
             );
             expect(rest?.description).not.toContain('prepare_analysis');
             expect(cached?.description).toMatch(
-                /technical analysis with prepare_analysis, not run_fresh_analysis/
+                /missing analysis with prepare_analysis, not run_fresh_analysis/
             );
             expect(cached?.description).toContain(rest?.description);
         });

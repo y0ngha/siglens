@@ -59,6 +59,30 @@ describe('FmpNewsClient', () => {
         });
     });
 
+    describe('종류주', () => {
+        it('FMP 표기로 요청하고, 기사는 앱 표기의 심볼로 돌려준다', async () => {
+            mockOk([
+                {
+                    symbol: 'BRK-B',
+                    publishedDate: '2024-06-01 09:00:00',
+                    title: 'Berkshire',
+                    text: 'text',
+                    site: 'cnbc.com',
+                    url: 'https://example.com/brk',
+                },
+            ]);
+            const [item] = await new FmpNewsClient().fetchNewsForPeriod(
+                'BRK.B',
+                7 * MS_PER_DAY
+            );
+            expect(item?.symbol).toBe('BRK.B');
+            expect(mockFetch).toHaveBeenCalledWith(
+                expect.stringContaining('symbols=BRK-B'),
+                expect.anything()
+            );
+        });
+    });
+
     describe('non-2xx HTTP response', () => {
         it('throws with status in message', async () => {
             mockError(404);

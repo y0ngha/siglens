@@ -22,7 +22,7 @@ import { safeErrorFields } from '@/shared/lib/logToolDegrade';
 import { runWithoutServerLlm } from '@/shared/lib/serverLlmPolicy';
 import { API_STATUS } from './apiResponse';
 import { getChartDataTool } from './getChartData';
-import { isOwnerOnlyMode } from './ownerOnlyTools';
+import { isOwnerOnlyMode } from './ownerOnlyMode';
 import {
     isPublicApiOnlyTool,
     PUBLIC_API_FRESH_ANALYSIS_TOOL,
@@ -172,6 +172,7 @@ async function runViaExecutor(
     // 끄고, 이미 저장된 것만 돌려준다. 결과 상한은 API 전용 값이다(PUBLIC_API_RESULT_CAPS).
     // `allowUnofficialSources` — 비공식 외부 소스를 읽는 필드(`get_investor_flows`의 `krInvestorTrend` 등)는 제3자에게 재배포하지
     // 않도록 전체 출시 상태의 응답에서 뺀다. 지정 회원 전용 상태에서는 운영자 본인이 쓰는 것이라 웹의 에이전트와 같이 싣는다.
+    // 이 판단은 인증이 호출자를 지정 회원(`PUBLIC_API_OWNER_USER_IDS`)으로 막는다는 전제에 기댄다. 그 제한을 바꾸면 여기도 바꾼다.
     const execute = createToolExecutor(
         { analysisModel: AGENT_MODEL },
         {

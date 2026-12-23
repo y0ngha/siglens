@@ -62,14 +62,11 @@ describe('needleRotationDeg', () => {
         expect(needleRotationDeg((SCORE_MIN + SCORE_MAX) / 2)).toBeCloseTo(-90);
     });
 
-    it('범위를 벗어난 점수는 자르고, 점수가 없으면 0점 위치다', () => {
+    it('범위를 벗어난 점수는 자른다', () => {
         expect(needleRotationDeg(SCORE_MAX + 50)).toBeCloseTo(
             needleRotationDeg(SCORE_MAX)
         );
         expect(needleRotationDeg(SCORE_MIN - 20)).toBeCloseTo(
-            needleRotationDeg(SCORE_MIN)
-        );
-        expect(needleRotationDeg(null)).toBeCloseTo(
             needleRotationDeg(SCORE_MIN)
         );
     });

@@ -11,10 +11,7 @@ vi.mock('@/shared/api/market/getCachedMarketDataProvider', () => ({
 }));
 
 import { US_EQUITY_SESSION } from '@y0ngha/siglens-core';
-import {
-    loadTechnicalPromptOptions,
-    type TechnicalPromptRequest,
-} from '@/app/api/v1/technicalPromptOptions';
+import { loadTechnicalPromptOptions } from '@/app/api/v1/technicalPromptOptions';
 import { benchmarkFor } from '@/shared/config/marketProfile/benchmark';
 
 const history = {
@@ -24,7 +21,7 @@ const history = {
     positionBucket: 'profit',
 };
 const provider = { getBars: vi.fn(), getQuote: vi.fn() };
-const request: TechnicalPromptRequest = {
+const request: Parameters<typeof loadTechnicalPromptOptions>[0] = {
     symbol: '005930.KS',
     timeframe: '1Day',
     locale: 'en',

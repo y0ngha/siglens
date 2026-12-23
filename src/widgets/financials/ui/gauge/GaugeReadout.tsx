@@ -11,7 +11,8 @@ const NO_SCORE_TEXT = '-';
 
 interface GaugeReadoutProps {
     score: number | null;
-    grade: FinancialsGrade;
+    /** 점수가 없으면 `null`이고 등급 글자를 그리지 않는다. */
+    grade: FinancialsGrade | null;
     summary: string;
 }
 
@@ -29,14 +30,16 @@ export function GaugeReadout({ score, grade, summary }: GaugeReadoutProps) {
                     </span>
                 )}
             </div>
-            <div
-                className={cn(
-                    'text-4xl font-bold tracking-tight',
-                    GRADE_TEXT_COLOR[grade]
-                )}
-            >
-                {grade}
-            </div>
+            {grade !== null && (
+                <div
+                    className={cn(
+                        'text-4xl font-bold tracking-tight',
+                        GRADE_TEXT_COLOR[grade]
+                    )}
+                >
+                    {grade}
+                </div>
+            )}
             <div className="mt-1 text-sm text-secondary-300">{summary}</div>
         </div>
     );

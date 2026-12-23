@@ -3529,12 +3529,12 @@
                 "ruleBody": "这是仅通过规则计算的得分，没有AI叙述。数据来源：{source}。"
             },
             "ChartContent": {
-                "93c3a3": "图表仅显示常规时段股价。",
                 "d1a23e": "调整面板宽度",
-                "extendedHoursNotice": "阴影区间为盘前和盘后（延长时段）交易。指标和AI分析仅使用常规时段K线。",
+                "extendedHoursNotice": "阴影区间为盘前和盘后（延长时段）交易。指标、AI分析和图表绘制均以常规时段为准。",
                 "f69071": "AI图表分析",
                 "quoteAsOfLoad": "行情以打开页面时为准。",
-                "quoteDelayed": "行情约延迟{v0}分钟。"
+                "quoteDelayed": "行情约延迟{v0}分钟。",
+                "regularSessionBasis": "指标、AI分析和图表绘制均以常规时段为准。"
             },
             "ChartMobileActionBar": {
                 "open": "查看完整分析"
@@ -5717,7 +5717,7 @@
             },
             "gradeGauge": {
                 "aria": "财务综合评分 {v0} 分，等级 {v1}",
-                "ariaNoScore": "无财务综合评分，等级 {v0}"
+                "ariaNoScore": "暂无财务综合评分"
             },
             "metricLabel": {
                 "accrualRatio": "应计比率",
@@ -5792,6 +5792,11 @@
                 "operatingIncomeGrowth": "营业利润增长",
                 "operatingLeverage": "经营杠杆",
                 "revenueAccel": "营收增长加速"
+            },
+            "scorecardInsufficient": {
+                "axis": "数据不足，未计入评分。",
+                "composite": "数据不足，无法计算综合评分。",
+                "summary": "{top}优秀（{topGrade}），{bottom}数据不足"
             }
         },
         "fundamental": {

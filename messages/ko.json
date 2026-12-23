@@ -4238,12 +4238,12 @@
                 "ruleBody": "AI 서술 없이 규칙으로만 계산한 점수예요. 데이터: {source}."
             },
             "ChartContent": {
-                "93c3a3": "차트에는 정규장 주가만 나와요. ",
                 "d1a23e": "패널 너비 조절",
-                "extendedHoursNotice": "음영 구간은 프리마켓과 애프터마켓(시간외) 거래예요. 지표와 AI 분석은 정규장 봉만 써요. ",
+                "extendedHoursNotice": "음영 구간은 프리마켓과 애프터마켓(시간외) 거래예요. 지표, AI 분석, 차트 작도는 모두 정규장 기준이에요. ",
                 "f69071": "AI 차트 분석",
                 "quoteAsOfLoad": "시세는 페이지를 연 시점 기준이에요.",
-                "quoteDelayed": "시세는 약 {v0}분 늦게 나와요."
+                "quoteDelayed": "시세는 약 {v0}분 늦게 나와요.",
+                "regularSessionBasis": "지표, AI 분석, 차트 작도는 모두 정규장 기준이에요. "
             },
             "ChartMobileActionBar": {
                 "open": "분석 전체 보기"
@@ -5932,7 +5932,7 @@
             },
             "gradeGauge": {
                 "aria": "재무 종합 점수 {v0}점, 등급 {v1}",
-                "ariaNoScore": "재무 종합 점수 없음, 등급 {v0}"
+                "ariaNoScore": "재무 종합 점수 없음"
             },
             "metricLabel": {
                 "accrualRatio": "발생액 비율",
@@ -5955,6 +5955,11 @@
                 "annual": "연간",
                 "quarter": "분기",
                 "quarterUnavailable": "분기 재무제표를 불러오지 못해 연간 기준으로 보여 드려요."
+            },
+            "scorecardInsufficient": {
+                "axis": "데이터가 부족해 점수에 반영하지 않았어요.",
+                "composite": "데이터가 부족해 종합 점수를 계산하지 못했어요.",
+                "summary": "{top} 우수({topGrade}), {bottom}은 데이터 부족"
             },
             "section": {
                 "balanceSheet": "재무상태표",

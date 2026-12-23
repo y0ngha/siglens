@@ -2,6 +2,7 @@ import type { NewsItem } from '@y0ngha/siglens-core';
 import { fmpGet } from '@/shared/api/fmp/httpClient';
 import { normalizeFmpPublishedDate } from '@/shared/api/fmp/normalizeFmpPublishedDate';
 import type { RawFmpNews } from '@/shared/api/fmp/types';
+import { fromFmpSymbol, toFmpSymbol } from '@/shared/lib/fmpSymbol';
 import { toUtcIsoDate } from '@/shared/lib/isoDate';
 import { detectTruncatedBody } from '@/shared/lib/news/detectTruncatedBody';
 import { hashUrlToId } from '@/shared/lib/news/hashUrlToId';
@@ -51,7 +52,7 @@ function resolveSource(raw: RawFmpNews): string {
 function mapRawToNewsItem(raw: RawFmpNews, publishedAt: string): NewsItem {
     return {
         id: hashUrlToId(raw.url),
-        symbol: raw.symbol,
+        symbol: fromFmpSymbol(raw.symbol),
         source: resolveSource(raw),
         url: raw.url,
         publishedAt,
@@ -83,7 +84,8 @@ export class FmpNewsClient {
     ): Promise<NewsItem[]> {
         const cutoff = new Date(Date.now() - lookbackMs);
         const raw = await fmpGet<RawFmpNews[]>(`news/${this.newsSource}`, {
-            symbols: symbol,
+            // `fmpGet`은 `symbol`만 FMP 표기로 바꾼다. 종류주(`BRK.B`)는 여기서 바꿔야 기사가 온다.
+            symbols: toFmpSymbol(symbol),
             limit: String(LONG_PERIOD_LIMIT),
             from: toUtcIsoDate(cutoff),
         });

@@ -1,5 +1,24 @@
 # Changelog
 
+# [0.141.0](https://github.com/y0ngha/siglens/compare/v0.140.0...v0.141.0) (2026-12-23)
+
+### Features
+
+* 긴 종목 탭에 광고 자리를 더하고 차트 안내를 정규장 기준으로 변경 ([#1701](https://github.com/y0ngha/siglens/issues/1701)) ([5f46eec](https://github.com/y0ngha/siglens/commit/5f46eec9da5605959746d499bcf25d6232667fe2))
+
+# [0.140.0](https://github.com/y0ngha/siglens/compare/v0.139.0...v0.140.0) (2026-12-23)
+
+### Bug Fixes
+
+* 재무 점수표에서 자료 없는 항목을 F 대신 데이터 부족으로 보여 준다 ([#1698](https://github.com/y0ngha/siglens/issues/1698)) ([54560b0](https://github.com/y0ngha/siglens/commit/54560b002fe35499895cf80047932c1100db9c99))
+* 한국 종목 재무제표의 비어 있던 매출을 되살린다 ([#1696](https://github.com/y0ngha/siglens/issues/1696)) ([9d7d2d4](https://github.com/y0ngha/siglens/commit/9d7d2d4b22b5f48238aadfd57588a8ef990b8b04))
+
+### Features
+
+* 지정 회원 전용 MCP에 에이전트 도구 11개를 연다 ([#1695](https://github.com/y0ngha/siglens/issues/1695)) ([3cb6bb1](https://github.com/y0ngha/siglens/commit/3cb6bb1fdb347c1efe4688b366d6c73c1ca8c5a1))
+* MCP 클라이언트가 직접 기술적 분석을 쓰는 도구 추가 ([#1694](https://github.com/y0ngha/siglens/issues/1694)) ([34db18f](https://github.com/y0ngha/siglens/commit/34db18fb723071ecc72f4435db9b2dd5f1250d9a))
+* MCP에서 분석 8종을 직접 쓰고 새 기사를 가져오게 한다 ([#1697](https://github.com/y0ngha/siglens/issues/1697)) ([82f6900](https://github.com/y0ngha/siglens/commit/82f69006400e477ae64799f0c9e4e3c03081216c))
+
 # [0.139.0](https://github.com/y0ngha/siglens/compare/v0.138.2...v0.139.0) (2026-12-23)
 
 ### Features

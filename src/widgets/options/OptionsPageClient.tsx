@@ -9,6 +9,7 @@ import { isEtRegularSessionOpen, type SlotMapping } from '@y0ngha/siglens-core';
 import { startTransition, useEffect, useEffectEvent, useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import type { ClientOptionsSnapshot } from '@/entities/options-chain/lib/clientOptionsSnapshot';
+import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import { useAnalysisSettingsHydrated } from '@/features/symbol-model/hooks/useAnalysisSettingsHydrated';
 import { useSymbolModel } from '@/features/symbol-model/model/SymbolModelContext';
 import type { TabKey } from '@/shared/config/marketProfile/types';
@@ -174,6 +175,10 @@ export function OptionsPageClient({
                 capturedAt={snapshot.capturedAt}
                 showCapturedCaption={afterHours && !oiStale}
             />
+
+            {/* 광고 — 핵심 지표를 본 뒤, 행사가별 차트 앞. 위쪽 AI 카드는 상태에 따라 높이가 바뀌지만, 그 카드의 버튼과 광고
+                사이에는 지표 행 전체가 있다. 지표 카드의 ⓘ 버튼은 이름 줄에 있어 아래의 값 줄과 여백이 광고와 떼어 놓는다. */}
+            <AdSlot placement="symbol-content" />
 
             <div className="space-y-4">
                 <OpenInterestChart

@@ -27,7 +27,9 @@ let cachedFake: NewsClientPort | null = null;
  * 광고하는 중이다. 제목 경로(`resolveKrEquityAssetInfo`)는 같은 이유로 이미 이
  * 폴백을 쓰고 있었고, 여기만 빠져 있었다.
  */
-async function resolveKoreanQuery(symbol: string): Promise<string | null> {
+export async function resolveKoreanQuery(
+    symbol: string
+): Promise<string | null> {
     const upper = symbol.toUpperCase();
     const names = await getKoreanNames([upper]);
     return names[upper] ?? CURATED_KOREAN_NAMES.get(upper) ?? null;

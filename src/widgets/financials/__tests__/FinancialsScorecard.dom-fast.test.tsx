@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import type { FinancialsScorecard } from '@y0ngha/siglens-core';
+import type { AxisScore, FinancialsScorecard } from '@y0ngha/siglens-core';
 import { catalogMessage, koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { FinancialsScorecard as FinancialsScorecardWidget } from '@/widgets/financials/FinancialsScorecard';
@@ -121,6 +121,70 @@ describe('FinancialsScorecard widget (empty snapshot)', () => {
         render(<FinancialsScorecardWidget scorecard={EMPTY_SCORECARD} />);
         // The gauge should be present with role="img"
         expect(screen.getByRole('img')).toBeInTheDocument();
+    });
+
+    describe('axes without data', () => {
+        const unscored: AxisScore = {
+            score: 0,
+            grade: 'F',
+            signals: [],
+            metrics: [],
+            insufficientData: true,
+        };
+
+        it('does not call an unscored axis weak', () => {
+            render(
+                <FinancialsScorecardWidget
+                    scorecard={{
+                        ...HAND_BUILT_SCORECARD,
+                        quality: unscored,
+                        solvency: unscored,
+                        cash: unscored,
+                        composite: {
+                            ...HAND_BUILT_SCORECARD.composite,
+                            strongestAxis: 'growth',
+                            weakestAxis: 'quality',
+                        },
+                    }}
+                />
+            );
+            expect(
+                screen.getByText('성장성 우수(B), 수익성은 데이터 부족')
+            ).toBeInTheDocument();
+            expect(screen.queryByText(/주의/)).not.toBeInTheDocument();
+        });
+
+        it('shows no overall score or grade when no axis has data', () => {
+            render(
+                <FinancialsScorecardWidget
+                    scorecard={{
+                        growth: unscored,
+                        quality: unscored,
+                        solvency: unscored,
+                        cash: unscored,
+                        composite: {
+                            ...EMPTY_SCORECARD.composite,
+                            insufficientData: true,
+                        },
+                    }}
+                />
+            );
+            expect(
+                screen.getByText(
+                    koMessage(
+                        'widgets.financials.scorecardInsufficient.composite'
+                    )
+                )
+            ).toBeInTheDocument();
+            expect(screen.queryByText('F')).not.toBeInTheDocument();
+            expect(
+                screen.getByRole('img', {
+                    name: koMessage(
+                        'widgets.financials.gradeGauge.ariaNoScore'
+                    ),
+                })
+            ).toBeInTheDocument();
+        });
     });
 
     it('renders all four axis section headings', () => {

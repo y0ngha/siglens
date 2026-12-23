@@ -270,6 +270,10 @@ export default async function SymbolFearGreedPage({ params }: Props) {
                 : fearGreedDateModified(lastScoredDate, marketProfile),
     });
 
+    // 광고는 서버가 점수를 확보한 화면에만 넣는다. 봉 조회 실패와 점수 없음 화면은 내용이 없다(AdSense 금지).
+    const hasScore =
+        quantizedFgBars !== null && hasFearGreedScore(quantizedFgBars);
+
     return (
         <>
             <JsonLd data={webPageJsonLd} />
@@ -319,10 +323,20 @@ export default async function SymbolFearGreedPage({ params }: Props) {
                             // 안내를 이미 서버 렌더한다 — 둘 다 그리면 중복이다.
                             hideSelfNormWarning
                             hideSampleFooter
+                            // 광고 — 현재 점수와 기간별 비교를 본 바로 다음. 진입이 가장 많은 탭이라 첫 화면 끝 근처의 보이는
+                            // 자리를 쓰되 점수 앞을 막지 않는다. 바깥 여백은 게이지 그리드의 간격이 맡는다.
+                            afterGaugeSlot={
+                                hasScore ? (
+                                    <AdSlot
+                                        placement="fear-greed"
+                                        className="my-2"
+                                    />
+                                ) : undefined
+                            }
                         />
                     </ErrorBoundary>
                 </HydrationBoundary>
-                {/* 이 종목의 공포 탐욕 알림. 점수를 본 직후, 광고와 요약 앞에 둔다. 주식·ETF만 대상이고(헤더의 알림
+                {/* 이 종목의 공포 탐욕 알림. 점수를 본 직후, 요약 앞에 둔다. 주식·ETF만 대상이고(헤더의 알림
                     버튼과 같은 판정) 공개 전에는 그리지 않는다. 카드는 렌더 중 쿠키를 읽지 않아 ISR을 깨지 않는다. */}
                 {isMailAlertLaunched() && canReceiveSymbolAlerts(assetInfo) && (
                     <MailAlertCard
@@ -333,15 +347,8 @@ export default async function SymbolFearGreedPage({ params }: Props) {
                         }}
                     />
                 )}
-                {/* 광고 — 점수를 다 본 뒤(게이지·차트 블록 다음)에 둔다. 진입이 가장 많은 탭이라 첫 화면 끝
-                    근처의 보이는 자리를 쓰되, 점수 앞을 막지 않는다. 서버가 점수 입력을 확보한 화면에만
-                    넣고, 봉 조회 실패·점수 없음 화면은 내용이 없어 레이아웃 공통 하단 광고도 끈다(AdSense 금지). */}
-                {quantizedFgBars !== null &&
-                hasFearGreedScore(quantizedFgBars) ? (
-                    <AdSlot placement="fear-greed" />
-                ) : (
-                    <SuppressSymbolBottomAd />
-                )}
+                {/* 점수가 없는 화면은 레이아웃 공통 하단 광고도 끈다. */}
+                {!hasScore && <SuppressSymbolBottomAd />}
                 {/* 서버 계산 factor 요약 — 위 게이지(FearGreedPage)는 점수·그룹 막대만
                     그린다. 여기서 이미 로드된 5년 일봉(`symbolFearGreedInputs`)으로 factor
                     수치와 근거 문장을 SSR HTML에 풀어 쓴다(결정적, AI/pre-warm 무관).

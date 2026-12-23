@@ -3529,12 +3529,12 @@
                 "ruleBody": "AIによる記述なしに、ルールのみで計算されたスコアです。データ: {source}。"
             },
             "ChartContent": {
-                "93c3a3": "チャートには通常取引時間の株価のみ表示されます。",
                 "d1a23e": "パネル幅調整",
-                "extendedHoursNotice": "網掛けの区間はプレマーケットとアフターマーケット(時間外)の取引です。指標とAI分析は通常取引時間の足のみを使います。",
+                "extendedHoursNotice": "網掛けの区間はプレマーケットとアフターマーケット(時間外)の取引です。指標、AI分析、チャート描画はすべて通常取引時間が基準です。",
                 "f69071": "AIチャート分析",
                 "quoteAsOfLoad": "相場はページを開いた時点のものです。",
-                "quoteDelayed": "相場は約{v0}分遅れて表示されます。"
+                "quoteDelayed": "相場は約{v0}分遅れて表示されます。",
+                "regularSessionBasis": "指標、AI分析、チャート描画はすべて通常取引時間が基準です。"
             },
             "ChartMobileActionBar": {
                 "open": "分析をすべて見る"
@@ -5717,7 +5717,7 @@
             },
             "gradeGauge": {
                 "aria": "財務総合スコア{v0}点、グレード{v1}",
-                "ariaNoScore": "財務総合スコアなし、グレード{v0}"
+                "ariaNoScore": "財務総合スコアなし"
             },
             "metricLabel": {
                 "accrualRatio": "アクルーアル比率",
@@ -5792,6 +5792,11 @@
                 "operatingIncomeGrowth": "営業利益の成長",
                 "operatingLeverage": "営業レバレッジ",
                 "revenueAccel": "売上成長の加速"
+            },
+            "scorecardInsufficient": {
+                "axis": "データが足りないため、スコアには反映していません。",
+                "composite": "データが足りず、総合スコアを計算できませんでした。",
+                "summary": "{top}が優秀（{topGrade}）、{bottom}はデータ不足"
             }
         },
         "fundamental": {

@@ -23,6 +23,7 @@ import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { getProfileResilient } from '@/entities/ticker/server/getProfileResilient';
+import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import {
     flagNoindexDegradedRender,
     shortenRevalidateForRuntimeDegrade,
@@ -308,6 +309,9 @@ export default async function FinancialsPage({ params }: Props) {
                     scorecard={scorecard}
                     currency={deriveStatementCurrency(snapshot, upper)}
                 />
+
+                {/* 광고 — 종합 점수를 다 본 뒤. 빈 재무제표는 위에서 안내 화면으로 빠져 여기 오지 않는다. */}
+                <AdSlot placement="symbol-content" />
 
                 {/* AI 위젯은 클라 훅으로 데이터를 받아 ISR HTML에 골격만 남긴다 — 크롤러가 읽는 AI
                     문장은 이 스냅샷 산문뿐이다. */}

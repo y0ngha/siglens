@@ -3529,12 +3529,12 @@
                 "ruleBody": "This score is calculated solely by rules, without AI narration. Data: {source}."
             },
             "ChartContent": {
-                "93c3a3": "The chart shows regular-session prices only. ",
                 "d1a23e": "Adjust Panel Width",
-                "extendedHoursNotice": "Shaded areas are pre-market and after-hours trading. Indicators and AI analysis use regular-session bars only. ",
+                "extendedHoursNotice": "Shaded areas are pre-market and after-hours trading. Indicators, AI analysis and chart drawings are all based on regular trading hours. ",
                 "f69071": "AI Chart Analysis",
                 "quoteAsOfLoad": "Prices are as of when you opened the page.",
-                "quoteDelayed": "Prices are delayed by about {v0} minutes."
+                "quoteDelayed": "Prices are delayed by about {v0} minutes.",
+                "regularSessionBasis": "Indicators, AI analysis and chart drawings are all based on regular trading hours. "
             },
             "ChartMobileActionBar": {
                 "open": "See full analysis"
@@ -5717,7 +5717,7 @@
             },
             "gradeGauge": {
                 "aria": "Composite financial score {v0}, grade {v1}",
-                "ariaNoScore": "No composite financial score, grade {v0}"
+                "ariaNoScore": "No overall financial score"
             },
             "metricLabel": {
                 "accrualRatio": "Accrual ratio",
@@ -5792,6 +5792,11 @@
                 "operatingIncomeGrowth": "Operating income growth",
                 "operatingLeverage": "Operating leverage",
                 "revenueAccel": "Revenue growth accelerating"
+            },
+            "scorecardInsufficient": {
+                "axis": "Not enough data, so this axis is left out of the score.",
+                "composite": "There is not enough data to calculate an overall score.",
+                "summary": "Strong {top} ({topGrade}), not enough data for {bottom}"
             }
         },
         "fundamental": {

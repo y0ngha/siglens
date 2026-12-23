@@ -340,41 +340,40 @@ describe('ChartContent — 시간외 봉 배선', () => {
         }
     );
 
-    describe('하단 시간외 안내 문구는 그려지는 상태와 맞는다', () => {
-        const OLD = '차트에는 정규장 주가만 나와요.';
-        const NEW =
-            '음영 구간은 프리마켓과 애프터마켓(시간외) 거래예요. 지표와 AI 분석은 정규장 봉만 써요.';
+    describe('하단 안내 문구는 그려지는 상태와 맞는다', () => {
+        const SHADED = '음영 구간은 프리마켓과 애프터마켓(시간외) 거래예요.';
+        const BASIS = '지표, AI 분석, 차트 작도는 모두 정규장 기준이에요.';
 
-        it('시간외 봉이 그려지면 새 문구만 보이고 "정규장 주가만 나와요"는 말은 없다', () => {
+        it('시간외 봉이 그려지면 음영 설명과 정규장 기준을 함께 말한다', () => {
             renderChart('5Min');
-            expect(screen.getByText(NEW, { exact: false })).toBeInTheDocument();
-            expect(screen.queryByText(OLD, { exact: false })).toBeNull();
+            expect(
+                screen.getByText(`${SHADED} ${BASIS}`, { exact: false })
+            ).toBeInTheDocument();
         });
 
-        it('토글이 꺼져 시간외 봉이 없으면 기존 문구다', () => {
-            mockedExtended.mockReturnValue(null);
-            renderChart('5Min');
-            expect(screen.getByText(OLD, { exact: false })).toBeInTheDocument();
-            expect(screen.queryByText(NEW, { exact: false })).toBeNull();
-        });
+        it.each([
+            ['토글이 꺼진 인트라데이', '5Min', 'us-equity', null],
+            // 훅이 값을 줘도 일봉은 병합하지 않는다.
+            ['일봉', '1Day', 'us-equity', [AFTER]],
+            ['한국 주식', '5Min', 'kr-equity', null],
+        ] as const)(
+            '%s는 음영이 없어 정규장 기준만 말한다',
+            (_name, timeframe, marketProfile, extended) => {
+                mockedExtended.mockReturnValue(
+                    extended === null ? null : [...extended]
+                );
+                renderChart(timeframe, marketProfile);
+                expect(
+                    screen.getByText(BASIS, { exact: false })
+                ).toBeInTheDocument();
+                expect(screen.queryByText(SHADED, { exact: false })).toBeNull();
+            }
+        );
 
-        it('일봉은 시간외 봉이 없어 기존 문구다(훅이 값을 줘도 병합하지 않는다)', () => {
-            renderChart('1Day');
-            expect(screen.getByText(OLD, { exact: false })).toBeInTheDocument();
-            expect(screen.queryByText(NEW, { exact: false })).toBeNull();
-        });
-
-        it('한국 주식은 시간외 봉이 없어 기존 문구다', () => {
-            mockedExtended.mockReturnValue(null);
-            renderChart('5Min', 'kr-equity');
-            expect(screen.getByText(OLD, { exact: false })).toBeInTheDocument();
-        });
-
-        it('암호화폐는 장전·장후 세션이 없어 두 문구 모두 없다', () => {
+        it('암호화폐는 정규장이 없어 두 문구 모두 없다', () => {
             mockedExtended.mockReturnValue(null);
             renderChart('5Min', 'crypto');
-            expect(screen.queryByText(OLD, { exact: false })).toBeNull();
-            expect(screen.queryByText(NEW, { exact: false })).toBeNull();
+            expect(screen.queryByText(/정규장|음영/)).toBeNull();
         });
     });
 });

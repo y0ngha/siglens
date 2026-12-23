@@ -677,6 +677,13 @@ export const ENV_REGISTRY = [
         note: 'AdSense slot id for the unit shared by all symbol tabs (empty hides it).',
     },
     {
+        name: 'NEXT_PUBLIC_ADSENSE_SLOT_SYMBOL_CONTENT',
+        requirement: 'optional',
+        sources: ['build-arg'],
+        readBy: ['siglens'],
+        note: 'AdSense slot id for the unit after the first content block of long symbol tabs (empty hides it).',
+    },
+    {
         // 코드 기본값(https://ai.siglens.io)을 쓰고 Dockerfile·deploy.yml은 값을 넘기지 않는다.
         name: 'NEXT_PUBLIC_AI_SITE_URL',
         requirement: 'optional',

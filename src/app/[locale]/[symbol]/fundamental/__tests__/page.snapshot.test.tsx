@@ -140,14 +140,17 @@ vi.mock('react-error-boundary', () => ({
     ErrorBoundary: ({ children }: { children: React.ReactNode }) => children,
 }));
 
+import { Children, isValidElement, type ReactNode } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { expectNoFaq } from '@/__tests__/utils/expectFaqSingleSource';
 import { expectSymbolBreadcrumbName } from '@/__tests__/utils/expectSymbolBreadcrumbName';
 import { findElementByType } from '@/__tests__/utils/findElementByType';
+import { ProfileSection } from '@/app/[locale]/[symbol]/fundamental/_components/FundamentalSections';
 import { FundamentalDegraded } from '@/app/[locale]/[symbol]/fundamental/FundamentalDegraded';
 import FundamentalPage from '@/app/[locale]/[symbol]/fundamental/page';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { getProfileResilient } from '@/entities/ticker/server/getProfileResilient';
+import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import { CrossLinkCards } from '@/shared/ui/CrossLinkCards';
 import { FundamentalSnapshotProse } from '@/views/symbol/snapshot/renderers/FundamentalSnapshotProse';
 import { FundamentalAiSummary } from '@/widgets/fundamental/FundamentalAiSummary';
@@ -420,5 +423,40 @@ describe('FundamentalPage — marketProfile 전달 (SEO 감사 finding 4)', () =
         expect(
             (degraded?.props as { marketProfile?: string }).marketProfile
         ).toBe('kr-equity');
+    });
+});
+
+describe('FundamentalPage — 광고 자리', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockGetAssetInfoResilient.mockResolvedValue(EQUITY_ASSET_INFO);
+        mockGetProfileResilient.mockResolvedValue(PROFILE_OK);
+        mockGetSeoSnapshotsStatic.mockResolvedValue([]);
+    });
+
+    it('광고는 회사 소개 바로 다음에 둔다', async () => {
+        const tree = await FundamentalPage({
+            params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
+        });
+
+        const main = findElementByType(tree, 'main');
+        const types = Children.toArray(
+            (main?.props as { children: ReactNode }).children
+        ).map(child => (isValidElement(child) ? child.type : null));
+        const adIndex = types.indexOf(AdSlot);
+
+        expect(types[adIndex - 1]).toBe(ProfileSection);
+        expect(findElementByType(tree, AdSlot)?.props).toEqual({
+            placement: 'symbol-content',
+        });
+    });
+
+    it('성능 저하 안내 화면에는 광고를 넣지 않는다', async () => {
+        mockGetProfileResilient.mockResolvedValue(PROFILE_DEGRADED);
+        const tree = await FundamentalPage({
+            params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
+        });
+
+        expect(findElementByType(tree, AdSlot)).toBeNull();
     });
 });

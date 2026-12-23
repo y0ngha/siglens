@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { AnalysisResponse } from '@y0ngha/siglens-core';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { buildFallbackAnalysis } from '@/entities/analysis/lib/fallbackAnalysis';
 import { catalogTranslator } from '@/shared/test-utils/catalogTranslator';
 import { ChartContent } from '../ChartContent';
@@ -30,6 +30,23 @@ vi.mock('next/dynamic', () => ({
         return Stub;
     },
 }));
+vi.mock('@/features/ad-slot/ui/AdSlot', () => ({
+    AdSlot: ({ placement }: { placement: string }) => (
+        <div data-testid="ad-slot" data-placement={placement} />
+    ),
+}));
+vi.mock('@/features/ad-slot/model/SymbolBottomAdContext', () => ({
+    SuppressSymbolBottomAd: () => <div data-testid="suppress-bottom-ad" />,
+}));
+vi.mock('../ui/chart/ChartMobileActionBar', () => ({
+    ChartMobileActionBar: (props: { targetId: string; hideAtId: string }) => (
+        <div
+            data-testid="action-bar"
+            data-target={props.targetId}
+            data-hide-at={props.hideAtId}
+        />
+    ),
+}));
 vi.mock('@/widgets/chart/ChartErrorFallback', () => ({
     ChartErrorFallback: () => null,
 }));
@@ -50,12 +67,14 @@ vi.mock('@/widgets/chart/hooks/useChartSync', () => ({
 vi.mock('@/entities/extended-bars/hooks/useExtendedBars', () => ({
     useExtendedBars: () => null,
 }));
+const barsState = vi.hoisted(() => ({ empty: false }));
+const BARS = [
+    { time: 0, open: 100, high: 120, low: 90, close: 100, volume: 1 },
+    { time: 1, open: 100, high: 115, low: 100, close: 110, volume: 1 },
+];
 vi.mock('@/entities/bars/hooks/useBars', () => ({
     useBars: () => ({
-        bars: [
-            { time: 0, open: 100, high: 120, low: 90, close: 100, volume: 1 },
-            { time: 1, open: 100, high: 115, low: 100, close: 110, volume: 1 },
-        ],
+        bars: barsState.empty ? [] : BARS,
         indicators: { rsi: [null, 55], macd: [] },
     }),
 }));
@@ -307,6 +326,59 @@ describe('ChartContent 슬롯 규칙', () => {
         it('한국 주식(Yahoo)에는 출처 표기가 없다', () => {
             renderFor('kr-equity');
             expect(screen.queryByText(ATTRIBUTION)).toBeNull();
+        });
+    });
+
+    describe('광고 자리', () => {
+        const renderWith = (analysis: AnalysisResponse) => {
+            baseAnalysis.mockReturnValue(analysisReturn(analysis));
+            render(
+                <ChartContent
+                    {...props}
+                    initialAnalysis={analysis}
+                    initialAnalysisFailed={analysis === FALLBACK_ANALYSIS}
+                />
+            );
+        };
+
+        afterEach(() => {
+            barsState.empty = false;
+        });
+
+        it('차트 다음, 분석 영역 바로 앞에 하나만 두고 패널 안에는 넣지 않는다', () => {
+            renderWith(FALLBACK_ANALYSIS);
+
+            const ad = screen.getByTestId('ad-slot');
+            expect(ad).toHaveAttribute('data-placement', 'symbol-content');
+            const analysis = document.getElementById('chart-analysis');
+            expect(ad.parentElement?.nextElementSibling).toBe(analysis);
+            expect(
+                screen
+                    .getByTestId('stock-chart-stub')
+                    .compareDocumentPosition(ad) &
+                    Node.DOCUMENT_POSITION_FOLLOWING
+            ).toBeTruthy();
+            expect(screen.queryByTestId('suppress-bottom-ad')).toBeNull();
+        });
+
+        it('봉이 없으면 광고를 넣지 않고 공통 하단 광고도 끈다', () => {
+            barsState.empty = true;
+            renderWith(FALLBACK_ANALYSIS);
+
+            expect(screen.queryByTestId('ad-slot')).toBeNull();
+            expect(
+                screen.getByTestId('suppress-bottom-ad')
+            ).toBeInTheDocument();
+        });
+
+        it('모바일 액션 바는 분석 영역으로 보내고, 그 위의 광고 자리에서 사라진다', () => {
+            renderWith({ ...FALLBACK_ANALYSIS, summary: 'AAPL 상승' });
+
+            const bar = screen.getByTestId('action-bar');
+            expect(bar).toHaveAttribute('data-target', 'chart-analysis');
+            expect(bar.dataset.hideAt).toBe(
+                screen.getByTestId('ad-slot').parentElement?.id
+            );
         });
     });
 });

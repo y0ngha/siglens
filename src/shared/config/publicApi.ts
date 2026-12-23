@@ -181,12 +181,16 @@ export const PUBLIC_API_MCP = {
  *
  * `stateTtlSeconds`: 프롬프트를 받은 뒤 답변을 낼 수 있는 시간. 모델이 긴 답을 쓰고 고쳐 내기에 넉넉하고, 그보다 오래된 봉으로
  * 쓴 분석은 받지 않는다.
+ * `resultTtlSeconds`: 회원이 만든 기술·펀더멘털·뉴스·옵션 분석을 그 회원의 종합 분석이 재료로 쓸 수 있는 시간.
+ * `intradayResultTtlSeconds`: 그중 분봉의 기술적 분석에 쓰는 더 짧은 시간.
  * `maxPromptChars`: `prepare_analysis` 결과가 이만큼 길 수 있다고 클라이언트에 알리는 값(도구 목록의 `_meta`). 서버가 자르는
  * 상한은 아니다. Claude Code는 5만 자를 넘는 결과를 파일로 돌리므로 알려야 통째로 읽는다. 시스템 지시문, 프롬프트, 응답 스키마를
- * 더한 실제 크기는 12만 자 안팎이다(2026-12, 실제 시세 세 종목).
+ * 더한 실제 크기는 가장 긴 기술적 분석이 12만 자 안팎이고, 나머지 종류는 1만~3만 자다(2026-12, 실제 종목).
  */
 export const PUBLIC_API_CLIENT_ANALYSIS = {
     stateTtlSeconds: 3_600,
+    resultTtlSeconds: 86_400,
+    intradayResultTtlSeconds: 3_600,
     maxPromptChars: 300_000,
 } as const;
 
