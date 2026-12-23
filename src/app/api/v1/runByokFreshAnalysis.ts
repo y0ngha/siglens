@@ -187,8 +187,8 @@ export async function runByokFreshAnalysis(input: {
             };
         }
 
-        // 모든 사전 검사를 통과했다. 여기부터는 라우트가 200 스트림으로 응답한다(긴 침묵이 프록시에서
-        // 끊기지 않게). 슬롯은 생성이 끝날 때 반납한다 — 이 함수가 반환한 뒤에도 생성은 계속된다.
+        // 모든 사전 검사를 통과했다. 여기부터는 호출부가 긴 침묵이 프록시에서 끊기지 않게 응답한다(REST는 200 스트림,
+        // MCP는 SSE — `PublicToolStream`). 슬롯은 생성이 끝날 때 반납한다 — 이 함수가 반환한 뒤에도 생성은 계속된다.
         const completion = (async (): Promise<PublicToolOutcome> => {
             try {
                 const generated = await runner.run({

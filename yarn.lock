@@ -2488,9 +2488,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@modelcontextprotocol/sdk@npm:@modelcontextprotocol/sdk@^1.32.0":
-  version: 1.32.1
-  resolution: "@modelcontextprotocol/sdk@npm:1.32.1"
+"@modelcontextprotocol/sdk@npm:@modelcontextprotocol/sdk@^1.32.0, @modelcontextprotocol/sdk@npm:^1.32.1":
+  version: 1.32.3
+  resolution: "@modelcontextprotocol/sdk@npm:1.32.3"
   dependencies:
     "@hono/node-server": "npm:^1.19.9 || ^2.0.5"
     ajv: "npm:^8.17.1"
@@ -2517,7 +2517,7 @@ __metadata:
       optional: true
     zod:
       optional: false
-  checksum: 10c0/8b6c8ff6aa5358aeb316fedfa2094a4241ce12d98a0f818cee42510ec9149fed21fc75244c5f0e8cb453337f243c09fa8a90425cd2533fd481964d8583a1f0c9
+  checksum: 10c0/f796a598b24cbd6eea7bcb70ff046f0275fd603e5d77d0dd765ca85c96b56566de3e704dcd38f35794c139cad59f2769d3af8355671e1438947fd605470d28d1
   languageName: node
   linkType: hard
 
@@ -11894,6 +11894,7 @@ __metadata:
     "@aws-sdk/client-s3": "npm:^3.1156.0"
     "@babel/parser": "npm:^8.1.6"
     "@google/genai": "npm:^2.31.0"
+    "@modelcontextprotocol/sdk": "npm:^1.32.1"
     "@next/bundle-analyzer": "npm:16.4.6"
     "@playwright/test": "npm:^1.65.2"
     "@release-it/conventional-changelog": "npm:^12.0.2"
