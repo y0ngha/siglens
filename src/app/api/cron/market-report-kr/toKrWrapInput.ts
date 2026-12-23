@@ -1,4 +1,5 @@
 import type {
+    MarketWrapArticle,
     MarketWrapInput,
     MarketWrapPreopenInput,
     MarketWrapRow,
@@ -11,6 +12,7 @@ import type {
     KrCloseSnapshot,
     KrInvestorFlowRow,
     KrPreopenSnapshot,
+    MarketArticleSource,
     QuoteRow,
     SnapshotKrTreasury,
     SnapshotUsOvernight,
@@ -209,6 +211,45 @@ function usOvernightInput(
     };
 }
 
+/** KRX 정규장 시작·마감(KST). 마감 글 입력에서 장중에 나온 기사를 가리는 데 쓴다. */
+const KRX_OPEN_KST = '09:00:00';
+const KRX_CLOSE_KST = '15:30:00';
+
+/** 그 세션 날짜의 정규장(09:00~15:30 KST) 안에 나온 기사인가. 그 기사의 지수·수급 수치는 장중 값이다. */
+function publishedDuringSession(
+    publishedAt: string,
+    sessionDate: string
+): boolean {
+    const publishedMs = Date.parse(publishedAt);
+    return (
+        publishedMs >= Date.parse(`${sessionDate}T${KRX_OPEN_KST}+09:00`) &&
+        publishedMs < Date.parse(`${sessionDate}T${KRX_CLOSE_KST}+09:00`)
+    );
+}
+
+/**
+ * 기사 한 건. 발행 시각(KST)을 함께 실어 모델이 언제 나온 기사인지 알게 한다. 마감 글에서는 정규장 안에 나온 기사에
+ * `beforeClose`를 달아, core가 그 기사의 수치를 마감 값으로 쓰지 말라고 데이터 블록에 적게 한다 — 장중 기사의 수급·지수가
+ * 마감 표와 맞서 검토가 글을 막았다.
+ */
+function wrapArticle(
+    item: MarketArticleSource,
+    sessionDate: string,
+    markBeforeClose: boolean
+): MarketWrapArticle {
+    return {
+        id: item.id,
+        publisher: item.publisher,
+        title: item.titleKo,
+        summary: item.summaryKo,
+        publishedLabel: kstTimeLabel(item.publishedAt, sessionDate),
+        ...(markBeforeClose &&
+        publishedDuringSession(item.publishedAt, sessionDate)
+            ? { beforeClose: true }
+            : {}),
+    };
+}
+
 function nullableValue(
     value: number | null,
     unit: string | null,
@@ -312,12 +353,9 @@ export function toKrMarketWrapInput(
         ...(todayEarnings === undefined ? {} : { todayEarnings }),
         ...(usOvernight === undefined ? {} : { usOvernight }),
         missing: missingNames(snapshot.missing),
-        articles: snapshot.news.map(item => ({
-            id: item.id,
-            publisher: item.publisher,
-            title: item.titleKo,
-            summary: item.summaryKo,
-        })),
+        articles: snapshot.news.map(item =>
+            wrapArticle(item, snapshot.sessionDate, true)
+        ),
     };
 }
 
@@ -384,12 +422,9 @@ export function toKrMarketPreopenInput(
         ...(activeIssues === undefined ? {} : { activeIssues }),
         ...(remarks === undefined ? {} : { remarks }),
         ...(todayEarnings === undefined ? {} : { todayEarnings }),
-        articles: snapshot.news.map(item => ({
-            id: item.id,
-            publisher: item.publisher,
-            title: item.titleKo,
-            summary: item.summaryKo,
-        })),
+        articles: snapshot.news.map(item =>
+            wrapArticle(item, snapshot.sessionDate, false)
+        ),
         missing: missingNames(snapshot.missing),
     };
 }
