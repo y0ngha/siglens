@@ -144,6 +144,23 @@ describe('CachedFinancialStatementsProvider — cache key format & TTL', () => {
         );
     });
 
+    it('한국 종목의 매출이 든 세 키만 새 세대로 읽는다', async () => {
+        const provider = new CachedFinancialStatementsProvider(makeInner());
+        const read = ['005930.KS', 'annual', 5] as const;
+
+        await provider.getIncomeStatements(...read);
+        await provider.getIncomeStatementGrowths(...read);
+        await provider.getFinancialGrowths(...read);
+        await provider.getBalanceSheets(...read);
+
+        expect([...store.keys()].toSorted()).toEqual([
+            'financials:balance:005930.KS:annual',
+            'financials:financial-growth:005930.KS:annual:v2',
+            'financials:income-growth:005930.KS:annual:v2',
+            'financials:income:005930.KS:annual:v2',
+        ]);
+    });
+
     it('uppercases the symbol for the cache key', async () => {
         const inner = makeInner();
         const provider = new CachedFinancialStatementsProvider(inner);

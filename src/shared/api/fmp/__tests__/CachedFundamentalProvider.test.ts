@@ -196,6 +196,13 @@ describe('CachedFundamentalProvider — simple cached methods', () => {
         expect(store.has('fundamental:price-target-consensus:AAPL')).toBe(true);
         expect(store.has('fundamental:price-target-summary:AAPL')).toBe(true);
     });
+
+    it('한국 종목의 매출 성장률은 새 세대 키로 읽는다', async () => {
+        await new CachedFundamentalProvider(
+            makeInner()
+        ).getIncomeStatementGrowth('005930.KS');
+        expect(store.has('fundamental:growth:005930.KS:v2')).toBe(true);
+    });
 });
 
 describe('CachedFundamentalProvider — getGradesConsensus TTL', () => {

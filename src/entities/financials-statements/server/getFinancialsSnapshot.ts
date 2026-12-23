@@ -3,6 +3,7 @@ import type { FinancialsSnapshot, StatementPeriod } from '@y0ngha/siglens-core';
 import { cache } from 'react';
 import { getFinancialStatementsProvider } from '@/shared/api/fmp/getFinancialStatementsProvider';
 import { cacheNonEmpty } from '@/shared/cache/cacheNonEmpty';
+import { revenueKeySuffix } from '@/shared/cache/revenueKeySuffix';
 import { SECONDS_PER_DAY } from '@/shared/config/time';
 import { ANNUAL_LIMIT } from '../lib/financialsSnapshot';
 
@@ -26,7 +27,7 @@ const financialsTag = (symbol: string): string[] => [
  *
  * 소비자: app의 `/[symbol]/financials` 데이터 로더, quarter Server Action
  * (`getFinancialsQuarterAction`), analysis entity의 종합 분석. 6-fetch+normalize의
- * 단일 구현이라 cache key(`['financials:income', symbol, period]` 등)와 tag
+ * 단일 구현이라 cache key(`['financials:income', symbol, period]` 등. 매출이 든 세 항목은 `revenueKeySuffix`가 붙는다)와 tag
  * (`financials:${SYMBOL}`)가 여기서만 정의되고, 호출 경로와 무관하게 같은 Next data
  * cache 엔트리를 재사용한다. 서버 전용(I/O) 모듈이다.
  *
@@ -52,6 +53,7 @@ export const getFinancialsSnapshot = cache(
     ): Promise<FinancialsSnapshot> => {
         const provider = getFinancialStatementsProvider(symbol);
         const extraTags = financialsTag(symbol);
+        const revenueGeneration = revenueKeySuffix(symbol);
         function cached<T>(
             keyPrefix: string,
             fetcher: () => Promise<T[]>
@@ -73,7 +75,7 @@ export const getFinancialsSnapshot = cache(
             financialGrowth,
             cashFlowGrowth,
         ] = await Promise.all([
-            cached('financials:income', () =>
+            cached(`financials:income${revenueGeneration}`, () =>
                 provider.getIncomeStatements(symbol, period, limit)
             ),
             cached('financials:balance', () =>
@@ -82,10 +84,10 @@ export const getFinancialsSnapshot = cache(
             cached('financials:cashflow', () =>
                 provider.getCashFlowStatements(symbol, period, limit)
             ),
-            cached('financials:income-growth', () =>
+            cached(`financials:income-growth${revenueGeneration}`, () =>
                 provider.getIncomeStatementGrowths(symbol, period, limit)
             ),
-            cached('financials:financial-growth', () =>
+            cached(`financials:financial-growth${revenueGeneration}`, () =>
                 provider.getFinancialGrowths(symbol, period, limit)
             ),
             cached('financials:cashflow-growth', () =>

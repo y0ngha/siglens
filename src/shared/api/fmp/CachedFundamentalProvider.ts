@@ -20,6 +20,7 @@ import type {
 } from '@y0ngha/siglens-core';
 import { cache } from 'react';
 import { getOrSetCache, setCacheValue } from '@/shared/cache/getOrSetCache';
+import { revenueKeySuffix } from '@/shared/cache/revenueKeySuffix';
 import { isAdmissibleSymbolShape } from '@/shared/config/ticker';
 import {
     FMP_FUNDAMENTAL_CACHE_TTL_SECONDS,
@@ -253,7 +254,7 @@ export class CachedFundamentalProvider implements FundamentalProviderWithRawPeer
         async (symbol: string): Promise<FundamentalGrowthInput | null> => {
             if (this.annualStatements === null) {
                 return getOrSetCache(
-                    `fundamental:growth:${sym(symbol)}`,
+                    `fundamental:growth:${sym(symbol)}${revenueKeySuffix(symbol)}`,
                     TTL,
                     () => this.inner.getIncomeStatementGrowth(symbol)
                 );

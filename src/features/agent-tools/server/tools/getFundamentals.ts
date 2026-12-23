@@ -539,9 +539,8 @@ export const getFundamentalsTool: ToolExecutor = async (args, _ctx, rt) => {
         // Here the price is an extra (`price`, `targetUpsidePct`), so a slow
         // quote must not stall the whole tool.
         quoteWithTimeout(marketData, asset?.fmpSymbol ?? symbol),
-        // The financials tab's own cached quarterly income rows (Redis
-        // `financials:income:<SYM>:quarter`, one FMP call per symbol per day
-        // shared with that tab) — no extra endpoint.
+        // The financials tab's own cached quarterly income rows (one provider
+        // call per symbol per day shared with that tab) — no extra endpoint.
         // Wrapped so a synchronous throw (provider construction) is isolated by allSettled
         // like a rejection — these rows are enrichment, never a reason to fail the tool.
         Promise.resolve().then(() =>
