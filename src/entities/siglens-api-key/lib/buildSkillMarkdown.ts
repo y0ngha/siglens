@@ -22,6 +22,13 @@ export interface BuildSkillMarkdownInput {
 /** 이 도구가 노출되면 분석 생성이 사용자 BYOK 키를 쓴다는 안내를 덧붙인다. */
 export const FRESH_ANALYSIS_TOOL = 'run_fresh_analysis';
 
+/**
+ * 결과 본문의 안내 문구(`notes` 등)는 사이트 안 챗과 같은 실행기가 만들어, API에 없는 도구를 부르라고 할 수 있다.
+ * SKILL.md와 OpenAPI 문서가 같은 문장으로 알린다.
+ */
+export const RESULT_NOTES_CAVEAT =
+    '- Notes inside a result are shared with the SIGLENS in-app assistant and can mention tools that this API does not have, such as `web_search`. Ignore those mentions.';
+
 const SKILL_DESCRIPTION =
     "Query SIGLENS stock analysis (US/KR equities, crypto): ticker search, quotes, bars with indicators (one call returns bars plus any of the technical indicators as time-aligned series), AI technical analysis, news, options, fundamentals, congress trades, macro. Use when the user asks about a stock's chart, signals or analysis.";
 
@@ -97,8 +104,8 @@ export function renderChartDataNotes(): string[] {
 }
 
 /**
- * 노출 도구 스펙에서 SKILL.md를 만든다. 도구 목록·설명·인자는 에이전트 도구 명세(siglens
- * `features/agent-tools/spec`)를 그대로 옮기고 이 파일은 말을 덧붙이지 않는다 — 스펙이 바뀌면 문서도 따라온다.
+ * 노출 도구 스펙에서 SKILL.md를 만든다. 도구 목록·설명·인자는 넘겨받은 공개 API 명세(`publicApiToolSpecs`)를 그대로
+ * 옮기고 이 파일은 도구 설명에 말을 덧붙이지 않는다.
  */
 export function buildSkillMarkdown({
     baseUrl,
@@ -108,7 +115,7 @@ export function buildSkillMarkdown({
     const hasFreshAnalysis = tools.some(t => t.name === FRESH_ANALYSIS_TOOL);
     const hasChartData = tools.some(t => t.name === PUBLIC_API_CHART_DATA.tool);
     const notes = [
-        '- Tool descriptions are written for an in-app assistant; ignore references to tools that are not listed here.',
+        RESULT_NOTES_CAVEAT,
         '- Results are size-capped per tool. When a result is cut, the response carries `meta.truncated: true` and `data` is `{ "truncated": true, "preview": "..." }`; narrow the request (fewer bars, a shorter list) and retry.',
         '- `get_news` returns only news SIGLENS has already stored; this API never triggers a fresh ingest or a server-side analysis.',
         '- Analyses returned by `get_cached_analysis` were generated on siglens.io; reading them costs nothing and never calls an LLM.',

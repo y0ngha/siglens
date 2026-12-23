@@ -92,10 +92,7 @@ const stale = (tab: string, generatedAt: Date): boolean =>
  */
 const STALE_NEW_BARS: Record<Timeframe, number> = {
     '1Day': 1,
-    // 도달하지 않는 항목이다 — 이 도구의 timeframe 열거(`spec/toolSchema.ts`의 `TIMEFRAME_ENUM`)에
-    // 1Week가 없다. `Record<Timeframe, …>`라 컴파일을 맞추려고만 둔다. 에이전트가 주봉 분석을 열면
-    // `isStaleByBars`의 1Day 분기처럼 **거래일 비교**를 주봉에도 써야 한다(주봉 시각은 그 주 월요일 UTC 자정이라
-    // 순간 비교로는 분석 시각과의 시장 현지 날짜 차이를 놓친다).
+    // 에이전트의 timeframe 열거(`spec/toolSchema.ts`의 `TIMEFRAME_ENUM`)에는 주봉이 없고, 공개 API가 이 값을 쓴다.
     '1Week': 1,
     '4Hour': 2,
     '1Hour': 4,
@@ -105,14 +102,14 @@ const STALE_NEW_BARS: Record<Timeframe, number> = {
 };
 const STALE_HARD_CAP_MS = 7 * MS_PER_DAY;
 
-/** A daily bar's trading date — FMP/Yahoo stamp a `1Day` bar at UTC midnight of the trading date it represents, so the bar's OWN date is just its UTC calendar date. */
-function barTradingDateUtc(timeSec: number): string {
+/** The date a `1Day` or `1Week` bar carries — both are stamped at UTC midnight (of the trading date, or of the week's Monday), so the bar's OWN date is just its UTC calendar date. */
+function barDateUtc(timeSec: number): string {
     return new Date(timeSec * 1000).toISOString().slice(0, 10);
 }
 
 /**
  * Staleness plus, for a `1Day` analysis, the cached daily series the staleness read already loaded — the ladder
- * reuses it, so one bars read serves both. `dailySeries` is `null` for an intraday analysis, an empty series
+ * reuses it, so one bars read serves both. `dailySeries` is `null` for any other timeframe, an empty series
  * or a bars failure (the ladder then has analysis levels only).
  */
 interface StaleAndSeries {
@@ -127,7 +124,8 @@ interface StaleAndSeries {
  * this purpose) must degrade the freshness read-out, never break the whole
  * tool call.
  *
- * `1Day` compares TRADING DATES, not raw instants. FMP/Yahoo stamp a daily
+ * `1Day` and `1Week` compare DATES, not raw instants (a weekly bar is stamped at
+ * UTC midnight of its Monday, so a bar dated after the analysis is a new week). FMP/Yahoo stamp a daily
  * bar at UTC midnight of the trading date it represents — a stable
  * per-provider convention, not a real intraday timestamp. An analysis
  * generated in the market's own evening (e.g. 21:30 ET, which is already
@@ -171,15 +169,15 @@ async function staleAndDailySeries(
                 : null;
         if (bars.length === 0)
             return { stale: stale(tab, generatedAt), dailySeries: null };
-        if (timeframe === '1Day') {
+        if (timeframe === '1Day' || timeframe === '1Week') {
             const timeZone =
                 session.kind === 'scheduled' ? session.timeZone : 'UTC';
             const analysisDate = zonedDate(generatedAt, timeZone);
             const newerBars = bars.filter(
-                b => barTradingDateUtc(b.time) > analysisDate
+                b => barDateUtc(b.time) > analysisDate
             ).length;
             return {
-                stale: newerBars >= STALE_NEW_BARS['1Day'],
+                stale: newerBars >= STALE_NEW_BARS[timeframe],
                 dailySeries,
             };
         }

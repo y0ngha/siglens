@@ -10,6 +10,7 @@ import {
     renderChartDataNotes,
     renderFreshAnalysisNotes,
     renderLimits,
+    RESULT_NOTES_CAVEAT,
 } from '@/entities/siglens-api-key/lib/buildSkillMarkdown';
 import type { ApiToolReference } from '@/entities/siglens-api-key/model';
 import { FRESH_ANALYSIS_DEADLINE_SECONDS } from '@/shared/config/freshAnalysisDeadline';
@@ -638,7 +639,7 @@ function buildInfoDescription(baseUrl: string): string {
         `- Rate limits are per account, shared by all your keys: ${renderLimits(PUBLIC_API_RATE_LIMITS.data)} for tools; generating a new analysis has its own limit of ${renderLimits(PUBLIC_API_RATE_LIMITS.ai)}.`,
         `- Responses are \`{ "data": ..., "meta": ... }\` on success and \`{ "error": { "code", "message" } }\` on failure. A request body is limited to ${PUBLIC_API_MAX_BODY_CHARS.toLocaleString('en-US')} characters.`,
         `- Send \`${LOCALE_HEADER_DOC_NAME}: ${LOCALES.join('|')}\` to choose the language of localized text.`,
-        '- Tool descriptions are written for an in-app assistant; ignore references to tools that have no path in this document.',
+        RESULT_NOTES_CAVEAT,
         '- Not investment advice. Quote delays and data freshness are reported in each result.',
     ].join('\n');
 }

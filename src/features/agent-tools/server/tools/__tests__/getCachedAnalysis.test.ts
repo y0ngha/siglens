@@ -610,7 +610,7 @@ describe('getCachedAnalysisTool', () => {
         // (2 days > 24h), so a `stale: false` result here can only come from
         // the bar-based rule actually running through the snapshot branch.
         // Stamped at UTC midnight of `generatedAt`'s OWN ET trading date
-        // (the real daily-bar stamping convention `barTradingDateUtc`
+        // (the real daily-bar stamping convention `barDateUtc`
         // relies on) — NOT a naive `generatedAt - 1h` offset, which flips to
         // a DIFFERENT ET trading day whenever the wall clock happens to sit
         // in the 00:00–05:00Z window, making this fixture correct
@@ -1131,6 +1131,68 @@ describe('getCachedAnalysisTool', () => {
                 rt
             )) as { stale: boolean };
             expect(r.stale).toBe(false);
+        });
+
+        it.each([
+            // 분석: 9월 20일(일) 21:30 ET = 9월 21일 01:30Z. 순간으로는 월요일 봉(9/21 00:00Z)보다 늦지만 시장 날짜로는
+            // 아직 지난주다. 새 주의 봉이 생겼으니 낡은 분석이다.
+            ['새 주의 봉이 있으면 낡았다', '2026-09-21T01:30:00.000Z', true],
+            // 분석: 9월 23일(수). 그 주의 월요일 봉은 새 봉이 아니다.
+            [
+                '같은 주의 봉만 있으면 신선하다',
+                '2026-09-23T15:00:00.000Z',
+                false,
+            ],
+        ])(
+            "timeframe '1Week': %s (봉의 월요일 날짜와 시장 현지 분석 날짜를 비교한다)",
+            async (_name, analyzedAt, expected) => {
+                const generatedAt = new Date(analyzedAt);
+                vi.setSystemTime(generatedAt);
+                peekAnalysis.mockResolvedValue({
+                    result: {
+                        ...technicalCachedResult.result,
+                        analyzedAt: generatedAt.toISOString(),
+                    },
+                    lockedInfoDepth: [],
+                });
+                getCachedBars.mockResolvedValue({
+                    bars: [
+                        barAt(Date.parse('2026-09-14T00:00:00.000Z') / 1000),
+                        barAt(Date.parse('2026-09-21T00:00:00.000Z') / 1000),
+                    ],
+                    indicators: { ma: {} },
+                });
+                const r = (await getCachedAnalysisTool(
+                    { symbol: 'AAPL', tab: 'technical', timeframe: '1Week' },
+                    ctx,
+                    rt
+                )) as { stale: boolean };
+                expect(r.stale).toBe(expected);
+            }
+        );
+
+        it("timeframe '1Hour'는 날짜가 아니라 순간을 비교한다: 같은 날 뒤에 나온 봉도 새 봉으로 센다", async () => {
+            const generatedAt = new Date('2026-09-17T14:00:00.000Z');
+            vi.setSystemTime(generatedAt);
+            peekAnalysis.mockResolvedValue({
+                result: {
+                    ...technicalCachedResult.result,
+                    analyzedAt: generatedAt.toISOString(),
+                },
+                lockedInfoDepth: [],
+            });
+            getCachedBars.mockResolvedValue({
+                bars: ['15', '16', '17', '18'].map(hour =>
+                    barAt(Date.parse(`2026-09-17T${hour}:00:00.000Z`) / 1000)
+                ),
+                indicators: { ma: {} },
+            });
+            const r = (await getCachedAnalysisTool(
+                { symbol: 'AAPL', tab: 'technical', timeframe: '1Hour' },
+                ctx,
+                rt
+            )) as { stale: boolean };
+            expect(r.stale).toBe(true);
         });
 
         it('overall: analyzedAt이 있으면 봉 기준 staleness를 계산한다 (core OverallAnalysisResponse.analyzedAt)', async () => {

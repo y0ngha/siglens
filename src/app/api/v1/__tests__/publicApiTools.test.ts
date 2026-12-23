@@ -72,11 +72,13 @@ import {
     publicApiToolNames,
     publicApiToolSpecs,
 } from '@/app/api/v1/publicApiTools';
+import { PUBLIC_TOOL_TEXTS } from '@/app/api/v1/publicToolTexts';
 import { CHART_DATA_INDICATOR_NAMES } from '@/entities/bars/lib/chartDataIndicators';
 import { API_KNOWN_MODELS } from '@/entities/siglens-api-key/lib/apiModels';
 import { renderChartDataNotes } from '@/entities/siglens-api-key/lib/buildSkillMarkdown';
 import { availableToolNames } from '@/features/agent-tools/server/createToolExecutor';
 import { SIGLENS_AGENT_TOOL_SET } from '@/features/agent-tools/spec/agentToolSet';
+import { TIMEFRAMES } from '@/shared/config/market';
 import {
     PUBLIC_API_CHART_DATA,
     PUBLIC_API_CHART_DATA_MEASURED_SIZES as MEASURED,
@@ -108,6 +110,16 @@ describe('publicApiToolNames', () => {
         expect([...publicApiToolNames()].toSorted()).toEqual(
             EXPECTED_TOOLS.toSorted()
         );
+    });
+
+    it('에이전트의 모든 도구는 노출 목록과 제외 목록 중 정확히 하나에 있다', () => {
+        const names = SIGLENS_AGENT_TOOL_SET.tools.map(tool => tool.name);
+        const misplaced = names.filter(
+            name =>
+                Object.hasOwn(PUBLIC_TOOL_TEXTS, name) ===
+                PUBLIC_API_EXCLUDED_TOOLS.has(name)
+        );
+        expect(misplaced).toEqual([]);
     });
 
     it('제외 목록은 web_search, Yahoo 전용 도구 둘, X 글 도구, 테마·지수 통계·스윙 이력·가격 통계 도구, 표시 전용 show_chart뿐이다(run_fresh_analysis는 BYOK 전용 구현으로 노출한다)', () => {
@@ -181,20 +193,88 @@ describe('publicApiToolSpecs', () => {
         );
     });
 
-    it('run_fresh_analysis 외에는 에이전트 도구 모음의 명세 그대로이고 순서도 같다', () => {
+    it('에이전트 도구 모음과 순서가 같고, 인자 이름·필수 목록은 run_fresh_analysis의 model만 빼고 그대로다', () => {
         const expected = AGENT_SPECS.filter(spec =>
             EXPECTED_TOOLS.includes(spec.name)
         );
         const actual = publicApiToolSpecs().filter(
             spec => !isPublicApiOnlyTool(spec.name)
         );
-        expect(actual.map(spec => spec.name)).toEqual(
-            expected.map(spec => spec.name)
-        );
-        actual.forEach((spec, index) => {
-            if (spec.name === PUBLIC_API_FRESH_ANALYSIS_TOOL) return;
-            expect(spec).toEqual(expected[index]);
+        const shape = (spec: (typeof actual)[number]) => ({
+            name: spec.name,
+            costClass: spec.costClass,
+            required: spec.inputSchema.required,
+            arguments: Object.keys(spec.inputSchema.properties).filter(
+                name => name !== 'model'
+            ),
         });
+        expect(actual.map(shape)).toEqual(expected.map(shape));
+    });
+
+    it('설명은 에이전트 명세가 아니라 외부용 글이다', () => {
+        for (const spec of publicApiToolSpecs().filter(
+            candidate => !isPublicApiOnlyTool(candidate.name)
+        ))
+            expect(spec.description).toBe(
+                PUBLIC_TOOL_TEXTS[spec.name]?.description
+            );
+    });
+
+    it('설명과 인자 설명 어디에도 API에 없는 에이전트 도구 이름이 없다', () => {
+        const exposed = new Set(publicApiToolSpecs().map(spec => spec.name));
+        const hidden = SIGLENS_AGENT_TOOL_SET.tools
+            .map(tool => tool.name)
+            .filter(name => !exposed.has(name));
+        expect(hidden).toContain('web_search');
+        const published = JSON.stringify(publicApiToolSpecs());
+        expect(hidden.filter(name => published.includes(name))).toEqual([]);
+    });
+
+    it('인자 설명은 덮어쓴 글이 있으면 그 글이고 없으면 에이전트 명세 그대로다', () => {
+        const overridden = (name: string, argument: string) =>
+            findPublicApiToolSpec(name)?.inputSchema.properties[argument]
+                ?.description;
+        const agentQuery = AGENT_SPECS.find(spec => spec.name === 'get_news')
+            ?.inputSchema.properties.query?.description;
+        expect(overridden('get_news', 'since')).toBe(
+            PUBLIC_TOOL_TEXTS.get_news?.arguments?.since
+        );
+        expect(overridden('get_news', 'since')).not.toContain('## Now');
+        expect(agentQuery).toBe('Keyword filter on title/summary');
+        expect(overridden('get_news', 'query')).toBe(agentQuery);
+    });
+
+    it('덮어쓴 인자 설명은 실제로 있는 인자를 가리킨다', () => {
+        const unknown = AGENT_SPECS.flatMap(spec =>
+            Object.keys(PUBLIC_TOOL_TEXTS[spec.name]?.arguments ?? {})
+                .filter(name => !(name in spec.inputSchema.properties))
+                .map(name => `${spec.name}.${name}`)
+        );
+        expect(unknown).toEqual([]);
+    });
+
+    it.each(['get_cached_analysis', 'run_fresh_analysis'])(
+        '%s는 에이전트 명세와 달리 웹이 여는 시간대 전부(주봉 포함)를 받는다',
+        name => {
+            const agent = AGENT_SPECS.find(spec => spec.name === name);
+            expect(agent?.inputSchema.properties.timeframe?.enum).not.toContain(
+                '1Week'
+            );
+            expect(
+                findPublicApiToolSpec(name)?.inputSchema.properties.timeframe
+                    ?.enum
+            ).toEqual(TIMEFRAMES);
+        }
+    );
+
+    it('get_bars_indicators의 시간대는 에이전트 명세 그대로다', () => {
+        const agent = AGENT_SPECS.find(
+            spec => spec.name === 'get_bars_indicators'
+        );
+        expect(
+            findPublicApiToolSpec('get_bars_indicators')?.inputSchema.properties
+                .timeframe?.enum
+        ).toEqual(agent?.inputSchema.properties.timeframe?.enum);
     });
 });
 
