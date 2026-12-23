@@ -54,17 +54,15 @@ export interface McpRequestContext {
  */
 function forMcp(spec: AgentToolSpec): AgentToolSpec {
     if (spec.name !== PUBLIC_API_CHART_DATA.tool) return spec;
-    const { indicators } = spec.inputSchema.properties;
-    if (indicators === undefined) return spec;
-    const chosen: JsonSchemaProperty = {
-        ...indicators,
+    const indicators: JsonSchemaProperty = {
+        ...spec.inputSchema.properties.indicators,
         description: `Indicators to return. Name only the ones you need: a result over ${PUBLIC_API_MCP.maxResultChars} characters is refused, and all of them at ${PUBLIC_API_CHART_DATA.defaultBars} bars is over that.`,
     };
     return {
         ...spec,
         inputSchema: {
             ...spec.inputSchema,
-            properties: { ...spec.inputSchema.properties, indicators: chosen },
+            properties: { ...spec.inputSchema.properties, indicators },
             required: [...(spec.inputSchema.required ?? []), 'indicators'],
         },
     };
@@ -101,6 +99,9 @@ function textResult(body: unknown, isError: boolean): CallToolResult {
 const sizeOf = (result: CallToolResult): number =>
     JSON.stringify(result.content).length;
 
+const fitsLimit = (result: CallToolResult): boolean =>
+    sizeOf(result) <= PUBLIC_API_MCP.maxResultChars;
+
 /**
  * 도구 결과를 MCP 결과로 바꾼다. 본문은 REST와 같은 봉투(`{ data, meta }` / `{ error }`)를 JSON 문자열로 싣는다.
  *
@@ -116,7 +117,7 @@ function toCallToolResult(
             errorBody(outcome.code, outcome.message, outcome.details),
             true
         );
-        return sizeOf(detailed) <= PUBLIC_API_MCP.maxResultChars
+        return fitsLimit(detailed)
             ? detailed
             : textResult(errorBody(outcome.code, outcome.message), true);
     }
@@ -128,13 +129,12 @@ function toCallToolResult(
         }),
         false
     );
-    const size = sizeOf(result);
-    return size <= PUBLIC_API_MCP.maxResultChars
+    return fitsLimit(result)
         ? result
         : textResult(
               errorBody(
                   'result_too_large',
-                  `The result is ${size} characters, over the MCP limit of ${PUBLIC_API_MCP.maxResultChars}. Ask for less: fewer bars, or only the indicators you need.`
+                  `The result is ${sizeOf(result)} characters, over the MCP limit of ${PUBLIC_API_MCP.maxResultChars}. Ask for less: fewer bars, or only the indicators you need.`
               ),
               true
           );

@@ -60,6 +60,9 @@ async function readMessage(request: Request): Promise<McpMessageOutcome> {
  * 세션을 두지 않는다(stateless): 도구가 모두 요청·응답 한 번으로 끝나고, 인스턴스가 바뀌어도 이어지는 상태가 없다. 그래서
  * 서버가 먼저 보내는 알림용 `GET` 스트림과 세션 종료용 `DELETE`는 내보내지 않고, Next가 405로 답한다(MCP 명세가 허용한다).
  *
+ * 서버와 전송 계층은 요청마다 만들고 따로 닫지 않는다. 밖에서 잡고 있는 참조가 없고, 전송 계층의 유일한 타이머(keep-alive)는
+ * 응답을 다 보내거나 클라이언트가 끊을 때 스스로 정리된다.
+ *
  * 응답은 SSE다. 새 분석 생성처럼 몇 분 걸리는 호출 동안 전송 계층이 keep-alive 주석을 보내 프록시가 연결을 끊지 않게 한다.
  */
 export async function POST(request: Request): Promise<Response> {

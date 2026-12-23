@@ -1,4 +1,4 @@
-/** UTF-8은 문자당 최대 4바이트라, 이 배수만큼 넘게 받으면 문자 상한도 반드시 넘는다. */
+/** UTF-8은 문자당 최대 4바이트라, 선언한 길이가 이 배수를 넘으면 문자 상한도 반드시 넘는다. */
 const MAX_BYTES_PER_CHAR = 4;
 
 /**
@@ -10,24 +10,23 @@ export async function readBodyWithinLimit(
     request: Request,
     maxChars: number
 ): Promise<string | null> {
-    const maxBytes = maxChars * MAX_BYTES_PER_CHAR;
     const declared = Number(request.headers.get('content-length') ?? 0);
-    if (Number.isFinite(declared) && declared > maxBytes) return null;
+    if (Number.isFinite(declared) && declared > maxChars * MAX_BYTES_PER_CHAR)
+        return null;
     if (request.body === null) return '';
     const reader = request.body.getReader();
     const decoder = new TextDecoder();
-    let bytes = 0;
     let text = '';
     for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
-        bytes += value.byteLength;
         text += decoder.decode(value, { stream: true });
-        if (bytes > maxBytes || text.length > maxChars) {
+        if (text.length > maxChars) {
             await reader.cancel();
             return null;
         }
     }
+    // 끝이 잘린 문자는 여기서 대체 문자 하나로 더해지므로 길이를 다시 본다.
     text += decoder.decode();
     return text.length > maxChars ? null : text;
 }

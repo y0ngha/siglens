@@ -443,8 +443,15 @@ describe('POST /api/v1/mcp', () => {
                 'a'.repeat(PUBLIC_API_MCP.maxRequestChars + 1),
                 413,
                 'body_too_large',
+                `The request body exceeds ${PUBLIC_API_MCP.maxRequestChars} characters.`,
             ],
-            ['JSON이 아닌 본문', '{oops', 400, 'invalid_body'],
+            [
+                'JSON이 아닌 본문',
+                '{oops',
+                400,
+                'invalid_body',
+                'The request body is not valid JSON.',
+            ],
             [
                 '묶음 요청',
                 JSON.stringify([
@@ -452,12 +459,13 @@ describe('POST /api/v1/mcp', () => {
                 ]),
                 400,
                 'invalid_body',
+                'JSON-RPC batches are not supported. Send one message per request.',
             ],
-        ])('%s은 거절한다', async (_name, body, status, code) => {
+        ])('%s은 거절한다', async (_name, body, status, code, message) => {
             const response = await post(body);
             expect(response.status).toBe(status);
-            await expect(response.json()).resolves.toMatchObject({
-                error: { code },
+            await expect(response.json()).resolves.toEqual({
+                error: { code, message },
             });
             expect(mockConsume).not.toHaveBeenCalled();
         });
