@@ -31,6 +31,10 @@ export function koreanNewsNames(symbol: string, name: string): KoreanNewsNames {
     return { query: query.trim(), titleKeys: names.map(koreanSearchKey) };
 }
 
+/** 미국 주식의 검색어. 이름이 일상어와 겹쳐("애플", "메타") 이름만으로는 무관한 기사가 나온다. */
+export const stockNewsQuery = ({ query }: KoreanNewsNames): string =>
+    `${query} 주가`;
+
 /** 기사 제목에 종목의 이름이 있는가. 띄어쓰기와 비슷한 소리의 표기 차이는 무시한다. */
 export function titleMentions(
     title: string,

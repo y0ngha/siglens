@@ -1,4 +1,8 @@
-import { koreanNewsNames, titleMentions } from '../koreanNewsNames';
+import {
+    koreanNewsNames,
+    stockNewsQuery,
+    titleMentions,
+} from '../koreanNewsNames';
 
 const mentions = (symbol: string, name: string, title: string): boolean =>
     titleMentions(title, koreanNewsNames(symbol, name));
@@ -31,6 +35,12 @@ describe('koreanNewsNames', () => {
     ])('우선주 %s는 보통주 이름으로 찾는다', (symbol, name, common) => {
         expect(koreanNewsNames(symbol, name).query).toBe(common);
         expect(mentions(symbol, name, `${common} 실적`)).toBe(true);
+    });
+
+    it('미국 주식은 이름에 "주가"를 붙여 검색한다', () => {
+        expect(stockNewsQuery(koreanNewsNames('AAPL', '애플'))).toBe(
+            '애플 주가'
+        );
     });
 
     it('이름이 "우"로 끝나도 보통주면 그대로 둔다', () => {

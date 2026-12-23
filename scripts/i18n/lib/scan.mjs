@@ -59,6 +59,7 @@ const HASH_LENGTH = 6;
  *   용어 해설 크론의 **ko 전용 데이터**다. 읽기 감사 모델에 보내는 프롬프트(모델 입력), 해설 주제의 한국어 제목·별칭(생성 글의 ko 본문 행에
  *   저장되는 값), 글에 적는 발행처 이름과 "출처" 구역 제목(같은 ko 본문), 운영자 로그·메일에 실리는 감사 메모다. 화면이 렌더 시점에 번역하는
  *   문구가 아니고, 생성 글은 ko 행만 만든다(다른 로케일은 ko 본문으로 폴백).
+ * - `src/entities/news-article/lib/koreanNewsNames.ts`: 네이버 뉴스에 보내는 검색어. 어느 로케일에서 불러도 한국어로 검색해야 한다.
  * - `templates/operator-mail/` 디렉터리(엔티티마다, `email-report/templates/`와 같은 자리): 운영자 한 사람에게만 가는 알림 메일(문의, VOC, 피드백 일일 요약) 본문.
  *   이용자에게 렌더되지 않고 수신자가 운영자로 고정이라 한국어 고정 문구가 설계다.
  * - `src/app/lp/`, `src/views/lp/`: 한국어 Google Ads 전용 랜딩(noindex).
@@ -67,7 +68,7 @@ const HASH_LENGTH = 6;
  *   있다.
  */
 const EXCLUDE_RE =
-    /(__tests__|__integration__|\.test\.|\.spec\.|src\/app\/api\/|src\/features\/agent-tools\/|\/test-utils\/|global-error\.tsx|src\/app\/not-found\.tsx|src\/app\/lp\/|src\/views\/lp\/|src\/entities\/analysis-plain\/lib\/|src\/entities\/chat-conversation\/model\.ts|src\/entities\/llm-provider\/api\/agent\/fake\.ts|src\/shared\/api\/dart\/fakeDartClient\.ts|src\/entities\/investor-flows\/lib\/dartSourceTokens\.ts|src\/entities\/kr-valuation\/lib\/dartSourceTokens\.ts|src\/entities\/kr-earnings\/lib\/|src\/entities\/x-posts\/lib\/companyName\.ts|src\/entities\/market-expectations\/lib\/deriveAnalysisMarketContext\.ts|src\/entities\/market-issue\/lib\/krOutletNames\.ts|src\/entities\/market-news\/lib\/krTickersInTitle\.ts|src\/entities\/market-article\/lib\/(?:earningsDetail|remarkSpeakers|remarkSubject|matchRemarks)\.ts|src\/entities\/market-expectations\/lib\/expectationsToolView\.ts|src\/shared\/config\/guideLinks\.generated\.ts|src\/shared\/config\/guideLive\.ts|src\/shared\/config\/marketArticle\.ts|src\/entities\/macro-explainer\/(?:lib\/(?:auditPrompt|buildGeneratedGuide|explainerTopics|officialPublishers)|api\/deepseekExplainerAudit)\.ts|\/operator-mail\/)/;
+    /(__tests__|__integration__|\.test\.|\.spec\.|src\/app\/api\/|src\/features\/agent-tools\/|\/test-utils\/|global-error\.tsx|src\/app\/not-found\.tsx|src\/app\/lp\/|src\/views\/lp\/|src\/entities\/analysis-plain\/lib\/|src\/entities\/chat-conversation\/model\.ts|src\/entities\/llm-provider\/api\/agent\/fake\.ts|src\/shared\/api\/dart\/fakeDartClient\.ts|src\/entities\/investor-flows\/lib\/dartSourceTokens\.ts|src\/entities\/kr-valuation\/lib\/dartSourceTokens\.ts|src\/entities\/kr-earnings\/lib\/|src\/entities\/x-posts\/lib\/companyName\.ts|src\/entities\/market-expectations\/lib\/deriveAnalysisMarketContext\.ts|src\/entities\/market-issue\/lib\/krOutletNames\.ts|src\/entities\/market-news\/lib\/krTickersInTitle\.ts|src\/entities\/news-article\/lib\/koreanNewsNames\.ts|src\/entities\/market-article\/lib\/(?:earningsDetail|remarkSpeakers|remarkSubject|matchRemarks)\.ts|src\/entities\/market-expectations\/lib\/expectationsToolView\.ts|src\/shared\/config\/guideLinks\.generated\.ts|src\/shared\/config\/guideLive\.ts|src\/shared\/config\/marketArticle\.ts|src\/entities\/macro-explainer\/(?:lib\/(?:auditPrompt|buildGeneratedGuide|explainerTopics|officialPublishers)|api\/deepseekExplainerAudit)\.ts|\/operator-mail\/)/;
 
 /** 파일 경로 → 메시지 네임스페이스. */
 export function namespaceFor(relPath) {

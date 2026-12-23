@@ -17,7 +17,11 @@ import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { hashUrlToId } from '@/shared/lib/news/hashUrlToId';
 import { withTimeout } from '@/shared/lib/withTimeout';
 import { toYahooSymbol } from '@/shared/lib/yahooSymbol';
-import { koreanNewsNames, titleMentions } from '../lib/koreanNewsNames';
+import {
+    koreanNewsNames,
+    stockNewsQuery,
+    titleMentions,
+} from '../lib/koreanNewsNames';
 import { dropSeenArticles, mergeLatestNews } from '../lib/mergeLatestNews';
 import {
     LATEST_NEWS_CACHE_MINUTES,
@@ -52,7 +56,6 @@ const isRecent = ({ publishedAt }: NewsItem): boolean =>
 /**
  * 한국어 종목명으로 찾은 기사. 이름을 모르면 `null`이다. 최신순과 정확도순을 함께 찾는다: 최신순만으로는 이름이 본문에 스친
  * 기사가 대부분이고, 정확도순만으로는 방금 나온 기사가 빠진다. 어느 쪽이든 제목에 이름이 있는 기사만 남긴다.
- * 미국 주식은 이름이 일상어와 겹쳐("애플", "메타") 검색어에 "주가"를 붙인다.
  */
 async function fetchFromNaver(
     symbol: string,
@@ -64,7 +67,7 @@ async function fetchFromNaver(
             : await resolveKoreanQuery(symbol);
     if (name === null) return null;
     const names = koreanNewsNames(symbol, name);
-    const query = newsSource === 'stock' ? `${names.query} 주가` : names.query;
+    const query = newsSource === 'stock' ? stockNewsQuery(names) : names.query;
     const [newest, relevant] = await Promise.all([
         searchNaverNewsOrThrow(query, NAVER_NEWS_COUNT, 'date'),
         searchNaverNewsOrThrow(query, NAVER_NEWS_COUNT, 'sim'),
