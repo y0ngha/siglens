@@ -101,7 +101,7 @@ describe('GET /api/v1/openapi.json', () => {
         expect(JSON.stringify(doc)).not.toContain('"operationId":"web_search"');
     });
 
-    it("keeps every tool's full agent description unchanged (the /developers page no longer shows it)", async () => {
+    it("keeps every tool's full public description unchanged (the /developers page no longer shows it)", async () => {
         const doc = (await (await getJson(REQUEST)).json()) as Json;
         for (const spec of publicApiToolSpecs()) {
             const operation = doc.paths[`/tools/${spec.name}`] as {

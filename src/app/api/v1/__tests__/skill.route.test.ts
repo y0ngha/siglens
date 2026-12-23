@@ -83,7 +83,7 @@ describe('GET /api/v1/skill', () => {
             )
         );
         expect(section).toContain('Investor flows');
-        // 설명이 한국(DART) 결과를 포함한다 — SKILL.md는 요청 때 에이전트 도구 명세에서 만든다.
+        // 설명이 한국(DART) 결과를 포함한다 — SKILL.md는 요청 때 공개 API 명세에서 만든다.
         expect(section).toContain('DART');
         expect(section).toContain('- `symbol` (');
         expect(section).not.toContain('- `model` (');

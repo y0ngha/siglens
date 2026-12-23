@@ -5,7 +5,8 @@ import { AGENT_BARS_TIMEFRAMES } from '@y0ngha/siglens-core';
  * `AGENT_BARS_TIMEFRAMES`(공급자 timeframe + 일봉을 묶은 1Week·1Month)에서 묶은 두 개를 빼서 얻는다.
  *
  * 분석 도구(`get_cached_analysis`·`run_fresh_analysis`)는 core가 주봉 분석을 만들 수 있어도 이 열거를 쓴다.
- * 모델에 주봉 분석을 열어 주는 것은 도구 설명 변경(도구 선택 정확도)이라 평가 전까지 열지 않는다.
+ * 모델에 주봉 분석을 열어 주는 것은 도구 설명 변경(도구 선택 정확도)이라 평가 전까지 열지 않는다. 공개 API는 사이트 안
+ * 모델을 거치지 않으므로 두 도구의 열거를 웹과 같은 목록(주봉 포함)으로 넓혀 내보낸다(`publicApiTools.ts`).
  */
 export const TIMEFRAME_ENUM: readonly string[] = AGENT_BARS_TIMEFRAMES.filter(
     timeframe => timeframe !== '1Week' && timeframe !== '1Month'

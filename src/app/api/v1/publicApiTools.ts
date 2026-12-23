@@ -1,5 +1,9 @@
 import 'server-only';
-import { selectToolSetSpecs, type AgentToolSpec } from '@y0ngha/siglens-core';
+import {
+    selectToolSetSpecs,
+    type AgentToolSpec,
+    type JsonSchemaProperty,
+} from '@y0ngha/siglens-core';
 import { API_KNOWN_MODELS } from '@/entities/siglens-api-key/lib/apiModels';
 import { availableToolNames } from '@/features/agent-tools/server/createToolExecutor';
 import { SIGLENS_AGENT_TOOL_SET } from '@/features/agent-tools/spec/agentToolSet';
@@ -11,15 +15,16 @@ import {
     GET_MY_WATCHLIST_TOOL,
     PROPOSE_PRICE_ALERT_TOOL,
 } from '@/features/agent-tools/spec/watchlistAlertTools';
-import { FRESH_ANALYSIS_DEADLINE_SECONDS } from '@/shared/config/freshAnalysisDeadline';
+import { TIMEFRAMES } from '@/shared/config/market';
 import { CHART_DATA_TOOL_SPEC } from './chartDataToolSpec';
+import { PUBLIC_TOOL_TEXTS } from './publicToolTexts';
 
 /**
  * 에이전트가 쓰는 도구 중 공개 API에 **내보내지 않는** 것.
  *
  * - `web_search`: 서버의 검색 키(Brave/Naver) 비용이 든다 — "서버 비용 없이 사용자 BYOK 키만"이라는
- *   원칙 위반. (E2E나 검색 키가 없는 환경에서는 실행기 목록에서 이미 빠지지만, 키가 있는 운영에서도
- *   이 목록이 막는다.)
+ *   원칙 위반. (E2E나 검색 키가 없는 환경에서는 실행기 목록에서 이미 빠지고, 키가 있는 운영에서는
+ *   허용 목록(`PUBLIC_TOOL_TEXTS`)에 없어서 나가지 않는다.)
  *
  * 공개 API는 **서버 LLM 키를 쓰지 않는다**(서버의 FMP·Yahoo 시장 데이터 키는 쓴다 — 아래). 감사(2026-10):
  *
@@ -77,7 +82,6 @@ import { CHART_DATA_TOOL_SPEC } from './chartDataToolSpec';
  *
  * `get_my_watchlist`·`propose_price_alert`(2026-11): **공개 API에서 제외**한다. 관심종목을 API 키로 읽을지는 별도 결정이고,
  *   알림 제안은 카드 블록(`emitChart`)으로만 의미가 있는데 API 실행기에는 그 길이 없다(제안은 아무것도 만들지 않는다).
- *   에이전트 도구 모음에는 있으므로 제외하지 않으면 그대로 노출된다.
  *   SiglensAI 에이전트에서만 쓴다.
  *
  * `scan_symbols`(2026-12): **공개 API에서 제외**한다. 한 번의 호출이 종목 수십 개의 봉을 읽어(추적 코인 목록, 직접 지정 30)
@@ -106,8 +110,9 @@ import { CHART_DATA_TOOL_SPEC } from './chartDataToolSpec';
  *   공유 캐시를 거치며, 회원 단위 분당/일 한도(`PUBLIC_API_RATE_LIMITS.data`)가 호출 수를 묶는다.
  * - `get_guide`·`get_my_portfolio`·`get_news`(저장분)는 DB(와 보유종목 시세 캐시)만 읽는다.
  *
- * 실행기 목록(`availableToolNames`)에서 빼는 방식이라, 에이전트에 새 도구가 생기면 이
- * 목록에 올리지 않는 한 API에도 자동으로 따라온다 — 새 도구는 위 감사 기준으로 다시 확인한다.
+ * 실제 노출은 허용 목록(`PUBLIC_TOOL_TEXTS`)이 정하므로 에이전트에 새 도구가 생겨도 API에 저절로 나가지 않는다. 이 목록은
+ * 감사를 마치고 빼기로 한 도구의 기록이다. 에이전트의 모든 도구는 두 목록 중 정확히 하나에 있어야 하고(테스트가 고정한다),
+ * 새 도구는 위 감사 기준으로 확인한 뒤 한쪽에 올린다.
  */
 export const PUBLIC_API_EXCLUDED_TOOLS: ReadonlySet<string> = new Set([
     'web_search',
@@ -127,38 +132,67 @@ export const PUBLIC_API_EXCLUDED_TOOLS: ReadonlySet<string> = new Set([
     GET_MARKET_ISSUE_TOOL,
 ]);
 
-/** BYOK 분석 생성 도구. 에이전트 스펙에서 `model` 인자와 API 전용 설명을 덧붙여 내보낸다. */
+/** BYOK 분석 생성 도구. 에이전트 스펙에 `model` 인자를 더해 내보낸다. */
 export const PUBLIC_API_FRESH_ANALYSIS_TOOL = 'run_fresh_analysis';
 
-const FRESH_ANALYSIS_DESCRIPTION = `Get an AI analysis for a symbol (kind: technical, overall, news or options) in the same structure as get_cached_analysis. A shared cached analysis is returned at no cost (meta.source "cache"). Otherwise a NEW analysis is generated (usually about a minute, at most ${FRESH_ANALYSIS_DEADLINE_SECONDS} seconds) with YOUR registered LLM key (BYOK only: SIGLENS never spends its own LLM key) and counts against the stricter "ai" rate limit. Any listed model can be generated, but only with a registered key for that model's provider.`;
+/** 분석을 만들거나 읽는 도구. 웹이 여는 시간대(주봉 포함)를 API에서도 받는다. */
+const ANALYSIS_TOOLS: ReadonlySet<string> = new Set([
+    PUBLIC_API_FRESH_ANALYSIS_TOOL,
+    'get_cached_analysis',
+]);
 
 /**
- * 에이전트 스펙(`inputSchema`: symbol·kind·timeframe)에 API 전용 `model`을 더한다. 생략하면 계정의 "API 기본 모델"이다.
- * 열거값은 로스터 전체다 — 어느 모델이든 캐시 적중은 키 없이 읽고, 미스면 호출자 자신의 provider 키로 생성한다.
- * core 로스터에서 파생하므로 모델이 바뀌어도 따라온다.
+ * `run_fresh_analysis`에만 더하는 `model` 인자. 생략하면 계정의 "API 기본 모델"이다. 열거값은 로스터 전체다 — 어느 모델이든
+ * 캐시 적중은 키 없이 읽고, 미스면 호출자 자신의 provider 키로 생성한다. core 로스터에서 파생하므로 모델이 바뀌어도 따라온다.
  */
-function withApiModelArgument(spec: AgentToolSpec): AgentToolSpec {
-    return {
-        ...spec,
-        description: FRESH_ANALYSIS_DESCRIPTION,
-        inputSchema: {
-            ...spec.inputSchema,
-            properties: {
-                ...spec.inputSchema.properties,
-                model: {
-                    type: 'string',
-                    enum: API_KNOWN_MODELS,
-                    description: `Model to use. Optional: defaults to the API default model set at siglens.io/account, and the request fails with model_required when neither is set. Every model listed here is generated with your own provider key (SIGLENS's own LLM key is never used), so register the key of that model's provider at siglens.io/account.`,
-                },
-            },
-        },
-    };
+const MODEL_ARGUMENT: JsonSchemaProperty = {
+    type: 'string',
+    enum: API_KNOWN_MODELS,
+    description: `Model to use. Optional: defaults to the API default model set at siglens.io/account, and the request fails with model_required when neither is set. Every model listed here is generated with your own provider key (SIGLENS's own LLM key is never used), so register the key of that model's provider at siglens.io/account.`,
+};
+
+/**
+ * 에이전트 명세의 `timeframe` 열거에는 주봉이 없다(사이트 챗의 도구 선택 정확도를 평가하기 전까지 열지 않은 것이다).
+ * 분석 자체는 웹에서 이미 주봉을 만들므로 API는 웹과 같은 목록을 연다.
+ */
+function apiEnum(
+    toolName: string,
+    argument: string,
+    prop: JsonSchemaProperty
+): JsonSchemaProperty {
+    return argument === 'timeframe' && ANALYSIS_TOOLS.has(toolName)
+        ? { ...prop, enum: TIMEFRAMES }
+        : prop;
 }
 
+/** 에이전트 명세를 공개 API 명세로 바꾼다: 외부용 설명을 입히고, 분석 도구의 시간대와 `model` 인자를 연다. */
 function toApiSpec(spec: AgentToolSpec): AgentToolSpec {
-    return spec.name === PUBLIC_API_FRESH_ANALYSIS_TOOL
-        ? withApiModelArgument(spec)
-        : spec;
+    const text = PUBLIC_TOOL_TEXTS[spec.name];
+    if (text === undefined)
+        throw new Error(`No public API text for tool: ${spec.name}`);
+    const properties = Object.fromEntries(
+        Object.entries(spec.inputSchema.properties).map(([name, prop]) => {
+            const description = text.arguments?.[name] ?? prop.description;
+            return [
+                name,
+                {
+                    ...apiEnum(spec.name, name, prop),
+                    ...(description === undefined ? {} : { description }),
+                },
+            ];
+        })
+    );
+    return {
+        ...spec,
+        description: text.description,
+        inputSchema: {
+            ...spec.inputSchema,
+            properties:
+                spec.name === PUBLIC_API_FRESH_ANALYSIS_TOOL
+                    ? { ...properties, model: MODEL_ARGUMENT }
+                    : properties,
+        },
+    };
 }
 
 /**
@@ -175,11 +209,11 @@ export function isPublicApiOnlyTool(name: string): boolean {
     return PUBLIC_API_ONLY_TOOL_SPECS.some(spec => spec.name === name);
 }
 
-/** 공개 API가 노출하는 도구 이름 집합. */
+/** 공개 API가 노출하는 에이전트 도구 이름 집합: 지금 실행할 수 있고 외부용 설명이 있는 것. */
 export function publicApiToolNames(): ReadonlySet<string> {
     return new Set(
-        [...availableToolNames()].filter(
-            name => !PUBLIC_API_EXCLUDED_TOOLS.has(name)
+        [...availableToolNames()].filter(name =>
+            Object.hasOwn(PUBLIC_TOOL_TEXTS, name)
         )
     );
 }
