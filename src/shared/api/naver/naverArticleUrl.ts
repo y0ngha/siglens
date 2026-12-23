@@ -7,6 +7,7 @@ const NAVER_ARTICLE_PATH_RE = /^\/(?:mnews\/)?article\/\d+\/\d+/;
  * 피드 정규화(`mergeNaverNewsBatches`)가 서버 전용 본문 읽기 모듈 없이 쓴다.
  */
 export function isNaverArticleUrl(url: string | undefined): url is string {
+    // Stryker disable next-line ConditionalExpression: 결과가 같음 — `new URL(undefined)`도 던져 아래 catch가 false를 낸다
     if (url === undefined) return false;
     try {
         const parsed = new URL(url);

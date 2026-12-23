@@ -12,6 +12,7 @@ function withArticleBodyUrl(
     raw: NaverNewsItem,
     item: NewsItem | null
 ): (NewsItem & { articleBodyUrl?: string }) | null {
+    // Stryker disable next-line ConditionalExpression: 결과가 같음 — 정규화하지 못한 기사는 발행 시각이 없어 아래 lookback 필터가 버린다
     if (item === null || !isNaverArticleUrl(raw.link)) return item;
     return { ...item, articleBodyUrl: raw.link };
 }

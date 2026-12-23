@@ -90,6 +90,7 @@ describe('fetchNaverArticleBody', () => {
                 url: URL_OF_ARTICLE,
                 accept: 'text/html',
             });
+            expect(console.warn).not.toHaveBeenCalled();
         });
 
         it('본문 영역이 없으면 null이고 경고를 남긴다', async () => {
