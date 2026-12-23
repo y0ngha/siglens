@@ -26,6 +26,7 @@ vi.mock('@/features/agent-tools/server/createToolExecutor', () => ({
             'get_quote',
             'get_cached_analysis',
             'run_fresh_analysis',
+            'get_market_report',
         ]),
     createToolExecutor: vi.fn(),
 }));
@@ -113,6 +114,7 @@ describe('POST /api/v1/mcp', () => {
 
     afterEach(() => {
         vi.restoreAllMocks();
+        vi.unstubAllEnvs();
     });
 
     describe('인증', () => {
@@ -179,6 +181,43 @@ describe('POST /api/v1/mcp', () => {
                     .filter(tool => tool.annotations?.readOnlyHint !== true)
                     .map(tool => tool.name)
             ).toEqual(['run_fresh_analysis']);
+        });
+
+        it('지정 회원 전용 상태에서만 전용 도구를 더 내고, 실제로 부를 수 있다', async () => {
+            const namesNow = async (): Promise<string[]> =>
+                (await (await connect()).listTools()).tools.map(
+                    ({ name }) => name
+                );
+            const args = { market: 'us' };
+            expect(await namesNow()).not.toContain('get_market_report');
+            const closed = await callTool('get_market_report', args);
+            expect(closed.body).toMatchObject({
+                error: { code: 'unknown_tool' },
+            });
+            expect(mockExecute).not.toHaveBeenCalled();
+
+            vi.stubEnv('PUBLIC_API_ENABLED', '');
+            vi.stubEnv(
+                'PUBLIC_API_OWNER_USER_IDS',
+                '00000000-0000-4000-8000-000000000007'
+            );
+            mockAuth.mockResolvedValue({
+                status: 'ok',
+                principal: {
+                    ...principal,
+                    userId: '00000000-0000-4000-8000-000000000007',
+                },
+            });
+            expect(await namesNow()).toContain('get_market_report');
+            const opened = await callTool('get_market_report', args);
+            expect(opened.isError).toBe(false);
+            expect(mockExecute).toHaveBeenCalledExactlyOnceWith(
+                expect.objectContaining({ name: 'get_market_report' }),
+                args,
+                expect.anything(),
+                'ja',
+                expect.any(AbortSignal)
+            );
         });
 
         it('get_cached_analysis는 REST 설명에 키를 쓰지 않는 길을 덧붙인다', async () => {

@@ -19,7 +19,7 @@ export async function readOutlookField(
     tool: string,
     runtime: ToolRuntime
 ): Promise<OutlookField | null> {
-    // 공개 API는 제3자 개발자에게 재배포하는 길이라 예측시장·선물 값을 싣지 않는다(`publicApiTools.ts`의 `get_market_expectations`).
+    // 공개 API가 전체 출시되면 제3자에게 재배포하는 길이라 예측시장·선물 값을 싣지 않는다(`publicApiTools.ts`의 `get_market_expectations`).
     if (runtime.allowUnofficialSources === false) return null;
     try {
         const outlook = await getExpectationsOutlookStatic();

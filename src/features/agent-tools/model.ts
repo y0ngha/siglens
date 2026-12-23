@@ -26,7 +26,8 @@ export interface ToolRuntime {
     ensureSymbolData: (symbol: string) => Promise<void>;
     /**
      * `false`면 도구는 비공식 외부 소스(공식 API·약관이 없는 엔드포인트, 현재는 네이버 증권 모바일 JSON)를 읽지 않는다.
-     * 생략하면 허용(에이전트). 공개 API는 제3자 개발자에게 재배포하는 경로라 `false`다(`createToolExecutor` 옵션이 채운다).
+     * 생략하면 허용(에이전트). 공개 API는 전체 출시 상태에서 제3자에게 재배포하는 경로가 되므로 `false`이고, 지정 회원
+     * 전용 상태에서는 허용한다(`createToolExecutor` 옵션이 채운다).
      */
     allowUnofficialSources?: boolean;
     /**

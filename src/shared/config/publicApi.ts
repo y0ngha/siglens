@@ -114,19 +114,19 @@ export const PUBLIC_API_RESULT_CAPS = {
     economy: 24_000,
     investorFlows: 24_000,
     guide: 24_000,
-    // `get_macro_quotes`는 공개 API에서 제외된 도구라 쓰이지 않는다 — 타입이 요구하는 칸이라 임의 값(24,000)을 둔다.
+    // `get_macro_quotes`는 지정 회원 전용 상태의 MCP에서만 쓰인다(`ownerOnlyTools.ts`).
     macroQuotes: 24_000,
     // `get_company_filings`는 공개 API에도 나간다. 에이전트 상한(실측 최악 + 여유)보다 넉넉한 값을 둬 잘리지 않게 한다.
     companyFilings: 24_000,
     // `get_x_posts`는 공개 API에서 제외된 도구라 쓰이지 않는다 — 타입이 요구하는 칸이라 임의 값(24,000)을 둔다.
     xPosts: 24_000,
-    // `get_index_history_stats`는 공개 API에서 제외된 도구라 쓰이지 않는다 — 타입이 요구하는 칸이라 임의 값(24,000)을 둔다.
+    // `get_index_history_stats`는 지정 회원 전용 상태의 MCP에서만 쓰인다(`ownerOnlyTools.ts`).
     indexHistory: 24_000,
-    // `get_swing_history`는 공개 API에서 제외된 도구라 쓰이지 않는다 — 타입이 요구하는 칸이라 임의 값(24,000)을 둔다.
+    // `get_swing_history`는 지정 회원 전용 상태의 MCP에서만 쓰인다(`ownerOnlyTools.ts`).
     swingHistory: 24_000,
-    // `get_price_stats`는 공개 API에서 제외된 도구라 쓰이지 않는다 — 타입이 요구하는 칸이라 임의 값(24,000)을 둔다.
+    // `get_price_stats`는 지정 회원 전용 상태의 MCP에서만 쓰인다(`ownerOnlyTools.ts`).
     priceStats: 24_000,
-    // `get_analyst_views`는 공개 API에서 제외된 도구라 쓰이지 않는다 — 타입이 요구하는 칸이라 임의 값(24,000)을 둔다.
+    // `get_analyst_views`는 지정 회원 전용 상태의 MCP에서만 쓰인다(`ownerOnlyTools.ts`).
     analystViews: 24_000,
     // `get_news`는 이 상한이 아니라 자체 예산(에이전트와 같은 8,000자)으로 요약·항목을 줄인다 — 같은 값을 둬 실행기가 다시 자르지 않게 한다.
     news: 8_000,
@@ -134,7 +134,7 @@ export const PUBLIC_API_RESULT_CAPS = {
     fundamentals: 16_000,
     // `web_search`는 공개 API에서 제외된 도구라 쓰이지 않는다 — 타입이 요구하는 칸이라 임의 값(24,000)을 둔다.
     webSearch: 24_000,
-    // `get_my_watchlist`는 공개 API에서 제외된 도구라 쓰이지 않는다 — 타입이 요구하는 칸이라 임의 값(24,000)을 둔다.
+    // `get_my_watchlist`는 지정 회원 전용 상태의 MCP에서만 쓰인다(`ownerOnlyTools.ts`).
     watchlist: 24_000,
     cachedAnalysis: 32_000,
     cachedAnalysisBudget: 32_000,

@@ -94,6 +94,39 @@ describe('executePublicTool — 실행 문맥', () => {
         );
     });
 
+    it('지정 회원 전용 상태에서는 재배포가 아니므로 비공식 소스를 읽는 필드도 싣는다', async () => {
+        vi.stubEnv('PUBLIC_API_ENABLED', '');
+        try {
+            await run();
+        } finally {
+            vi.unstubAllEnvs();
+        }
+        expect(mockCreateExecutor).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({
+                refreshSymbolData: false,
+                allowUnofficialSources: true,
+            })
+        );
+    });
+
+    it.each([
+        ['no_instruments', {}],
+        ['too_many_instruments', { max: 8 }],
+        ['date_in_future', { today: '2026-12-23' }],
+        ['date_out_of_retention', { retentionDays: 30 }],
+    ])(
+        '인자 실수(%s)는 서버 오류가 아니라 400으로 알린다',
+        async (code, details) => {
+            mockExecute.mockResolvedValue({ error: code, ...details });
+            await expect(run()).resolves.toMatchObject({
+                ok: false,
+                status: 400,
+                code,
+            });
+        }
+    );
+
     it('데이터 도구도 서버 키 LLM(회사명 번역 등)을 막은 흐름 안에서 실행한다', async () => {
         const seen: boolean[] = [];
         mockExecute.mockImplementation(async () => {
