@@ -7,6 +7,7 @@ import {
     KR_FIXTURE_FLOWS,
     KR_FIXTURE_FUTURES,
     KR_FIXTURE_NEXT_ROW,
+    KR_FIXTURE_SOURCES,
     KR_FIXTURE_US_OVERNIGHT,
 } from '@/entities/market-article/__tests__/fixtures/krSnapshots';
 import { optionExpiryItems } from '../../market-report/toMarketWrapInput';
@@ -352,7 +353,7 @@ describe('toKrMarketWrapInput', () => {
         }).toEqual({ after: '반도체가 지수를 이끌었어요.', before: null });
     });
 
-    it('기사는 id·매체·제목·요약으로 옮긴다', () => {
+    it('기사는 id·매체·제목·요약과 발행 시각(KST)으로 옮기고, 정규장 안에 나온 기사에 장중 표시를 단다', () => {
         const input = toKrMarketWrapInput(buildKrCloseSnapshot());
 
         expect(input.articles[0]).toEqual({
@@ -360,7 +361,57 @@ describe('toKrMarketWrapInput', () => {
             publisher: '연합뉴스',
             title: '코스피, 외국인 매수에 상승 마감',
             summary: '코스피가 반도체 업종 강세에 힘입어 올랐다고 전했어요.',
+            publishedLabel: '한국 시간 오후 2시 10분',
+            beforeClose: true,
         });
+    });
+
+    describe('장중 표시의 경계', () => {
+        const markOf = (publishedAt: string): boolean | undefined =>
+            toKrMarketWrapInput(
+                buildKrCloseSnapshot({
+                    news: [{ ...KR_FIXTURE_SOURCES[0], publishedAt }],
+                })
+            ).articles[0].beforeClose;
+
+        it('정규장 시작(09:00 KST)에 나온 기사부터 단다', () => {
+            expect(markOf('2026-12-11T00:00:00.000Z')).toBe(true);
+            expect(markOf('2026-12-10T23:59:00.000Z')).toBeUndefined();
+        });
+
+        it('정규장 마감(15:30 KST)에 나온 기사부터는 달지 않는다', () => {
+            expect(markOf('2026-12-11T06:29:00.000Z')).toBe(true);
+            expect(markOf('2026-12-11T06:30:00.000Z')).toBeUndefined();
+        });
+
+        it('전 거래일 마감 뒤 기사는 달지 않고 발행 날짜를 시각에 붙인다', () => {
+            const input = toKrMarketWrapInput(
+                buildKrCloseSnapshot({
+                    news: [
+                        {
+                            ...KR_FIXTURE_SOURCES[0],
+                            publishedAt: '2026-12-10T07:00:00.000Z',
+                        },
+                    ],
+                })
+            );
+
+            expect(input.articles[0].beforeClose).toBeUndefined();
+            expect(input.articles[0].publishedLabel).toBe(
+                '한국 시간 12월 10일 오후 4시'
+            );
+        });
+    });
+
+    it('장 시작 전 입력의 기사는 발행 시각만 싣고 장중 표시는 달지 않는다', () => {
+        const input = toKrMarketPreopenInput(
+            buildKrPreopenSnapshot({ news: KR_FIXTURE_SOURCES })
+        );
+
+        expect(input.articles?.[0].publishedLabel).toBe(
+            '한국 시간 오후 2시 10분'
+        );
+        expect(input.articles?.[0].beforeClose).toBeUndefined();
     });
 
     it('지수 행이 없는 입력은 core가 못 모은 자료(missing_data)로 본다', () => {
