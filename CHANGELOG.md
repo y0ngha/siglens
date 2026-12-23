@@ -1,5 +1,13 @@
 # Changelog
 
+# [0.139.0](https://github.com/y0ngha/siglens/compare/v0.138.2...v0.139.0) (2026-12-23)
+
+### Features
+
+* 공개 API 도구 설명을 외부용으로 쓰고 주봉 분석을 연다 ([#1692](https://github.com/y0ngha/siglens/issues/1692)) ([d8686e7](https://github.com/y0ngha/siglens/commit/d8686e7d2cb137e3bca3f7b0b299f49334811d97))
+* 공개 API 도구를 MCP로 부르는 엔드포인트 추가 ([#1693](https://github.com/y0ngha/siglens/issues/1693)) ([4771cfe](https://github.com/y0ngha/siglens/commit/4771cfee5d67ef7bda385b0c589d22b2cd7fb7cf))
+* 공개 API를 지정한 회원만 쓰게 여는 설정 추가 ([#1691](https://github.com/y0ngha/siglens/issues/1691)) ([a97ece7](https://github.com/y0ngha/siglens/commit/a97ece79e26140d83811c73b0fecb3527c5e2892))
+
 ## [0.138.2](https://github.com/y0ngha/siglens/compare/v0.138.1...v0.138.2) (2026-12-23)
 
 ### Bug Fixes
