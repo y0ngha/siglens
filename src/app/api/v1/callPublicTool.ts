@@ -4,6 +4,7 @@ import type { ApiKeyPrincipal } from '@/entities/siglens-api-key/model';
 import type { Locale } from '@/shared/i18n/locales';
 import { API_STATUS } from './apiResponse';
 import { executePublicTool } from './executePublicTool';
+import { fail, type Failure } from './freshAnalysisOutcomes';
 import type { PublicToolResult } from './publicToolOutcome';
 import { decideRateLimit } from './rateLimitHeaders';
 
@@ -12,6 +13,16 @@ import { decideRateLimit } from './rateLimitHeaders';
  * 작은 요청이 몇 MB짜리 오류를 만든다.
  */
 const MAX_REPORTED_ISSUES = 20;
+
+/** 인자가 도구 스키마와 맞지 않을 때의 거절. 위반은 `MAX_REPORTED_ISSUES`개까지만 싣는다. */
+export function invalidArgs(issues: readonly unknown[]): Failure {
+    return fail(
+        API_STATUS.badRequest,
+        'invalid_args',
+        'The tool arguments do not match the tool schema.',
+        { issues: issues.slice(0, MAX_REPORTED_ISSUES) }
+    );
+}
 
 /** 도구 호출 한 번의 입력. `args`는 아직 검증하지 않은 클라이언트 값이다. */
 export interface PublicToolCall {
@@ -44,15 +55,7 @@ export async function callPublicTool({
     const validated = validateArgs(spec.inputSchema, args);
     if (!validated.ok)
         return {
-            result: {
-                ok: false,
-                status: API_STATUS.badRequest,
-                code: 'invalid_args',
-                message: 'The tool arguments do not match the tool schema.',
-                details: {
-                    issues: validated.issues.slice(0, MAX_REPORTED_ISSUES),
-                },
-            },
+            result: invalidArgs(validated.issues),
             limitHeaders: {},
         };
     const limit = await decideRateLimit(principal.userId, 'data');

@@ -166,13 +166,28 @@ export const PUBLIC_API_CHART_DATA = {
  * 상한(32,000자)은 그대로 통과하고, 지표 전부를 담은 `get_chart_data`(기본 봉 수에서
  * `PUBLIC_API_CHART_DATA_MEASURED_SIZES.equity.short`)는 넘는 값으로 잡았다. 넘으면
  * 자르지 않고 줄여서 다시 부르라는 오류를 준다.
- * `maxRequestChars`: JSON-RPC 봉투까지 포함한 요청 본문 상한. REST 도구 인자 상한(`PUBLIC_API_MAX_BODY_CHARS`)의 두 배다.
+ * `maxRequestChars`: JSON-RPC 봉투까지 포함한 요청 본문 상한. 가장 큰 요청은 분석 답변을 통째로 싣는 `submit_analysis`라, core가
+ * 받는 답변 상한(100,000자)에 봉투와 JSON 이스케이프 여유를 더했다.
  */
 export const PUBLIC_API_MCP = {
     serverName: 'siglens',
     version: '1.0.0',
     maxResultChars: 50_000,
-    maxRequestChars: 16_384,
+    maxRequestChars: 120_000,
+} as const;
+
+/**
+ * 클라이언트 모델이 쓰는 분석(MCP의 `prepare_analysis` → `submit_analysis`)의 상수.
+ *
+ * `stateTtlSeconds`: 프롬프트를 받은 뒤 답변을 낼 수 있는 시간. 모델이 긴 답을 쓰고 고쳐 내기에 넉넉하고, 그보다 오래된 봉으로
+ * 쓴 분석은 받지 않는다.
+ * `maxPromptChars`: `prepare_analysis` 결과가 이만큼 길 수 있다고 클라이언트에 알리는 값(도구 목록의 `_meta`). 서버가 자르는
+ * 상한은 아니다. Claude Code는 5만 자를 넘는 결과를 파일로 돌리므로 알려야 통째로 읽는다. 시스템 지시문, 프롬프트, 응답 스키마를
+ * 더한 실제 크기는 12만 자 안팎이다(2026-12, 실제 시세 세 종목).
+ */
+export const PUBLIC_API_CLIENT_ANALYSIS = {
+    stateTtlSeconds: 3_600,
+    maxPromptChars: 300_000,
 } as const;
 
 /**

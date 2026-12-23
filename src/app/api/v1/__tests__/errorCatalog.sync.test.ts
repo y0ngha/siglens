@@ -54,7 +54,12 @@ const documented = new Set(API_ERROR_DOCS.map(doc => doc.code));
 const LAUNCH_GATE_ONLY_CODES: ReadonlySet<string> = new Set(['not_found']);
 
 /** MCP 결과 안에서만 나가는 코드. 카탈로그는 REST 응답을 서술하는 OpenAPI 문서의 원천이라 올리지 않는다. */
-const MCP_ONLY_CODES: ReadonlySet<string> = new Set(['result_too_large']);
+const MCP_ONLY_CODES: ReadonlySet<string> = new Set([
+    'result_too_large',
+    'analysis_not_found',
+    'analysis_outdated',
+    'invalid_answer',
+]);
 
 describe('apiErrorCatalog vs the codes src/app/api/v1 emits', () => {
     const emitted = emittedCodes();
