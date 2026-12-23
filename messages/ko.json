@@ -4238,12 +4238,12 @@
                 "ruleBody": "AI 서술 없이 규칙으로만 계산한 점수예요. 데이터: {source}."
             },
             "ChartContent": {
-                "93c3a3": "차트에는 정규장 주가만 나와요. ",
                 "d1a23e": "패널 너비 조절",
-                "extendedHoursNotice": "음영 구간은 프리마켓과 애프터마켓(시간외) 거래예요. 지표와 AI 분석은 정규장 봉만 써요. ",
+                "extendedHoursNotice": "음영 구간은 프리마켓과 애프터마켓(시간외) 거래예요. 지표, AI 분석, 차트 작도는 모두 정규장 기준이에요. ",
                 "f69071": "AI 차트 분석",
                 "quoteAsOfLoad": "시세는 페이지를 연 시점 기준이에요.",
-                "quoteDelayed": "시세는 약 {v0}분 늦게 나와요."
+                "quoteDelayed": "시세는 약 {v0}분 늦게 나와요.",
+                "regularSessionBasis": "지표, AI 분석, 차트 작도는 모두 정규장 기준이에요. "
             },
             "ChartMobileActionBar": {
                 "open": "분석 전체 보기"

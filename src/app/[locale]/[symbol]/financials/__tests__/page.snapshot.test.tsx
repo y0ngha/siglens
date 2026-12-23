@@ -105,6 +105,7 @@ vi.mock('@/shared/lib/seoSymbol', async importOriginal => ({
     }),
 }));
 
+import { Children, isValidElement, type ReactNode } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { expectNoFaq } from '@/__tests__/utils/expectFaqSingleSource';
 import { expectSymbolBreadcrumbName } from '@/__tests__/utils/expectSymbolBreadcrumbName';
@@ -113,9 +114,11 @@ import FinancialsPage from '@/app/[locale]/[symbol]/financials/page';
 import { isEmptyFinancialsSnapshot } from '@/entities/financials-statements/lib/financialsSnapshot';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { getProfileResilient } from '@/entities/ticker/server/getProfileResilient';
+import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import { CrossLinkCards } from '@/shared/ui/CrossLinkCards';
 import { FinancialsSnapshotProse } from '@/views/symbol/snapshot/renderers/FinancialsSnapshotProse';
 import { FinancialsAiSummary } from '@/widgets/financials/FinancialsAiSummary';
+import { FinancialsScorecard } from '@/widgets/financials/FinancialsScorecard';
 
 const mockGetAssetInfoResilient = vi.mocked(getAssetInfoResilient);
 const mockGetProfileResilient = vi.mocked(getProfileResilient);
@@ -384,5 +387,41 @@ describe('FinancialsPage — marketProfile 전달 (SEO 감사 finding 4)', () =>
             props: { marketProfile?: string };
         };
         expect(degradedEl.props.marketProfile).toBe('kr-equity');
+    });
+});
+
+describe('FinancialsPage — 광고 자리', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockGetAssetInfoResilient.mockResolvedValue(EQUITY_ASSET_INFO);
+        mockGetProfileResilient.mockResolvedValue(PROFILE_OK);
+        mockGetSeoSnapshotsStatic.mockResolvedValue([]);
+        mockIsEmptyFinancialsSnapshot.mockReturnValue(false);
+    });
+
+    it('광고는 재무 종합 점수 바로 다음에 둔다', async () => {
+        const tree = await FinancialsPage({
+            params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
+        });
+
+        const main = findElementByType(tree, 'main');
+        const types = Children.toArray(
+            (main?.props as { children: ReactNode }).children
+        ).map(child => (isValidElement(child) ? child.type : null));
+        const adIndex = types.indexOf(AdSlot);
+
+        expect(types[adIndex - 1]).toBe(FinancialsScorecard);
+        expect(findElementByType(tree, AdSlot)?.props).toEqual({
+            placement: 'symbol-content',
+        });
+    });
+
+    it('재무제표가 비어 안내 화면이 나오면 광고를 넣지 않는다', async () => {
+        mockIsEmptyFinancialsSnapshot.mockReturnValue(true);
+        const tree = await FinancialsPage({
+            params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
+        });
+
+        expect(findElementByType(tree, AdSlot)).toBeNull();
     });
 });

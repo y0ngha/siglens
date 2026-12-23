@@ -347,8 +347,7 @@ describe('ChartContent', () => {
         it('스크롤 끝에서 마지막 줄이 보이도록 md:pb-16 하단 여유를 둔다(FAB용 pb-32가 아니다)', () => {
             renderChart();
 
-            const panel = getSeparator().nextElementSibling as HTMLElement;
-            expect(panel.tagName).toBe('SECTION');
+            const panel = screen.getByRole('region', { name: 'AI 차트 분석' });
             expect(panel.className).toContain('md:pb-16');
             expect(panel.className).not.toContain('md:pb-32');
             expect(panel.className).toContain('md:overflow-y-auto');

@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Suspense } from 'react';
+import { type ReactNode, Suspense } from 'react';
 import { useHumanInteracted } from '@/shared/hooks/useHumanInteracted';
 import { useHydrated } from '@/shared/hooks/useHydrated';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
@@ -44,6 +44,11 @@ interface FearGreedPageProps {
      */
     hideSampleFooter?: boolean;
     /**
+     * 현재 점수와 기간별 비교를 본 바로 다음 자리(광고). 모바일은 게이지와 그룹 점수 사이, md+는 두 열을 다 본 뒤
+     * (추이 차트 앞)다. 점수가 없는 화면에는 그리지 않는다.
+     */
+    afterGaugeSlot?: ReactNode;
+    /**
      * 페이지가 서버에서 이 쿼리(`QUERY_KEYS.symbolFearGreed`)를 seed했는가(기본 true).
      *
      * seed가 없으면(서버의 봉 조회 실패 — FMP 429·렌더 예산 초과) `useSuspenseQuery`가
@@ -82,6 +87,7 @@ function FearGreedPageBody({
     displayName,
     hideSelfNormWarning = false,
     hideSampleFooter = false,
+    afterGaugeSlot,
 }: Omit<FearGreedPageProps, 'hasSeed'>) {
     const t = useTranslations('widgets.fear-greed');
     // seed 재조회는 사람 입력 이후로 미룬다 — 크롤러 렌더마다 나가던 Server Action을 없앤다.
@@ -123,6 +129,15 @@ function FearGreedPageBody({
                         <SelfNormWarningBadge warning={snapshot.warning} />
                     )}
                 </section>
+
+                {/* 음수 여백은 이 컨테이너의 `p-4 md:p-6`을 되돌린다. 그대로 두면 폭이 360px 화면에서 296px, 768px
+                    화면에서 688px라 320px과 728px 광고가 잘린다. 슬롯이 아무것도 그리지 않으면(Pro 등) 상자를 접어
+                    그리드 간격이 두 번 생기지 않게 한다. */}
+                {afterGaugeSlot !== undefined && (
+                    <div className="-mx-4 empty:hidden md:order-last md:col-span-2 md:-mx-6">
+                        {afterGaugeSlot}
+                    </div>
+                )}
 
                 <section className="flex flex-col gap-3">
                     <h2 className="sr-only">{t('FearGreedPage.0506ae')}</h2>

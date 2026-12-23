@@ -51,12 +51,15 @@ describe('adsense', () => {
     describe('ADSENSE_SLOTS', () => {
         it('returns env values when slot env vars are set', async () => {
             process.env.NEXT_PUBLIC_ADSENSE_SLOT_SYMBOL_BOTTOM = 'slot-bottom';
+            process.env.NEXT_PUBLIC_ADSENSE_SLOT_SYMBOL_CONTENT =
+                'slot-content';
             process.env.NEXT_PUBLIC_ADSENSE_SLOT_FEAR_GREED = 'slot-fg';
             process.env.NEXT_PUBLIC_ADSENSE_SLOT_NEWS = 'slot-news';
             process.env.NEXT_PUBLIC_ADSENSE_SLOT_GUIDE = 'slot-guide';
             const { ADSENSE_SLOTS } = await import('@/shared/lib/adsense');
             expect(ADSENSE_SLOTS).toEqual({
                 SYMBOL_BOTTOM: 'slot-bottom',
+                SYMBOL_CONTENT: 'slot-content',
                 FEAR_GREED: 'slot-fg',
                 NEWS: 'slot-news',
                 GUIDE: 'slot-guide',
@@ -65,12 +68,14 @@ describe('adsense', () => {
 
         it('defaults to empty strings when slot env vars are not set', async () => {
             delete process.env.NEXT_PUBLIC_ADSENSE_SLOT_SYMBOL_BOTTOM;
+            delete process.env.NEXT_PUBLIC_ADSENSE_SLOT_SYMBOL_CONTENT;
             delete process.env.NEXT_PUBLIC_ADSENSE_SLOT_FEAR_GREED;
             delete process.env.NEXT_PUBLIC_ADSENSE_SLOT_NEWS;
             delete process.env.NEXT_PUBLIC_ADSENSE_SLOT_GUIDE;
             const { ADSENSE_SLOTS } = await import('@/shared/lib/adsense');
             expect(ADSENSE_SLOTS).toEqual({
                 SYMBOL_BOTTOM: '',
+                SYMBOL_CONTENT: '',
                 FEAR_GREED: '',
                 NEWS: '',
                 GUIDE: '',

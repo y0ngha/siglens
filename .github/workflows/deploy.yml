@@ -198,6 +198,7 @@ jobs:
                       --build-arg NEXT_PUBLIC_SITE_URL=https://siglens.io \
                       --build-arg NEXT_PUBLIC_ADSENSE_PUBLISHER_ID=ca-pub-6121223912694381 \
                       --build-arg NEXT_PUBLIC_ADSENSE_SLOT_SYMBOL_BOTTOM=1477514339 \
+                      --build-arg NEXT_PUBLIC_ADSENSE_SLOT_SYMBOL_CONTENT=7488275917 \
                       --build-arg NEXT_PUBLIC_ADSENSE_SLOT_FEAR_GREED=5672231011 \
                       --build-arg NEXT_PUBLIC_ADSENSE_SLOT_NEWS=3927583704 \
                       --build-arg NEXT_PUBLIC_ADSENSE_SLOT_GUIDE=2532555645 \
