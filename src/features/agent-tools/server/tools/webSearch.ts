@@ -34,7 +34,7 @@ const NAVER_WEB_SHARE = 2;
 /** Candidates to pick fresh news from: the most one Naver call returns. */
 const NAVER_RECENT_POOL = 20;
 /** Freshness values that pick by publish time. `month` keeps Naver's relevance order. */
-const RECENT_WINDOW_MS: ReadonlyMap<unknown, number> = new Map([
+const RECENT_WINDOW_MS: ReadonlyMap<string, number> = new Map([
     ['day', MS_PER_DAY],
     ['week', 7 * MS_PER_DAY],
 ]);
@@ -216,7 +216,10 @@ async function searchNaver(
     creds: NaverCredentials,
     signal: AbortSignal
 ): Promise<NaverNewsHits> {
-    const windowMs = RECENT_WINDOW_MS.get(freshness);
+    const windowMs =
+        typeof freshness === 'string'
+            ? RECENT_WINDOW_MS.get(freshness)
+            : undefined;
     let items;
     try {
         items = await searchNaverNews(

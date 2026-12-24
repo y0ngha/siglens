@@ -487,20 +487,30 @@ describe('web_search (Brave + Naver)', () => {
                 expect(out.source).toBe('Brave Search');
             });
 
-            it.each([
+            describe.each([
                 ['Brave fails', undefined],
                 [
                     'the Brave budget is refused',
                     async () => ({ ok: false, refusal: { error: 'budget' } }),
                 ],
-            ])('answers with older stories when %s', async (_name, claim) => {
-                naver.search.mockResolvedValue([story('old', 24 * 9)]);
-                vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-                    new Response('no', { status: 500 })
-                );
-                const out = await search(claim);
-                expect(out.results.map(({ title }) => title)).toEqual(['old']);
-                expect(out.source).toBe('Naver News');
+            ])('when %s', (_name, claim) => {
+                it.each([
+                    [['old'], [story('old', 24 * 9)]],
+                    [
+                        ['fresh', 'old'],
+                        [story('old', 24 * 9), story('fresh', 2)],
+                    ],
+                ])('still answers with %j', async (expected, stories) => {
+                    naver.search.mockResolvedValue(stories);
+                    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+                        new Response('no', { status: 500 })
+                    );
+                    const out = await search(claim);
+                    expect(out.results.map(({ title }) => title)).toEqual(
+                        expected
+                    );
+                    expect(out.source).toBe('Naver News');
+                });
             });
         });
     });

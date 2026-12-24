@@ -74,15 +74,19 @@ interface NaverFailure {
 
 type NaverPageOutcome<T> = { ok: true; items: T[] } | NaverFailure;
 
-/** `cutShortBy`는 뒤쪽 페이지의 실패다. 앞에서 받은 `items`는 그대로 쓸 수 있다. */
-type NaverSearchOutcome<T> =
-    | { ok: true; items: T[]; cutShortBy?: NaverFailure }
-    | NaverFailure;
+/** `failure`가 있으면 그 페이지에서 멈춘 것이다. `items`는 그 앞까지 받은 결과다(첫 페이지에서 멈췄으면 빈 목록). */
+interface NaverSearchOutcome<T> {
+    readonly items: T[];
+    readonly failure?: NaverFailure;
+}
 
 /** 애플리케이션 키마다 다음 호출을 시작해도 되는 시각(`performance.now()` 기준). */
 const nextCallAt = new Map<string, number>();
 
-/** 같은 키의 호출을 한 줄로 세워 {@link NAVER_CALL_GAP_MS} 간격으로 내보낸다. */
+/**
+ * 같은 키의 호출을 한 줄로 세워 {@link NAVER_CALL_GAP_MS} 간격으로 내보낸다. 기다리는 동안에는 취소 신호를 보지 않는다 —
+ * 취소된 호출은 차례가 온 뒤 `fetch`에서 바로 끝난다.
+ */
 async function waitTurn(applicationId: string): Promise<void> {
     const now = performance.now();
     const turn = Math.max(now, nextCallAt.get(applicationId) ?? now);
@@ -129,9 +133,8 @@ async function requestNaverPage<T>(
 /**
  * `count`건을 {@link NAVER_PAGE_SIZE}건씩 차례로 받는다. 로그는 호출부가 맡는다.
  *
- * 결과가 모자란 검색은 덜 찬 페이지에서 멈춰 하루 한도를 아낀다. 첫 페이지가 실패하면 실패로, 뒤쪽 페이지가
- * 실패하면 앞에서 받은 것과 그 실패를 함께 돌려준다. 받는 사이에 순위가 밀리면 같은 결과가 두 페이지에 걸쳐
- * 올 수 있어, 중복은 호출부가 거른다.
+ * 결과가 모자란 검색은 덜 찬 페이지에서 멈춰 하루 한도를 아낀다. 받는 사이에 순위가 밀리면 같은 결과가 두
+ * 페이지에 걸쳐 올 수 있어, 중복은 호출부가 거른다.
  */
 async function requestNaver<T>(
     endpoint: string,
@@ -152,14 +155,11 @@ async function requestNaver<T>(
             creds,
             pageSignal
         );
-        if (!page.ok)
-            return items.length === 0
-                ? page
-                : { ok: true, items, cutShortBy: page };
+        if (!page.ok) return { items, failure: page };
         items.push(...page.items);
         if (page.items.length < display) break;
     }
-    return { ok: true, items };
+    return { items };
 }
 
 const HTML_TAG_RE = /<[^>]*>/g;
@@ -320,10 +320,14 @@ export async function searchNaverNews(
         return [];
     }
 
-    const outcome = await requestNaverNews(query, count, creds, signal);
-    const failure = outcome.ok ? outcome.cutShortBy : outcome;
+    const { items, failure } = await requestNaverNews(
+        query,
+        count,
+        creds,
+        signal
+    );
     if (failure !== undefined) logNewsFailure(logTag, query, failure);
-    return outcome.ok ? outcome.items : [];
+    return items;
 }
 
 /**
@@ -337,11 +341,10 @@ export async function searchNaverNewsOrThrow(
 ): Promise<NaverNewsItem[]> {
     const creds = credentials();
     if (!creds) throw new Error('naver news credentials are missing');
-    const outcome = await requestNaverNews(query, count, creds);
-    const failure = outcome.ok ? outcome.cutShortBy : outcome;
-    if (outcome.ok && failure === undefined) return outcome.items;
+    const { items, failure } = await requestNaverNews(query, count, creds);
+    if (failure === undefined) return items;
     throw new Error(
-        `naver news ${failure?.kind}${failure?.status === undefined ? '' : ` ${failure.status}`}`
+        `naver news ${failure.kind}${failure.status === undefined ? '' : ` ${failure.status}`}`
     );
 }
 
@@ -365,17 +368,16 @@ export async function searchNaverWeb(
     creds: NaverCredentials,
     signal?: AbortSignal
 ): Promise<NaverWebItem[]> {
-    const outcome = await requestNaver<NaverWebItem>(
+    const { items, failure } = await requestNaver<NaverWebItem>(
         NAVER_WEB_ENDPOINT,
         { query },
         count,
         creds,
         signal
     );
-    const failure = outcome.ok ? outcome.cutShortBy : outcome;
     if (failure?.kind === 'non_ok')
         console.warn(`${logTag} webkr request rejected`, failure.status);
     else if (failure !== undefined)
         console.warn(`${logTag} webkr ${failure.kind}`, query);
-    return outcome.ok ? outcome.items : [];
+    return items;
 }

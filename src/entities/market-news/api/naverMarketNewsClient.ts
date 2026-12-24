@@ -70,10 +70,9 @@ export class NaverMarketNewsClient implements MarketNewsClientPort {
          * 그래서 첫 질의(가장 넓은 키워드)를 날짜와 함께 한 번 더 돌려 바닥을 깐다.
          * 겹치는 기사는 `mergeNaverNewsBatches`가 걷어낸다.
          */
-        const primaryQuery = cfg.naverQueries[0];
         const queries = [
             ...cfg.naverQueries,
-            ...(primaryQuery === undefined ? [] : [todayQuery(primaryQuery)]),
+            ...cfg.naverQueries.slice(0, 1).map(todayQuery),
         ];
         const batches = await Promise.all(
             queries.map(query =>

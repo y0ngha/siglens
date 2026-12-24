@@ -41,7 +41,7 @@ describe('searchNaverNewsOrThrow', () => {
 
     it('연결 실패도 던진다', async () => {
         mockFetch.mockRejectedValue(new Error('socket'));
-        await expect(search()).rejects.toThrow('fetch_failed');
+        await expect(search()).rejects.toThrow(/^naver news fetch_failed$/);
     });
 
     it('키가 없으면 부르지 않고 던진다', async () => {

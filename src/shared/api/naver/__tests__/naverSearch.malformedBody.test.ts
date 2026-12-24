@@ -107,6 +107,15 @@ describe('searchNaverWeb (webkr) — agent application key', () => {
         expect(logged).not.toContain('non-OK response');
     });
 
+    it('a failed connection → [] with a warn that names the webkr path', async () => {
+        vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('socket'));
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        await expect(
+            searchNaverWeb('금리', 2, '[test]', CREDS)
+        ).resolves.toEqual([]);
+        expect(warn).toHaveBeenCalledWith('[test] webkr fetch_failed', '금리');
+    });
+
     it('news search with an override key uses that key instead of NAVER_CLIENT_*', async () => {
         vi.stubEnv('NAVER_CLIENT_ID', 'news');
         vi.stubEnv('NAVER_CLIENT_SECRET', 'news-secret');
