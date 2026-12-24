@@ -45,7 +45,7 @@ describe('searchNaverNews — never throws', () => {
         const controller = new AbortController();
         controller.abort();
         await expect(
-            searchNaverNews('금리', 3, '[test]', 'sim', controller.signal)
+            searchNaverNews('금리', 3, '[test]', controller.signal)
         ).resolves.toEqual([]);
         expect(fetchSpy).toHaveBeenCalledTimes(1);
     });
@@ -116,7 +116,7 @@ describe('searchNaverWeb (webkr) — agent application key', () => {
                 headers: { 'content-type': 'application/json' },
             })
         );
-        await searchNaverNews('금리', 1, '[test]', 'sim', undefined, CREDS);
+        await searchNaverNews('금리', 1, '[test]', undefined, CREDS);
         expect(
             (fetchSpy.mock.calls[0]![1] as RequestInit).headers
         ).toMatchObject({

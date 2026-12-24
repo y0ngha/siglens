@@ -82,14 +82,11 @@ describe('fetchLatestNews', () => {
         mocks.hasNaver.mockReset().mockReturnValue(true);
         mocks.naver
             .mockReset()
-            .mockImplementation(async (_query, _count, sort) =>
-                sort === 'date'
-                    ? [
-                          naverEntry('<b>애플</b> 신고가'),
-                          naverEntry('코스피 마감'),
-                      ]
-                    : [naverEntry('애플 실적 전망')]
-            );
+            .mockResolvedValue([
+                naverEntry('<b>애플</b> 신고가'),
+                naverEntry('코스피 마감'),
+                naverEntry('애플 실적 전망'),
+            ]);
         mocks.yahoo.mockReset().mockResolvedValue([yahooEntry]);
         mocks.coin.mockReset().mockResolvedValue({
             name: 'Ethereum USD',
@@ -123,11 +120,7 @@ describe('fetchLatestNews', () => {
             { name: 'Naver', status: 'ok', count: 2 },
             { name: 'Yahoo Finance', status: 'ok', count: 1 },
         ]);
-        expect(mocks.naver).toHaveBeenCalledWith(
-            '애플 주가',
-            expect.any(Number),
-            'date'
-        );
+        expect(mocks.naver).toHaveBeenCalledWith('애플 주가', 100);
         expect(cacheable).toEqual([true]);
         expect(
             articles.find(({ source }) => source === 'Motley Fool')
@@ -143,7 +136,6 @@ describe('fetchLatestNews', () => {
         });
         expect(sources.map(({ name }) => name)).toEqual(['Naver']);
         expect(mocks.naver.mock.calls.map(([query]) => query)).toEqual([
-            '삼성전자',
             '삼성전자',
         ]);
         expect(mocks.site).not.toHaveBeenCalled();
@@ -171,8 +163,7 @@ describe('fetchLatestNews', () => {
         );
         expect(mocks.naver).toHaveBeenCalledWith(
             '이더리움',
-            expect.any(Number),
-            'date'
+            expect.any(Number)
         );
         expect(mocks.site).toHaveBeenCalledWith(
             'crypto',

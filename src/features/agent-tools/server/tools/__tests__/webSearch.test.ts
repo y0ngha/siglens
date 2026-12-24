@@ -1,8 +1,6 @@
 const naver = vi.hoisted(() => ({
     creds: false,
-    search: vi.fn<
-        (q: string, n: number, tag: string, sort: string) => Promise<unknown[]>
-    >(),
+    search: vi.fn<(q: string, n: number, tag: string) => Promise<unknown[]>>(),
     web: vi.fn<
         (
             q: string,
@@ -132,6 +130,10 @@ describe('web_search (Brave + Naver)', () => {
     it('Korean query with both keys: Naver news first, Brave fills, URL-deduped, capped at 5, source names both', async () => {
         vi.stubEnv('BRAVE_SEARCH_API_KEY', 'b');
         naver.creds = true;
+        // The day the articles came out, so both are inside the week.
+        vi.spyOn(Date, 'now').mockReturnValue(
+            Date.parse('2026-09-13T06:00:00Z')
+        );
         naver.search.mockResolvedValue(naverItems);
         vi.spyOn(globalThis, 'fetch').mockResolvedValue(
             braveResponse([
@@ -162,14 +164,13 @@ describe('web_search (Brave + Naver)', () => {
             title: '금융위 발표',
             age: '2026-09-13T00:00:00.000Z',
         });
-        // freshness=week → recency sort on Naver; display share is 3.
+        // freshness=week → one full Naver call (20) to pick the fresh ones from.
         // The agent's own application key travels with every call — never the
         // news-ingestion key.
         expect(naver.search).toHaveBeenCalledWith(
             '금융위원회 발표',
-            3,
+            20,
             expect.stringContaining('web_search'),
-            'date',
             expect.any(AbortSignal),
             AI_CREDS
         );
@@ -371,8 +372,137 @@ describe('web_search (Brave + Naver)', () => {
         expect(fetchSpy).not.toHaveBeenCalled();
         expect(out.source).toBe('Naver News');
         expect(out.results).toHaveLength(2);
-        // Relevance sort by default (no freshness).
-        expect(naver.search.mock.calls.at(-1)?.[3]).toBe('sim');
+        // No freshness asked: only as many as the news share.
+        expect(naver.search.mock.calls.at(-1)?.[1]).toBe(3);
+    });
+
+    describe('Korean query asking for fresh results', () => {
+        const NOW = Date.parse('2026-12-24T06:00:00Z');
+        const story = (name: string, hoursAgo: number | null) => ({
+            title: name,
+            link: `https://news.example/${name}`,
+            description: '요약',
+            ...(hoursAgo === null
+                ? {}
+                : {
+                      pubDate: new Date(
+                          NOW - hoursAgo * 3_600_000
+                      ).toUTCString(),
+                  }),
+        });
+        const newsTitles = async (freshness: string | undefined) => {
+            const out = (await webSearchTool(
+                { query: '공매도 재개', ...(freshness ? { freshness } : {}) },
+                ctx('ko'),
+                rt
+            )) as { results: { title: string }[] };
+            return out.results.map(({ title }) => title);
+        };
+
+        beforeEach(() => {
+            vi.spyOn(Date, 'now').mockReturnValue(NOW);
+            naver.creds = true;
+        });
+
+        it.each([
+            // Relevance order is kept inside the window; the newest older story takes the last slot.
+            ['day', ['b', 'e', 'c']],
+            ['week', ['b', 'c', 'e']],
+            // No window: Naver's own order.
+            ['month', ['a', 'b', 'c']],
+            [undefined, ['a', 'b', 'c']],
+        ])('freshness=%s picks %j', async (freshness, expected) => {
+            naver.search.mockImplementation(async (_query, count) =>
+                [
+                    story('a', 24 * 30),
+                    story('b', 24),
+                    story('c', 24 * 3),
+                    story('d', null),
+                    story('e', 1),
+                ].slice(0, count)
+            );
+            await expect(newsTitles(freshness)).resolves.toEqual(expected);
+        });
+
+        it('keeps the slots filled with the newest stories when none is fresh', async () => {
+            naver.search.mockResolvedValue([
+                story('old', 24 * 90),
+                story('undated', null),
+                story('newer', 24 * 10),
+            ]);
+            await expect(newsTitles('week')).resolves.toEqual([
+                'newer',
+                'old',
+                'undated',
+            ]);
+        });
+
+        describe('with Brave', () => {
+            const search = async (claim?: () => Promise<unknown>) =>
+                (await webSearchTool(
+                    { query: '공매도 재개', freshness: 'day' },
+                    ctx('ko', claim),
+                    rt
+                )) as { source: string; results: { title: string }[] };
+
+            const braveStories = (count: number) =>
+                braveResponse(
+                    Array.from({ length: count }, (_, index) => ({
+                        title: `W${index + 1}`,
+                        url: `https://w/${index + 1}`,
+                    }))
+                );
+
+            beforeEach(() => {
+                vi.stubEnv('BRAVE_SEARCH_API_KEY', 'b');
+                naver.search.mockResolvedValue([
+                    story('fresh', 2),
+                    story('old', 24 * 9),
+                    story('older', 24 * 20),
+                ]);
+            });
+
+            it('asks Brave before falling back to older stories', async () => {
+                vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+                    braveStories(3)
+                );
+                const out = await search();
+                expect(out.results.map(({ title }) => title)).toEqual([
+                    'fresh',
+                    'W1',
+                    'W2',
+                    'W3',
+                    'old',
+                ]);
+                expect(out.source).toBe('Naver News + Brave Search');
+            });
+
+            it('does not name Naver when only its older stories came back and Brave filled every slot', async () => {
+                naver.search.mockResolvedValue([story('old', 24 * 9)]);
+                vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+                    braveStories(5)
+                );
+                const out = await search();
+                expect(out.results).toHaveLength(5);
+                expect(out.source).toBe('Brave Search');
+            });
+
+            it.each([
+                ['Brave fails', undefined],
+                [
+                    'the Brave budget is refused',
+                    async () => ({ ok: false, refusal: { error: 'budget' } }),
+                ],
+            ])('answers with older stories when %s', async (_name, claim) => {
+                naver.search.mockResolvedValue([story('old', 24 * 9)]);
+                vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+                    new Response('no', { status: 500 })
+                );
+                const out = await search(claim);
+                expect(out.results.map(({ title }) => title)).toEqual(['old']);
+                expect(out.source).toBe('Naver News');
+            });
+        });
     });
 
     it('Brave failure with Naver hits still returns the Naver results', async () => {

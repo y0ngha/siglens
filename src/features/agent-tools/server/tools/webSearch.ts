@@ -23,6 +23,7 @@ import type {
     WebSearchExcerptStatus,
     WebSearchResultItem,
 } from '@/shared/api/web/webSearchResult';
+import { MS_PER_DAY } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 
 const BRAVE_ENDPOINT = 'https://api.search.brave.com/res/v1/web/search';
@@ -30,6 +31,13 @@ const COUNT = 5;
 /** Korean queries: Naver news, then Naver web documents, then Brave fills to `COUNT`. */
 const NAVER_NEWS_SHARE = 3;
 const NAVER_WEB_SHARE = 2;
+/** Candidates to pick fresh news from: the most one Naver call returns. */
+const NAVER_RECENT_POOL = 20;
+/** Freshness values that pick by publish time. `month` keeps Naver's relevance order. */
+const RECENT_WINDOW_MS: ReadonlyMap<unknown, number> = new Map([
+    ['day', MS_PER_DAY],
+    ['week', 7 * MS_PER_DAY],
+]);
 const FRESHNESS: Record<string, string> = {
     day: 'pd',
     week: 'pw',
@@ -169,26 +177,52 @@ export async function searchBrave(
     };
 }
 
+/** Naver news split by the freshness the model asked for. Without a window everything is `fresh`. */
+interface NaverNewsHits {
+    readonly fresh: readonly SearchHit[];
+    /** Outside the window, newest first: only for slots nothing else fills (each hit carries its `age`). */
+    readonly older: readonly SearchHit[];
+}
+
+const NO_NAVER_NEWS: NaverNewsHits = { fresh: [], older: [] };
+
+/** Keeps Naver's relevance order inside the window. Both parts together stay within the news share. */
+function splitByWindow(
+    hits: readonly SearchHit[],
+    windowMs: number
+): NaverNewsHits {
+    const since = Date.now() - windowMs;
+    const publishedAt = ({ age }: SearchHit): number =>
+        age === null ? 0 : Date.parse(age);
+    const fresh = hits
+        .filter(hit => publishedAt(hit) >= since)
+        .slice(0, NAVER_NEWS_SHARE);
+    const older = hits
+        .filter(hit => publishedAt(hit) < since)
+        .toSorted((a, b) => publishedAt(b) - publishedAt(a))
+        .slice(0, NAVER_NEWS_SHARE - fresh.length);
+    return { fresh, older };
+}
+
 /**
  * Naver news search (NCP API HUB) — the same client `/news/kr` runs on. It
- * degrades to `[]` on any failure by contract, so it never fails the tool.
- * Recency-sorted when the model asked for fresh results; relevance-sorted
- * otherwise (see the client's measured title-hit rates for why).
+ * degrades to no hits on any failure by contract, so it never fails the tool.
+ * Naver only sorts by relevance, so when the model asked for fresh results a
+ * larger pool is fetched and the fresh ones are picked from it.
  */
 async function searchNaver(
     query: string,
     freshness: unknown,
     creds: NaverCredentials,
     signal: AbortSignal
-): Promise<SearchHit[]> {
-    const sort = freshness === 'day' || freshness === 'week' ? 'date' : 'sim';
+): Promise<NaverNewsHits> {
+    const windowMs = RECENT_WINDOW_MS.get(freshness);
     let items;
     try {
         items = await searchNaverNews(
             query,
-            NAVER_NEWS_SHARE,
+            windowMs === undefined ? NAVER_NEWS_SHARE : NAVER_RECENT_POOL,
             LOG_TAG,
-            sort,
             signal,
             creds
         );
@@ -199,9 +233,9 @@ async function searchNaver(
             `${LOG_TAG} naver threw`,
             e instanceof Error ? e.name : redactDbErrorForLog(e)
         );
-        return [];
+        return NO_NAVER_NEWS;
     }
-    return items
+    const hits = items
         .map(item => ({
             title: stripNaverMarkup(item.title ?? ''),
             // The publisher's own URL when it is a real http(s) link; Naver's
@@ -215,6 +249,9 @@ async function searchNaver(
             age: toIsoPublishedAt(item.pubDate),
         }))
         .filter(hit => hit.title !== '' && isHttpUrl(hit.url));
+    return windowMs === undefined
+        ? { fresh: hits, older: [] }
+        : splitByWindow(hits, windowMs);
 }
 
 /**
@@ -414,14 +451,17 @@ async function runSearch(
                   searchNaver(query, args.freshness, naverCreds, naverSignal),
                   searchNaverWebDocs(query, naverCreds, naverSignal),
               ])
-            : [[], []];
-    const naver = dedupeByUrl([...naverNews, ...naverWeb]);
+            : [NO_NAVER_NEWS, []];
+    const naver = dedupeByUrl([...naverNews.fresh, ...naverWeb]);
+    // Brave (which filters by the same freshness) goes before stories older than the model asked for.
+    const olderNews = dedupeByUrl(naverNews.older);
+    const naverFound = naver.length + olderNews.length;
 
     // The service-wide Brave budget is charged here, immediately before the billed request, and only
     // when Brave is really needed (a cache hit and a Naver-filled answer never reach this point).
     const braveWanted = braveKey !== undefined && naver.length < COUNT;
     const claim = braveWanted ? await ctx.claimWebSearchUnit?.() : undefined;
-    if (claim !== undefined && !claim.ok && naver.length === 0)
+    if (claim !== undefined && !claim.ok && naverFound === 0)
         return {
             result: claim.refusal,
             cacheable: false,
@@ -450,13 +490,13 @@ async function runSearch(
     const baseStats = {
         ...EMPTY_STATS,
         brave: braveState,
-        naverHits: naver.length,
+        naverHits: naverFound,
         braveHits: brave !== null && brave.ok ? brave.hits.length : 0,
     };
 
     // Brave is the only provider that can fail loudly; when it is the only
     // one we asked, surface its failure the way the tool always has.
-    if (brave !== null && !brave.ok && naver.length === 0)
+    if (brave !== null && !brave.ok && naverFound === 0)
         return {
             result:
                 brave.status !== undefined
@@ -469,9 +509,15 @@ async function runSearch(
     const hits = dedupeByUrl([
         ...naver,
         ...(brave !== null && brave.ok ? brave.hits : []),
+        ...olderNews,
     ]).slice(0, COUNT);
+    const newsUrls = [...naverNews.fresh, ...naverNews.older].map(
+        ({ url }) => url
+    );
     const sources = [
-        ...(naverNews.length > 0 ? ['Naver News'] : []),
+        ...(hits.some(({ url }) => newsUrls.includes(url))
+            ? ['Naver News']
+            : []),
         ...(naverWeb.length > 0 ? ['Naver Web'] : []),
         ...(brave !== null && brave.ok ? ['Brave Search'] : []),
     ];

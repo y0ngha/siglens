@@ -1,4 +1,5 @@
 import { searchNaverNews } from '@/shared/api/naver/naverSearch';
+import { kstDateKey } from '@/shared/lib/etTimeUtils';
 import {
     CATEGORY_CONFIG,
     type NewsFeedCategoryId,
@@ -15,10 +16,20 @@ const LOG_TAG = '[naverMarketNewsClient]';
  * 질의 1건당 요청 건수.
  *
  * FMP 경로(`FMP_NEWS_FETCH_LIMIT = 50`)보다 작게 잡은 이유: 네이버는 질의를 여러 번
- * 돌려 합치므로 질의당 50이면 150건이 되고, 그 전부가 카드 단위 LLM 분석 대상이 된다.
- * 30 × 3 = 90건에서 중복을 걷어내면 FMP 카테고리와 비슷한 규모로 수렴한다.
+ * 돌려 합치므로 질의당 50이면 네 질의에 200건이 되고, 그 전부가 카드 단위 LLM 분석 대상이 된다.
+ * 30 × 4 = 120건에서 중복을 걷어내면 100건 안팎이다(실측 2026-12-24).
  */
-const NAVER_QUERY_DISPLAY = 30;
+const NAVER_QUERY_COUNT = 30;
+
+/**
+ * 오늘 기사를 찾는 검색어. 한국 시황 기사는 본문에 `24일 코스피는…`처럼 날짜를 쓰므로, 날짜를 넣으면 정확도순에서도
+ * 그날 기사가 올라온다(실측 2026-12-24, 12시간 안 기사: `코스피` 30건 중 7건, `코스피 24일` 20건 중 20건).
+ * 그날 기사가 아직 없는 날에도 며칠 안 기사가 온다(다음 날인 `코스피 25일` 20건 중 19건이 7일 안).
+ */
+function todayQuery(query: string): string {
+    const day = Number(kstDateKey(new Date()).slice(-2));
+    return `${query} ${day}일`;
+}
 
 /**
  * 한국 시장 뉴스 클라이언트 — 네이버 검색 API.
@@ -49,32 +60,26 @@ export class NaverMarketNewsClient implements MarketNewsClientPort {
 
         const cutoff = new Date(Date.now() - lookbackMs);
         /*
-         * 정확도순 질의 전부 + **최신순 보조 질의 하나**.
+         * 질의 전부 + **오늘 날짜를 넣은 보조 질의 하나**.
          *
-         * 정확도순은 관련성이 압도적으로 좋지만(실측: 제목 적중률 90~98% vs 15~23%)
-         * 최신을 보장하지 않는다. 뉴스가 뜸한 주에는 상위 결과가 전부 lookback 창
-         * 밖으로 밀려 컷오프 뒤에 한 줌만 남고, 그러면 `/news/kr`이 200 + 안내문 +
-         * noindex로 굳는다 — 로그는 전부 `200 OK`라 아무 신호가 없다.
+         * 네이버 검색은 정확도순뿐이라 최신을 보장하지 않는다. 뉴스가 뜸한 주에는 상위
+         * 결과가 전부 lookback 창 밖으로 밀려 컷오프 뒤에 한 줌만 남고, 그러면
+         * `/news/kr`이 200 + 안내문 + noindex로 굳는다 — 로그는 전부 `200 OK`라 아무
+         * 신호가 없다.
          *
-         * 그래서 첫 질의(가장 넓은 키워드)를 최신순으로 한 번 더 돌려 바닥을 깐다.
-         * 호출 1회가 늘고, 겹치는 기사는 `mergeNaverNewsBatches`가 걷어낸다.
+         * 그래서 첫 질의(가장 넓은 키워드)를 날짜와 함께 한 번 더 돌려 바닥을 깐다.
+         * 겹치는 기사는 `mergeNaverNewsBatches`가 걷어낸다.
          */
         const primaryQuery = cfg.naverQueries[0];
-        const batches = await Promise.all([
-            ...cfg.naverQueries.map(query =>
-                searchNaverNews(query, NAVER_QUERY_DISPLAY, LOG_TAG)
-            ),
-            ...(primaryQuery === undefined
-                ? []
-                : [
-                      searchNaverNews(
-                          primaryQuery,
-                          NAVER_QUERY_DISPLAY,
-                          LOG_TAG,
-                          'date'
-                      ),
-                  ]),
-        ]);
+        const queries = [
+            ...cfg.naverQueries,
+            ...(primaryQuery === undefined ? [] : [todayQuery(primaryQuery)]),
+        ];
+        const batches = await Promise.all(
+            queries.map(query =>
+                searchNaverNews(query, NAVER_QUERY_COUNT, LOG_TAG)
+            )
+        );
 
         return mergeNaverNewsBatches(batches, cfg.sentinel, cutoff);
     }

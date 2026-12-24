@@ -129,9 +129,53 @@ describe('NaverNewsClient', () => {
         const url = String(fetchSpy.mock.calls[0]![0]);
         expect(url).toContain(`query=${encodeURIComponent(KOREAN_NAME)}`);
         expect(url).not.toContain('005930');
-        // 정확도순이어야 한다 — 최신순은 종목명이 스쳐 지나가는 정치·연예 기사를
-        // 상위에 올린다(실측: 제목 매치율 date 15~23% vs sim 90~98%).
-        expect(url).toContain('sort=sim');
+    });
+
+    it('한 번에 20건까지만 주는 네이버에서 100건을 나눠 받는다', async () => {
+        fetchSpy.mockImplementation(async (input: string) => {
+            const start = Number(new URL(input).searchParams.get('start'));
+            return mockNaverResponse(
+                Array.from({ length: 20 }, (_, index) =>
+                    naverItem({
+                        originallink: `https://news.example.com/article/${start + index}`,
+                    })
+                )
+            );
+        });
+
+        const items = await new NaverNewsClient(
+            resolveQuery
+        ).fetchNewsForPeriod(SYMBOL, SEVEN_DAYS_MS);
+
+        expect(fetchSpy).toHaveBeenCalledTimes(5);
+        expect(new Set(items.map(({ id }) => id)).size).toBe(100);
+    });
+
+    it('나눠 받는 사이에 순위가 밀려 두 번 온 기사는 하나만 남긴다', async () => {
+        const article = (n: number) =>
+            naverItem({
+                originallink: `https://news.example.com/article/${n}`,
+            });
+        fetchSpy
+            .mockResolvedValueOnce(
+                mockNaverResponse(
+                    Array.from({ length: 20 }, (_, index) => article(index))
+                )
+            )
+            .mockResolvedValueOnce(
+                mockNaverResponse([article(19), article(20)])
+            );
+
+        const items = await new NaverNewsClient(
+            resolveQuery
+        ).fetchNewsForPeriod(SYMBOL, SEVEN_DAYS_MS);
+
+        expect(items.map(({ url }) => url)).toEqual(
+            Array.from(
+                { length: 21 },
+                (_, index) => `https://news.example.com/article/${index}`
+            )
+        );
     });
 
     it('authenticates with the API HUB gateway headers', async () => {

@@ -32,7 +32,7 @@ export interface CategoryConfig {
      * 네이버 검색어 목록(`source: 'naver'` 전용). 결과는 URL 기준으로 합쳐진다.
      *
      * 여러 개인 이유: 단일 질의로는 시장 전반을 못 덮는다 — `코스피`만 쓰면 코스닥
-     * 종목 뉴스가 통째로 빠진다. 질의당 1회 호출이므로 개수는 그대로 API 비용이다.
+     * 종목 뉴스가 통째로 빠진다. 질의마다 나눠 받으므로 개수는 그대로 API 비용이다.
      */
     naverQueries: readonly string[];
     /** 어느 소스에서 오는가. `getMarketNewsClient`가 이 값으로 어댑터를 고른다. */
@@ -139,8 +139,9 @@ export const CATEGORY_CONFIG: Record<NewsFeedCategoryId, CategoryConfig> = {
         sentinel: KR_NEWS_SENTINEL,
         fmpEndpoint: '',
         // 코스피, 코스닥을 각각 덮고, 지수 이름이 안 들어간 거시·수급 기사를 위해
-        // `국내 증시`를 더한다. 3회 호출은 refresh TTL 주기당 비용이다
-        // (`MARKET_NEWS_REFRESH_FLAG_TTL_MINUTES` = 10분 → 하루 최대 432회).
+        // `국내 증시`를 더한다. 날짜를 넣은 보조 질의까지 네 질의를 30건씩 받아 호출 8건이고,
+        // refresh TTL 주기당 비용이다(`MARKET_NEWS_REFRESH_FLAG_TTL_MINUTES` = 10분 → 하루 최대
+        // 1,152건). 네이버 한도는 애플리케이션당 하루 5,000건이다(`naverSearch.ts`).
         naverQueries: ['코스피', '코스닥', '국내 증시'],
         source: 'naver',
         slug: 'kr',
