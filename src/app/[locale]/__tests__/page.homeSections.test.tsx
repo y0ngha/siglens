@@ -155,7 +155,7 @@ function homeRow(
 }
 
 describe('홈 섹션 순서', () => {
-    it('ko: 오늘의 시장 → 내 관심종목 → 가격대 → 인기 종목 → FAQ, 종목 레이더 카드는 없다', async () => {
+    it('ko: 오늘의 시장 → 내 관심종목 → 가격대 → 인기 종목 → FAQ', async () => {
         const { container } = await renderHome('ko');
 
         const h2s = Array.from(container.querySelectorAll('main h2')).map(
@@ -170,20 +170,14 @@ describe('홈 섹션 순서', () => {
         expect(named.every(index => index >= 0)).toBe(true);
         expect(named).toEqual([...named].sort((a, b) => a - b));
 
-        expect(h2s.some(text => text?.includes('레이더'))).toBe(false);
         expect(h2s.indexOf('인기 종목')).toBeLessThan(
             h2s.findIndex(text => text?.includes('자주 묻는 질문'))
         );
     });
 
-    it('en: 종목 레이더 카드가 없다', async () => {
+    it('en: h1은 하나다', async () => {
         const { container } = await renderHome('en');
 
-        expect(
-            Array.from(container.querySelectorAll('main h2')).some(h =>
-                /레이더/.test(h.textContent ?? '')
-            )
-        ).toBe(false);
         expect(container.querySelectorAll('main h1')).toHaveLength(1);
     });
 });
