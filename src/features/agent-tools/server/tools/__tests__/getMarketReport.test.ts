@@ -391,7 +391,7 @@ describe('getMarketReportTool 결과 모양', () => {
             '9일 미국 증시는 대형주가 보합권에서 마감했고 소형주가 상대적으로 강했어요. 근원 물가 발표 이후에도 지수 변동은 크지 않았어요.'
         );
         expect(report.indices).toContainEqual({
-            name: '미국 대형주 500',
+            name: 'S&P 500',
             price: 6071.17,
             changePct: 0.0312000000000001,
             vsPrevSameTimePct: 0.35,

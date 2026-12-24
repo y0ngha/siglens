@@ -9,6 +9,7 @@ import type {
     UsCloseSnapshot,
     UsPreopenSnapshot,
 } from '@/entities/market-article/model';
+import { articleIndexLabel } from '@/shared/config/marketArticle';
 
 /**
  * `get_market_report`가 돌려줄 시장 글의 압축 보기. 저장된 표 스냅샷(`market_articles.data`, 수십 KB)에서 모델이 시황 질문에
@@ -79,12 +80,13 @@ function clip(text: string, max: number): string {
     return chars.length <= max ? text : `${chars.slice(0, max - 1).join('')}…`;
 }
 
+/** 지수는 글의 제목·본문과 같은 이름(`articleIndexLabel`)으로 싣는다. 스냅샷의 `nameKo`는 대시보드 이름이다. */
 function toQuoteRows(
     rows: readonly QuoteRow[] | undefined,
     withAsOf = false
 ): ReportQuoteRow[] {
     return (rows ?? []).map(row => ({
-        name: row.nameKo,
+        name: articleIndexLabel(row.symbol, row.nameKo),
         price: row.price,
         changePct: row.changePct,
         ...(row.vsPrevSameTimePct === undefined
