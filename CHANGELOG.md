@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.141.5](https://github.com/y0ngha/siglens/compare/v0.141.4...v0.141.5) (2026-12-24)
+
+### Bug Fixes
+
+* 시황 글의 빠진 문장과 어색한 이름을 바로잡는다 ([#1706](https://github.com/y0ngha/siglens/issues/1706)) ([bbb15e0](https://github.com/y0ngha/siglens/commit/bbb15e0e302a3cca6d8edc166d0cc12e988ea765))
+* AI 채팅이 시황 글과 같은 지수 이름을 쓰게 한다 ([#1707](https://github.com/y0ngha/siglens/issues/1707)) ([005065c](https://github.com/y0ngha/siglens/commit/005065ca6a705102fb837d88f259bdf3a9aa1a46))
+
 ## [0.141.4](https://github.com/y0ngha/siglens/compare/v0.141.3...v0.141.4) (2026-12-24)
 
 ### Bug Fixes
