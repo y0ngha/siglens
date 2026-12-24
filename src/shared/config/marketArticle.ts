@@ -20,6 +20,13 @@ export const ARTICLE_INDEX_LABELS: Readonly<Record<string, string>> = {
     VIX: 'VIX',
 };
 
+/** 글 입력에 쓰는 지수 이름. `ARTICLE_INDEX_LABELS`에 없는 심볼(반도체 지수·ETF·개별 종목)은 저장된 이름 `fallback`이다. */
+export function articleIndexLabel(symbol: string, fallback: string): string {
+    return Object.hasOwn(ARTICLE_INDEX_LABELS, symbol)
+        ? ARTICLE_INDEX_LABELS[symbol]
+        : fallback;
+}
+
 /** 금 선물 시세 심볼(FMP). 금은 장 마감 뒤 FMP 시세를 직접 읽는다(다른 자산은 `macro_snapshots`). */
 export const GOLD_SYMBOL = 'GCUSD';
 

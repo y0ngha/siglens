@@ -15,7 +15,8 @@ import type {
     SnapshotKrTreasury,
     SnapshotUsOvernight,
 } from '@/entities/market-article/model';
-import { KR_SECTOR_GROUPS } from '@/shared/config/dashboard-tickers-kr';
+import { KR_ARTICLE_SECTOR_GROUPS } from '@/shared/config/dashboard-tickers-kr';
+import { articleIndexLabel } from '@/shared/config/marketArticle';
 import { formatKoreanEokWon } from '@/shared/lib/formatKoreanUnits';
 import {
     kstTimeLabel,
@@ -181,6 +182,7 @@ function overnightAssetRow(row: QuoteRow): MarketWrapRow {
 /**
  * 간밤 미국 장 맥락. 미국 마감 글이 있으면 한 줄 요약은 코드가 표에서 만든 그 글의 제목이고 지수 행은 그 글의 표 값이다.
  * 글이 없으면(`path`가 `null`) 직전 미국 거래일 지수 시세로 만든 등락 요약과 시세 행이다(`toSnapshotUsOvernightFromQuotes`).
+ * 지수는 미국 글과 같은 이름(`articleIndexLabel`)으로 싣는다. 스냅샷의 `nameKo`는 대시보드 이름이라 그대로 넘기면 본문이 지수를 표와 다르게 부른다.
  */
 function usOvernightInput(
     overnight: SnapshotUsOvernight | null
@@ -194,7 +196,7 @@ function usOvernightInput(
         ),
         rows: [
             ...overnight.rows.map(row => ({
-                label: row.nameKo,
+                label: articleIndexLabel(row.symbol, row.nameKo),
                 value: formatLevel(row.price),
                 changePct: formatSignedPct(row.changePct),
                 note: null,
@@ -290,7 +292,10 @@ export function toKrMarketWrapInput(
     // 그 세션 날짜에 DART에 공시된 잠정 실적. 옛 스냅샷에는 필드가 없다.
     const todayEarnings = toKrWrapEarnings(snapshot.provisionalEarnings);
     // 마켓 페이지(한국)와 같은 묶음으로 센 그날 흐름. 글 전용 업종(조선·방산·전력기기)은 수에만 들어간다.
-    const sectorFlow = toWrapSectorFlow(snapshot.sectors, KR_SECTOR_GROUPS);
+    const sectorFlow = toWrapSectorFlow(
+        snapshot.sectors,
+        KR_ARTICLE_SECTOR_GROUPS
+    );
     // 마켓 페이지 대형주의 종가·등락률. 옛 스냅샷에는 필드가 없다.
     const stockMoves = toWrapStockMoves(snapshot.stockMoves, 'krw');
     return {

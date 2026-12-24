@@ -7,7 +7,6 @@ import { FLAT_CHANGE_THRESHOLD_PCT } from '../lib/buildArticleTitle';
 import type { QuoteRow } from '../model';
 import {
     KR_FIXTURE_FUTURES,
-    KR_FIXTURE_US_OVERNIGHT,
     buildKrCloseSnapshot,
     buildKrPreopenSnapshot,
 } from './fixtures/krSnapshots';
@@ -21,13 +20,13 @@ const quote = (
 ): QuoteRow => ({ symbol, nameKo, price: 100, changePct, asOf: null });
 
 describe('articleKeyMoves', () => {
-    it('미국 마감은 S&P 500, 나스닥, 다우를 표의 이름과 부호 붙은 등락률로 싣는다', () => {
+    it('미국 마감은 S&P 500, 나스닥, 다우를 제목과 같은 이름과 부호 붙은 등락률로 싣는다', () => {
         const moves = articleKeyMoves(
             buildUsCloseSnapshot({
                 indices: [
-                    quote('^GSPC', 'S&P 500', 0.159999),
-                    quote('^IXIC', '나스닥', -1.2),
-                    quote('^DJI', '다우', 0),
+                    quote('^GSPC', '미국 대형주 500', 0.159999),
+                    quote('^IXIC', '나스닥 종합', -1.2),
+                    quote('^DJI', '다우 산업지수', 0),
                     quote('^VIX', 'VIX', 5),
                 ],
             })
@@ -58,8 +57,8 @@ describe('articleKeyMoves', () => {
         const moves = articleKeyMoves(
             buildUsCloseSnapshot({
                 indices: [
-                    quote('GSPC', 'S&P 500', FLAT_CHANGE_THRESHOLD_PCT),
-                    quote('IXIC', '나스닥', -FLAT_CHANGE_THRESHOLD_PCT),
+                    quote('GSPC', '미국 대형주 500', FLAT_CHANGE_THRESHOLD_PCT),
+                    quote('IXIC', '나스닥 종합', -FLAT_CHANGE_THRESHOLD_PCT),
                 ],
             })
         );
@@ -107,11 +106,7 @@ describe('articleKeyMoves', () => {
             direction: 'down',
         });
         expect(moves).toHaveLength(ARTICLE_KEY_MOVES_LIMIT);
-        expect(moves[2]?.label).toBe(
-            KR_FIXTURE_US_OVERNIGHT.rows.find(row =>
-                row.symbol.includes('GSPC')
-            )?.nameKo
-        );
+        expect(moves[2]?.label).toBe('S&P 500');
     });
 
     it('한국 개장 전 선물 배열 앞에 다른 선물이 있어도 코스피 200 선물을 골라 맨 앞에 둔다', () => {
