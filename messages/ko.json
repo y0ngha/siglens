@@ -1998,8 +1998,7 @@
                 "content": {
                     "daily": "시황",
                     "expectations": "시장 기대",
-                    "issues": "주요 이슈",
-                    "radar": "종목 레이더"
+                    "issues": "주요 이슈"
                 },
                 "full": {
                     "briefing": {
@@ -6863,7 +6862,6 @@
                 "benchmarkLink": "벤치마크",
                 "developersLink": "개발자 API",
                 "guideLink": "가이드",
-                "radarLink": "종목 레이더",
                 "symbolsLink": "인기 종목"
             },
             "Header": {

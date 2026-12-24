@@ -1998,8 +1998,7 @@
                 "content": {
                     "daily": "市场行情",
                     "expectations": "市场预期",
-                    "issues": "重点议题",
-                    "radar": "个股雷达"
+                    "issues": "重点议题"
                 },
                 "full": {
                     "briefing": {
@@ -6648,7 +6647,6 @@
                 "benchmarkLink": "基准测试",
                 "developersLink": "开发者 API",
                 "guideLink": "指南",
-                "radarLink": "个股雷达",
                 "symbolsLink": "热门股票"
             },
             "Header": {

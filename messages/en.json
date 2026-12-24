@@ -1998,8 +1998,7 @@
                 "content": {
                     "daily": "Market Briefing",
                     "expectations": "Market Expectations",
-                    "issues": "Key Issues",
-                    "radar": "Ticker Radar"
+                    "issues": "Key Issues"
                 },
                 "full": {
                     "briefing": {
@@ -6648,7 +6647,6 @@
                 "benchmarkLink": "Benchmark",
                 "developersLink": "Developer API",
                 "guideLink": "Guide",
-                "radarLink": "Ticker Radar",
                 "symbolsLink": "Popular Stocks"
             },
             "Header": {
