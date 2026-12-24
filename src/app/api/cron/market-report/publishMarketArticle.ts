@@ -256,6 +256,9 @@ export async function publishMarketArticle(
 
     const verification: MarketArticleVerification = {
         attempts: composed.verification.attempts,
+        ...(composed.verification.trimmed === undefined
+            ? {}
+            : { trimmed: composed.verification.trimmed }),
         ...(composed.verification.promptVersions === undefined
             ? {}
             : { promptVersions: composed.verification.promptVersions }),

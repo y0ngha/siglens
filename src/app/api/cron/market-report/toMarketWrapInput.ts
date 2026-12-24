@@ -327,6 +327,16 @@ export function economicItem(row: CalendarRow): MarketWrapScheduleItem {
     };
 }
 
+/** 배당락 한 줄. 뜻을 함께 적는다 — 금액만 넘기면 모델이 배당락일을 "배당을 받는 날"이라고 쓴다. */
+export function exDividendItem(
+    item: UsCloseSnapshot['nextSession']['exDividends'][number]
+): MarketWrapScheduleItem {
+    return {
+        label: `${item.nameKo}(${item.symbol})`,
+        detail: `주당 ${formatMoney(item.amount)}달러, 이날부터 사면 이번 배당을 받지 못함`,
+    };
+}
+
 const TIMING_LABEL = { bmo: '장 시작 전', amc: '장 마감 후' } as const;
 
 /**
@@ -507,10 +517,7 @@ export function toMarketWrapInput(snapshot: UsCloseSnapshot): MarketWrapInput {
                     detail: parts.length === 0 ? null : parts.join(', '),
                 };
             }),
-            exDividends: nextSession.exDividends.map(item => ({
-                label: `${item.nameKo}(${item.symbol})`,
-                detail: `주당 ${formatMoney(item.amount)}달러`,
-            })),
+            exDividends: nextSession.exDividends.map(exDividendItem),
         },
         briefingSummary:
             snapshot.briefing?.afterClose === true

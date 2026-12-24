@@ -179,6 +179,20 @@ describe('publishMarketArticle: 발행', () => {
         });
     });
 
+    it('문장을 빼고 낸 글이면 그 기록을 verification에 남긴다', async () => {
+        const { deps, upsert } = makeDeps();
+        const trimmed = { attempt: 3, removed: ['금리는 내렸어요.'] };
+
+        await publishMarketArticle(
+            deps,
+            input({
+                composed: composed({ verification: { attempts: [], trimmed } }),
+            })
+        );
+
+        expect(storedArticle(upsert).verification.trimmed).toEqual(trimmed);
+    });
+
     it('프롬프트 버전이 있으면 verification에 따로 남긴다', async () => {
         const { deps, upsert } = makeDeps();
 

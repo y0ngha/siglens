@@ -425,7 +425,12 @@ describe('toMarketWrapInput: 지표와 다음 세션', () => {
                     detail: '장 마감 후, 예상 주당순이익 4.95달러',
                 },
             ],
-            exDividends: [{ label: '옥시덴탈(OXY)', detail: '주당 0.24달러' }],
+            exDividends: [
+                {
+                    label: '옥시덴탈(OXY)',
+                    detail: '주당 0.24달러, 이날부터 사면 이번 배당을 받지 못함',
+                },
+            ],
         });
     });
 
@@ -452,11 +457,9 @@ describe('toMarketWrapInput: 지표와 다음 세션', () => {
         });
 
         expect(nextSession.earnings[0].detail).toBe('예상 주당순이익 4.95달러');
-        expect(nextSession.exDividends.map(item => item.detail)).toEqual([
-            '주당 1.06달러',
-            '주당 0.50달러',
-            '주당 0.0032달러',
-        ]);
+        expect(
+            nextSession.exDividends.map(item => item.detail?.split(', ')[0])
+        ).toEqual(['주당 1.06달러', '주당 0.50달러', '주당 0.0032달러']);
     });
 
     it('시점도 예상치도 모르는 실적은 설명이 없다', () => {

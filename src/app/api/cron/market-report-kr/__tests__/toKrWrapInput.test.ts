@@ -500,9 +500,22 @@ describe('toKrMarketPreopenInput', () => {
         });
     });
 
+    it('전 거래일 종가에 멈춘 선물은 간밤 미국 장이 있으면 싣지 않고, 야간 체결은 싣는다', () => {
+        const futuresOf = (asOf: string) =>
+            toKrMarketPreopenInput(
+                buildKrPreopenSnapshot({
+                    futures: [{ ...KR_FIXTURE_FUTURES[0], asOf }],
+                })
+            ).futures;
+
+        expect(futuresOf('2026-12-10T06:35:00.000Z')).toEqual([]);
+        expect(futuresOf('2026-12-10T21:30:00.000Z')).toHaveLength(1);
+    });
+
     it('개장 전 선물이 전 거래일 종가에 멈춘 값이면 note가 종가이고 지금 거래가 아니라고 못 박는다', () => {
         const input = toKrMarketPreopenInput(
             buildKrPreopenSnapshot({
+                usOvernight: null,
                 futures: [
                     {
                         ...KR_FIXTURE_FUTURES[0],
@@ -527,6 +540,7 @@ describe('toKrMarketPreopenInput', () => {
     it('월요일 글에서 금요일 종가는 금요일 날짜로 밝힌다', () => {
         const input = toKrMarketPreopenInput(
             buildKrPreopenSnapshot({
+                usOvernight: null,
                 sessionDate: '2026-12-14',
                 futures: [
                     {
@@ -610,9 +624,38 @@ describe('toKrMarketPreopenInput', () => {
         ]);
     });
 
+    it('이미 발표된 오늘 지표는 발표됐다고 적고 결과를 싣는다', () => {
+        const input = toKrMarketPreopenInput(
+            buildKrPreopenSnapshot({
+                today: {
+                    date: '2026-12-11',
+                    economic: [
+                        {
+                            ...KR_FIXTURE_ECONOMIC_ROW,
+                            nameKo: '소비자심리지수',
+                            date: '2026-12-10T21:00:00.000Z',
+                            unit: null,
+                            actual: 102,
+                            estimate: 104.5,
+                            previous: 103.1,
+                        },
+                    ],
+                },
+            })
+        );
+
+        expect(input.today.economic).toEqual([
+            {
+                label: '소비자심리지수',
+                detail: '한국 시간 오전 6시에 이미 발표됨, 결과 102, 예상 104.5, 이전 103.1',
+            },
+        ]);
+    });
+
     it('체결 시각이 없는 선물은 note가 null이다', () => {
         const input = toKrMarketPreopenInput(
             buildKrPreopenSnapshot({
+                usOvernight: null,
                 futures: [{ ...KR_FIXTURE_FUTURES[0], asOf: null }],
             })
         );

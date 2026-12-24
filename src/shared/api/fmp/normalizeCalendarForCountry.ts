@@ -5,6 +5,11 @@ import type {
 import { isRecord } from '@/shared/lib/isRecord';
 import { toFiniteNumber } from './toFiniteNumber';
 
+/** 100을 기준으로 읽는 지수인데 FMP가 단위를 `%`로 주는 지표(이름 앞부분). 그대로 두면 `102%`로 보인다. */
+const INDEX_EVENTS_SENT_AS_PERCENT: Readonly<Record<string, string>> = {
+    KR: 'Consumer Confidence',
+};
+
 const IMPACTS: readonly CalendarImpact[] = ['Low', 'Medium', 'High'];
 
 /**
@@ -46,11 +51,20 @@ export function normalizeCalendarForCountry(
                     actual: toFiniteNumber(item.actual),
                     estimate: toFiniteNumber(item.estimate),
                     previous: toFiniteNumber(item.previous),
-                    unit: asString(item.unit),
+                    unit: unitOf(asString(item.unit), event, country),
                 } satisfies EconomicCalendarEvent,
             ];
         })
         .toSorted((a, b) => a.date.localeCompare(b.date));
+}
+
+function unitOf(unit: string, event: string, country: string): string {
+    const indexEvent = INDEX_EVENTS_SENT_AS_PERCENT[country];
+    return unit === '%' &&
+        indexEvent !== undefined &&
+        event.startsWith(indexEvent)
+        ? ''
+        : unit;
 }
 
 function asString(value: unknown): string {

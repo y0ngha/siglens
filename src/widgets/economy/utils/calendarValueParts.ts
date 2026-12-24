@@ -74,11 +74,22 @@ export function formatCalendarValue(
 }
 
 /**
+ * 실제값이 발표된 결과인가. 예상·이전이 둘 다 없는데 실제가 `0`이면 FMP가 아직 안 채운 자리표시값이다(대부분 연설·경매 일정).
+ */
+export function hasActualResult({
+    estimate,
+    previous,
+    actual,
+}: Pick<CalendarGridEvent, 'estimate' | 'previous' | 'actual'>): boolean {
+    const hasBaseline = Number.isFinite(estimate) || Number.isFinite(previous);
+    return Number.isFinite(actual) && (hasBaseline || actual !== 0);
+}
+
+/**
  * 예상·이전·실제 값 줄을 **값이 있는 것만** 이어 붙인다. FMP가 값을 안 주는 지표(대부분
  * 연설·경매 일정)에 `N/A`를 줄지어 띄우지 않도록 유한수가 아닌 값은 라벨째 뺀다.
  *
- * 예상·이전이 둘 다 없는데 실제가 `0`이면 FMP가 아직 안 채운 자리표시값이므로 실제도 뺀다 —
- * 그대로 두면 `실제 0%`가 마치 발표된 결과처럼 읽힌다.
+ * 자리표시값 `0`({@link hasActualResult})도 뺀다 — 그대로 두면 `실제 0%`가 마치 발표된 결과처럼 읽힌다.
  */
 export function buildValueParts(
     ev: CalendarGridEvent,
@@ -87,8 +98,6 @@ export function buildValueParts(
 ): string[] {
     const { estimate, previous, actual, unit } = ev;
     const currency = calendarCurrencyOf(ev.event);
-    const hasBaseline = Number.isFinite(estimate) || Number.isFinite(previous);
-    const showActual = Number.isFinite(actual) && (hasBaseline || actual !== 0);
     return [
         Number.isFinite(estimate)
             ? t('EconomicCalendarGrid.forecastPart', {
@@ -100,7 +109,7 @@ export function buildValueParts(
                   v0: formatCalendarValue(previous, unit, locale, currency),
               })
             : null,
-        showActual
+        hasActualResult(ev)
             ? t('EconomicCalendarGrid.actualPart', {
                   v0: formatCalendarValue(actual, unit, locale, currency),
               })

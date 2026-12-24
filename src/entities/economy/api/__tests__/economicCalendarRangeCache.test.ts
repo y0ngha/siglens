@@ -20,7 +20,7 @@ import {
     getEconomicCalendarRange,
 } from '../economicCalendarRangeCache';
 
-const KEY = 'economy:calendar-range:v3:2026-10-23:2027-01-01';
+const KEY = 'economy:calendar-range:v4:2026-10-23:2027-01-01';
 
 describe('getEconomicCalendarRange', () => {
     beforeEach(() => {

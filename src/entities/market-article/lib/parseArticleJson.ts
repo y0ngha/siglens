@@ -704,6 +704,16 @@ function isPromptVersions(
     );
 }
 
+function isTrimmed(
+    value: unknown
+): value is NonNullable<MarketArticleVerification['trimmed']> {
+    return (
+        isPlainRecord(value) &&
+        typeof value.attempt === 'number' &&
+        isStringArray(value.removed)
+    );
+}
+
 /**
  * 운영 기록이라 화면이 읽지 않는다. 시도 목록은 배열이면 통과하고(빈 객체 `{}`는 시도 없음), SEO 기록과
  * 알림 표식은 모양이 맞을 때만 싣는다.
@@ -723,6 +733,7 @@ export function parseVerification(
         ...(isPromptVersions(raw.promptVersions)
             ? { promptVersions: raw.promptVersions }
             : {}),
+        ...(isTrimmed(raw.trimmed) ? { trimmed: raw.trimmed } : {}),
         ...(typeof raw.alerted === 'boolean' ? { alerted: raw.alerted } : {}),
     };
 }

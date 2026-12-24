@@ -12,7 +12,7 @@ export interface ComposerResult {
     /** 시도마다의 검사·검토 결과. 서술을 쓰지 않은 작성기는 빈 배열이다. */
     verification: Pick<
         MarketArticleVerification,
-        'attempts' | 'promptVersions'
+        'attempts' | 'trimmed' | 'promptVersions'
     >;
     /** 서술을 쓴 모델. 서술을 시도하지 않았으면 `null` — "서술을 시도하고도 못 썼다"와 구분하는 표식이다. */
     model: string | null;

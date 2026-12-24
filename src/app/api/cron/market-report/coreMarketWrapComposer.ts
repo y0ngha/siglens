@@ -85,6 +85,7 @@ function issueLogText(issue: MarketWrapIssue): string {
  * 표만 나간 날(`data_only`)에 로그만 보고는 왜 떨어졌는지 알 수 없다. 서술 본문은 싣지 않고 발췌·사유만 줄여 싣는다.
  */
 function logVerification(result: RunMarketWrapResult<MarketWrapSession>): void {
+    const { trimmed } = result.verification;
     console.log(
         `${LOG_TAG} verification`,
         JSON.stringify({
@@ -92,6 +93,16 @@ function logVerification(result: RunMarketWrapResult<MarketWrapSession>): void {
             session: result.session,
             status: result.status,
             model: result.model,
+            ...(trimmed === undefined
+                ? {}
+                : {
+                      trimmed: {
+                          attempt: trimmed.attempt + 1,
+                          removed: trimmed.removed.map(sentence =>
+                              sentence.slice(0, LOG_EXCERPT_MAX_CHARS)
+                          ),
+                      },
+                  }),
             attempts: result.verification.attempts.map((attempt, index) => ({
                 attempt: index + 1,
                 draft: attempt.narrative !== null,
@@ -127,12 +138,21 @@ export const coreMarketWrapComposer: MarketWrapComposer = async (
         options?.signal === undefined ? undefined : { signal: options.signal }
     );
     logVerification(result);
+    const { trimmed } = result.verification;
     return {
         status: result.status,
         narrative:
             result.narrative === null ? null : toNarrative(result.narrative),
         verification: {
             attempts: result.verification.attempts.map(toAttempt),
+            ...(trimmed === undefined
+                ? {}
+                : {
+                      trimmed: {
+                          attempt: trimmed.attempt,
+                          removed: [...trimmed.removed],
+                      },
+                  }),
             promptVersions: { ...result.promptVersions },
         },
         model: result.model,
