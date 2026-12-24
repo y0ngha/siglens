@@ -64,20 +64,6 @@
             "Resource": "arn:aws:logs:ap-northeast-2:ACCOUNT_ID:log-group:/siglens/*"
         },
         {
-            "Sid": "DenyDashboardRdsSecrets",
-            "Effect": "Deny",
-            "Action": [
-                "ssm:GetParameter",
-                "ssm:GetParameters",
-                "ssm:GetParametersByPath",
-                "ssm:GetParameterHistory"
-            ],
-            "Resource": [
-                "arn:aws:ssm:ap-northeast-2:ACCOUNT_ID:parameter/dashboard-rds",
-                "arn:aws:ssm:ap-northeast-2:ACCOUNT_ID:parameter/dashboard-rds/*"
-            ]
-        },
-        {
             "Sid": "CloudWatchAgent",
             "Effect": "Allow",
             "Action": ["cloudwatch:PutMetricData", "ec2:DescribeTags"],
