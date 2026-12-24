@@ -3,6 +3,7 @@ import { MARKET_INDICES, RUSSELL_2000 } from '../dashboard-tickers';
 import {
     MARKET_ARTICLE_MIN_NARRATIVE_CHARS,
     MARKET_PREOPEN_MIN_NARRATIVE_CHARS,
+    articleIndexLabel,
     isMarketPreopenEnabled,
     isMarketReportEnabled,
     isMarketReportKrEnabled,
@@ -26,6 +27,26 @@ describe('RUSSELL_2000', () => {
         const dashboard = new Set(MARKET_INDICES.map(index => index.symbol));
         expect(dashboard.has(RUSSELL_2000.symbol)).toBe(false);
     });
+});
+
+describe('articleIndexLabel', () => {
+    it.each([
+        ['GSPC', '미국 대형주 500', 'S&P 500'],
+        ['^GSPC', '미국 대형주 500', 'S&P 500'],
+        ['IXIC', '나스닥 종합', '나스닥'],
+        ['DJI', '다우 산업지수', '다우'],
+    ])('%s는 저장된 이름 대신 글에 쓰는 이름이다', (symbol, stored, label) => {
+        expect(articleIndexLabel(symbol, stored)).toBe(label);
+    });
+
+    it.each(['SOX', '^SOX', 'constructor'])(
+        '이름을 정하지 않은 심볼 %s는 저장된 이름 그대로다',
+        symbol => {
+            expect(articleIndexLabel(symbol, '저장된 이름')).toBe(
+                '저장된 이름'
+            );
+        }
+    );
 });
 
 describe('isMarketReportEnabled', () => {

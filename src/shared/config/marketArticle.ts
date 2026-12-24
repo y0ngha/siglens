@@ -20,6 +20,19 @@ export const ARTICLE_INDEX_LABELS: Readonly<Record<string, string>> = {
     VIX: 'VIX',
 };
 
+/** `^GSPC`와 `GSPC`를 같은 지수로 본다. 스냅샷은 캐럿 없는 표기, 시세 제공사는 캐럿 있는 표기를 쓴다. */
+export function bareIndexSymbol(symbol: string): string {
+    return symbol.replace(/^\^/, '');
+}
+
+/** 글에 쓰는 지수 이름. `ARTICLE_INDEX_LABELS`에 없는 심볼(반도체 지수·ETF·개별 종목)은 저장된 이름 `fallback`이다. */
+export function articleIndexLabel(symbol: string, fallback: string): string {
+    const bare = bareIndexSymbol(symbol);
+    return Object.hasOwn(ARTICLE_INDEX_LABELS, bare)
+        ? ARTICLE_INDEX_LABELS[bare]
+        : fallback;
+}
+
 /** 금 선물 시세 심볼(FMP). 금은 장 마감 뒤 FMP 시세를 직접 읽는다(다른 자산은 `macro_snapshots`). */
 export const GOLD_SYMBOL = 'GCUSD';
 

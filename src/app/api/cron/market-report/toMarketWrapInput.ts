@@ -24,7 +24,7 @@ import type {
     UsCloseSnapshot,
 } from '@/entities/market-article/model';
 import { SECTOR_GROUPS } from '@/shared/config/dashboard-tickers';
-import { ARTICLE_INDEX_LABELS } from '@/shared/config/marketArticle';
+import { articleIndexLabel } from '@/shared/config/marketArticle';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import { roundTo2Decimals } from '@/shared/lib/roundTo2Decimals';
 import {
@@ -82,7 +82,7 @@ function quoteRow(row: QuoteRow): MarketWrapRow {
 function indexRow(row: QuoteRow): MarketWrapRow {
     return {
         ...quoteRow(row),
-        label: ARTICLE_INDEX_LABELS[row.symbol] ?? row.nameKo,
+        label: articleIndexLabel(row.symbol, row.nameKo),
     };
 }
 
@@ -123,7 +123,7 @@ export function toWrapStockMoves(
 
 /**
  * 섹터 표(마켓 페이지가 보여 주는 섹터 ETF와 글 전용 업종)로 그날 장 흐름을 센다: 오르고 내린 행 수와, 마켓 페이지 묶음
- * (`SECTOR_GROUPS`·`KR_SECTOR_GROUPS`)별 평균 등락률. 모델이 행을 하나씩 읽지 않고 "성장주 쪽으로 쏠렸다"처럼 말로 쓰게
+ * (`SECTOR_GROUPS`·`KR_ARTICLE_SECTOR_GROUPS`)별 평균 등락률. 모델이 행을 하나씩 읽지 않고 "성장주 쪽으로 쏠렸다"처럼 말로 쓰게
  * 하려는 재료다. 수는 표에 보이는 소수 둘째 자리 값으로 센다(표에 `0.00%`인 행은 보합). 표에 없는 묶음 구성원은 평균에서
  * 빠지고, 구성원이 하나도 없는 묶음은 싣지 않는다. 표가 비면 `undefined`(필드째 생략)다.
  */

@@ -108,6 +108,17 @@ export const KR_SECTOR_GROUPS: readonly SectorGroupDef[] = [
 ];
 
 /**
+ * 시황 글 작성기에 넘기는 섹터 묶음. 화면 라벨 `경기/방어`는 경기민감과 방어를 합친 이름인데, 작성기는 이를
+ * `경기 방어 업종`으로 읽고 자동차와 은행을 방어 업종이라고 쓴다. 그래서 글에는 두 이름을 풀어 넘긴다.
+ */
+export const KR_ARTICLE_SECTOR_GROUPS: readonly SectorGroupDef[] =
+    KR_SECTOR_GROUPS.map(group =>
+        group.label === KR_CYCLICAL_DEFENSIVE_GROUP_LABEL
+            ? { ...group, label: '경기민감과 방어' }
+            : group
+    );
+
+/**
  * 신호 스캔 대상 종목 — `shared/config/popular-tickers.ts`의 KR 블록 **20종 그대로**다.
  *
  * 새 심볼을 넣지 않은 것은 의도다. 국내 종목을 하나 추가하면 한글명 시드

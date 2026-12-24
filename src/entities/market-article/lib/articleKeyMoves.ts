@@ -1,3 +1,7 @@
+import {
+    articleIndexLabel,
+    bareIndexSymbol,
+} from '@/shared/config/marketArticle';
 import type {
     KrCloseSnapshotV1,
     KrPreopenSnapshotV1,
@@ -7,7 +11,10 @@ import type {
 } from '../model';
 import { FLAT_CHANGE_THRESHOLD_PCT } from './buildArticleTitle';
 
-/** 공유 카드에 올리는 핵심 움직임 한 줄: 이름과 부호가 붙은 등락률. 이름은 스냅샷의 `nameKo`다. */
+/**
+ * 공유 카드에 올리는 핵심 움직임 한 줄: 이름과 부호가 붙은 등락률. 지수는 카드 제목과 같은 이름(`articleIndexLabel`)이고,
+ * 나머지는 스냅샷의 `nameKo`다.
+ */
 export interface ArticleKeyMove {
     readonly label: string;
     /** `+0.30%`, `-1.20%`, `0.00%`. 보합 범위는 부호가 없다(`describeChange`와 같은 문턱). */
@@ -30,15 +37,14 @@ export type KeyMoveSnapshot =
 const KR_KOSPI200_FUTURES_SYMBOL = 'KS200FUT';
 const KR_USDKRW_SYMBOL = 'USDKRW';
 
-/** `^GSPC`와 `GSPC`를 같은 지수로 본다. */
-const bare = (symbol: string): string => symbol.replace(/^\^/, '');
-
 function pick(
     rows: readonly QuoteRow[] | undefined,
     symbols: readonly string[]
 ): QuoteRow[] {
     return symbols.flatMap(symbol => {
-        const row = rows?.find(candidate => bare(candidate.symbol) === symbol);
+        const row = rows?.find(
+            candidate => bareIndexSymbol(candidate.symbol) === symbol
+        );
         return row === undefined ? [] : [row];
     });
 }
@@ -53,7 +59,7 @@ function toMove(row: QuoteRow): ArticleKeyMove {
     const flat = direction === 'flat';
     const magnitude = Math.abs(row.changePct).toFixed(2);
     return {
-        label: row.nameKo,
+        label: articleIndexLabel(row.symbol, row.nameKo),
         value: flat
             ? `${magnitude}%`
             : `${direction === 'up' ? '+' : '-'}${magnitude}%`,

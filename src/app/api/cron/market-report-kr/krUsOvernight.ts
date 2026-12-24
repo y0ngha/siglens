@@ -12,7 +12,11 @@ import {
     MARKET_INDICES,
     US_OVERNIGHT_KR_RELATED,
 } from '@/shared/config/dashboard-tickers';
-import { GOLD_SYMBOL } from '@/shared/config/marketArticle';
+import {
+    GOLD_SYMBOL,
+    articleIndexLabel,
+    bareIndexSymbol,
+} from '@/shared/config/marketArticle';
 import { MS_PER_SECOND } from '@/shared/config/time';
 import { previousSessionDate } from '@/shared/lib/marketSessionDate';
 
@@ -73,10 +77,6 @@ function relatedRows(
     );
 }
 
-function indexKey(symbol: string): string {
-    return symbol.replace(/^\^/, '');
-}
-
 /**
  * 간밤 미국 장 맥락을 직전 미국 장 마감 글(`published`)에서 뽑는다. 숫자는 그 글의 표 스냅샷 값이라 미국 글과 어긋나지 않는다.
  * 글의 세션 날짜가 **기대하는 직전 미국 거래일**(`expectedUsSessionDate`)과 정확히 같을 때만 쓴다 — 그 거래일 글이 없어 더 오래된
@@ -94,7 +94,7 @@ export function toSnapshotUsOvernight(
         return null;
     const rows: QuoteRow[] = OVERNIGHT_INDEX_SYMBOLS.flatMap(symbol => {
         const row = article.data.indices.find(
-            index => indexKey(index.symbol) === symbol
+            index => bareIndexSymbol(index.symbol) === symbol
         );
         // 전 거래일 같은 시각 대비(`vsPrevSameTimePct`)는 미국 글의 표 값이라 한국 글에는 싣지 않는다.
         return row === undefined
@@ -162,14 +162,15 @@ function directionWord(changePct: number): string {
     return '보합';
 }
 
-/** 시세에서 만든 한 줄 요약: `미국 대형주 500 0.48% 상승, 나스닥 종합 1.20% 하락, 다우 산업지수 보합`. 미국 글 제목 대신 쓴다. */
+/** 시세에서 만든 한 줄 요약: `S&P 500 0.48% 상승, 나스닥 1.20% 하락, 다우 보합`. 미국 글 제목 대신 쓰므로 지수 이름도 그 제목과 같다. */
 function recapFromRows(rows: readonly QuoteRow[]): string {
     return rows
         .map(row => {
+            const name = articleIndexLabel(row.symbol, row.nameKo);
             const word = directionWord(row.changePct);
             return word === '보합'
-                ? `${row.nameKo} 보합`
-                : `${row.nameKo} ${Math.abs(row.changePct).toFixed(2)}% ${word}`;
+                ? `${name} 보합`
+                : `${name} ${Math.abs(row.changePct).toFixed(2)}% ${word}`;
         })
         .join(', ');
 }

@@ -288,7 +288,7 @@ describe('toSnapshotUsOvernightFromQuotes', () => {
         }).toEqual({
             sessionDate: '2026-12-10',
             path: null,
-            title: '미국 대형주 500 0.48% 상승, 나스닥 종합 1.20% 하락, 다우 산업지수 보합',
+            title: 'S&P 500 0.48% 상승, 나스닥 1.20% 하락, 다우 보합',
             rows: [
                 ['GSPC', 0.48],
                 ['IXIC', -1.2],
@@ -381,7 +381,7 @@ describe('간밤 반도체 지수·한국 ETF·반도체 종목 행', () => {
             title: overnight?.title,
         }).toEqual({
             rows: ['GSPC', 'SOX', 'EWY'],
-            title: '미국 대형주 500 2.00% 하락',
+            title: 'S&P 500 2.00% 하락',
         });
     });
 
