@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.141.4](https://github.com/y0ngha/siglens/compare/v0.141.3...v0.141.4) (2026-12-24)
+
+### Bug Fixes
+
+* 네이버 검색 API의 새 한도에 맞춰 뉴스를 나눠 받는다 ([#1704](https://github.com/y0ngha/siglens/issues/1704)) ([e6da74c](https://github.com/y0ngha/siglens/commit/e6da74c20538cfe184903a129a644763c1644d7a))
+* 운영을 끝낸 종목 레이더의 링크와 서버 설정을 지운다 ([#1705](https://github.com/y0ngha/siglens/issues/1705)) ([46b9be3](https://github.com/y0ngha/siglens/commit/46b9be342357778d20e81ec277630cdc3a40bbd0))
+
 ## [0.141.3](https://github.com/y0ngha/siglens/compare/v0.141.2...v0.141.3) (2026-12-24)
 
 ### Bug Fixes
