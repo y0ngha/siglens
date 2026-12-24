@@ -287,6 +287,20 @@ describe('toArticleRecord', () => {
         }).toEqual({ valid: { write: 'w', review: 'r' }, broken: undefined });
     });
 
+    it('문장을 빼고 낸 기록(trimmed)은 모양이 맞을 때만 싣는다', () => {
+        const trimmedOf = (trimmed: unknown) =>
+            toArticleRecord(dbRow({ verification: { attempts: [], trimmed } }))
+                .verification.trimmed;
+
+        expect(trimmedOf({ attempt: 3, removed: ['문장.'] })).toEqual({
+            attempt: 3,
+            removed: ['문장.'],
+        });
+        expect(trimmedOf({ attempt: '3', removed: [] })).toBeUndefined();
+        expect(trimmedOf({ attempt: 3, removed: [1] })).toBeUndefined();
+        expect(trimmedOf([])).toBeUndefined();
+    });
+
     it('모양이 틀린 verification의 seo·alerted는 싣지 않는다', () => {
         const record = toArticleRecord(
             dbRow({

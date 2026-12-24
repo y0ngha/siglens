@@ -588,6 +588,8 @@ export interface MarketArticleVerification {
         review: MarketArticleReview | null;
     }[];
     seo?: MarketArticleSeoRecord;
+    /** 통과한 초안이 없어 지적받은 문장을 빼고 낸 글의 기록: 몇 번째 시도(0부터)이고 무엇을 뺐는가. */
+    trimmed?: { attempt: number; removed: string[] };
     /** 글을 쓴 프롬프트와 검토한 프롬프트의 버전. 서술을 시도하지 않았으면 없다. */
     promptVersions?: { write: string; review: string };
     /** 실패 알림 메일을 이미 보냈는가. 세션당 한 번만 보낸다. */

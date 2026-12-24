@@ -275,6 +275,37 @@ describe('coreMarketWrapComposer', () => {
             });
         });
 
+        it('문장을 빼고 낸 글은 몇 번째 시도에서 무엇을 뺐는지 남긴다', async () => {
+            const sentence = '가'.repeat(100);
+            mocks.runMarketWrap.mockResolvedValue({
+                ...PUBLISHED_RESULT,
+                verification: {
+                    ...PUBLISHED_RESULT.verification,
+                    trimmed: { attempt: 1, removed: [sentence] },
+                },
+            });
+
+            const result = await coreMarketWrapComposer(INPUT);
+
+            expect(result.verification.trimmed).toEqual({
+                attempt: 1,
+                removed: [sentence],
+            });
+            expect(loggedVerification().trimmed).toEqual({
+                attempt: 2,
+                removed: ['가'.repeat(60)],
+            });
+        });
+
+        it('그대로 통과한 글에는 뺀 문장 기록이 없다', async () => {
+            mocks.runMarketWrap.mockResolvedValue(PUBLISHED_RESULT);
+
+            const result = await coreMarketWrapComposer(INPUT);
+
+            expect(result.verification).not.toHaveProperty('trimmed');
+            expect(loggedVerification()).not.toHaveProperty('trimmed');
+        });
+
         it('긴 발췌와 사유는 잘라서 싣는다', async () => {
             mocks.runMarketWrap.mockResolvedValue({
                 ...PUBLISHED_RESULT,
