@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.141.3](https://github.com/y0ngha/siglens/compare/v0.141.2...v0.141.3) (2026-12-24)
+
+### Bug Fixes
+
+* 시황 글이 지적 한 문장 때문에 표만 나가지 않게 한다 ([#1703](https://github.com/y0ngha/siglens/issues/1703)) ([0e695d7](https://github.com/y0ngha/siglens/commit/0e695d772e666448bc392f7b0d94824b2481eb02))
+
 ## [0.141.2](https://github.com/y0ngha/siglens/compare/v0.141.1...v0.141.2) (2026-12-23)
 
 ### Bug Fixes
