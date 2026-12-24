@@ -1,3 +1,4 @@
+import { bareIndexSymbol } from '@/shared/config/marketArticle';
 import type {
     KrCloseSnapshotV1,
     KrPreopenSnapshotV1,
@@ -49,11 +50,6 @@ export type ArticleTitleTranslator = (
     values?: Record<string, string | number>
 ) => string;
 
-/** `^GSPC`와 `GSPC`를 같은 지수로 본다. */
-function indexKey(symbol: string): string {
-    return symbol.replace(/^\^/, '');
-}
-
 /** `0.159999` → `보합`이 아니면 `0.16% 상승`. 부호는 방향 낱말이 맡는다(제목에 `+`·`-`를 쓰지 않는다). */
 export function describeChange(
     changePct: number,
@@ -90,7 +86,7 @@ export function buildArticleTitle(
     ];
     const parts = titleIndices.flatMap(({ symbol, name }) => {
         const row = snapshot.indices.find(
-            index => indexKey(index.symbol) === symbol
+            index => bareIndexSymbol(index.symbol) === symbol
         );
         return row === undefined
             ? []
@@ -161,7 +157,7 @@ export function buildKrCloseTitle(
     ];
     const parts = titleIndices.flatMap(({ symbol, name }) => {
         const row = snapshot.indices.find(
-            index => indexKey(index.symbol) === symbol
+            index => bareIndexSymbol(index.symbol) === symbol
         );
         return row === undefined
             ? []
@@ -206,7 +202,7 @@ export function buildKrPreopenTitle(
     const date = dayLabel(snapshot.sessionDate, t);
     const rows = snapshot.usOvernight?.rows ?? [];
     const findUs = (symbol: string) =>
-        rows.find(index => indexKey(index.symbol) === symbol);
+        rows.find(index => bareIndexSymbol(index.symbol) === symbol);
     const change = (name: string, row: { changePct: number }) =>
         t('indexChange', { name, change: describeChange(row.changePct, t) });
 

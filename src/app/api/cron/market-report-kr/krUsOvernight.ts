@@ -12,7 +12,11 @@ import {
     MARKET_INDICES,
     US_OVERNIGHT_KR_RELATED,
 } from '@/shared/config/dashboard-tickers';
-import { GOLD_SYMBOL, articleIndexLabel } from '@/shared/config/marketArticle';
+import {
+    GOLD_SYMBOL,
+    articleIndexLabel,
+    bareIndexSymbol,
+} from '@/shared/config/marketArticle';
 import { MS_PER_SECOND } from '@/shared/config/time';
 import { previousSessionDate } from '@/shared/lib/marketSessionDate';
 
@@ -73,10 +77,6 @@ function relatedRows(
     );
 }
 
-function indexKey(symbol: string): string {
-    return symbol.replace(/^\^/, '');
-}
-
 /**
  * 간밤 미국 장 맥락을 직전 미국 장 마감 글(`published`)에서 뽑는다. 숫자는 그 글의 표 스냅샷 값이라 미국 글과 어긋나지 않는다.
  * 글의 세션 날짜가 **기대하는 직전 미국 거래일**(`expectedUsSessionDate`)과 정확히 같을 때만 쓴다 — 그 거래일 글이 없어 더 오래된
@@ -94,7 +94,7 @@ export function toSnapshotUsOvernight(
         return null;
     const rows: QuoteRow[] = OVERNIGHT_INDEX_SYMBOLS.flatMap(symbol => {
         const row = article.data.indices.find(
-            index => indexKey(index.symbol) === symbol
+            index => bareIndexSymbol(index.symbol) === symbol
         );
         // 전 거래일 같은 시각 대비(`vsPrevSameTimePct`)는 미국 글의 표 값이라 한국 글에는 싣지 않는다.
         return row === undefined

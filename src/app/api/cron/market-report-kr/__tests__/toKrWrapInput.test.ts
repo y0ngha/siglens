@@ -128,6 +128,27 @@ describe('toKrMarketWrapInput', () => {
         });
     });
 
+    it('간밤 지수 심볼에 캐럿이 붙어 있어도 미국 글과 같은 이름으로 싣는다', () => {
+        const snapshot = buildKrCloseSnapshot();
+        const usOvernight = snapshot.usOvernight;
+        const input = toKrMarketWrapInput({
+            ...snapshot,
+            usOvernight: usOvernight && {
+                ...usOvernight,
+                rows: usOvernight.rows.map(row => ({
+                    ...row,
+                    symbol: `^${row.symbol}`,
+                })),
+            },
+        });
+
+        expect(input.usOvernight?.rows.map(row => row.label)).toEqual([
+            'S&P 500',
+            '나스닥',
+            '다우',
+        ]);
+    });
+
     it('간밤 미국 장이 없으면 구역 자체를 입력에 두지 않는다', () => {
         const input = toKrMarketWrapInput(
             buildKrCloseSnapshot({ usOvernight: null })

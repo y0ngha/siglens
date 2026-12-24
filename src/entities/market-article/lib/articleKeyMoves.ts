@@ -1,4 +1,7 @@
-import { articleIndexLabel } from '@/shared/config/marketArticle';
+import {
+    articleIndexLabel,
+    bareIndexSymbol,
+} from '@/shared/config/marketArticle';
 import type {
     KrCloseSnapshotV1,
     KrPreopenSnapshotV1,
@@ -34,15 +37,14 @@ export type KeyMoveSnapshot =
 const KR_KOSPI200_FUTURES_SYMBOL = 'KS200FUT';
 const KR_USDKRW_SYMBOL = 'USDKRW';
 
-/** `^GSPC`와 `GSPC`를 같은 지수로 본다. */
-const bare = (symbol: string): string => symbol.replace(/^\^/, '');
-
 function pick(
     rows: readonly QuoteRow[] | undefined,
     symbols: readonly string[]
 ): QuoteRow[] {
     return symbols.flatMap(symbol => {
-        const row = rows?.find(candidate => bare(candidate.symbol) === symbol);
+        const row = rows?.find(
+            candidate => bareIndexSymbol(candidate.symbol) === symbol
+        );
         return row === undefined ? [] : [row];
     });
 }
@@ -57,7 +59,7 @@ function toMove(row: QuoteRow): ArticleKeyMove {
     const flat = direction === 'flat';
     const magnitude = Math.abs(row.changePct).toFixed(2);
     return {
-        label: articleIndexLabel(bare(row.symbol), row.nameKo),
+        label: articleIndexLabel(row.symbol, row.nameKo),
         value: flat
             ? `${magnitude}%`
             : `${direction === 'up' ? '+' : '-'}${magnitude}%`,

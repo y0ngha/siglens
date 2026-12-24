@@ -32,13 +32,14 @@ describe('RUSSELL_2000', () => {
 describe('articleIndexLabel', () => {
     it.each([
         ['GSPC', '미국 대형주 500', 'S&P 500'],
+        ['^GSPC', '미국 대형주 500', 'S&P 500'],
         ['IXIC', '나스닥 종합', '나스닥'],
         ['DJI', '다우 산업지수', '다우'],
     ])('%s는 저장된 이름 대신 글에 쓰는 이름이다', (symbol, stored, label) => {
         expect(articleIndexLabel(symbol, stored)).toBe(label);
     });
 
-    it.each(['SOX', 'constructor'])(
+    it.each(['SOX', '^SOX', 'constructor'])(
         '이름을 정하지 않은 심볼 %s는 저장된 이름 그대로다',
         symbol => {
             expect(articleIndexLabel(symbol, '저장된 이름')).toBe(
