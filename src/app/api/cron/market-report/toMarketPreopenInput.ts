@@ -8,13 +8,16 @@ import type {
     UsPreopenSnapshot,
 } from '@/entities/market-article/model';
 import { KST_OFFSET_HOURS, MS_PER_HOUR } from '@/shared/config/time';
+import { hasActualResult } from '@/widgets/economy/utils/calendarValueParts';
 import {
     MISSING_NAME,
     dateLabelOf,
     economicItem,
+    exDividendItem,
     formatLevel,
     formatMoney,
     formatSignedPct,
+    formatValue,
     optionExpiryItems,
     recapWithSessionDate,
 } from './toMarketWrapInput';
@@ -56,16 +59,31 @@ export function kstTimeLabel(isoUtc: string, sessionDate: string): string {
     return `한국 시간 ${day}${clock}`;
 }
 
-function todayEconomicItem(
+/**
+ * 오늘 일정의 경제지표 한 줄. 글을 쓰기 전에 이미 발표된 지표(한국 소비자심리지수는 오전 6시, 글은 8시)는 그렇다고 못 박고 결과를
+ * 싣는다. 결과를 빼고 예상만 넘기면 모델이 지난 시각의 발표를 "예정"이라고 쓴다. 발표 시각이 자료를 모은 시각(`collectedAt`)보다
+ * 뒤이거나 결과가 자리표시값 `0`이면 아직 발표 전이다.
+ */
+export function todayEconomicItem(
     row: CalendarRow,
-    sessionDate: string
+    {
+        sessionDate,
+        collectedAt,
+    }: Pick<UsPreopenSnapshot, 'sessionDate' | 'collectedAt'>
 ): MarketWrapScheduleItem {
-    const base = economicItem(row);
+    const { label, detail } = economicItem(row);
     const time = kstTimeLabel(row.date, sessionDate);
-    return {
-        label: base.label,
-        detail: base.detail === null ? time : `${time}, ${base.detail}`,
-    };
+    const parts =
+        row.actual !== null &&
+        hasActualResult(row) &&
+        Date.parse(row.date) <= Date.parse(collectedAt)
+            ? [
+                  `${time}에 이미 발표됨`,
+                  `결과 ${formatValue(row.actual, row.unit, row.event)}`,
+                  detail,
+              ]
+            : [time, detail];
+    return { label, detail: parts.filter(part => part !== null).join(', ') };
 }
 
 function futuresRow(row: UsPreopenSnapshot['futures'][number]): MarketWrapRow {
@@ -120,9 +138,7 @@ export function toMarketPreopenInput(
         today: {
             dateLabel: dateLabelOf(today.date),
             economic: [
-                ...today.economic.map(row =>
-                    todayEconomicItem(row, snapshot.sessionDate)
-                ),
+                ...today.economic.map(row => todayEconomicItem(row, snapshot)),
                 ...optionExpiryItems('us', today.optionExpiry),
             ],
             earnings: today.earnings.flatMap(item =>
@@ -138,10 +154,7 @@ export function toMarketPreopenInput(
                       ]
                     : []
             ),
-            exDividends: today.exDividends.map(item => ({
-                label: `${item.nameKo}(${item.symbol})`,
-                detail: `주당 ${formatMoney(item.amount)}달러`,
-            })),
+            exDividends: today.exDividends.map(exDividendItem),
         },
         ...(snapshot.previousClose === null
             ? {}

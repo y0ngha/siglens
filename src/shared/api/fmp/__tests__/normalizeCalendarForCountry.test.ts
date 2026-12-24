@@ -44,6 +44,21 @@ describe('normalizeCalendarForCountry', () => {
         ]);
     });
 
+    it('drops the percent sign FMP puts on the Korean consumer confidence index only', () => {
+        const unitOf = (country: string, event: string, unit: string) =>
+            normalizeCalendarForCountry(
+                [{ ...RAW[0], country, event, unit }],
+                country
+            )[0].unit;
+
+        expect(unitOf('KR', 'Consumer Confidence (Dec)', '%')).toBe('');
+        expect(unitOf('KR', 'Consumer Confidence (Dec)', 'Points')).toBe(
+            'Points'
+        );
+        expect(unitOf('KR', 'Unemployment Rate (Dec)', '%')).toBe('%');
+        expect(unitOf('US', 'Consumer Confidence (Dec)', '%')).toBe('%');
+    });
+
     it('sorts ascending by date', () => {
         const us = normalizeCalendarForCountry([...RAW].reverse(), 'US');
         const kr = normalizeCalendarForCountry([...RAW].reverse(), 'KR');

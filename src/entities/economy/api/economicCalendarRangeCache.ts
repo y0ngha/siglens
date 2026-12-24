@@ -20,13 +20,14 @@ const RANGE_COUNTRIES = [CALENDAR_COUNTRY, CALENDAR_COUNTRY_KR] as const;
 
 /**
  * 캐시 키 — 범위가 키라 날짜가 바뀌면 기본 창도 새 키로 넘어간다. v3: 값이 국가별 묶음이 됐다
- * (v1은 미국 배열, v2는 국가별 키였다 — 같은 범위를 국가마다 따로 FMP에서 받았다).
+ * (v1은 미국 배열, v2는 국가별 키였다 — 같은 범위를 국가마다 따로 FMP에서 받았다). v4: 한국 소비자심리지수의 잘못된 `%` 단위를
+ * 뺐다.
  */
 export function buildEconomicCalendarRangeCacheKey(
     from: string,
     to: string
 ): string {
-    return `economy:calendar-range:v3:${from}:${to}`;
+    return `economy:calendar-range:v4:${from}:${to}`;
 }
 
 /**

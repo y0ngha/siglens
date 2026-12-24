@@ -94,6 +94,50 @@ describe('toMarketPreopenInput', () => {
         ]);
     });
 
+    describe('실제 값이 있는 오늘 지표', () => {
+        // 스냅샷은 2026-12-10T13:20Z에 모았다.
+        const detailOf = (row: Partial<typeof FIXTURE_TODAY_ECONOMIC_ROW>) =>
+            toMarketPreopenInput(
+                buildUsPreopenSnapshot({
+                    today: {
+                        date: '2026-12-10',
+                        economic: [
+                            {
+                                ...FIXTURE_TODAY_ECONOMIC_ROW,
+                                date: '2026-12-10T13:15:00.000Z',
+                                ...row,
+                            },
+                        ],
+                        earnings: [],
+                        exDividends: [],
+                    },
+                })
+            ).today.economic[0]?.detail;
+
+        it('글을 쓰기 전에 나왔으면 발표됐다고 적고 결과를 싣는다', () => {
+            expect(detailOf({ actual: 230 })).toBe(
+                '한국 시간 밤 10시 15분에 이미 발표됨, 결과 23만, 예상 22만 5,000, 이전 22만 4,000'
+            );
+            expect(detailOf({ actual: 0 })).toContain('이미 발표됨, 결과 0');
+            // 모은 시각과 같은 시각의 발표도 이미 나온 것이다.
+            expect(
+                detailOf({ actual: 230, date: '2026-12-10T13:20:00.000Z' })
+            ).toContain('이미 발표됨, 결과 23만');
+        });
+
+        it('자료를 모은 시각 뒤의 발표면 결과를 싣지 않는다', () => {
+            expect(
+                detailOf({ actual: 230, date: '2026-12-10T13:30:00.000Z' })
+            ).toBe('한국 시간 밤 10시 30분, 예상 22만 5,000, 이전 22만 4,000');
+        });
+
+        it('예상·이전이 없는 0은 자리표시값이라 결과로 싣지 않는다', () => {
+            expect(
+                detailOf({ actual: 0, estimate: null, previous: null })
+            ).toBe('한국 시간 밤 10시 15분');
+        });
+    });
+
     it('예상·이전이 없는 지표는 시각만 싣는다', () => {
         const row = {
             ...FIXTURE_TODAY_ECONOMIC_ROW,
@@ -162,7 +206,10 @@ describe('toMarketPreopenInput', () => {
             { label: '크로거(KR)', detail: '장 시작 전' },
         ]);
         expect(result.today.exDividends).toEqual([
-            { label: '엑슨모빌(XOM)', detail: '주당 0.99달러' },
+            {
+                label: '엑슨모빌(XOM)',
+                detail: '주당 0.99달러, 이날부터 사면 이번 배당을 받지 못함',
+            },
         ]);
     });
 

@@ -3,12 +3,10 @@ import type {
     MarketWrapInput,
     MarketWrapPreopenInput,
     MarketWrapRow,
-    MarketWrapScheduleItem,
     MarketWrapUsOvernight,
 } from '@y0ngha/siglens-core';
 import { isPreviousCloseFutures } from '@/entities/market-article/lib/futuresFreshness';
 import type {
-    CalendarRow,
     KrCloseSnapshot,
     KrInvestorFlowRow,
     KrPreopenSnapshot,
@@ -19,7 +17,10 @@ import type {
 } from '@/entities/market-article/model';
 import { KR_SECTOR_GROUPS } from '@/shared/config/dashboard-tickers-kr';
 import { formatKoreanEokWon } from '@/shared/lib/formatKoreanUnits';
-import { kstTimeLabel } from '../market-report/toMarketPreopenInput';
+import {
+    kstTimeLabel,
+    todayEconomicItem,
+} from '../market-report/toMarketPreopenInput';
 import {
     MISSING_NAME,
     dateLabelOf,
@@ -359,23 +360,15 @@ export function toKrMarketWrapInput(
     };
 }
 
-function todayEconomicItem(
-    row: CalendarRow,
-    sessionDate: string
-): MarketWrapScheduleItem {
-    const base = economicItem(row);
-    const time = kstTimeLabel(row.date, sessionDate);
-    return {
-        label: base.label,
-        detail: base.detail === null ? time : `${time}, ${base.detail}`,
-    };
-}
-
 /**
  * 한국 장 시작 전 스냅샷을 core `MarketWrapPreopenInput`(`market: 'kr'`)으로 옮긴다. 순수 함수다.
  *
  * `futures`는 core 입력 타입이 요구한다: 스냅샷에 코스피 200 선물이 있으면 체결 시각을 `note`로 달아 싣고, 없으면 빈 배열이다
- * (core는 선물 행이 없어도 간밤 미국 장이 있으면 글을 쓴다). 전 거래일 투자자별 순매수는 있을 때만 싣는다. `previousClose.url`은 core가 모델 입력에 찍지 않으므로 모델은 링크를 보지 못한다.
+ * (core는 선물 행이 없어도 간밤 미국 장이 있으면 글을 쓴다). 전 거래일 종가에 멈춘 선물은 간밤 미국 장이 있으면 싣지 않는다 — 설명을
+ * 달아도 모델이 "거래되고 있어요"나 "종가보다 높은 종가"로 쓴다(2026-12-24 실측). 표에는 그대로 나온다.
+ *
+ * 전 거래일 투자자별 순매수는 있을 때만 싣는다. `previousClose.url`은 core가 모델 입력에 찍지 않으므로 모델은 링크를 보지
+ * 못한다.
  */
 export function toKrMarketPreopenInput(
     snapshot: KrPreopenSnapshot
@@ -391,15 +384,19 @@ export function toKrMarketPreopenInput(
         market: 'kr',
         dateLabel: dateLabelOf(snapshot.sessionDate),
         earlyClose: false,
-        futures: (snapshot.futures ?? []).map(row =>
-            futuresRow(row, futuresNote(row, snapshot.sessionDate))
-        ),
+        futures: (snapshot.futures ?? [])
+            .filter(
+                row => usOvernight === undefined || !isPreviousCloseFutures(row)
+            )
+            .map(row =>
+                futuresRow(row, futuresNote(row, snapshot.sessionDate))
+            ),
         ...(flows.length === 0 ? {} : { investorFlows: flows }),
         today: {
             dateLabel: dateLabelOf(snapshot.today.date),
             economic: [
                 ...snapshot.today.economic.map(row =>
-                    todayEconomicItem(row, snapshot.sessionDate)
+                    todayEconomicItem(row, snapshot)
                 ),
                 ...optionExpiryItems('kr', snapshot.today.optionExpiry),
             ],
