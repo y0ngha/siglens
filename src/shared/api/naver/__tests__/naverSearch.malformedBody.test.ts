@@ -45,7 +45,7 @@ describe('searchNaverNews — never throws', () => {
         const controller = new AbortController();
         controller.abort();
         await expect(
-            searchNaverNews('금리', 3, '[test]', 'sim', controller.signal)
+            searchNaverNews('금리', 3, '[test]', controller.signal)
         ).resolves.toEqual([]);
         expect(fetchSpy).toHaveBeenCalledTimes(1);
     });
@@ -107,6 +107,15 @@ describe('searchNaverWeb (webkr) — agent application key', () => {
         expect(logged).not.toContain('non-OK response');
     });
 
+    it('a failed connection → [] with a warn that names the webkr path', async () => {
+        vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('socket'));
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        await expect(
+            searchNaverWeb('금리', 2, '[test]', CREDS)
+        ).resolves.toEqual([]);
+        expect(warn).toHaveBeenCalledWith('[test] webkr fetch_failed', '금리');
+    });
+
     it('news search with an override key uses that key instead of NAVER_CLIENT_*', async () => {
         vi.stubEnv('NAVER_CLIENT_ID', 'news');
         vi.stubEnv('NAVER_CLIENT_SECRET', 'news-secret');
@@ -116,7 +125,7 @@ describe('searchNaverWeb (webkr) — agent application key', () => {
                 headers: { 'content-type': 'application/json' },
             })
         );
-        await searchNaverNews('금리', 1, '[test]', 'sim', undefined, CREDS);
+        await searchNaverNews('금리', 1, '[test]', undefined, CREDS);
         expect(
             (fetchSpy.mock.calls[0]![1] as RequestInit).headers
         ).toMatchObject({

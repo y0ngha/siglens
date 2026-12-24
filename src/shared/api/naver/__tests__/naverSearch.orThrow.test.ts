@@ -2,7 +2,7 @@ import { searchNaverNewsOrThrow } from '@/shared/api/naver/naverSearch';
 
 const mockFetch = vi.fn<typeof fetch>();
 
-const search = () => searchNaverNewsOrThrow('삼성전자', 50, 'date');
+const search = () => searchNaverNewsOrThrow('삼성전자', 50);
 
 describe('searchNaverNewsOrThrow', () => {
     beforeEach(() => {
@@ -16,12 +16,12 @@ describe('searchNaverNewsOrThrow', () => {
         vi.unstubAllEnvs();
     });
 
-    it('찾은 기사를 주고, 정렬과 개수를 그대로 보낸다', async () => {
+    it('찾은 기사를 준다. 정확도순으로 한 번에 20건까지만 달라고 한다', async () => {
         const items = [{ title: '삼성전자 신제품' }];
         mockFetch.mockResolvedValue(Response.json({ items }));
         await expect(search()).resolves.toEqual(items);
         expect(mockFetch).toHaveBeenCalledWith(
-            expect.stringMatching(/display=50&sort=date$/),
+            expect.stringMatching(/sort=sim&display=20&start=1$/),
             expect.anything()
         );
     });
@@ -41,7 +41,7 @@ describe('searchNaverNewsOrThrow', () => {
 
     it('연결 실패도 던진다', async () => {
         mockFetch.mockRejectedValue(new Error('socket'));
-        await expect(search()).rejects.toThrow('fetch_failed');
+        await expect(search()).rejects.toThrow(/^naver news fetch_failed$/);
     });
 
     it('키가 없으면 부르지 않고 던진다', async () => {

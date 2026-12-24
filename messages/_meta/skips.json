@@ -1201,31 +1201,31 @@
     },
     {
         "file": "src/entities/market-news/lib/categoryConfig.ts",
-        "line": 144,
+        "line": 145,
         "reason": "catalog-backed-data",
         "text": "코스피"
     },
     {
         "file": "src/entities/market-news/lib/categoryConfig.ts",
-        "line": 144,
+        "line": 145,
         "reason": "catalog-backed-data",
         "text": "코스닥"
     },
     {
         "file": "src/entities/market-news/lib/categoryConfig.ts",
-        "line": 144,
+        "line": 145,
         "reason": "catalog-backed-data",
         "text": "국내 증시"
     },
     {
         "file": "src/entities/market-news/lib/categoryConfig.ts",
-        "line": 148,
+        "line": 149,
         "reason": "catalog-backed-data",
         "text": "한국 증시"
     },
     {
         "file": "src/entities/market-news/lib/categoryConfig.ts",
-        "line": 150,
+        "line": 151,
         "reason": "catalog-backed-data",
         "text": "코스피, 코스닥 등 국내 증시 주요 뉴스를 네이버 뉴스에서 모았습니다."
     },
@@ -1519,7 +1519,7 @@
     },
     {
         "file": "src/shared/api/naver/naverSearch.ts",
-        "line": 213,
+        "line": 317,
         "reason": "developer-diagnostic",
         "text": "`${logTag} NAVER_CLIENT_ID/SECRET 미설정 — 빈 결과로 degrade`"
     },

@@ -37,7 +37,7 @@ const LOG_TAG = '[fetchLatestNews]';
 const SOURCE_TIMEOUT_MS = 10 * MS_PER_SECOND;
 
 const YAHOO_NEWS_COUNT = 20;
-const NAVER_NEWS_COUNT = 50;
+const NAVER_NEWS_COUNT = 100;
 
 /** 어느 종목의 기사를 어느 범위의 출처에서 찾을지. */
 export interface LatestNewsRequest {
@@ -54,8 +54,8 @@ const isRecent = ({ publishedAt }: NewsItem): boolean =>
     Date.parse(publishedAt) >= Date.now() - NEWS_ANALYSIS_LOOKBACK_MS;
 
 /**
- * 한국어 종목명으로 찾은 기사. 이름을 모르면 `null`이다. 최신순과 정확도순을 함께 찾는다: 최신순만으로는 이름이 본문에 스친
- * 기사가 대부분이고, 정확도순만으로는 방금 나온 기사가 빠진다. 어느 쪽이든 제목에 이름이 있는 기사만 남긴다.
+ * 한국어 종목명으로 찾은 기사. 이름을 모르면 `null`이다. 정확도순 앞쪽만 보면 방금 나온 기사가 빠지므로 넉넉히 받고, 제목에
+ * 이름이 있는 기사만 남긴다(본문에 이름이 스친 기사를 거른다).
  */
 async function fetchFromNaver(
     symbol: string,
@@ -68,11 +68,8 @@ async function fetchFromNaver(
     if (name === null) return null;
     const names = koreanNewsNames(symbol, name);
     const query = newsSource === 'stock' ? stockNewsQuery(names) : names.query;
-    const [newest, relevant] = await Promise.all([
-        searchNaverNewsOrThrow(query, NAVER_NEWS_COUNT, 'date'),
-        searchNaverNewsOrThrow(query, NAVER_NEWS_COUNT, 'sim'),
-    ]);
-    return [...newest, ...relevant].flatMap(entry => {
+    const entries = await searchNaverNewsOrThrow(query, NAVER_NEWS_COUNT);
+    return entries.flatMap(entry => {
         const item = toNaverNewsItem(entry, symbol);
         return item !== null && titleMentions(item.titleEn, names)
             ? [item]

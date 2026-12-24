@@ -30,6 +30,10 @@ describe('NaverMarketNewsClient', () => {
         mockSearch.mockReset();
     });
 
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     it('runs one relevance search per configured query', async () => {
         mockSearch.mockResolvedValue([]);
         await new NaverMarketNewsClient().fetchCategoryNews('kr', WEEK_MS);
@@ -46,22 +50,25 @@ describe('NaverMarketNewsClient', () => {
     /**
      * 정확도순은 최신을 보장하지 않는다 — 뉴스가 뜸한 주에는 상위 결과가 전부
      * lookback 창 밖으로 밀려 `/news/kr`이 통째로 비고 noindex로 굳는다.
-     * 첫 질의를 최신순으로 한 번 더 돌려 바닥을 깐다.
+     * 첫 질의에 오늘 날짜(한국 시각)를 넣어 한 번 더 돌려 바닥을 깐다.
      */
-    it('첫 질의를 최신순으로 한 번 더 돌려 최신 보장을 만든다', async () => {
-        mockSearch.mockResolvedValue([]);
-        await new NaverMarketNewsClient().fetchCategoryNews('kr', WEEK_MS);
+    it.each([
+        ['한국은 다음 날인 UTC 저녁', '2026-12-23T15:00:00Z', '코스피 24일'],
+        ['한국 자정 직전', '2026-12-23T14:59:59Z', '코스피 23일'],
+        ['한 자리 날짜', '2027-01-04T03:00:00Z', '코스피 4일'],
+    ])(
+        '첫 질의를 오늘 날짜와 함께 한 번 더 돌린다: %s',
+        async (_name, now, query) => {
+            vi.useFakeTimers({ now: new Date(now) });
+            mockSearch.mockResolvedValue([]);
+            await new NaverMarketNewsClient().fetchCategoryNews('kr', WEEK_MS);
 
-        expect(mockSearch).toHaveBeenCalledTimes(
-            CATEGORY_CONFIG.kr.naverQueries.length + 1
-        );
-        expect(mockSearch).toHaveBeenCalledWith(
-            CATEGORY_CONFIG.kr.naverQueries[0],
-            expect.any(Number),
-            expect.any(String),
-            'date'
-        );
-    });
+            expect(mockSearch.mock.calls.map(([sent]) => sent)).toEqual([
+                ...CATEGORY_CONFIG.kr.naverQueries,
+                query,
+            ]);
+        }
+    );
 
     it('dedupes the same article across queries', async () => {
         // 같은 기사가 `코스피`·`국내 증시` 양쪽에 잡히는 것이 정상이다.
