@@ -239,6 +239,7 @@ describe('overlayKrSummary: 코스피·코스닥의 공식 종가', () => {
             ),
             settled: true,
         });
+        expect(console.warn).not.toHaveBeenCalled();
     });
 
     it('주말에는 금요일 종가를 쓴다', async () => {

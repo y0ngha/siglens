@@ -26,6 +26,13 @@ interface RowOverlay {
     settled: boolean;
 }
 
+/** 두 덮기가 함께 보는 한국 장의 상태. */
+interface KrSession {
+    open: boolean;
+    /** 마지막으로 끝난 세션의 마감 순간. */
+    lastClose: Date | null;
+}
+
 const UNCHANGED: RowOverlay = { rewrite: row => row, settled: true };
 const UNSETTLED: RowOverlay = { rewrite: row => row, settled: false };
 
@@ -54,14 +61,12 @@ async function fxAt(at: Date | null): Promise<number | null> {
  */
 async function seoulFxOverlay(
     summary: MarketSummaryData,
-    now: Date
+    { open, lastClose }: KrSession
 ): Promise<RowOverlay> {
     const isFx = (row: IndexRow): boolean =>
         row.fmpSymbol === SEOUL_FX_SYMBOL && row.price > 0;
     if (!summary.indices.some(isFx)) return UNCHANGED;
 
-    const lastClose = lastSessionCloseAtOrBefore(KR_EQUITY_SESSION, now);
-    const open = isRegularSessionOpen(KR_EQUITY_SESSION, now);
     const reads = open
         ? [fxAt(lastClose)]
         : [
@@ -100,15 +105,13 @@ async function seoulFxOverlay(
  */
 async function officialIndexOverlay(
     summary: MarketSummaryData,
-    now: Date
+    { open, lastClose }: KrSession
 ): Promise<RowOverlay> {
     const targets = summary.indices.filter(
         row =>
             Object.hasOwn(KR_INDEX_NAVER_MARKETS, row.symbol) && row.price > 0
     );
-    if (targets.length === 0 || isRegularSessionOpen(KR_EQUITY_SESSION, now))
-        return UNCHANGED;
-    const lastClose = lastSessionCloseAtOrBefore(KR_EQUITY_SESSION, now);
+    if (targets.length === 0 || open) return UNCHANGED;
     if (lastClose === null) return UNSETTLED;
 
     const closes = await fetchKrOfficialIndexCloses(
@@ -166,9 +169,13 @@ export async function overlayKrSummary(
     summary: MarketSummaryData,
     now: Date
 ): Promise<SettledSummary> {
+    const session: KrSession = {
+        open: isRegularSessionOpen(KR_EQUITY_SESSION, now),
+        lastClose: lastSessionCloseAtOrBefore(KR_EQUITY_SESSION, now),
+    };
     const [indices, fx] = await Promise.all([
-        officialIndexOverlay(summary, now),
-        seoulFxOverlay(summary, now),
+        officialIndexOverlay(summary, session),
+        seoulFxOverlay(summary, session),
     ]);
     return {
         summary: {
