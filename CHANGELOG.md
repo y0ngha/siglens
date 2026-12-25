@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.141.6](https://github.com/y0ngha/siglens/compare/v0.141.5...v0.141.6) (2026-12-25)
+
+### Bug Fixes
+
+* 새 시황 글이 목록에 늦게 보이던 문제와 뉴스 요약, 매체 이름 표기를 고친다 ([#1708](https://github.com/y0ngha/siglens/issues/1708)) ([c32796a](https://github.com/y0ngha/siglens/commit/c32796a0d6d88ed98a3553f9b74412757be337bf))
+* 선물과 환율의 당일 등락률이 다른 월물이나 다른 날과 비교되지 않게 한다 ([#1709](https://github.com/y0ngha/siglens/issues/1709)) ([e830550](https://github.com/y0ngha/siglens/commit/e8305504488e4d64269393511e4d40a5b866f633))
+
 ## [0.141.5](https://github.com/y0ngha/siglens/compare/v0.141.4...v0.141.5) (2026-12-24)
 
 ### Bug Fixes
