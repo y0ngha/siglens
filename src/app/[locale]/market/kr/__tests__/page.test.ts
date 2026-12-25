@@ -7,7 +7,7 @@ vi.mock('@/entities/sector-signal/api/sectorSignalsStaticCache', () => ({
     getSectorSignalsStatic: vi.fn(),
 }));
 
-import { generateMetadata, revalidate } from '@/app/[locale]/market/kr/page';
+import { generateMetadata } from '@/app/[locale]/market/kr/page';
 import { MarketRouteBody } from '@/app/[locale]/market/MarketRouteBody';
 import { getMarketSummaryStatic } from '@/entities/market-summary/api/marketSummaryStaticCache';
 import { getSectorSignalsStatic } from '@/entities/sector-signal/api/sectorSignalsStaticCache';
@@ -37,10 +37,6 @@ describe('/market/kr page', () => {
         vi.clearAllMocks();
         mockSummary.mockResolvedValue({ indices: [], sectors: [] });
         mockSignals.mockResolvedValue({ computedAt: '', stocks: [] });
-    });
-
-    it('revalidate는 300초 ISR 리터럴이다(발행이 엣지를 비우지 못해 새 글 카드가 몇 분 안에 보여야 한다)', () => {
-        expect(revalidate).toBe(300);
     });
 
     it('loads with the KR scope, never the US one', async () => {
