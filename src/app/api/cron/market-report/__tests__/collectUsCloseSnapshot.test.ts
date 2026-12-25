@@ -857,6 +857,7 @@ describe('collectUsCloseSnapshot: 스냅샷 v2 (macro_snapshots)', () => {
 
     afterEach(() => vi.restoreAllMocks());
 
+    // WTI·천연가스는 연속 선물이라 두 슬롯 값이 다 있어도 같은 시각 대비를 싣지 않는다.
     it('금 다음에 나스닥 100·WTI·천연가스·달러 인덱스·원/달러·비트코인을 마감 슬롯 값으로 싣는다', async () => {
         const snapshot = await collectUsCloseSnapshot(INPUT, makeDeps());
 
@@ -875,7 +876,6 @@ describe('collectUsCloseSnapshot: 스냅샷 v2 (macro_snapshots)', () => {
                 price: 58.2,
                 changePct: -1.4,
                 asOf: '2026-12-09T21:02:00.000Z',
-                vsPrevSameTimePct: -1.36,
             },
             {
                 symbol: 'NG=F',
@@ -883,7 +883,6 @@ describe('collectUsCloseSnapshot: 스냅샷 v2 (macro_snapshots)', () => {
                 price: 3.45,
                 changePct: 2.1,
                 asOf: '2026-12-09T21:02:00.000Z',
-                vsPrevSameTimePct: 4.55,
             },
             {
                 symbol: 'DX-Y.NYB',

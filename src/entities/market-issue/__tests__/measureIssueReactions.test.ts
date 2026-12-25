@@ -543,3 +543,29 @@ describe('measureIssueReactions: 한국 시장', () => {
         });
     });
 });
+
+describe('measureIssueReactions: 연속 선물의 월물 교체', () => {
+    const series = (endChangePct: number) => ({
+        index_futures: [
+            { ...point(-15, 100), changePct: 0.1 },
+            { ...point(60, 100), changePct: 0.1 },
+            { ...point(75, 102), changePct: endChangePct },
+            { ...point(120, 102), changePct: endChangePct },
+        ],
+    });
+    const measure = (endChangePct: number) =>
+        measureIssueReactions({
+            market: 'us',
+            series: series(endChangePct),
+            anchor: at(60),
+            now: at(150),
+        });
+
+    it('구간 안에서 월물이 바뀐 지표는 반응을 내지 않지만 시장은 열려 있다', () => {
+        expect(measure(0.1)).toEqual({ reactions: [], marketsClosed: false });
+    });
+
+    it('같은 월물의 움직임이면 그대로 잰다', () => {
+        expectOnly(measure(2.1).reactions, 'index_futures', 2);
+    });
+});

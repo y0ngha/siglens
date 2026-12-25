@@ -396,3 +396,25 @@ describe('findCoMovements - 하루치 시계열', () => {
         expect(result.episodes[0]?.from).toEqual(at(10));
     });
 });
+
+describe('findCoMovements: 연속 선물의 월물 교체', () => {
+    const rows = (curChangePct: number): MacroSnapshotRow[] => [
+        row(0, 'CL=F', 70, { changePct: 0.1 }),
+        row(1, 'CL=F', 69, { changePct: curChangePct }),
+        row(0, '^VIX', 20),
+        row(1, '^VIX', 21.2),
+        row(0, '^GSPC', 6000),
+        row(1, '^GSPC', 5970),
+    ];
+
+    it('월물이 바뀐 슬롯의 선물 변화는 재지 않는다', () => {
+        // 가격은 -1.4%인데 당일 등락률은 그대로다.
+        expect(findCoMovements(rows(0.1)).slots).toEqual([]);
+    });
+
+    it('같은 가격 움직임이라도 등락률이 같이 움직였으면 잰다', () => {
+        const [slot] = findCoMovements(rows(-1.33)).slots;
+        expect(slot?.moves.map(m => m.instrument)).toContain('CL=F');
+        expect(slot?.breachCount).toBe(3);
+    });
+});

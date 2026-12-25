@@ -43,6 +43,11 @@ export type MacroInstrument = (typeof MACRO_INSTRUMENTS)[number];
 
 export type MacroSnapshotSource = 'fmp' | 'yahoo';
 
+/** 연속 선물 심볼(`CL=F` 등)인가. 가리키는 월물이 바뀌어서, 시점이 다른 두 값의 차이는 같은 월물의 변화가 아닐 수 있다. */
+export function isContinuousFuture(instrument: string): boolean {
+    return instrument.endsWith('=F');
+}
+
 /**
  * 사건 반응(`reactionWindow`)의 변화를 어떤 단위로 보여 줄지. `bp`는 금리처럼 가격이 이미 %인 지표의 두 스냅샷 **가격 차이**(1%p = 100bp)다.
  * 저장된 `change_pct` 열의 단위가 아니다 — 그 열은 금리도 % 변화다.

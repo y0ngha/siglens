@@ -17,8 +17,12 @@ export interface MacroSnapshotRow {
     source: MacroSnapshotSource;
 }
 
-/** 가격만 있는 시점. `reactionWindow`가 입력으로 받는다. */
+/** 가격 시점. `reactionWindow`와 `contractRoll`이 입력으로 받는다. */
 export interface MacroPricePoint {
     slotAt: Date;
     price: number;
+    /** 시세 자체의 시각. 없으면 `slotAt`으로 본다. */
+    quoteAt?: Date | null;
+    /** 전일 대비 등락률(%). 월물 교체 판정(`isContractRoll`)에만 쓴다 — 없으면 판정하지 않는다. */
+    changePct?: number | null;
 }

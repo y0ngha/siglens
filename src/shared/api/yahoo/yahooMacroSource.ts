@@ -43,6 +43,8 @@ export interface YahooMacroQuote {
     quoteType: string | null;
     /** 선물 만기일 ISO(`quote.expireIsoDate`). 선물이 아니면 `null`. */
     contractExpiryIso: string | null;
+    /** 연속 선물(`NG=F`)이 지금 가리키는 월물 심볼(`quote.underlyingSymbol`, `NGG27.NYM`). 응답에 없으면 `null`. */
+    contractSymbol: string | null;
 }
 
 export interface YahooDailyClose {
@@ -76,6 +78,7 @@ export function mapMacroQuote(raw: unknown): YahooMacroQuote | null {
         timeIso: toIsoOrNull(r.regularMarketTime),
         quoteType: nonEmptyStringOrNull(r.quoteType),
         contractExpiryIso: toIsoOrNull(r.expireIsoDate),
+        contractSymbol: nonEmptyStringOrNull(r.underlyingSymbol),
     };
 }
 
@@ -91,8 +94,32 @@ function resolvedTimeZone(raw: unknown): string {
     }
 }
 
+/** 날짜까지만 읽은 원 봉. 종가·시가·고저는 없을 수 있다. */
+interface RawDailyBar {
+    ms: number;
+    open: number | null;
+    close: number | null;
+    high: number | null;
+    low: number | null;
+}
+
 /**
- * 원 chart 응답 → 오래된 순 일봉. 종가가 없는 행은 버린다.
+ * 통화쌍 일봉의 `close`는 그날의 끝이 아니라 전날의 끝이다. `KRW=X` 일봉 284개(2025-11~2026-12)에서 `close`는 자기 `open`과
+ * 평균 0.09%, 다음 봉의 `open`과 평균 0.50% 달랐다(고저는 그날 것). 그래서 그날의 종가는 **시가가 있는 다음 봉의 시가**로
+ * 읽는다(빈 봉은 건너뛴다). 뒤에 그런 봉이 없는 마지막 봉은 살아 있는 가격이라 자기 종가를 쓴다.
+ */
+function withNextOpenAsClose(bars: readonly RawDailyBar[]): RawDailyBar[] {
+    return bars.map((bar, index) => {
+        const next = bars.find(
+            (other, at) => at > index && other.open !== null
+        );
+        return next === undefined ? bar : { ...bar, close: next.open };
+    });
+}
+
+/**
+ * 원 chart 응답 → 오래된 순 일봉. 종가가 없는 행은 버린다. 통화쌍(`meta.instrumentType === 'CURRENCY'`)의 종가는
+ * `withNextOpenAsClose`를 따른다.
  *
  * 날짜는 **차트의 거래소 시간대**(`meta.exchangeTimezoneName`)의 달력 날짜다. Yahoo는 FX 일봉을 거래소 현지
  * 자정에 찍는데(Europe/London은 서머타임에 전날 23:00 UTC) UTC 날짜로 자르면 여름 내내 모든 FX 봉이 하루
@@ -100,30 +127,47 @@ function resolvedTimeZone(raw: unknown): string {
  */
 export function mapDailyCloses(raw: unknown): YahooMacroDaily {
     const record = (typeof raw === 'object' && raw !== null ? raw : {}) as {
-        meta?: { exchangeTimezoneName?: unknown };
+        meta?: { exchangeTimezoneName?: unknown; instrumentType?: unknown };
         quotes?: unknown;
     };
     const timeZone = resolvedTimeZone(record.meta?.exchangeTimezoneName);
     const quotes: unknown[] = Array.isArray(record.quotes) ? record.quotes : [];
-    const rows = quotes.flatMap((item): YahooDailyClose[] => {
-        if (typeof item !== 'object' || item === null) return [];
-        // Safe cast: 바로 위에서 null이 아닌 object임을 확인했고, 아래에서 필드마다 좁혀 읽는다.
-        const q = item as Record<string, unknown>;
-        const close = toFiniteNumber(q.close);
-        const iso = toIsoOrNull(q.date);
-        if (close === null || iso === null) return [];
-        return [
-            {
-                date: zonedDate(new Date(iso), timeZone),
-                close,
-                high: toFiniteNumber(q.high),
-                low: toFiniteNumber(q.low),
-            },
-        ];
-    });
+    const bars = quotes
+        .flatMap((item): RawDailyBar[] => {
+            if (typeof item !== 'object' || item === null) return [];
+            // Safe cast: 바로 위에서 null이 아닌 object임을 확인했고, 아래에서 필드마다 좁혀 읽는다.
+            const q = item as Record<string, unknown>;
+            const iso = toIsoOrNull(q.date);
+            if (iso === null) return [];
+            return [
+                {
+                    ms: Date.parse(iso),
+                    open: toFiniteNumber(q.open),
+                    close: toFiniteNumber(q.close),
+                    high: toFiniteNumber(q.high),
+                    low: toFiniteNumber(q.low),
+                },
+            ];
+        })
+        .toSorted((a, b) => a.ms - b.ms);
+    const settled =
+        record.meta?.instrumentType === 'CURRENCY'
+            ? withNextOpenAsClose(bars)
+            : bars;
     return {
         timeZone,
-        rows: rows.toSorted((a, b) => a.date.localeCompare(b.date)),
+        rows: settled.flatMap(({ ms, close, high, low }): YahooDailyClose[] =>
+            close === null
+                ? []
+                : [
+                      {
+                          date: zonedDate(new Date(ms), timeZone),
+                          close,
+                          high,
+                          low,
+                      },
+                  ]
+        ),
     };
 }
 
@@ -203,7 +247,8 @@ export async function getYahooMacroQuotes(
                     return [
                         symbol,
                         await getOrSetCache<YahooMacroQuote>(
-                            `yahoo:macro-quote:v1:${symbol}`,
+                            // v2: 월물 심볼(`contractSymbol`)이 붙었다.
+                            `yahoo:macro-quote:v2:${symbol}`,
                             QUOTE_TTL_SECONDS,
                             () => fetchBatched(symbol)
                         ),
@@ -232,8 +277,8 @@ export async function getYahooMacroDailyCloses(
     if (isE2EFakeMode()) return null;
     try {
         return await getOrSetCache<YahooMacroDaily>(
-            // v2: 날짜가 UTC 자르기에서 거래소 시간대 기준으로 바뀌었고 값에 시간대가 붙었다.
-            `yahoo:macro-daily:v2:${yahooSymbol}`,
+            // v3: 통화쌍의 종가가 다음 봉의 시가로 바뀌었다(`withNextOpenAsClose`).
+            `yahoo:macro-daily:v3:${yahooSymbol}`,
             DAILY_CLOSES_TTL_SECONDS,
             async () => {
                 const now = Date.now();

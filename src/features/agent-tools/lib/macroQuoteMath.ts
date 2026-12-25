@@ -14,6 +14,18 @@ export type MacroChangeKey = '1week' | '1month' | '3months' | '1year';
 
 export type MacroChanges = Record<MacroChangeKey, MacroChange | null>;
 
+/** 일봉 한 벌과, 그 일봉의 시간대로 읽은 시세 날짜(기준일 산식의 시작점). */
+export interface MacroSeries {
+    quoteDate: string;
+    rows: readonly YahooDailyClose[];
+}
+
+/** 가까운 칸(1주·1개월)과 먼 칸(3개월·1년)이 읽는 일봉. 못 받은 쪽은 `null`이다. */
+export interface MacroSeriesPair {
+    near: MacroSeries | null;
+    far: MacroSeries | null;
+}
+
 export interface MacroRange52w {
     high: number;
     highDate: string;
@@ -53,16 +65,23 @@ function lastRowOnOrBefore(
 }
 
 /**
- * 시세 가격을 기준일 종가와 비교한 변화율 4종. 일봉이 그 기준일까지 거슬러 올라가지 않으면 그 칸은 `null`.
+ * 시세 가격을 기준일 종가와 비교한 변화율 4종. `1week`·`1month`는 `near`, `3months`·`1year`는 `far` 일봉을 읽는다
+ * (선물은 `near`가 해당 월물, `far`가 연속 월물이다). 일봉이 없거나 그 기준일까지 거슬러 올라가지 않으면 그 칸은 `null`.
  * `rows`는 오래된 순이다.
  */
 export function macroChanges(
     price: number,
-    quoteDate: string,
-    rows: readonly YahooDailyClose[]
+    { near, far }: MacroSeriesPair
 ): MacroChanges {
-    const change = (key: MacroChangeKey): MacroChange | null => {
-        const base = lastRowOnOrBefore(rows, BASE_DATE_FOR[key](quoteDate));
+    const change = (
+        key: MacroChangeKey,
+        series: MacroSeries | null
+    ): MacroChange | null => {
+        if (series === null) return null;
+        const base = lastRowOnOrBefore(
+            series.rows,
+            BASE_DATE_FOR[key](series.quoteDate)
+        );
         if (base === null) return null;
         return {
             baseDate: base.date,
@@ -71,10 +90,10 @@ export function macroChanges(
         };
     };
     return {
-        '1week': change('1week'),
-        '1month': change('1month'),
-        '3months': change('3months'),
-        '1year': change('1year'),
+        '1week': change('1week', near),
+        '1month': change('1month', near),
+        '3months': change('3months', far),
+        '1year': change('1year', far),
     };
 }
 

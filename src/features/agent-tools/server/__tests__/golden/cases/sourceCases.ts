@@ -202,6 +202,8 @@ const MACRO_SYMBOLS: Record<
     },
 };
 
+const CONTRACT_SUFFIX = '.contract';
+
 function arrangeMacro(failingDaily: readonly string[] = []): void {
     fakes.getYahooMacroQuotes.mockImplementation(
         async (symbols: readonly string[]) =>
@@ -228,6 +230,10 @@ function arrangeMacro(failingDaily: readonly string[] = []): void {
                                           ? null
                                           : `${spec.expiry}T00:00:00.000Z`,
                                   delayMinutes: spec.type === 'FUTURE' ? 10 : 0,
+                                  contractSymbol:
+                                      spec.type === 'FUTURE'
+                                          ? `${symbol}${CONTRACT_SUFFIX}`
+                                          : null,
                               }),
                     ] as const;
                 })
@@ -235,7 +241,8 @@ function arrangeMacro(failingDaily: readonly string[] = []): void {
     );
     fakes.getYahooMacroDailyCloses.mockImplementation(
         async (symbol: string) => {
-            const spec = MACRO_SYMBOLS[symbol];
+            // 월물 심볼은 같은 지표의 다른 일봉(seed가 다르다)을 준다.
+            const spec = MACRO_SYMBOLS[symbol.replace(CONTRACT_SUFFIX, '')];
             if (failingDaily.includes(symbol))
                 throw new Error('yahoo chart 429');
             return spec === undefined

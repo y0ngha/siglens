@@ -7,12 +7,14 @@ import {
 import {
     macroChanges,
     macroRange52w,
+    type MacroSeries,
 } from '@/features/agent-tools/lib/macroQuoteMath';
 import type { ToolExecutor } from '@/features/agent-tools/model';
 import { getMacroIntraday } from '@/features/agent-tools/server/tools/getMacroIntraday';
 import {
     getYahooMacroDailyCloses,
     getYahooMacroQuotes,
+    type YahooMacroDaily,
     type YahooMacroQuote,
 } from '@/shared/api/yahoo/yahooMacroSource';
 import { logToolDegrade } from '@/shared/lib/logToolDegrade';
@@ -62,6 +64,22 @@ function contractOf(quote: YahooMacroQuote) {
     };
 }
 
+/**
+ * 일봉과 함께, 시세 시각을 **그 일봉의 시간대**로 읽은 날짜를 붙인다 — 다른 시간대로 읽으면 자정 근처 시세가 일봉과 하루
+ * 어긋난다.
+ */
+function seriesOf(
+    daily: YahooMacroDaily | null,
+    asOf: string
+): MacroSeries | null {
+    return (
+        daily && {
+            quoteDate: zonedDate(new Date(asOf), daily.timeZone),
+            rows: daily.rows,
+        }
+    );
+}
+
 async function loadInstrument(
     instrument: AgentMacroInstrument,
     quote: YahooMacroQuote | null,
@@ -69,11 +87,17 @@ async function loadInstrument(
 ) {
     if (quote === null) return { instrument, found: false as const };
     const { yahooSymbol, unit } = INSTRUMENTS[instrument];
-    const daily = await getYahooMacroDailyCloses(yahooSymbol);
+    const isFuture = quote.quoteType === 'FUTURE';
+    // 선물의 1주·1개월은 해당 월물 일봉으로만 잰다. 연속 월물은 실시간 가격과 다른 월물일 수 있어 대신 쓰지 않는다.
+    const [daily, contractDaily] = await Promise.all([
+        getYahooMacroDailyCloses(yahooSymbol),
+        isFuture && quote.contractSymbol !== null
+            ? getYahooMacroDailyCloses(quote.contractSymbol)
+            : null,
+    ]);
     const asOf = quote.timeIso ?? nowIso;
-    // 기준일 산식은 시세의 달력 날짜를 일봉과 **같은 시간대**로 읽는다(일봉이 없으면 UTC) — 다른 시간대로 읽으면
-    // 자정 근처 시세가 일봉과 하루 어긋난다.
-    const quoteDate = zonedDate(new Date(asOf), daily?.timeZone ?? 'UTC');
+    const far = seriesOf(daily, asOf);
+    const near = isFuture ? seriesOf(contractDaily, asOf) : far;
     return {
         instrument,
         found: true as const,
@@ -85,15 +109,19 @@ async function loadInstrument(
         contract: contractOf(quote),
         quoteDelayMinutes: quote.delayMinutes,
         asOf,
-        changes: daily && macroChanges(quote.price, quoteDate, daily.rows),
-        range52w: daily && macroRange52w(quote.price, quoteDate, daily.rows),
+        changes:
+            near === null && far === null
+                ? null
+                : macroChanges(quote.price, { near, far }),
+        range52w: far && macroRange52w(quote.price, far.quoteDate, far.rows),
     };
 }
 
 /**
  * 원자재·지수 선물·달러 인덱스·원달러 시세. 항목마다 독립이라(`allSettled`) 한 항목의 실패가 나머지를
  * 비우지 않는다. 일봉을 못 받으면 시세만 돌려주고 `changes`·`range52w`는 `null`이다.
- * 연속 선물(`=F`) 일봉은 월물 교체를 이어 붙인 값이라 3개월·1년 변화에 롤 효과가 섞인다(도구 설명이 안내한다).
+ * 선물의 1주·1개월은 해당 월물 일봉 기준이다. 3개월·1년·52주 범위는 연속 선물(`=F`) 일봉이라 월물 교체를 이어 붙인
+ * 롤 효과가 섞인다(도구 설명이 안내한다).
  */
 export const getMacroQuotesTool: ToolExecutor = async args => {
     // 하루 모드: `intradayDate`가 있으면 시세 대신 그날 15분 슬롯의 같이 움직임을 돌려준다(`instruments`는 보지 않는다).

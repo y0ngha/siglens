@@ -49,6 +49,7 @@ const CL: YahooMacroQuote = {
     timeIso: '2026-11-14T21:59:00.000Z',
     quoteType: 'FUTURE',
     contractExpiryIso: '2026-11-20T00:00:00.000Z',
+    contractSymbol: 'CLZ26.NYM',
 };
 /** 2026-11-15 `KRW=X` 실측. */
 const KRW: YahooMacroQuote = {
@@ -60,6 +61,7 @@ const KRW: YahooMacroQuote = {
     timeIso: '2026-11-14T22:00:00.000Z',
     quoteType: 'CURRENCY',
     contractExpiryIso: null,
+    contractSymbol: null,
 };
 
 /** 오래된 순 평일 일봉 ~400일(종가는 완만한 파동). */
@@ -301,6 +303,68 @@ describe('getMacroQuotesTool', () => {
         expect(readAt(q, 'price')).toBe(88.56);
         expect(readAt(q, 'changes')).toBeNull();
         expect(readAt(q, 'range52w')).toBeNull();
+    });
+
+    describe('선물의 1주·1개월은 해당 월물 일봉으로 잰다', () => {
+        const flat = (close: number): YahooMacroDaily => ({
+            timeZone: 'America/New_York',
+            rows: ['2025-10-01', '2026-08-01', '2026-10-01', '2026-11-06'].map(
+                date => ({ date, close, high: close, low: close })
+            ),
+        });
+        const bases = (q: unknown) =>
+            ['1week', '1month', '3months', '1year'].map(key =>
+                readAt(q, 'changes', key, 'baseClose')
+            );
+        const closesBySymbol = (table: Record<string, number>) =>
+            getCloses.mockImplementation(async (symbol: string) =>
+                symbol in table ? flat(table[symbol]) : null
+            );
+
+        it('가까운 칸은 월물, 먼 칸과 52주 범위는 연속 월물이다', async () => {
+            getQuote.mockResolvedValue(CL);
+            closesBySymbol({ 'CL=F': 80, 'CLZ26.NYM': 90 });
+            const q = readAt(await run(['wti']), 'quotes', 0);
+            expect(bases(q)).toEqual([90, 90, 80, 80]);
+            // 현재가 88.56이 연속 일봉(80)보다 높다. 월물 일봉(90)은 범위에 들지 않는다.
+            expect(numberAt(q, 'range52w', 'high')).toBe(88.56);
+            expect(numberAt(q, 'range52w', 'low')).toBe(80);
+        });
+
+        it.each([
+            ['월물 일봉을 못 받으면', CL],
+            ['월물 심볼이 없으면', { ...CL, contractSymbol: null }],
+        ])(
+            '%s 가까운 칸은 null이고 연속 월물로 대신하지 않는다',
+            async (_, quote) => {
+                getQuote.mockResolvedValue(quote);
+                closesBySymbol({ 'CL=F': 80 });
+                const q = readAt(await run(['wti']), 'quotes', 0);
+                expect(readAt(q, 'changes', '1week')).toBeNull();
+                expect(readAt(q, 'changes', '1month')).toBeNull();
+                expect(readAt(q, 'changes', '3months', 'baseClose')).toBe(80);
+                expect(readAt(q, 'changes', '1year', 'baseClose')).toBe(80);
+            }
+        );
+
+        it('연속 일봉이 없어도 월물 일봉으로 가까운 칸은 낸다', async () => {
+            getQuote.mockResolvedValue(CL);
+            closesBySymbol({ 'CLZ26.NYM': 90 });
+            const q = readAt(await run(['wti']), 'quotes', 0);
+            expect(readAt(q, 'changes', '1week', 'baseClose')).toBe(90);
+            expect(readAt(q, 'changes', '1month', 'baseClose')).toBe(90);
+            expect(readAt(q, 'changes', '3months')).toBeNull();
+            expect(readAt(q, 'changes', '1year')).toBeNull();
+            expect(readAt(q, 'range52w')).toBeNull();
+        });
+
+        it('선물이 아니면 월물을 받지 않고 네 칸 모두 같은 일봉이다', async () => {
+            getQuote.mockResolvedValue({ ...KRW, contractSymbol: 'X' });
+            closesBySymbol({ 'KRW=X': 1300, X: 1 });
+            const q = readAt(await run(['usd_krw']), 'quotes', 0);
+            expect(bases(q)).toEqual([1300, 1300, 1300, 1300]);
+            expect(getCloses).toHaveBeenCalledExactlyOnceWith('KRW=X');
+        });
     });
 
     it('시세가 없으면 { instrument, found: false }', async () => {

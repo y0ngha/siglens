@@ -29,13 +29,13 @@
                     "changes": {
                         "1week": {
                             "baseDate": "2026-11-11",
-                            "baseClose": 2758.66,
-                            "pct": -1.68067
+                            "baseClose": 2309.48,
+                            "pct": 17.4418
                         },
                         "1month": {
                             "baseDate": "2026-10-16",
-                            "baseClose": 2562.47,
-                            "pct": 5.84705
+                            "baseClose": 2492.34,
+                            "pct": 8.82524
                         },
                         "3months": {
                             "baseDate": "2026-08-18",
@@ -92,13 +92,13 @@
                     "changes": {
                         "1week": {
                             "baseDate": "2026-11-11",
-                            "baseClose": 2758.66,
-                            "pct": -1.68067
+                            "baseClose": 2309.48,
+                            "pct": 17.4418
                         },
                         "1month": {
                             "baseDate": "2026-10-16",
-                            "baseClose": 2562.47,
-                            "pct": 5.84705
+                            "baseClose": 2492.34,
+                            "pct": 8.82524
                         },
                         "3months": {
                             "baseDate": "2026-08-18",
