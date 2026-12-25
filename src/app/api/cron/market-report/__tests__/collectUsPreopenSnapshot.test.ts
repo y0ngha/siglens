@@ -131,6 +131,7 @@ function makeDeps(
         getFuturesQuotes: vi.fn().mockResolvedValue(FUTURES),
         // 기본은 프리마켓 시세를 못 읽은 상태(빈 맵)다. 특징 종목 테스트가 값을 넣는다.
         getPremarketQuotes: vi.fn().mockResolvedValue(new Map()),
+        readPreviousClose: vi.fn().mockResolvedValue(null),
         getCalendar: vi.fn().mockResolvedValue(CALENDAR),
         resolveEventLabels: vi.fn().mockResolvedValue({
             'Initial Jobless Claims': '신규 실업수당 청구 건수',
@@ -1202,5 +1203,40 @@ describe('collectUsPreopenSnapshot: 밤사이 실적·발언', () => {
         );
 
         expect('remarks' in snapshot).toBe(false);
+    });
+});
+
+describe('collectUsPreopenSnapshot: 선물 등락률 검산', () => {
+    beforeEach(() => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('직전 일봉과 어긋난 선물은 빼고 missing에 적는다', async () => {
+        const quotes = await makeDeps().getFuturesQuotes([], new Date());
+        const readPreviousClose = vi.fn(async (symbol: string) => {
+            const quote = quotes.get(symbol);
+            const implied =
+                (quote?.price ?? 0) / (1 + (quote?.changePct ?? 0) / 100);
+            return {
+                date: '2026-12-09',
+                close: symbol === 'NQ=F' ? implied * 1.01 : implied,
+            };
+        });
+
+        const snapshot = await collectUsPreopenSnapshot(
+            INPUT,
+            makeDeps({ readPreviousClose })
+        );
+
+        expect(snapshot.futures.map(row => row.symbol)).toEqual([
+            'ES=F',
+            'YM=F',
+            'RTY=F',
+        ]);
+        expect(snapshot.missing).toContain('futuresNdx');
+        expect(readPreviousClose).toHaveBeenCalledWith('ES=F', '2026-12-10');
     });
 });

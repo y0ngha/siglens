@@ -9,8 +9,8 @@ import { isRecord } from '@/shared/lib/isRecord';
 import { withConcurrencyLimit } from '@/shared/lib/withConcurrencyLimit';
 
 /**
- * `chart()`로 만든 시세. Yahoo `quote()`는 crumb을 요구해 서버(AWS)에서 401이라 쓰지 않는다 — 연방기금 선물(`yahooFedFundsFutures`)과
- * 같은 이유로 심볼마다 `chart()`를 부른다. 지연 시세일 수 있다(선물은 10분).
+ * `chart()`로 만든 시세. Yahoo `quote()`는 crumb을 먼저 받아야 해서 그 발급이 막히면 함께 실패하므로 쓰지 않는다 — 연방기금
+ * 선물(`yahooFedFundsFutures`)과 같은 이유로 심볼마다 `chart()`를 부른다. 지연 시세일 수 있다(선물은 10분).
  */
 export interface YahooChartQuote {
     price: number;

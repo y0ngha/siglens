@@ -2,6 +2,7 @@ import {
     isUsMarketEarlyClose,
     usMarketCloseMinute,
 } from '@y0ngha/siglens-core';
+import { OFFICIAL_CLOSE_DELAY_MINUTES } from '@/entities/market-summary/lib/officialClose';
 import {
     etDayWallMs,
     etWallClock,
@@ -13,22 +14,23 @@ import { MINUTES_PER_HOUR } from '@/shared/config/time';
 import type { MarketArticleStatusValue } from '@/shared/db/constants';
 
 /**
- * 마감 뒤 이만큼(분) 지나야 글을 쓴다. 마감 직후에는 종가 시세·지표 발표가 아직 굳지 않았을 수 있다
- * (plan §3: `< close+20m`이면 `too_early`).
+ * 마감 뒤 이만큼(분) 지나야 글을 쓴다. 종가가 공식값이 되는 시각(`OFFICIAL_CLOSE_DELAY_MINUTES`, 대시보드와 공유)이다
+ * (plan §3: `< close+40m`이면 `too_early`).
  */
-export const REPORT_DELAY_MINUTES = 20;
+export const REPORT_DELAY_MINUTES = OFFICIAL_CLOSE_DELAY_MINUTES;
 
 /** 한 세션에서 글을 만들어 보는 최대 횟수. `failed`가 이만큼 쌓이면 그 세션은 포기한다. */
 export const MAX_ATTEMPTS = 2;
 
 /**
- * 하루 중 마지막 EventBridge tick의 UTC 시(`cron(20 20-22 ? * MON-FRI *)`의 22:20). 서머타임(EDT)에서는
- * 마감 뒤 세 번, 표준시(EST)에서는 둘째 tick부터 `go`가 되므로 이 tick이 "더 기다릴 수 없는" 마지막 시도다.
+ * 하루 중 마지막 EventBridge tick의 UTC 시·분(`cron(20,45 20-22 ? * MON-FRI *)`의 22:45). 서머타임(EDT)에서는 마감 뒤
+ * 다섯 번(20:45부터), 표준시(EST)에서는 세 번(21:45부터) `go`가 되므로 이 tick이 "더 기다릴 수 없는" 마지막 시도다.
  *
- * `infra/aws/24-market-report-cron.sh`의 EventBridge 식 마지막 시(`20-22`의 22)와 **같아야 한다**. 한쪽만 바꾸면
+ * `infra/aws/24-market-report-cron.sh`의 EventBridge 식(`20,45 20-22`)의 마지막 분·시와 **같아야 한다**. 한쪽만 바꾸면
  * `isFinalTick`이 실제 마지막 tick을 못 알아봐 `no_row` 알림이 나가지 않거나 일찍 나간다.
  */
 export const FINAL_TICK_UTC_HOUR = 22;
+export const FINAL_TICK_UTC_MINUTE = 45;
 
 /**
  * 장 시작 전 글은 정규장 개장 90분 전부터 쓴다(spec §3-4). 이 시각에는 선물·일정·뉴스가 모여 있고, 개장 전에 독자가 읽을 시간이
@@ -65,7 +67,7 @@ export interface SessionClock {
 
 /**
  * `nowMs`가 속한 ET 세션의 시계. 서머타임·반장일은 core 달력과 `usSessionClock`이 처리한다 — UTC 시각으로 직접
- * 계산하지 않는다(같은 20:20 UTC가 EDT에서는 16:20 ET, EST에서는 15:20 ET다).
+ * 계산하지 않는다(같은 20:45 UTC가 EDT에서는 16:45 ET, EST에서는 15:45 ET다).
  */
 export function sessionClockAt(nowMs: number): SessionClock {
     const { day, minuteOfDay } = etWallClock(nowMs);
@@ -95,9 +97,22 @@ export function isPreopenWindow(clock: SessionClock): boolean {
     );
 }
 
-/** 이 tick이 하루의 마지막인가(UTC 시 기준). */
+/** 이 tick이 하루의 마지막인가(UTC 시·분 기준). */
 export function isFinalTick(nowMs: number): boolean {
-    return new Date(nowMs).getUTCHours() === FINAL_TICK_UTC_HOUR;
+    const at = new Date(nowMs);
+    return (
+        at.getUTCHours() === FINAL_TICK_UTC_HOUR &&
+        at.getUTCMinutes() >= FINAL_TICK_UTC_MINUTE
+    );
+}
+
+/**
+ * 지수의 공식 종가가 아직 없을 때 다음 tick을 기다릴 시각인가. 22시(UTC) tick부터는 기다리지 않는다: 겨울(EST)에도 마감 80분
+ * 뒤라 그때까지 Yahoo에 없으면 늦는 것이 아니라 못 읽는 것이다(공식 종가는 마감 31~37분 뒤에 붙는다). 마지막 tick 하나로 좁히지
+ * 않는 이유는, EventBridge 식이 옛 `20 20-22`로 남아 있으면 겨울에 쓸 수 있는 tick이 22:20뿐이라 글이 아예 못 나가기 때문이다.
+ */
+export function waitsForOfficialClose(nowMs: number): boolean {
+    return new Date(nowMs).getUTCHours() < FINAL_TICK_UTC_HOUR;
 }
 
 /** 게이트가 보는 기존 행의 최소 정보. 행이 없으면 `null`을 넘긴다. */
@@ -108,7 +123,7 @@ export interface ExistingArticleState {
 
 /**
  * - `holiday`: 휴장일·주말 — 아무것도 하지 않는다.
- * - `too_early`: 마감 + 20분 전.
+ * - `too_early`: 마감 + 40분 전.
  * - `exists`: 이미 `published` 또는 `data_only` — 끝난 세션이다.
  * - `exhausted`: `failed`이고 시도가 상한에 닿았다 — 사람이 본다(알림은 첫 실패 때 나갔다).
  * - `retry`: `failed`이고 시도가 남았다. `attempts`는 지금까지의 시도 수.

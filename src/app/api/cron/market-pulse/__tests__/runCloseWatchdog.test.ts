@@ -1,13 +1,13 @@
 import { runCloseWatchdog } from '../runCloseWatchdog';
 import type { MarketPulseDeps } from '../types';
 
-// 2026-12-10(목, EST): 마감 16:00 ET = 21:00 UTC. 60분 뒤 22:00 UTC.
-const BEFORE_DUE = new Date('2026-12-10T21:59:00Z');
-const DUE = new Date('2026-12-10T22:00:00Z');
+// 2026-12-10(목, EST): 마감 16:00 ET = 21:00 UTC. 90분 뒤 22:30 UTC.
+const BEFORE_DUE = new Date('2026-12-10T22:29:00Z');
+const DUE = new Date('2026-12-10T22:30:00Z');
 const SATURDAY = new Date('2026-12-12T22:30:00Z');
-// 반장일(2026-11-27 금, 13:00 ET = 18:00 UTC): 60분 뒤는 19:00 UTC.
-const EARLY_CLOSE_BEFORE_DUE = new Date('2026-11-27T18:59:00Z');
-const EARLY_CLOSE_DUE = new Date('2026-11-27T19:00:00Z');
+// 반장일(2026-11-27 금, 13:00 ET = 18:00 UTC): 90분 뒤는 19:30 UTC지만 글 크론의 첫 두 tick(20:20·20:45)이 지나야 알린다.
+const EARLY_CLOSE_BEFORE_DUE = new Date('2026-11-27T20:59:00Z');
+const EARLY_CLOSE_DUE = new Date('2026-11-27T21:00:00Z');
 
 function makeDeps(
     overrides: Partial<MarketPulseDeps['closeWatchdog']> = {}
@@ -32,7 +32,7 @@ describe('runCloseWatchdog', () => {
 
     afterEach(() => vi.restoreAllMocks());
 
-    it('마감 60분이 지났는데 행이 없으면 세션 날짜를 담아 한 번 알린다', async () => {
+    it('마감 90분이 지났는데 행이 없으면 세션 날짜를 담아 한 번 알린다', async () => {
         const deps = makeDeps();
 
         const result = await runCloseWatchdog(deps, DUE);
@@ -48,12 +48,12 @@ describe('runCloseWatchdog', () => {
         expect(deps.notify).toHaveBeenCalledWith(
             expect.objectContaining({
                 subject:
-                    '[siglens] 2026-12-10 장이 끝난 지 한 시간이 넘었는데 글이 없어요',
+                    '[siglens] 2026-12-10 장이 끝난 지 90분이 넘었는데 글이 없어요',
             })
         );
     });
 
-    it('60분이 되기 1분 전에는 보지도 않는다', async () => {
+    it('90분이 되기 1분 전에는 보지도 않는다', async () => {
         const deps = makeDeps();
 
         const result = await runCloseWatchdog(deps, BEFORE_DUE);
@@ -62,7 +62,7 @@ describe('runCloseWatchdog', () => {
         expect(deps.closeWatchdog.hasCloseRow).not.toHaveBeenCalled();
     });
 
-    it('반장일은 13:00 ET 마감을 기준으로 센다', async () => {
+    it('반장일에는 글 크론이 쓸 기회를 가진 21:00 UTC부터 알린다', async () => {
         const early = makeDeps();
         const due = makeDeps();
 

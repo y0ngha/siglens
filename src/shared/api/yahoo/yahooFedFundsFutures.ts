@@ -53,7 +53,7 @@ interface ContractSpec {
 }
 
 /**
- * `now`가 속한 달부터 `months`개월의 명시 월물 심볼. 야후 `v7/quote`는 서버에서 401이고 연속 월물
+ * `now`가 속한 달부터 `months`개월의 명시 월물 심볼. 야후 `v7/quote`는 crumb 발급에 기대고 연속 월물
  * 심볼은 없어서 `ZQ{월코드}{YY}.CBT`를 직접 만든다.
  */
 export function fedFundsContractSpecs(
@@ -147,7 +147,7 @@ function reasonOf(error: unknown): ExternalFailureReason {
 }
 
 /**
- * 연방기금 선물(ZQ) 곡선. 월물마다 `chart()`만 쓴다 — `quote()`는 crumb을 요구하며 AWS에서 401이다.
+ * 연방기금 선물(ZQ) 곡선. 월물마다 `chart()`만 쓴다 — `quote()`는 crumb을 먼저 받아야 해서 그 발급이 막히면 함께 실패한다.
  * 일부 월물만 받아도 성공이고 빠진 월은 `missing`에 남는다. 하나도 못 받으면 실패 사유를 돌려주되, `empty`가 아닌 사유(timeout/http/parse)를 먼저 고른다 —
  * 먼 월물의 "No data found"가 가까운 월물의 시간 초과를 가리지 않게 한다.
  *

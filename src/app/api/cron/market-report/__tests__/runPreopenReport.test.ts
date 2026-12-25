@@ -16,7 +16,7 @@ const TITLE = '12월 10일 미국 증시 개장 전: S&P 500 선물 0.30% 상승
 const PREOPEN_NOW = new Date('2026-12-10T13:20:00Z');
 /** 같은 날 두 번째 tick(8:50 ET). */
 const SECOND_TICK = new Date('2026-12-10T13:50:00Z');
-const CLOSE_NOW = new Date('2026-12-09T21:30:00Z');
+const CLOSE_NOW = new Date('2026-12-09T21:45:00Z');
 const live = (): boolean => false;
 
 const PUBLISHED: ComposerResult = {

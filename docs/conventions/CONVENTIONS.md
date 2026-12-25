@@ -776,7 +776,8 @@ After a move, delete, constant change or merge-conflict resolution, grep the who
 refactors miss e2e specs, hard-coded test literals and branch-only additions. When a data source starts feeding a
 config list, check every test-enforced invariant over that list; a script's output should be dry-run against the
 suite before it is committed. Rules that exist in several restatements (prompt body, digest, output directives)
-are updated in all of them when one changes.
+are updated in all of them when one changes. A new consumer of a dated literal list (holidays) extends a near end
+date in the same release; verify its entries against market bars or the published rule, not tests written from it.
 
 <a id="CS-9"></a>
 

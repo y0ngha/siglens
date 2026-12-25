@@ -1,5 +1,6 @@
 import {
     krOptionExpiryField,
+    krSessionCloseMs,
     nextKrTradingDate,
     previousKrTradingDate,
 } from '../krTradingDays';
@@ -47,5 +48,17 @@ describe('krOptionExpiryField', () => {
 
     it('만기일이 아니면 빈 객체다', () => {
         expect(krOptionExpiryField('2026-12-17')).toEqual({});
+    });
+});
+
+describe('krSessionCloseMs', () => {
+    it('평일은 15:30 KST, 수능일은 16:30 KST다', () => {
+        expect([
+            krSessionCloseMs('2026-12-10'),
+            krSessionCloseMs('2026-11-19'),
+        ]).toEqual([
+            Date.parse('2026-12-10T15:30:00+09:00'),
+            Date.parse('2026-11-19T16:30:00+09:00'),
+        ]);
     });
 });

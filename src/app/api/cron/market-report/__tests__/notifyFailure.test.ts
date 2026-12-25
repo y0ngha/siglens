@@ -45,7 +45,7 @@ describe('buildFailureMail', () => {
             buildFailureMail({ ...NOTICE, kind: 'late_close' }).subject,
         ]).toEqual([
             '[siglens] 2026-12-09 검색에 노출하지 않고 발행했어요',
-            '[siglens] 2026-12-09 장이 끝난 지 한 시간이 넘었는데 글이 없어요',
+            '[siglens] 2026-12-09 장이 끝난 지 90분이 넘었는데 글이 없어요',
         ]);
     });
 

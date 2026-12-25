@@ -29,6 +29,7 @@ import {
     isPreopenWindow,
     sessionClockAt,
     sessionGate,
+    waitsForOfficialClose,
     type SessionGate,
 } from './sessionGate';
 import { toMarketWrapInput } from './toMarketWrapInput';
@@ -154,7 +155,7 @@ async function recordFailure(
 /**
  * 한 tick의 일: 게이트 → 수집 → 작성 → 발행 → 알림. tick이 장 시작 전 창(개장 90분 전부터 한 시간) 안이고 장 시작 전 글이
  * 켜져 있으면(`deps.preopen`) 장 시작 전 글(`runPreopenReport`)을, 아니면 장 마감 글을 다룬다. 두 창은 겹치지 않는다
- * (장 마감 글은 마감 20분 뒤부터다). 크론은 마감 뒤 매시 20분에 여러 번 불리고, 게이트가 "이미 끝난
+ * (장 마감 글은 마감 40분 뒤부터다). 크론은 마감 뒤 매시 20분·45분에 여러 번 불리고, 게이트가 "이미 끝난
  * 세션"·"너무 이른 시각"·"휴장일"을 걸러 같은 세션을 두 번 쓰지 않는다.
  *
  * 던지는 경우(호출 틀이 `[market-report] run failed`로 기록한다): 수집 실패(행 없음, 다음 tick이 다시), 작성·저장
@@ -198,6 +199,7 @@ export async function runMarketReport(
             earlyClose: clock.earlyClose,
             closeAtMs: clock.closeAtMs,
             now,
+            waitForOfficialClose: waitsForOfficialClose(nowMs),
         })
         .catch(async (error: unknown): Promise<never> => {
             console.error(

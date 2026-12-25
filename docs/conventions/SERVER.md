@@ -299,6 +299,14 @@ zone, never from `toISOString().slice(0, 10)`: the UTC slice dates those bars a 
 - ❌ `new Date(bar.time * 1000).toISOString().slice(0, 10)` for a Europe/London FX bar.
 - ✅ Format the instant with `Intl.DateTimeFormat` and the instrument's `timeZone`, then test it with a summer-time bar.
 
+<a id="SA-31"></a>
+
+#### SA-31 — A day change comes from one series and one calendar
+
+Take the previous value and day change from the series being shown (same contract, trading calendar and day boundary),
+never another series or market calendar. Before labelling a provider's day change "vs previous close", check when its
+day starts: a mismatch publishes wrong figures, even with the opposite sign, and raises no error.
+
 <a id="SA-23"></a>
 
 #### SA-23 — Untrusted, size-capped input is processed in linear time

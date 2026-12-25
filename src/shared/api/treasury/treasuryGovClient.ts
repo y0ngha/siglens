@@ -74,19 +74,17 @@ function isoDate(cell: string): string | null {
 }
 
 /**
- * CSV에서 가장 최근 날짜 행의 2년·10년물을 뽑는다. 열은 이름으로 찾는다(만기 열이 늘어도
- * 위치가 바뀌어도 맞게). 행 순서는 믿지 않고 날짜로 가장 최근 행을 고른다. 10년물이 빈 행은
- * 건너뛴다. 쓸 행이 없으면 `null`.
+ * CSV의 2년·10년물 행. 열은 이름으로 찾는다(만기 열이 늘어도 위치가 바뀌어도 맞게). 10년물이 빈 행은 건너뛴다.
  */
-export function parseTreasuryGovCsv(csv: string): TreasuryRateSnapshot | null {
+function parseTreasuryGovRows(csv: string): TreasuryRateSnapshot[] {
     const [header, ...lines] = csv.trim().split(/\r?\n/);
-    if (header === undefined) return null;
+    if (header === undefined) return [];
     const cols = header.split(',').map(unquote);
     const iDate = cols.indexOf(COLUMN_DATE);
     const i2 = cols.indexOf(COLUMN_2Y);
     const i10 = cols.indexOf(COLUMN_10Y);
-    if (iDate < 0 || i10 < 0) return null;
-    const rows = lines.flatMap((line): TreasuryRateSnapshot[] => {
+    if (iDate < 0 || i10 < 0) return [];
+    return lines.flatMap((line): TreasuryRateSnapshot[] => {
         const cells = line.split(',');
         const date = isoDate(cells[iDate] ?? '');
         const year10 = yieldOrNull(cells[i10]);
@@ -95,11 +93,22 @@ export function parseTreasuryGovCsv(csv: string): TreasuryRateSnapshot | null {
             { date, year2: i2 < 0 ? null : yieldOrNull(cells[i2]), year10 },
         ];
     });
+}
+
+/** 행 순서는 믿지 않고 날짜로 가장 최근 행을 고른다. 행이 없으면 `null`. */
+function latestRow(
+    rows: readonly TreasuryRateSnapshot[]
+): TreasuryRateSnapshot | null {
     return rows.reduce<TreasuryRateSnapshot | null>(
         (latest, row) =>
             latest === null || row.date > latest.date ? row : latest,
         null
     );
+}
+
+/** CSV에서 가장 최근 날짜 행의 2년·10년물을 뽑는다. 쓸 행이 없으면 `null`. */
+export function parseTreasuryGovCsv(csv: string): TreasuryRateSnapshot | null {
+    return latestRow(parseTreasuryGovRows(csv));
 }
 
 /** 국채 곡선 양끝(3개월물·30년물)의 가장 최근 공표 행과 그 앞 행. 비어 있는 만기는 `null`이다. */
@@ -235,5 +244,24 @@ export async function fetchTreasuryGovCurve(
         (january
             ? await latestOfYear(year - 1, false, parseTreasuryGovCurve)
             : null)
+    );
+}
+
+/**
+ * `date`(`YYYY-MM-DD`)보다 앞선 가장 최근 공표 행 — "바로 앞에 공표된 금리"다. `date`의 해 CSV를 읽고, 그해에 앞선 행이
+ * 없는 1월 첫 행이면 전년도 CSV를 본다. 다른 달에 앞선 행이 없으면 형식이 바뀐 것이라 전년도로 가리지 않고 `null`이다.
+ * HTTP·네트워크 오류와 시간 초과는 던진다.
+ */
+export async function fetchTreasuryGovRowBefore(
+    date: string
+): Promise<TreasuryRateSnapshot | null> {
+    const [yyyy, mm] = date.split('-');
+    const year = Number(yyyy);
+    const january = mm === JANUARY;
+    const before = (csv: string): TreasuryRateSnapshot | null =>
+        latestRow(parseTreasuryGovRows(csv).filter(row => row.date < date));
+    return (
+        (await latestOfYear(year, january, before)) ??
+        (january ? await latestOfYear(year - 1, false, before) : null)
     );
 }

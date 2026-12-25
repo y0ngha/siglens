@@ -29,6 +29,8 @@ const INPUT: CollectInput = {
     earlyClose: false,
     closeAtMs: CLOSE_MS,
     now: new Date('2026-12-09T21:24:11.482Z'),
+    // 마지막 tick: 공식 종가를 확인 못 해도 FMP 값으로 싣는다. 기다리는 경로는 아래 `공식 종가` 묶음이 본다.
+    waitForOfficialClose: false,
 };
 
 const SUMMARY: MarketSummaryData = {
@@ -260,6 +262,9 @@ function makeDeps(overrides: Partial<CollectDeps> = {}): CollectDeps {
         getQuote: vi.fn().mockResolvedValue(GOLD),
         getTreasury: vi.fn().mockResolvedValue(FRESH_TREASURY),
         loadPreviousTreasury: vi.fn().mockResolvedValue(PREVIOUS_TREASURY),
+        getOfficialQuotes: vi.fn().mockResolvedValue(new Map()),
+        readPreviousClose: vi.fn().mockResolvedValue(null),
+        readGoldDayChange: vi.fn().mockResolvedValue(null),
         getCalendar: vi.fn().mockResolvedValue(CALENDAR),
         resolveEventLabels: vi.fn().mockResolvedValue({
             'Core CPI MoM': '근원 소비자물가지수(전월 대비)',
@@ -342,7 +347,7 @@ describe('collectUsCloseSnapshot', () => {
         });
     });
 
-    it('지수와 섹터는 소수 둘째 자리로 반올림하고 한글명을 쓴다', async () => {
+    it('지수와 섹터는 소수 둘째 자리로 반올림하고 한글명을 쓴다(정규 마감일의 지수에는 같은 시각 대비가 없다)', async () => {
         const snapshot = await collectUsCloseSnapshot(INPUT, makeDeps());
 
         expect({
@@ -356,7 +361,6 @@ describe('collectUsCloseSnapshot', () => {
                     price: 6071.17,
                     changePct: 0.03,
                     asOf: null,
-                    vsPrevSameTimePct: 0.35,
                 },
                 {
                     symbol: 'RUT',
@@ -364,7 +368,6 @@ describe('collectUsCloseSnapshot', () => {
                     price: 2343.57,
                     changePct: 0.78,
                     asOf: null,
-                    vsPrevSameTimePct: 1.89,
                 },
             ],
             sector: {
@@ -494,6 +497,23 @@ describe('collectUsCloseSnapshot: 국채', () => {
             prevYear10: 4.4,
             source: 'us-treasury',
         });
+    });
+
+    it('직전 값은 세션 날짜가 아니라 새 금리의 기준일 앞에서 찾는다', async () => {
+        const loadPreviousTreasury = vi.fn().mockResolvedValue(null);
+
+        await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({
+                getTreasury: vi.fn().mockResolvedValue({
+                    ...FRESH_TREASURY,
+                    treasury: { date: '2026-12-08', year2: 4.1, year10: 4.3 },
+                }),
+                loadPreviousTreasury,
+            })
+        );
+
+        expect(loadPreviousTreasury).toHaveBeenCalledWith('2026-12-08');
     });
 
     it('직전 값의 기준일이 같으면 전일 값으로 쓰지 않는다', async () => {
@@ -950,7 +970,7 @@ describe('collectUsCloseSnapshot: 스냅샷 v2 (macro_snapshots)', () => {
                 .length,
             tolerances: [...new Set(calls.map(c => c.tolerance))],
             gspc: calls.some(c => c.instrument === '^GSPC'),
-        }).toEqual({ close: 9, previous: 9, tolerances: [10], gspc: true });
+        }).toEqual({ close: 7, previous: 7, tolerances: [10], gspc: false });
     });
 
     it('월요일 마감은 금요일 같은 시각과 비교한다(주말을 건너뛴다)', async () => {
@@ -979,7 +999,10 @@ describe('collectUsCloseSnapshot: 스냅샷 v2 (macro_snapshots)', () => {
             makeDeps({ readMacroNearest: fakeMacroReader(rows) })
         );
 
-        expect(snapshot.indices[0].vsPrevSameTimePct).toBe(0.35);
+        expect(
+            snapshot.assets.find(row => row.symbol === '^NDX')
+                ?.vsPrevSameTimePct
+        ).toBe(0.47);
     });
 
     it('서머타임 전환 주 월요일(EDT 20:00Z)은 금요일(EST) 21:00Z와 비교한다 — ET 시각이 같다', async () => {
@@ -1008,7 +1031,10 @@ describe('collectUsCloseSnapshot: 스냅샷 v2 (macro_snapshots)', () => {
             makeDeps({ readMacroNearest: fakeMacroReader(rows) })
         );
 
-        expect(snapshot.indices[0].vsPrevSameTimePct).toBe(0.35);
+        expect(
+            snapshot.assets.find(row => row.symbol === '^NDX')
+                ?.vsPrevSameTimePct
+        ).toBe(0.47);
     });
 
     it('반장일(13:00 ET)은 마감 슬롯도 비교 슬롯도 13:00 ET다', async () => {
@@ -1702,13 +1728,27 @@ describe('collectUsCloseSnapshot: VIX 기간구조·옵션 만기', () => {
         changePct: -2.1,
         asOf: '2026-12-09T21:15:00.000Z',
     };
-    const TERM = [TERM_ROW, { ...TERM_ROW, symbol: '^VIX3M', price: 17.4 }];
+    const TERM = [
+        { ...TERM_ROW, nameKo: 'VIX 9일물' },
+        { ...TERM_ROW, symbol: '^VIX3M', nameKo: 'VIX 3개월물', price: 17.4 },
+    ];
+    const termQuotes = (rows: readonly { symbol: string; price: number }[]) =>
+        new Map(
+            rows.map(row => [
+                row.symbol,
+                {
+                    price: row.price,
+                    changePct: TERM_ROW.changePct,
+                    timeIso: TERM_ROW.asOf,
+                },
+            ])
+        );
     const v3 = (
         snapshot: Awaited<ReturnType<typeof collectUsCloseSnapshot>>
     ) => (snapshot.schemaVersion === 3 ? snapshot : null);
 
     it('두 줄을 다 읽으면 싣고 수집 시각으로 부른다', async () => {
-        const getVolatilityTerm = vi.fn().mockResolvedValue(TERM);
+        const getVolatilityTerm = vi.fn().mockResolvedValue(termQuotes(TERM));
 
         const snapshot = v3(
             await collectUsCloseSnapshot(INPUT, makeDeps({ getVolatilityTerm }))
@@ -1726,12 +1766,14 @@ describe('collectUsCloseSnapshot: VIX 기간구조·옵션 만기', () => {
             await collectUsCloseSnapshot(
                 INPUT,
                 makeDeps({
-                    getVolatilityTerm: vi.fn().mockResolvedValue([TERM_ROW]),
+                    getVolatilityTerm: vi
+                        .fn()
+                        .mockResolvedValue(termQuotes([TERM_ROW])),
                 })
             )
         );
 
-        expect(snapshot?.volatilityTerm).toEqual([TERM_ROW]);
+        expect(snapshot?.volatilityTerm).toEqual([TERM[0]]);
         expect(snapshot?.missing).toEqual(['volatilityTerm']);
     });
 
@@ -1759,4 +1801,279 @@ describe('collectUsCloseSnapshot: VIX 기간구조·옵션 만기', () => {
 
         expect('optionExpiry' in snapshot.nextSession).toBe(false);
     });
+});
+
+describe('collectUsCloseSnapshot: 공식 종가', () => {
+    const AFTER_CLOSE = '2026-12-09T21:31:00.000Z';
+    const WAITING: CollectInput = { ...INPUT, waitForOfficialClose: true };
+
+    /** 요약의 지수·섹터에 맞춘 Yahoo 시세. `over`는 심볼별로 덮는다(`null`은 못 읽음). */
+    function official(
+        over: Record<string, { price: number; changePct?: number } | null> = {}
+    ) {
+        const rows = [
+            ...SUMMARY.indices.map(row => ({ ...row, key: row.fmpSymbol })),
+            ...SUMMARY.sectors.map(row => ({ ...row, key: row.symbol })),
+        ];
+        return vi.fn().mockResolvedValue(
+            new Map(
+                rows.map(row => {
+                    const patch = over[row.key];
+                    return [
+                        row.key,
+                        patch === null
+                            ? null
+                            : {
+                                  price: patch?.price ?? row.price,
+                                  changePct:
+                                      patch?.changePct ?? row.changesPercentage,
+                                  timeIso: AFTER_CLOSE,
+                              },
+                    ];
+                })
+            )
+        );
+    }
+
+    beforeEach(() => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('지수·섹터는 Yahoo 종가를 FMP 전일 종가에 견줘 싣는다', async () => {
+        const getOfficialQuotes = official({
+            '^GSPC': { price: 6074.2, changePct: 0.0811 },
+            XLE: { price: 94.5, changePct: -1.3 },
+        });
+
+        const snapshot = await collectUsCloseSnapshot(
+            WAITING,
+            makeDeps({ getOfficialQuotes })
+        );
+
+        expect({
+            index: snapshot.indices[0],
+            sector: snapshot.sectors[1],
+            asked: getOfficialQuotes.mock.calls,
+        }).toMatchObject({
+            index: { price: 6074.2, changePct: 0.08 },
+            // 전일 종가 94.12 / (1 - 0.009127...) = 94.987 → 94.5는 -0.51%. 배당락만큼 낮은 Yahoo의 -1.3%는 쓰지 않는다.
+            sector: { price: 94.5, changePct: -0.51 },
+            asked: [[['^GSPC', '^RUT', 'XLK', 'XLE']]],
+        });
+    });
+
+    it('대형주도 같은 호출에서 읽어 공식 종가와 그 시각으로 바꾸고, 어긋난 종목은 뺀다', async () => {
+        const moves = ['AAPL', 'NVDA', 'MSFT'].map(symbol => ({
+            symbol,
+            nameKo: symbol,
+            price: 100,
+            changePct: 1,
+            asOf: '2026-12-09T21:00:00.000Z',
+        }));
+        const getOfficialQuotes = vi.fn().mockResolvedValue(
+            new Map([
+                [
+                    'AAPL',
+                    { price: 100.2, changePct: 1.2, timeIso: AFTER_CLOSE },
+                ],
+                ['NVDA', { price: 103, changePct: 4, timeIso: AFTER_CLOSE }],
+            ])
+        );
+
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({
+                getOfficialQuotes,
+                getStockMoves: vi.fn().mockResolvedValue(moves),
+            })
+        );
+
+        expect(snapshot.schemaVersion === 3 && snapshot.stockMoves).toEqual([
+            {
+                symbol: 'AAPL',
+                nameKo: 'AAPL',
+                price: 100.2,
+                changePct: 1.2,
+                asOf: AFTER_CLOSE,
+            },
+            moves[2],
+        ]);
+        expect(getOfficialQuotes).toHaveBeenCalledWith([
+            '^GSPC',
+            '^RUT',
+            'XLK',
+            'XLE',
+            'AAPL',
+            'NVDA',
+            'MSFT',
+        ]);
+    });
+
+    it.each([
+        ['아직 없음', { '^RUT': null }],
+        ['어긋남', { '^RUT': { price: 2343.57, changePct: 1.5 } }],
+    ])(
+        '마지막 tick이 아닌데 지수의 공식 종가가 %s이면 던져 다음 tick이 다시 읽는다',
+        async (_label, over) => {
+            await expect(
+                collectUsCloseSnapshot(
+                    WAITING,
+                    makeDeps({ getOfficialQuotes: official(over) })
+                )
+            ).rejects.toThrow('official close not ready: ^RUT');
+        }
+    );
+
+    it('시세를 통째로 못 읽으면 모든 지수가 확인 전이라 던진다', async () => {
+        await expect(
+            collectUsCloseSnapshot(
+                WAITING,
+                makeDeps({
+                    getOfficialQuotes: vi
+                        .fn()
+                        .mockRejectedValue(new Error('y')),
+                })
+            )
+        ).rejects.toThrow('official close not ready: ^GSPC, ^RUT');
+    });
+
+    it('마지막 tick에는 확인 못 한 지수는 FMP 값으로 두고 어긋난 지수는 빼고 missing에 적는다', async () => {
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({
+                getOfficialQuotes: official({
+                    '^GSPC': null,
+                    '^RUT': { price: 2343.57, changePct: 1.5 },
+                }),
+            })
+        );
+
+        expect({
+            symbols: snapshot.indices.map(row => row.symbol),
+            price: snapshot.indices[0].price,
+            missing: snapshot.missing,
+        }).toEqual({
+            symbols: ['GSPC'],
+            price: 6071.17,
+            missing: ['indices'],
+        });
+    });
+
+    it('섹터는 지수를 기다리는 tick에도 확인 못 하면 FMP 값, 어긋나면 뺀다', async () => {
+        const snapshot = await collectUsCloseSnapshot(
+            WAITING,
+            makeDeps({
+                getOfficialQuotes: official({
+                    XLK: null,
+                    XLE: { price: 120 },
+                }),
+            })
+        );
+
+        expect({
+            symbols: snapshot.sectors.map(row => row.symbol),
+            missing: snapshot.missing,
+        }).toEqual({ symbols: ['XLK'], missing: ['sectors'] });
+    });
+});
+
+describe('collectUsCloseSnapshot: 당일 등락률 검산', () => {
+    /** 자산의 마감 값이 함의하는 전일 종가. `bad`의 심볼만 1% 어긋난 일봉을 돌려준다. */
+    function dailyCloses(bad: readonly string[] = []) {
+        const rows: Record<string, [number, number]> = {
+            '^NDX': [21500.5, 0.16],
+            'CL=F': [58.2, -1.4],
+            'NG=F': [3.45, 2.1],
+            'DX-Y.NYB': [104.25, 0.1],
+            '^VIX9D': [13.2, -2.1],
+        };
+        return vi.fn(async (symbol: string) => {
+            const [price, pct] = rows[symbol];
+            const implied = price / (1 + pct / 100);
+            return {
+                date: '2026-12-08',
+                close: bad.includes(symbol) ? implied * 1.01 : implied,
+            };
+        });
+    }
+
+    const vix = vi.fn().mockResolvedValue(
+        new Map([
+            [
+                '^VIX9D',
+                {
+                    price: 13.2,
+                    changePct: -2.1,
+                    timeIso: '2026-12-09T21:15:00.000Z',
+                },
+            ],
+        ])
+    );
+
+    beforeEach(() => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('일봉과 견주는 것은 나스닥 100·유가·천연가스·달러 인덱스·VIX 만기이고, 금·원/달러·비트코인은 보지 않는다', async () => {
+        const readPreviousClose = dailyCloses();
+
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({ readPreviousClose, getVolatilityTerm: vix })
+        );
+
+        expect(readPreviousClose.mock.calls.map(([s]) => s).toSorted()).toEqual(
+            ['CL=F', 'DX-Y.NYB', 'NG=F', '^NDX', '^VIX9D']
+        );
+        expect(snapshot.missing).toEqual(['volatilityTerm']);
+    });
+
+    it('어긋난 행은 빠지고 기존 missing 이름으로 적는다', async () => {
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({
+                readPreviousClose: dailyCloses(['NG=F', '^VIX9D']),
+                getVolatilityTerm: vix,
+            })
+        );
+
+        expect({
+            assets: snapshot.assets.map(row => row.symbol),
+            term: 'volatilityTerm' in snapshot,
+            missing: snapshot.missing,
+        }).toEqual({
+            assets: ['GCUSD', '^NDX', 'CL=F', 'DX-Y.NYB', 'KRW=X', 'BTCUSD'],
+            term: false,
+            missing: ['naturalGas', 'volatilityTerm'],
+        });
+    });
+
+    it.each([
+        ['맞으면 싣는다', 0, true],
+        ['0.5%p 안이면 싣는다', 0.49, true],
+        ['월물이 갈린 만큼 다르면 뺀다', 0.8, false],
+    ])(
+        '금은 Yahoo 금 선물의 등락률과 %s',
+        async (_label, gapPoints, listed) => {
+            const snapshot = await collectUsCloseSnapshot(
+                INPUT,
+                makeDeps({
+                    readGoldDayChange: vi
+                        .fn()
+                        .mockResolvedValue(GOLD.changesPercentage - gapPoints),
+                })
+            );
+
+            expect({
+                gold: snapshot.assets.some(row => row.symbol === 'GCUSD'),
+                missing: snapshot.missing.includes('gold'),
+            }).toEqual({ gold: listed, missing: !listed });
+        }
+    );
 });

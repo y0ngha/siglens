@@ -73,6 +73,9 @@ function makeDeps(
     return {
         repository: recordingRepository().repository,
         getTreasury: vi.fn().mockResolvedValue(fresh('2026-12-09', 4.5)),
+        loadPreviousTreasury: vi
+            .fn()
+            .mockResolvedValue(treasury('2026-12-08', 4.42, 4.05)),
         revalidate: vi.fn(),
         ...overrides,
     };
@@ -84,7 +87,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('refreshCloseTreasury', () => {
-    it('세션 날짜 값이 올라오면 국채 줄만 바꿔 쓰고, 전일 값은 글에 있던 값이다', async () => {
+    it('세션 날짜 값이 올라오면 국채 줄만 바꿔 쓰고, 전일 값은 새 기준일 바로 앞에 공표된 값이다', async () => {
         const { writes, repository } = recordingRepository();
         const deps = makeDeps({ repository });
         const before = article();
@@ -93,6 +96,7 @@ describe('refreshCloseTreasury', () => {
 
         expect(result.outcome).toBe('refreshed');
         expect(deps.getTreasury).toHaveBeenCalledWith(NOW, '2026-12-09');
+        expect(deps.loadPreviousTreasury).toHaveBeenCalledWith('2026-12-09');
         expect(writes).toHaveLength(1);
         const { slug, expectedAsOf, data } = defined(writes.at(0));
         expect(slug).toBe('2026-12-09');
@@ -101,8 +105,8 @@ describe('refreshCloseTreasury', () => {
             asOf: '2026-12-09',
             year2: 4.2,
             year10: 4.5,
-            prevYear2: 4,
-            prevYear10: 4.4,
+            prevYear2: 4.05,
+            prevYear10: 4.42,
             source: 'us-treasury',
         });
         // 서술과 다른 표는 그대로다: 국채만 바뀐다.
@@ -111,6 +115,25 @@ describe('refreshCloseTreasury', () => {
         expect(result.article.data.treasury?.asOf).toBe('2026-12-09');
         expect(result.article.narrative).toEqual(before.narrative);
         expect(deps.revalidate).toHaveBeenCalledWith('2026-12-09');
+    });
+
+    it('바로 앞에 공표된 값을 모르면 글에 있던 값으로 때우지 않고 전일 값을 비운다', async () => {
+        const { writes, repository } = recordingRepository();
+
+        await refreshCloseTreasury(
+            makeDeps({
+                repository,
+                loadPreviousTreasury: vi.fn().mockResolvedValue(null),
+            }),
+            article(),
+            NOW
+        );
+
+        expect(defined(writes.at(0)).data.treasury).toMatchObject({
+            asOf: '2026-12-09',
+            prevYear2: null,
+            prevYear10: null,
+        });
     });
 
     it('글의 국채 기준일이 이미 세션 날짜면 공급자도 저장소도 부르지 않는다(멱등)', async () => {

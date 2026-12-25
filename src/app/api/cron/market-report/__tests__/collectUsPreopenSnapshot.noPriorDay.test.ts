@@ -66,6 +66,7 @@ function makeDeps(
         ingestGeneralNews: vi.fn().mockResolvedValue({ status: 'done' }),
         getFuturesQuotes: vi.fn().mockResolvedValue(FUTURES),
         getPremarketQuotes: vi.fn().mockResolvedValue(new Map()),
+        readPreviousClose: vi.fn().mockResolvedValue(null),
         getCalendar: vi.fn().mockResolvedValue([WALLER_SPEECH_YESTERDAY]),
         resolveEventLabels: vi.fn().mockResolvedValue({}),
         loadScheduleCalendar: vi.fn().mockResolvedValue({

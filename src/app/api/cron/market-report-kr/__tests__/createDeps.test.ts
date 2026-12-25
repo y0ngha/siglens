@@ -28,6 +28,7 @@ const mocks = vi.hoisted(() => ({
     isEcosEnabled: vi.fn(),
     fetchEcosMarketRate: vi.fn(),
     listFedRemarkRows: vi.fn(),
+    getYahooPriceAt: vi.fn(),
 }));
 
 vi.mock('next-intl/server', () => ({
@@ -48,6 +49,9 @@ vi.mock(
 );
 vi.mock('@/app/api/cron/market-report-kr/collectKrPreopenSnapshot', () => ({
     collectKrPreopenSnapshot: mocks.collectKrPreopenSnapshot,
+}));
+vi.mock('@/shared/api/yahoo/yahooPriceAt', () => ({
+    getYahooPriceAt: mocks.getYahooPriceAt,
 }));
 vi.mock('@/shared/db/client', () => ({
     getDatabaseClient: () => ({ db: { marker: 'db' } }),
@@ -536,6 +540,28 @@ describe('createKrMarketReportDeps', () => {
 
         expect(await deps.readUsOvernight('2026-12-11')).toBeNull();
     });
+
+    it.each([
+        ['2026-12-10', '2026-12-10T06:30:00.000Z'],
+        // 수능일은 16:30에 마감한다.
+        ['2026-11-19', '2026-11-19T07:30:00.000Z'],
+    ])(
+        '%s의 마감 환율은 그날 장 마감 시각의 KRW=X다',
+        async (date, closeIso) => {
+            mocks.getYahooPriceAt.mockResolvedValue(1447.8);
+
+            const results = [
+                await closeCollectDeps().readFxAtKrClose(date),
+                await preopenCollectDeps().readFxAtKrClose(date),
+            ];
+
+            expect(results).toEqual([1447.8, 1447.8]);
+            expect(mocks.getYahooPriceAt.mock.calls).toEqual([
+                ['KRW=X', new Date(closeIso)],
+                ['KRW=X', new Date(closeIso)],
+            ]);
+        }
+    );
 
     it('개장 전 환율은 한국 공급자에 환율 심볼로 묻는다', async () => {
         const deps = preopenCollectDeps();

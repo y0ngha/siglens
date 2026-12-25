@@ -2,6 +2,7 @@ import type { FreshTreasuryRates } from '@/entities/economy/api/treasuryRatesCac
 import type { MarketArticleRepository } from '@/entities/market-article/api/marketArticleRepository';
 import type {
     MarketArticleRecord,
+    SnapshotTreasury,
     UsCloseSnapshot,
 } from '@/entities/market-article/model';
 import { treasuryOf } from './collectUsCloseSnapshot';
@@ -14,6 +15,8 @@ export interface RefreshTreasuryDeps {
     repository: Pick<MarketArticleRepository, 'updateCloseData'>;
     /** 기준일이 `minDate`보다 앞선 캐시를 건너뛰고 읽은 금리(`getFreshTreasuryRates(now, minDate)`). 못 읽으면 `null`. */
     getTreasury(now: Date, minDate: string): Promise<FreshTreasuryRates | null>;
+    /** `date` 바로 앞에 공표된 금리(`previousTreasury.ts`). 모르면 `null`이고 그때는 변화를 싣지 않는다. */
+    loadPreviousTreasury(date: string): Promise<SnapshotTreasury | null>;
     /** 글 읽기 캐시 태그(허브 + 그 날짜) 무효화. */
     revalidate(sessionDate: string): void;
 }
@@ -37,7 +40,7 @@ export interface RefreshTreasuryResult {
 }
 
 /**
- * 장 마감 글의 국채 표 스냅샷(`data.treasury`)만 한 번 새로 고친다. 재무부 당일 금리는 미국 저녁에 올라와서, 마감 20분 뒤에 만든
+ * 장 마감 글의 국채 표 스냅샷(`data.treasury`)만 한 번 새로 고친다. 재무부 당일 금리는 미국 저녁에 올라와서, 마감 40분 뒤에 만든
  * 글에는 전 거래일 값이 실려 있을 수 있다(spec §3-4). **서술은 다시 쓰지 않는다**: `narrative`·검증·상태는 그대로고 표의 국채 줄과
  * `missing`의 `treasury`만 바뀐다(서술이 숫자를 말한 적이 없는 항목이다).
  *
@@ -66,10 +69,12 @@ export async function refreshCloseTreasury(
     if (fresh === null || fresh.treasury.date <= stored.asOf) {
         return { outcome: 'waiting', article };
     }
-    // 전일 값은 글에 있던 값이다(더 앞선 기준일이면 `treasuryOf`가 쓴다).
+    // 전일 값은 글에 있던 값이 아니라 새 기준일 바로 앞에 공표된 값이다. 공급자가 이틀 늦을 수 있어(FMP 실측) 글의 값이 바로
+    // 앞 행이라는 보장이 없다.
+    const previous = await deps.loadPreviousTreasury(fresh.treasury.date);
     const data: UsCloseSnapshot = {
         ...article.data,
-        treasury: treasuryOf(fresh, stored),
+        treasury: treasuryOf(fresh, previous),
     };
     const written = await deps.repository.updateCloseData(
         { slug: article.slug },

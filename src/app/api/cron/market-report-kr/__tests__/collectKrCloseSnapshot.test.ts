@@ -213,6 +213,10 @@ function makeDeps(
     return {
         ingestKrNews: vi.fn().mockResolvedValue({ status: 'ok' }),
         getMarketSummary: vi.fn().mockResolvedValue(quotedSummary(SUMMARY)),
+        // 이 세션 마감 1452.3은 직전 마감 1447.8보다 0.31% 높다.
+        readFxAtKrClose: vi.fn(async (date: string) =>
+            date === INPUT.sessionDate ? 1452.3 : 1447.8
+        ),
         getInvestorFlows: vi.fn().mockResolvedValue(FLOWS),
         getFutures: vi.fn().mockResolvedValue(FUTURES),
         getCalendar: vi.fn().mockResolvedValue(CALENDAR),
@@ -1149,5 +1153,63 @@ describe('collectKrCloseSnapshot: 대형주 등락', () => {
             hasMoves: 'stockMoves' in snapshot,
             missing: snapshot.missing,
         }).toEqual({ hasMoves: false, missing: ['stockMoves'] });
+    });
+});
+
+describe('collectKrCloseSnapshot: 원/달러', () => {
+    /** 거래일 → 그날 15:30 KST의 원/달러. */
+    const closes = (table: Record<string, number>) =>
+        vi.fn(async (date: string) => table[date] ?? null);
+
+    beforeEach(() => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('가격은 글을 쓰는 시각이 아니라 이 세션 마감 시각 것이고, 직전 거래일 마감과 견준다', async () => {
+        const snapshot = await collectKrCloseSnapshot(
+            INPUT,
+            makeDeps({
+                readFxAtKrClose: closes({
+                    '2026-12-11': 1344.3800048,
+                    '2026-12-10': 1322.1800537,
+                }),
+            })
+        );
+
+        expect(snapshot.fx).toEqual([
+            {
+                symbol: 'USDKRW',
+                nameKo: '원/달러',
+                price: 1344.38,
+                changePct: 1.68,
+                asOf: '2026-12-11T06:30:00.000Z',
+            },
+        ]);
+    });
+
+    it('이 세션 마감 시각 값만 못 읽으면 지금 가격을 직전 마감과 견준다', async () => {
+        const snapshot = await collectKrCloseSnapshot(
+            INPUT,
+            makeDeps({ readFxAtKrClose: closes({ '2026-12-10': 1438 }) })
+        );
+
+        expect(snapshot.fx[0]).toMatchObject({
+            price: 1452.3,
+            changePct: 0.99,
+        });
+    });
+
+    it('직전 마감 값을 못 읽으면 환율 행을 빼고 missing에 적는다', async () => {
+        const snapshot = await collectKrCloseSnapshot(
+            INPUT,
+            makeDeps({ readFxAtKrClose: closes({ '2026-12-11': 1344.38 }) })
+        );
+
+        expect({ fx: snapshot.fx, missing: snapshot.missing }).toEqual({
+            fx: [],
+            missing: ['fx'],
+        });
     });
 });
