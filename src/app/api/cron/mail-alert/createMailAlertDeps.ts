@@ -35,6 +35,7 @@ import type { KeyedEmailDispatcher } from '@/shared/email/types';
 import { resolveTierOnly } from '@/shared/lib/byokGate';
 import { SITE_URL } from '@/shared/lib/seo';
 import { createSymbolBriefSources } from '../email-report/loadSymbolBrief';
+import { loadPreviousTreasury } from '../market-report/previousTreasury';
 import { refreshCloseTreasury } from '../market-report/refreshCloseTreasury';
 import type { StoredChangeReference } from './collectAlertSources';
 import type { MailAlertBatchDeps } from './runMailAlertBatch';
@@ -115,6 +116,8 @@ export function createMailAlertBatchDeps(
                         {
                             repository: marketArticles,
                             getTreasury: getFreshTreasuryRates,
+                            loadPreviousTreasury: date =>
+                                loadPreviousTreasury(marketArticles, date),
                             revalidate: sessionDate =>
                                 revalidateMarketArticle(sessionDate),
                         },

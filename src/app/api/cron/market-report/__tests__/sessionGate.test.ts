@@ -8,6 +8,7 @@ import {
     isPreopenWindow,
     sessionClockAt,
     sessionGate,
+    waitsForOfficialClose,
 } from '../sessionGate';
 
 const utc = (iso: string): number => Date.parse(iso);
@@ -64,43 +65,42 @@ describe('sessionGate: 시각', () => {
     const gateAt = (iso: string) =>
         sessionGate(sessionClockAt(utc(iso)), null).kind;
 
-    it('EDT 20:19 UTC(16:19 ET)는 너무 이르다', () => {
-        expect(gateAt('2026-07-15T20:19:00Z')).toBe('too_early');
-    });
-
-    it('EDT 20:20 UTC(16:20 ET)부터 쓴다', () => {
-        expect(gateAt('2026-07-15T20:20:00Z')).toBe('go');
-    });
-
-    it('EST 20:20 UTC(15:20 ET)는 너무 이르다', () => {
-        expect(gateAt('2026-12-09T20:20:00Z')).toBe('too_early');
-    });
-
-    it('EST 21:19 UTC는 이르고 21:20 UTC부터 쓴다', () => {
+    it('EDT는 20:40 UTC(16:40 ET)부터 쓰고 1분 전은 이르다', () => {
         expect([
-            gateAt('2026-12-09T21:19:00Z'),
-            gateAt('2026-12-09T21:20:00Z'),
+            gateAt('2026-07-15T20:39:00Z'),
+            gateAt('2026-07-15T20:40:00Z'),
         ]).toEqual(['too_early', 'go']);
     });
 
-    it('서머타임이 시작된 첫 월요일(3월 9일)에는 20:20 UTC가 이미 16:20 ET다', () => {
+    it('EST 20:45 UTC(15:45 ET)는 너무 이르다', () => {
+        expect(gateAt('2026-12-09T20:45:00Z')).toBe('too_early');
+    });
+
+    it('EST는 21:40 UTC(16:40 ET)부터 쓴다', () => {
         expect([
-            gateAt('2026-03-06T20:20:00Z'),
-            gateAt('2026-03-09T20:20:00Z'),
+            gateAt('2026-12-09T21:39:00Z'),
+            gateAt('2026-12-09T21:40:00Z'),
         ]).toEqual(['too_early', 'go']);
     });
 
-    it('서머타임이 끝난 첫 월요일(11월 2일)에는 20:20 UTC가 다시 15:20 ET다', () => {
+    it('서머타임이 시작된 첫 월요일(3월 9일)에는 20:45 UTC가 이미 16:45 ET다', () => {
         expect([
-            gateAt('2026-10-30T20:20:00Z'),
-            gateAt('2026-11-02T20:20:00Z'),
+            gateAt('2026-03-06T20:45:00Z'),
+            gateAt('2026-03-09T20:45:00Z'),
+        ]).toEqual(['too_early', 'go']);
+    });
+
+    it('서머타임이 끝난 첫 월요일(11월 2일)에는 20:45 UTC가 다시 15:45 ET다', () => {
+        expect([
+            gateAt('2026-10-30T20:45:00Z'),
+            gateAt('2026-11-02T20:45:00Z'),
         ]).toEqual(['go', 'too_early']);
     });
 
-    it('반장일은 13:20 ET(18:20 UTC)부터 쓴다', () => {
+    it('반장일은 13:40 ET(18:40 UTC)부터 쓴다', () => {
         expect([
-            gateAt('2026-11-27T18:19:00Z'),
-            gateAt('2026-11-27T18:20:00Z'),
+            gateAt('2026-11-27T18:39:00Z'),
+            gateAt('2026-11-27T18:40:00Z'),
         ]).toEqual(['too_early', 'go']);
     });
 });
@@ -131,7 +131,7 @@ describe('sessionGate: 휴장', () => {
 });
 
 describe('sessionGate: 기존 행', () => {
-    const clock = sessionClockAt(utc('2026-12-09T21:30:00Z'));
+    const clock = sessionClockAt(utc('2026-12-09T21:45:00Z'));
 
     it('행이 없으면 첫 시도다', () => {
         expect(sessionGate(clock, null)).toEqual({ kind: 'go', attempts: 0 });
@@ -173,11 +173,30 @@ describe('sessionGate: 기존 행', () => {
 });
 
 describe('isFinalTick', () => {
-    it('22시대 tick만 마지막이다', () => {
-        expect([
-            isFinalTick(utc('2026-12-09T21:20:00Z')),
-            isFinalTick(utc('2026-12-09T22:20:00Z')),
-        ]).toEqual([false, true]);
+    it('22:55 UTC tick만 마지막이다(22:45는 아직 한 번 남았다)', () => {
+        expect(
+            [
+                '2026-12-09T21:55:00Z',
+                '2026-12-09T22:45:00Z',
+                '2026-12-09T22:54:00Z',
+                '2026-12-09T22:55:00Z',
+                '2026-12-09T22:57:00Z',
+                '2026-12-09T23:55:00Z',
+            ].map(iso => isFinalTick(utc(iso)))
+        ).toEqual([false, false, false, true, true, false]);
+    });
+});
+
+describe('waitsForOfficialClose', () => {
+    it('22시(UTC) 전의 tick만 공식 종가를 기다린다', () => {
+        expect(
+            [
+                '2026-12-09T20:45:00Z',
+                '2026-12-09T21:55:00Z',
+                '2026-12-09T22:20:00Z',
+                '2026-12-09T22:55:00Z',
+            ].map(iso => waitsForOfficialClose(utc(iso)))
+        ).toEqual([true, true, false, false]);
     });
 });
 

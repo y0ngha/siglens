@@ -47,6 +47,7 @@ import {
     fetchNaverIndexInvestorFlow,
     fetchNaverKospi200Futures,
 } from '@/shared/api/naver/naverIndexMarket';
+import { getYahooPriceAt } from '@/shared/api/yahoo/yahooPriceAt';
 import { KR_ARTICLE_SECTOR_ETFS } from '@/shared/config/dashboard-tickers-kr';
 import { KR_DASHBOARD_SCOPE } from '@/shared/config/dashboardScope';
 import { isMarketReportNarrativeEnabled } from '@/shared/config/marketArticle';
@@ -73,6 +74,7 @@ import {
 import { collectKrPreopenSnapshot } from './collectKrPreopenSnapshot';
 import { ASIA_INDEX_PROVIDER_SYMBOLS, toAsiaIndexRows } from './krAsiaIndices';
 import { isQuotedOnKstDate } from './krMarketExtras';
+import { krSessionCloseMs } from './krTradingDays';
 import { loadKrTreasury } from './krTreasury';
 import {
     OVERNIGHT_INDEX_PROVIDER_SYMBOLS,
@@ -142,6 +144,8 @@ export function createKrMarketReportDeps(
     const { db } = getDatabaseClient();
     const repository = new DrizzleMarketArticleRepository(db);
     const provider = marketDataProviderFor('kr');
+    const readFxAtKrClose = (date: string): Promise<number | null> =>
+        getYahooPriceAt(FX_PROVIDER_SYMBOL, new Date(krSessionCloseMs(date)));
     const ingestKrNews = () =>
         ingestMarketNewsCategory('kr', {
             analyzeLimit: INGEST_ANALYZE_LIMIT,
@@ -301,6 +305,7 @@ export function createKrMarketReportDeps(
         collectClose: input =>
             collectKrCloseSnapshot(input, {
                 ingestKrNews,
+                readFxAtKrClose,
                 getMarketSummary: async (): Promise<KrQuotedSummary> => {
                     const { provider: recording, quotedAtBySymbol } =
                         recordQuoteTimes(provider);
@@ -350,6 +355,7 @@ export function createKrMarketReportDeps(
         collectPreopen: input =>
             collectKrPreopenSnapshot(input, {
                 ingestKrNews,
+                readFxAtKrClose,
                 getFxQuote: () => provider.getQuote(FX_PROVIDER_SYMBOL),
                 getCalendar: anchor =>
                     readFreshCalendar(anchor, 'KR', 'market-report-kr'),

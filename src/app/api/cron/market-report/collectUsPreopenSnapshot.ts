@@ -20,6 +20,7 @@ import {
     etDayWallMs,
     isoDateOfEtDay,
     previousTradingEtDay,
+    previousTradingIsoDate,
 } from '@/shared/api/market/usSessionClock';
 import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
@@ -36,6 +37,7 @@ import {
     toCalendarRow,
     toSources,
 } from './collectUsCloseSnapshot';
+import { keepsDayChange, type ReadPreviousClose } from './confirmDayChange';
 import { usOptionExpiryField } from './optionExpiry';
 
 /**
@@ -134,6 +136,8 @@ export interface PreopenCollectDeps {
         symbols: readonly string[],
         now: Date
     ): Promise<Map<string, FuturesQuote | null>>;
+    /** 선물의 당일 등락률을 검산할 직전 일봉. 던지지 않는다. */
+    readPreviousClose: ReadPreviousClose;
     /**
      * 프리마켓 체결 시세. 못 읽은 심볼은 `null`이다(던지지 않는다). 프리마켓이 아니면 전부 `null`이라 글에는 특징 종목이 없다.
      */
@@ -220,6 +224,25 @@ function toFuturesRows(
             row === null ? [future.missingKey] : []
         ),
     };
+}
+
+/** 당일 등락률이 일봉과 어긋나는 선물을 `null`로 바꾼다(그 줄은 `missing`에 오른다). */
+async function dropMismatchedFutures(
+    quotes: ReadonlyMap<string, FuturesQuote | null>,
+    sessionDate: string,
+    read: ReadPreviousClose
+): Promise<Map<string, FuturesQuote | null>> {
+    const previousTradingDate = previousTradingIsoDate(sessionDate);
+    const checked = await Promise.all(
+        [...quotes].map(async ([symbol, quote]) => {
+            const keep = await keepsDayChange(
+                { symbol, quote, sessionDate, previousTradingDate },
+                read
+            );
+            return [symbol, keep ? quote : null] as const;
+        })
+    );
+    return new Map(checked);
 }
 
 /** 체결 시각이 읽히고 `PREMARKET_MAX_AGE_MS` 안이다. 미래 시각(시계 어긋남)은 신선한 것으로 본다. */
@@ -382,7 +405,14 @@ export async function collectUsPreopenSnapshot(
             ? found
             : null;
 
-    const futures = toFuturesRows(futuresQuotes, input.now.getTime());
+    const futures = toFuturesRows(
+        await dropMismatchedFutures(
+            futuresQuotes,
+            input.sessionDate,
+            deps.readPreviousClose
+        ),
+        input.now.getTime()
+    );
     if (futures.rows.length === 0)
         throw new Error('[market-report] index futures quotes unavailable');
 

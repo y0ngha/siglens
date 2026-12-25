@@ -3,6 +3,7 @@ import { BoundedBodyTooLargeError } from '@/shared/lib/readBoundedBody';
 import { runWithRenderBudget } from '@/shared/lib/renderBudget';
 import {
     fetchTreasuryGovCurve,
+    fetchTreasuryGovRowBefore,
     fetchTreasuryGovSnapshot,
     parseTreasuryGovCsv,
     parseTreasuryGovCurve,
@@ -356,5 +357,62 @@ describe('fetchTreasuryGovCurve', () => {
         await expect(fetchTreasuryGovCurve(OCT)).rejects.toBeInstanceOf(
             TreasuryGovHttpError
         );
+    });
+});
+
+describe('fetchTreasuryGovRowBefore', () => {
+    beforeEach(() => {
+        fetchSpy.mockClear();
+        vi.stubGlobal('fetch', fetchSpy);
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    const csv = (...rows: string[]) =>
+        new Response(['Date,"2 Yr","10 Yr"', ...rows].join('\n'), {
+            status: 200,
+            headers: CSV_HEADERS,
+        });
+
+    it('날짜보다 앞선 행 중 가장 최근 것이다(그날 행은 빼고 행 순서는 믿지 않는다)', async () => {
+        fetchSpy.mockResolvedValueOnce(
+            csv(
+                '12/07/2026,4.0,4.3',
+                '12/09/2026,4.2,4.5',
+                '12/08/2026,4.1,4.4'
+            )
+        );
+
+        expect(await fetchTreasuryGovRowBefore('2026-12-09')).toEqual({
+            date: '2026-12-08',
+            year2: 4.1,
+            year10: 4.4,
+        });
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+        expect(fetchSpy.mock.calls.map(([url]) => url)).toContain(
+            treasuryGovCsvUrl(2026)
+        );
+    });
+
+    it('1월 첫 행의 앞 행은 전년도 CSV에서 읽는다', async () => {
+        fetchSpy
+            .mockResolvedValueOnce(csv('01/04/2027,4.2,4.6'))
+            .mockResolvedValueOnce(
+                csv('12/31/2026,4.1,4.5', '12/30/2026,4.0,4.4')
+            );
+
+        expect((await fetchTreasuryGovRowBefore('2027-01-04'))?.date).toBe(
+            '2026-12-31'
+        );
+        expect(fetchSpy).toHaveBeenLastCalledWith(
+            treasuryGovCsvUrl(2026),
+            expect.anything()
+        );
+    });
+
+    it('1월이 아닌데 앞선 행이 없으면 전년도로 가리지 않고 null', async () => {
+        fetchSpy.mockResolvedValueOnce(csv('03/02/2026,4.0,4.3'));
+
+        expect(await fetchTreasuryGovRowBefore('2026-03-02')).toBeNull();
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
     });
 });

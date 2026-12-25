@@ -286,10 +286,9 @@ at the call site.
 #### FF-3 — Names, parameters and options say what the code does now
 
 - **Stale names.** When an implementation changes shape (an HTTP call becomes a Server Action, a module is moved, a vendor is replaced), rename
-  the function, type, key and file to match. ❌ `fetchBars` (no longer a fetch) → ✅ `getBarsAction`. ❌ a service key named after a
-  vendor that no longer applies → ✅ a key naming the concept (`DATABASE`).
+  the function, type, key and file to match.
 - **Shared mechanisms.** When a module starts serving a second cause, rename it to the shared concept and keep cause-specific helpers
-  named per cause. ❌ `buildFmpDegradedRevalidate` once a database outage shares it → ✅ `buildDegradedRevalidate`.
+  named per cause.
 - **Parameter names across a call chain.** The same logical value keeps the same name in the public interface and in the implementation.
   A mapping hidden between two names invites off-by-one-style misreadings.
 - **Option names state the consequence.** A parameter that aborts or throws must name the consequence, not the check.
@@ -382,7 +381,7 @@ const PANEL_AXIS_OFFSET_CLASS = 'lg:right-60';
 
 - Related data keyed by the same dimension belongs in one structure. ❌ `CONFIG = { level: [...], icon: [...] }` plus
   `TOOLTIP = { level: [...], text: [...] }` → ✅ `BADGE_DATA = { level: [{ icon, tooltip }, ...] }`. Adding a level then touches one constant.
-- Constants with different purposes or owners go into separate modules. ❌ SEO metadata and legal disclaimers in one file → ✅ one module each.
+- Constants with different purposes or owners go into separate modules.
 
 <a id="FF-9"></a>
 

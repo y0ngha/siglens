@@ -11,10 +11,18 @@ const mocks = vi.hoisted(() => ({
     getAssetInfoStatic: vi.fn(),
     findLatestShareable: vi.fn(),
     resolveTierOnly: vi.fn(),
+    refreshCloseTreasury: vi.fn(),
+    fetchTreasuryGovRowBefore: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('next-intl/server', () => ({ getTranslations: vi.fn() }));
+vi.mock('@/app/api/cron/market-report/refreshCloseTreasury', () => ({
+    refreshCloseTreasury: mocks.refreshCloseTreasury,
+}));
+vi.mock('@/shared/api/treasury/treasuryGovClient', () => ({
+    fetchTreasuryGovRowBefore: mocks.fetchTreasuryGovRowBefore,
+}));
 vi.mock('@/shared/db/client', () => ({
     getDatabaseClient: vi.fn(() => ({ db: mocks.db })),
 }));
@@ -87,8 +95,10 @@ import {
     type Bar,
     type BarsData,
 } from '@y0ngha/siglens-core';
+import { marketArticleRecord } from '@/__tests__/fixtures/marketArticleFixtures';
 import { loadSymbolFearGreedSources } from '@/app/api/cron/mail-alert/collectAlertSources';
 import { createMailAlertBatchDeps } from '@/app/api/cron/mail-alert/createMailAlertDeps';
+import type { RefreshTreasuryDeps } from '@/app/api/cron/market-report/refreshCloseTreasury';
 import { DrizzlePriceAlertRepository } from '@/entities/mail-alert/api';
 import { MS_PER_SECOND, SECONDS_PER_DAY } from '@/shared/config/time';
 import type { KeyedEmailDispatcher } from '@/shared/email/types';
@@ -346,6 +356,38 @@ describe('createMailAlertBatchDeps', () => {
             { time: 1 },
         ]);
         expect(mocks.loadBarsData).toHaveBeenCalledWith('PLTR', '1Day');
+    });
+
+    it('마감 글 국채를 새로 고칠 때 전일 값은 재무부 표에서 새 기준일 바로 앞 행이다', async () => {
+        const previousRows: unknown[] = [];
+        mocks.refreshCloseTreasury.mockImplementation(
+            async (refreshDeps: RefreshTreasuryDeps, article: unknown) => {
+                previousRows.push(
+                    await refreshDeps.loadPreviousTreasury('2026-12-09')
+                );
+                return { outcome: 'current', article };
+            }
+        );
+        mocks.fetchTreasuryGovRowBefore.mockResolvedValue({
+            date: '2026-12-08',
+            year2: 4.1,
+            year10: 4.3,
+        });
+
+        await createMailAlertBatchDeps(
+            's',
+            dispatcher
+        ).sources.refreshMarketWrapTreasury?.(
+            marketArticleRecord(),
+            new Date('2026-12-09T22:05:00Z')
+        );
+
+        expect(previousRows).toEqual([
+            expect.objectContaining({ asOf: '2026-12-08', year10: 4.3 }),
+        ]);
+        expect(mocks.fetchTreasuryGovRowBefore).toHaveBeenCalledWith(
+            '2026-12-09'
+        );
     });
 
     it('공포탐욕 판독은 시장별 허브 캐시의 기록을 읽는다', async () => {

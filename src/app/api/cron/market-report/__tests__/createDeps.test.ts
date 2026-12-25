@@ -22,6 +22,9 @@ const mocks = vi.hoisted(() => ({
     loadAfterHoursChangePct: vi.fn(),
     loadEarningsOutcomes: vi.fn(),
     fetchTreasuryGovCurve: vi.fn(),
+    fetchTreasuryGovRowBefore: vi.fn(),
+    getYahooMacroQuotes: vi.fn(),
+    getYahooMacroDailyCloses: vi.fn(),
     fetchFredSeries: vi.fn(),
     listFedRemarkRows: vi.fn(),
 }));
@@ -77,6 +80,11 @@ vi.mock('@/entities/market-summary/api/latestMarketBriefing', () => ({
 }));
 vi.mock('@/shared/api/treasury/treasuryGovClient', () => ({
     fetchTreasuryGovCurve: mocks.fetchTreasuryGovCurve,
+    fetchTreasuryGovRowBefore: mocks.fetchTreasuryGovRowBefore,
+}));
+vi.mock('@/shared/api/yahoo/yahooMacroSource', () => ({
+    getYahooMacroQuotes: mocks.getYahooMacroQuotes,
+    getYahooMacroDailyCloses: mocks.getYahooMacroDailyCloses,
 }));
 vi.mock('@/shared/api/fred/fredClient', () => ({
     fetchFredSeries: mocks.fetchFredSeries,
@@ -125,6 +133,7 @@ const COLLECT_INPUT = {
     earlyClose: false,
     closeAtMs: Date.parse('2026-12-09T21:00:00Z'),
     now: NOW,
+    waitForOfficialClose: true,
 };
 
 function collectDeps() {
@@ -447,56 +456,161 @@ describe('createMarketReportDeps', () => {
         });
     });
 
-    it('VIX 기간구조는 9일물·3개월물을 야후 시세로 수집 시각 기준으로 읽는다', async () => {
-        mocks.getYahooChartQuotes.mockResolvedValue(
-            new Map([
-                [
-                    '^VIX9D',
-                    {
-                        price: 14.236,
-                        changePct: -3.214,
-                        timeIso: '2026-12-09T21:15:00.000Z',
-                    },
-                ],
-                ['^VIX3M', null],
-            ])
-        );
+    it('VIX 기간구조는 9일물·3개월물을 야후 시세로 수집 시각 기준으로 반올림 없이 읽는다', async () => {
+        const quotes = new Map([['^VIX9D', null]]);
+        mocks.getYahooChartQuotes.mockResolvedValue(quotes);
         const deps = collectDeps();
 
-        const rows = await deps.getVolatilityTerm(NOW);
+        const result = await deps.getVolatilityTerm(NOW);
 
-        expect(rows).toEqual([
-            {
-                symbol: '^VIX9D',
-                nameKo: 'VIX 9일물',
-                price: 14.24,
-                changePct: -3.21,
-                asOf: '2026-12-09T21:15:00.000Z',
-            },
-        ]);
+        expect(result).toBe(quotes);
         expect(mocks.getYahooChartQuotes).toHaveBeenCalledWith(
             ['^VIX9D', '^VIX3M'],
             NOW
         );
     });
 
-    it('직전 국채 값은 직전 발행 글의 스냅샷에서 가져온다', async () => {
-        mocks.findPreviousPublished.mockResolvedValue({
-            data: buildUsCloseSnapshot({ sessionDate: '2026-12-08' }),
+    it('공식 종가는 야후 차트 시세로 수집 시각 기준으로 읽는다', async () => {
+        const quotes = new Map();
+        mocks.getYahooChartQuotes.mockResolvedValue(quotes);
+        const deps = collectDeps();
+
+        expect(await deps.getOfficialQuotes(['^GSPC', 'XLK'])).toBe(quotes);
+        expect(mocks.getYahooChartQuotes).toHaveBeenCalledWith(
+            ['^GSPC', 'XLK'],
+            NOW
+        );
+    });
+
+    it('직전 국채는 재무부 표에서 새 기준일 바로 앞 행을 읽는다', async () => {
+        mocks.fetchTreasuryGovRowBefore.mockResolvedValue({
+            date: '2026-12-08',
+            year2: 4.1,
+            year10: 4.3,
         });
         const deps = collectDeps();
 
-        const previous = await deps.loadPreviousTreasury('2026-12-09');
-
-        expect(previous?.asOf).toBe('2026-12-09');
-        expect(mocks.findPreviousPublished).toHaveBeenCalledWith('2026-12-09');
+        expect(await deps.loadPreviousTreasury('2026-12-09')).toEqual({
+            asOf: '2026-12-08',
+            year2: 4.1,
+            year10: 4.3,
+            prevYear2: null,
+            prevYear10: null,
+            source: 'us-treasury',
+        });
+        expect(mocks.fetchTreasuryGovRowBefore).toHaveBeenCalledWith(
+            '2026-12-09'
+        );
+        expect(mocks.findPreviousPublished).not.toHaveBeenCalled();
     });
 
-    it('직전 발행 글이 없으면 직전 국채도 없다', async () => {
-        mocks.findPreviousPublished.mockResolvedValue(null);
-        const deps = collectDeps();
+    it.each([
+        ['던지면', () => Promise.reject(new Error('gov'))],
+        ['행이 없으면', () => Promise.resolve(null)],
+    ])(
+        '재무부 표가 %s 직전 발행 글 값을 바로 앞 거래일 것일 때만 쓴다',
+        async (_label, official) => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            mocks.fetchTreasuryGovRowBefore.mockImplementation(official);
+            const stored = (asOf: string) => ({
+                data: {
+                    treasury: {
+                        ...buildUsCloseSnapshot().treasury,
+                        asOf,
+                    },
+                },
+            });
+            const deps = collectDeps();
 
-        expect(await deps.loadPreviousTreasury('2026-12-09')).toBeNull();
+            mocks.findPreviousPublished.mockResolvedValue(stored('2026-12-08'));
+            const adjacent = await deps.loadPreviousTreasury('2026-12-09');
+            mocks.findPreviousPublished.mockResolvedValue(stored('2026-12-07'));
+            const older = await deps.loadPreviousTreasury('2026-12-09');
+            mocks.findPreviousPublished.mockResolvedValue(null);
+            const none = await deps.loadPreviousTreasury('2026-12-09');
+
+            expect([adjacent?.asOf, older, none]).toEqual([
+                '2026-12-08',
+                null,
+                null,
+            ]);
+            expect(mocks.findPreviousPublished).toHaveBeenCalledWith(
+                '2026-12-09'
+            );
+            warn.mockRestore();
+        }
+    );
+
+    describe('당일 등락률 검산용 직전 일봉', () => {
+        const DAILY = {
+            timeZone: 'America/New_York',
+            rows: [
+                { date: '2026-12-08', close: 58, high: null, low: null },
+                { date: '2026-12-09', close: 59, high: null, low: null },
+            ],
+        };
+
+        it('지수류는 자기 일봉에서 세션 날짜 앞의 마지막 봉을 읽는다', async () => {
+            mocks.getYahooMacroDailyCloses.mockResolvedValue(DAILY);
+            const deps = collectDeps();
+
+            expect(
+                await deps.readPreviousClose('^NDX', '2026-12-09')
+            ).toMatchObject({ date: '2026-12-08', close: 58 });
+            expect(mocks.getYahooMacroDailyCloses).toHaveBeenCalledWith('^NDX');
+            expect(mocks.getYahooMacroQuotes).not.toHaveBeenCalled();
+        });
+
+        it('연속 선물은 지금 가리키는 월물의 일봉을 읽는다', async () => {
+            mocks.getYahooMacroQuotes.mockResolvedValue(
+                new Map([['CL=F', { contractSymbol: 'CLF27.NYM' }]])
+            );
+            mocks.getYahooMacroDailyCloses.mockResolvedValue(DAILY);
+            const deps = collectDeps();
+
+            await deps.readPreviousClose('CL=F', '2026-12-09');
+
+            expect(mocks.getYahooMacroQuotes).toHaveBeenCalledWith(['CL=F']);
+            expect(mocks.getYahooMacroDailyCloses).toHaveBeenCalledWith(
+                'CLF27.NYM'
+            );
+        });
+
+        it('금은 Yahoo 금 선물의 등락률을 읽고, 못 읽으면 null이다', async () => {
+            const quote = { price: 3646.7, changePct: 0.78, timeIso: null };
+            const deps = collectDeps();
+            mocks.getYahooChartQuotes.mockResolvedValueOnce(
+                new Map([['GC=F', quote]])
+            );
+            const read = await deps.readGoldDayChange();
+            mocks.getYahooChartQuotes.mockResolvedValueOnce(
+                new Map([['GC=F', null]])
+            );
+            const failed = await deps.readGoldDayChange();
+
+            expect([read, failed]).toEqual([0.78, null]);
+            expect(mocks.getYahooChartQuotes).toHaveBeenCalledWith(
+                ['GC=F'],
+                NOW
+            );
+        });
+
+        it('월물을 모르면 일봉을 읽지 않고 null이고, 읽기가 던져도 null이다', async () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            mocks.getYahooMacroQuotes.mockResolvedValue(new Map());
+            const deps = collectDeps();
+
+            const noContract = await deps.readPreviousClose(
+                'NG=F',
+                '2026-12-09'
+            );
+            mocks.getYahooMacroDailyCloses.mockRejectedValue(new Error('y'));
+            const failed = await deps.readPreviousClose('^NDX', '2026-12-09');
+
+            expect([noContract, failed]).toEqual([null, null]);
+            expect(mocks.getYahooMacroDailyCloses).toHaveBeenCalledTimes(1);
+            warn.mockRestore();
+        });
     });
 
     it('제목은 한국어 제목 네임스페이스의 번역으로 만든다', async () => {

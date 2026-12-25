@@ -2,11 +2,12 @@
 #
 # infra/aws/24-market-report-cron.sh — 미국 장 마감 글(`/market/daily`) 생성 스케줄 (멱등)
 #
-# `PATCH /api/cron/market-report`를 EventBridge classic Rule → API Destination으로 평일 20:20·21:20·22:20 UTC에
+# `PATCH /api/cron/market-report`를 EventBridge classic Rule → API Destination으로 평일 20~22시(UTC) 매시 20분·45분·55분에
 # 호출한다. EventBridge는 UTC만 지원하고 미국 마감은 서머타임(EDT)에 20:00 UTC, 표준시(EST)에 21:00 UTC라서,
-# 규칙은 하나(`cron(20 20-22 ? * MON-FRI *)`)로 두 계절을 모두 덮는다. 어느 tick이 마감 + 20분 이후인지는 라우트의
+# 규칙은 하나(`cron(20,45,55 20-22 ? * MON-FRI *)`)로 두 계절을 모두 덮는다. 어느 tick이 마감 + 40분 이후인지는 라우트의
 # `sessionGate`가 ET 벽시계로 판정하고, 끝난 세션·휴장일·너무 이른 tick은 아무것도 하지 않고 끝난다.
-# 마지막 시(22)는 `sessionGate.ts`의 `FINAL_TICK_UTC_HOUR`와 같아야 한다(하루 마지막 tick에서 `no_row` 알림이 나간다).
+# 마지막 tick(22:55)은 `sessionGate.ts`의 `FINAL_TICK_UTC_HOUR`·`FINAL_TICK_UTC_MINUTE`와 같아야 한다(하루 마지막 tick에서
+# `no_row` 알림이 나가고, 지수 공식 종가를 더 기다리지 않는다).
 # 20~22 UTC는 DeepSeek 피크 요금 구간 밖이다.
 #
 # 장 시작 전 글(`MARKET_PREOPEN_ENABLED`, 기본 꺼짐)은 두 번째 규칙(`siglens-market-report-us-preopen`,
@@ -91,11 +92,11 @@ log "role $ROLE_NAME ready ($ROLE_ARN)"
 ensure_cron_connection "$REGION" "$CRON_SECRET"
 ensure_api_destination "$REGION" "$DESTINATION_NAME" "$ENDPOINT" "$CONNECTION_ARN"
 
-### 4) Rule + target — 평일 20:20·21:20·22:20 UTC ###
+### 4) Rule + target — 평일 20~22시(UTC) 매시 20분·45분·55분 ###
 aws events put-rule --name "$RULE_NAME" \
-  --schedule-expression "cron(20 20-22 ? * MON-FRI *)" \
+  --schedule-expression "cron(20,45,55 20-22 ? * MON-FRI *)" \
   --state ENABLED --region "$REGION" >/dev/null
-log "rule $RULE_NAME ready (MON-FRI at :20 past 20, 21, 22 UTC)"
+log "rule $RULE_NAME ready (MON-FRI at :20, :45 and :55 past 20, 21, 22 UTC)"
 
 aws events put-targets --rule "$RULE_NAME" --region "$REGION" \
   --targets "[{\"Id\":\"market-report\",\"Arn\":\"$DEST_ARN\",\"RoleArn\":\"$ROLE_ARN\",\"HttpParameters\":{\"HeaderParameters\":{},\"QueryStringParameters\":{},\"PathParameterValues\":[]}}]" \
@@ -146,8 +147,8 @@ aws events put-targets --rule "$KR_PREOPEN_LATE_RULE_NAME" --region "$REGION" \
 log "target wired: $KR_PREOPEN_LATE_RULE_NAME -> $KR_DESTINATION_NAME"
 
 ### 5) 로그 메트릭 필터 (알람은 07-alarms.sh의 `siglens-p2` 점수 알람이 합산 평가) ###
-# `[market-report] run failed`는 `handleLeasedCron`이 수집·작성·저장 단계의 던짐을 기록하는 문구다(고정). 하루 최대
-# 세 번 불리는 크론이라 한 번의 실패는 다음 tick이 재시도하므로 가중치를 낮게 두고, 운영자 메일(첫 실패 1회,
+# `[market-report] run failed`는 `handleLeasedCron`이 수집·작성·저장 단계의 던짐을 기록하는 문구다(고정). 하루 여러
+# 번 불리는 크론이라 한 번의 실패는 다음 tick이 재시도하므로 가중치를 낮게 두고, 운영자 메일(첫 실패 1회,
 # 마지막 tick까지 글 없음, 이틀 연속 표만 나감)이 사람을 부른다. ASCII 접두만 필터에 쓴다(14-kr-tickers-cron.sh와 같은 근거).
 put_filter() {
   aws logs put-metric-filter --log-group-name "$LOG_GROUP" \

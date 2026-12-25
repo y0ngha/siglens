@@ -10,7 +10,22 @@ import { dashboardCacheTtlSeconds } from '@/shared/api/market/dashboardCacheTtl'
 import { createCacheConfigFingerprint } from '@/shared/cache/configFingerprint';
 import { getOrSetCache } from '@/shared/cache/getOrSetCache';
 import type { DashboardScope } from '@/shared/config/dashboardScope';
+import { SECONDS_PER_MINUTE } from '@/shared/config/time';
 import { shouldCacheMarketSummary } from '../lib/shouldCacheMarketSummary';
+import {
+    closedUsSession,
+    overlayOfficialClose,
+    type ClosedUsSession,
+    type SettledSummary,
+} from './officialSummaryClose';
+import { overlaySeoulFx } from './seoulFxOverlay';
+
+/**
+ * 저장하는 값을 만드는 방식의 판. 올리면 옛 코드가 쓴 엔트리를 읽지 않는다. 2: 마감 뒤 미국 지수·섹터를 공식 종가로
+ * 덮고(옛 엔트리는 마감 직전에 멈춘 FMP 값이 다음 개장까지 남는다) 한국의 원/달러를 서울 마감 기준으로 맞춘다. 확정 여부(`settled`)도 함께
+ * 저장한다.
+ */
+const SUMMARY_VALUES_VERSION = 2;
 
 /**
  * config(지수+섹터 ETF 목록) fingerprint — cache 키에 박아 config 변경 시 캐시를
@@ -24,6 +39,7 @@ import { shouldCacheMarketSummary } from '../lib/shouldCacheMarketSummary';
 export function marketSummaryConfigFingerprint(scope: DashboardScope): string {
     return createCacheConfigFingerprint(
         JSON.stringify({
+            valuesVersion: SUMMARY_VALUES_VERSION,
             marketIndices: scope.indices,
             sectorEtfs: scope.sectorEtfs,
         })
@@ -38,8 +54,24 @@ function marketSummaryCacheKey(scope: DashboardScope): string {
     return `market:summary:${scope.id}:${marketSummaryConfigFingerprint(scope)}`;
 }
 
+/** 확정하지 못한 값의 TTL(10분). 다음 개장까지 두면 마감 직전에 멈춘 값이 밤새 남는다. */
+const UNSETTLED_RETRY_SECONDS = 10 * SECONDS_PER_MINUTE;
+
 /** 시장 요약은 bars 일봉 TTL 정책을 재사용 — 실제 timeframe과 무관한 placeholder. */
 const SUMMARY_TTL_TIMEFRAME = '1Day' as const satisfies Timeframe;
+
+/** 공급자 시세를 시황 글과 같은 기준으로 확정한다. 확정할 것이 없는 시장·시각이면 그대로다. */
+async function settleSummary(
+    scope: DashboardScope,
+    summary: MarketSummaryData,
+    closed: ClosedUsSession | null,
+    now: Date
+): Promise<SettledSummary> {
+    if (scope.id === 'kr') return overlaySeoulFx(summary, now);
+    if (closed !== null && closed.secondsUntilOfficial === undefined)
+        return overlayOfficialClose(summary, closed.closeAtMs, now);
+    return { summary, settled: true };
+}
 
 /**
  * 대시보드 시장 요약(지수 + 섹터 ETF 현재 시세)을 cache→provider로 가져온다.
@@ -52,6 +84,12 @@ const SUMMARY_TTL_TIMEFRAME = '1Day' as const satisfies Timeframe;
  *      이 정책은 timeframe과 무관하므로 placeholder('1Day')를 전달한다. getOrSetCache가
  *      get→fetch→set과 Redis 미설정/장애 시 graceful fallback을 담당한다.
  *
+ * **마감 뒤(미국만)**: 마감 뒤 `OFFICIAL_CLOSE_DELAY_MINUTES`까지는 종가가 굳지 않아 그 시각에 만료되게 TTL을 줄이고,
+ * 그 뒤(저녁·주말·개장 전)에는 지수·섹터 행을 Yahoo 공식 종가로 덮는다(`officialSummaryClose`). 지수 하나라도 못 덮었으면
+ * `UNSETTLED_RETRY_SECONDS`만 두고 다시 읽는다. 장중은 그대로다.
+ *
+ * **한국의 원/달러**: 서울 장 마감(15:30 KST) 기준 등락률로 바꾼다(`seoulFxOverlay`). 못 바꿨으면 마찬가지로 다시 읽는다.
+ *
  * quote가 0인 종목이 하나라도 있는 번들(부분 실패 포함)은 캐시하지 않는다
  * (`allQuotesPresent` 가드) — transient 장애를 TTL 동안 굳히지 않도록(barsDataCache
  * 빈봉 caution과 동일). 0은 FMP fetch 실패 신호이며, 클라이언트는 같은 기준으로
@@ -61,20 +99,36 @@ export const getCachedMarketSummary = cache(
     async (
         provider: MarketDataProvider,
         scope: DashboardScope
-    ): Promise<MarketSummaryData> =>
-        getOrSetCache(
+    ): Promise<MarketSummaryData> => {
+        const now = new Date();
+        const ttl = dashboardCacheTtlSeconds(
+            scope.id,
+            SUMMARY_TTL_TIMEFRAME,
+            now
+        );
+        const closed = closedUsSession(scope.id, now);
+        const { summary } = await getOrSetCache<SettledSummary>(
             marketSummaryCacheKey(scope),
-            dashboardCacheTtlSeconds(
-                scope.id,
-                SUMMARY_TTL_TIMEFRAME,
-                new Date()
-            ),
-            () =>
-                getMarketSummary(
-                    provider,
-                    [...scope.indices],
-                    [...scope.sectorEtfs]
+            ({ settled }) =>
+                Math.min(
+                    ttl,
+                    settled
+                        ? (closed?.secondsUntilOfficial ?? ttl)
+                        : UNSETTLED_RETRY_SECONDS
                 ),
-            summary => shouldCacheMarketSummary(scope, summary)
-        )
+            async () =>
+                settleSummary(
+                    scope,
+                    await getMarketSummary(
+                        provider,
+                        [...scope.indices],
+                        [...scope.sectorEtfs]
+                    ),
+                    closed,
+                    now
+                ),
+            value => shouldCacheMarketSummary(scope, value.summary)
+        );
+        return summary;
+    }
 );

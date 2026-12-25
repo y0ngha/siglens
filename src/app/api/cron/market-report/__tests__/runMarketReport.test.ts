@@ -11,9 +11,9 @@ import { runMarketReport, type MarketReportDeps } from '../runMarketReport';
 import { LONG_NARRATIVE } from './fixtures/narratives';
 
 const TITLE = '12월 9일 미국 증시 마감: S&P 500 보합, 나스닥 0.16% 상승';
-/** 수요일 16:30 ET(EST). 마감 + 30분이라 쓴다. */
-const GO_NOW = new Date('2026-12-09T21:30:00Z');
-const FINAL_TICK_NOW = new Date('2026-12-09T22:20:00Z');
+/** 수요일 16:45 ET(EST). 마감 + 45분이라 쓴다. */
+const GO_NOW = new Date('2026-12-09T21:45:00Z');
+const FINAL_TICK_NOW = new Date('2026-12-09T22:55:00Z');
 const live = (): boolean => false;
 
 function record(
@@ -171,11 +171,11 @@ describe('runMarketReport: 게이트', () => {
         }).toEqual({ result: { skipped: 'holiday' }, reads: 0, collected: 0 });
     });
 
-    it('마감 + 20분 전에는 DB를 읽지 않고 끝난다', async () => {
+    it('마감 + 40분 전에는 DB를 읽지 않고 끝난다', async () => {
         const s = setup();
 
         const result = await runMarketReport(s.deps, {
-            now: new Date('2026-12-09T21:19:00Z'),
+            now: new Date('2026-12-09T21:39:00Z'),
             isDeadlineReached: live,
         });
 
@@ -321,6 +321,38 @@ describe('runMarketReport: 표만 내는 작성기(S4)', () => {
         );
     });
 
+    it.each([
+        ['21:55(따라잡기)에는 실패한 글을 다시 쓰지 않는다', '21:55', false],
+        ['22:20에는 다시 쓴다', '22:20', true],
+        ['22:55(마지막)에는 다시 쓴다', '22:55', true],
+    ])('%s', async (_label, time, retried) => {
+        const s = setup({ existing: record('failed', 1) });
+
+        const result = await runMarketReport(s.deps, {
+            now: new Date(`2026-12-09T${time}:00Z`),
+            isDeadlineReached: live,
+        });
+
+        expect(s.collect).toHaveBeenCalledTimes(retried ? 1 : 0);
+        expect(result).toMatchObject(
+            retried ? { attempts: 2 } : { skipped: 'retry_later' }
+        );
+    });
+
+    it('21:55에도 행이 없는 세션은 쓴다', async () => {
+        const s = setup();
+
+        const result = await runMarketReport(s.deps, {
+            now: new Date('2026-12-09T21:55:00Z'),
+            isDeadlineReached: live,
+        });
+
+        expect(result).toMatchObject({
+            sessionDate: '2026-12-09',
+            attempts: 1,
+        });
+    });
+
     it('수집에는 세션 날짜와 마감 시각을 넘긴다', async () => {
         const s = setup();
 
@@ -331,7 +363,21 @@ describe('runMarketReport: 표만 내는 작성기(S4)', () => {
             earlyClose: false,
             closeAtMs: Date.parse('2026-12-09T21:00:00Z'),
             now: GO_NOW,
+            waitForOfficialClose: true,
         });
+    });
+
+    it('22시(UTC) tick의 수집은 공식 종가를 더 기다리지 않는다', async () => {
+        const s = setup();
+
+        await runMarketReport(s.deps, {
+            now: new Date('2026-12-09T22:20:00Z'),
+            isDeadlineReached: live,
+        });
+
+        expect(s.collect).toHaveBeenCalledWith(
+            expect.objectContaining({ waitForOfficialClose: false })
+        );
     });
 
     it('직전 글은 유사도 창보다 하나 많이 읽는다', async () => {

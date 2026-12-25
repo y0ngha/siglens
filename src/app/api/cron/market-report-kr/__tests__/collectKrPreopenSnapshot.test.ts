@@ -49,6 +49,9 @@ const FLOWS: NaverIndexInvestorFlow[] = [
     },
 ];
 
+/** 직전 서울 마감의 원/달러. 현재 1452.3은 이보다 0.31% 높다. */
+const FX_PREVIOUS = 1447.8;
+
 const FUTURES: NaverKospi200Futures = {
     price: 819.05,
     changePct: 1.98,
@@ -113,6 +116,7 @@ function makeDeps(
     return {
         ingestKrNews: vi.fn().mockResolvedValue({ status: 'ok' }),
         getFxQuote: vi.fn().mockResolvedValue(FX),
+        readFxAtKrClose: vi.fn().mockResolvedValue(FX_PREVIOUS),
         getCalendar: vi.fn().mockResolvedValue([
             event({}),
             event({ event: 'Low Thing', impact: 'Low' }),
@@ -711,5 +715,40 @@ describe('collectKrPreopenSnapshot: 잠정 실적', () => {
 
         expect('provisionalEarnings' in snapshot).toBe(false);
         expect(snapshot.missing).toContain('todayEarnings');
+    });
+});
+
+describe('collectKrPreopenSnapshot: 원/달러', () => {
+    beforeEach(() => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('지금 가격을 공급자 등락률이 아니라 직전 거래일 마감과 견준다', async () => {
+        const readFxAtKrClose = vi.fn().mockResolvedValue(1438);
+
+        const snapshot = await collectKrPreopenSnapshot(
+            INPUT,
+            makeDeps({ readFxAtKrClose })
+        );
+
+        expect(snapshot.fx[0]).toMatchObject({
+            price: 1452.3,
+            changePct: 0.99,
+        });
+        expect(readFxAtKrClose.mock.calls).toEqual([['2026-12-10']]);
+    });
+
+    it('직전 마감 값을 못 읽으면 환율 행을 빼고 missing에 적는다', async () => {
+        const snapshot = await collectKrPreopenSnapshot(
+            INPUT,
+            makeDeps({ readFxAtKrClose: vi.fn().mockResolvedValue(null) })
+        );
+
+        expect({ fx: snapshot.fx, missing: snapshot.missing }).toEqual({
+            fx: [],
+            missing: ['fx'],
+        });
     });
 });

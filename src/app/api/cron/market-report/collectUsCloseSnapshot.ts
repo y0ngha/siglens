@@ -30,13 +30,20 @@ import {
 import type { MarketIssueRecord } from '@/entities/market-issue/model';
 import type { MarketNewsRow } from '@/entities/market-news/model';
 import type { LatestMarketBriefing } from '@/entities/market-summary/api/latestMarketBriefing';
+import {
+    applyOfficialCloses,
+    applyOfficialSummary,
+    type OfficialCloseRows,
+} from '@/entities/market-summary/lib/officialClose';
 import { NAVER_NEWS_SOURCE_LABEL } from '@/entities/news-article/lib/toNaverNewsItem';
 import {
     etDayWallMs,
     isoDateOfEtDay,
     nextTradingEtDay,
     previousTradingEtDay,
+    previousTradingIsoDate,
 } from '@/shared/api/market/usSessionClock';
+import type { YahooChartQuote } from '@/shared/api/yahoo/yahooChartQuote';
 import { GOLD_SYMBOL } from '@/shared/config/marketArticle';
 import { MS_PER_DAY, MS_PER_SECOND } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
@@ -44,6 +51,12 @@ import { roundTo2Decimals } from '@/shared/lib/roundTo2Decimals';
 import { buildSnapshotActiveIssues } from './buildSnapshotActiveIssues';
 import { buildSnapshotExpectations } from './buildSnapshotExpectations';
 import { buildSnapshotRemarks } from './buildSnapshotRemarks';
+import {
+    agreesOnGoldChange,
+    keepsDayChange,
+    type DayChangeCheck,
+    type ReadPreviousClose,
+} from './confirmDayChange';
 import { MARKET_ARTICLE_MACRO_ASSETS } from './macroAssets';
 import { usOptionExpiryField } from './optionExpiry';
 import {
@@ -54,7 +67,7 @@ import {
     type ReadMacroNearest,
 } from './readMacroAtClose';
 import { selectSnapshotNews } from './selectSnapshotNews';
-import { VOLATILITY_TERM_SERIES } from './volatilityTerm';
+import { VOLATILITY_TERM_SERIES, toVolatilityTermRows } from './volatilityTerm';
 
 /** 스냅샷에 싣는 기사 수 상한(plan §1-1). */
 export const SNAPSHOT_NEWS_LIMIT = 25;
@@ -70,8 +83,18 @@ export interface CollectDeps {
     getMarketSummary(): Promise<MarketSummaryData>;
     getQuote(symbol: string): Promise<MarketQuote | null>;
     getTreasury(): Promise<FreshTreasuryRates | null>;
-    /** `sessionDate`보다 앞선 마지막 발행 글의 국채 값(전일 대비 계산용). */
-    loadPreviousTreasury(sessionDate: string): Promise<SnapshotTreasury | null>;
+    /** `date`(새 금리의 기준일) 바로 앞에 공표된 국채 값(전일 대비 계산용). 모르면 `null`. */
+    loadPreviousTreasury(date: string): Promise<SnapshotTreasury | null>;
+    /**
+     * 지수·섹터·대형주의 Yahoo 시세(공식 종가). 한 번에 모아 부른다. 못 읽은 심볼은 `null`이거나 맵에 없다.
+     */
+    getOfficialQuotes(
+        symbols: readonly string[]
+    ): Promise<ReadonlyMap<string, YahooChartQuote | null>>;
+    /** Yahoo만 주는 행의 당일 등락률을 검산할 직전 일봉. 던지지 않는다. */
+    readPreviousClose: ReadPreviousClose;
+    /** 금의 당일 등락률을 견줄 Yahoo 금 선물의 등락률(%). 못 읽으면 `null`이고 던지지 않는다. */
+    readGoldDayChange(): Promise<number | null>;
     getCalendar(anchorEt: string): Promise<EconomicCalendarEventWithAnalysis[]>;
     resolveEventLabels(
         events: readonly EconomicCalendarEventWithAnalysis[]
@@ -125,10 +148,12 @@ export interface CollectDeps {
      */
     getStockMoves?(): Promise<QuoteRow[]>;
     /**
-     * VIX 9일물·3개월물 마감 시세(`VOLATILITY_TERM_SERIES`, 읽은 줄만). 읽기 실패나 빠진 줄은 글을 막지 않고 `missing`에
+     * VIX 9일물·3개월물 마감 시세(`VOLATILITY_TERM_SERIES`)의 반올림 전 원값. 읽기 실패나 빠진 줄은 글을 막지 않고 `missing`에
      * `volatilityTerm`으로 적는다. 없으면(생략) 기간구조 없이 쓴다.
      */
-    getVolatilityTerm?(now: Date): Promise<QuoteRow[]>;
+    getVolatilityTerm?(
+        now: Date
+    ): Promise<ReadonlyMap<string, YahooChartQuote | null>>;
 }
 
 export interface CollectInput {
@@ -138,6 +163,8 @@ export interface CollectInput {
     /** 이 세션 마감 시각(epoch ms). 브리핑·금 시세의 신선도를 이 시각에 비춘다. */
     closeAtMs: number;
     now: Date;
+    /** 지수의 공식 종가가 아직 없으면 던져서 다음 tick을 기다린다. `false`면 FMP 값으로라도 쓴다. */
+    waitForOfficialClose: boolean;
 }
 
 export function etDayOf(date: string): number {
@@ -167,6 +194,20 @@ export function toQuoteRows(
         }));
 }
 
+function logOfficialRows(
+    { unconfirmed, mismatched }: OfficialCloseRows<unknown>,
+    label: string
+): void {
+    if (unconfirmed.length > 0)
+        console.warn(
+            `[market-report] official close unconfirmed (${label}), keeping FMP: ${unconfirmed.join(', ')}`
+        );
+    if (mismatched.length > 0)
+        console.error(
+            `[market-report] official close mismatch (${label}), rows dropped: ${mismatched.map(row => row.detail).join(', ')}`
+        );
+}
+
 /** 선택 단계의 결과: 읽은 값과, 못 읽었을 때 `missing`에 적을 항목 이름(읽었으면 빈 배열). */
 export interface Optional<T> {
     value: T;
@@ -188,6 +229,38 @@ export async function optional<T>(
         );
         return { value: fallback, missing: [label] };
     }
+}
+
+/**
+ * 일봉과 견줄 수 있는 자산. 원/달러·비트코인은 하루 경계가 달라 견주지 않는다.
+ *
+ * 나스닥 100은 지수지만 공식 종가로 바꾸지 않는다: 마감 슬롯도 Yahoo 값이라 이미 공식 종가다(2026-12-14~24 아홉 세션 모두 일별
+ * 종가와 같았다).
+ */
+const DAY_CHECKED_ASSETS: readonly string[] = [
+    '^NDX',
+    'CL=F',
+    'NG=F',
+    'DX-Y.NYB',
+];
+
+/** 당일 등락률이 일봉과 어긋나는 자산의 마감 슬롯을 뺀다(그 자산은 `missing`에 오른다). */
+async function dropMismatchedAssets(
+    macro: MacroAtClose,
+    keeps: (symbol: string, quote: DayChangeCheck['quote']) => Promise<boolean>
+): Promise<MacroAtClose> {
+    const dropped = await Promise.all(
+        DAY_CHECKED_ASSETS.map(async symbol => {
+            const row = macro.current.get(symbol);
+            return (await keeps(symbol, row)) ? null : symbol;
+        })
+    );
+    return {
+        ...macro,
+        current: new Map(
+            [...macro.current].filter(([symbol]) => !dropped.includes(symbol))
+        ),
+    };
 }
 
 /**
@@ -333,6 +406,10 @@ export function toSources(
  * FOMC와 CPI·고용의 시장 기대)를 더한다: 시장 기대 화면과 같은 모델에서 뽑고, 못 읽거나 싣을 줄이 없으면 `null`과
  * `missing`의 `expectations`다. 활성 공개 이슈(`activeIssues`, 최대 3건)는 있을 때만 싣는 선택 필드다.
  *
+ * 지수·섹터·대형주는 공식 종가로 바꿔 싣는다(`officialCloseOf`). 지수의 공식 종가가 아직 없으면 `waitForOfficialClose`인
+ * 동안은 던진다. Yahoo만 주는 행은 당일 등락률을 일봉으로 검산하고 금은 두 출처의 등락률을 견줘, 어긋나면 뺀다
+ * (`confirmDayChange.ts`).
+ *
  * 시세(지수·섹터)가 하나도 없으면 던진다(SERVER.md#SA-18: 빈 결과는 "자료 없음"이 아니라 실패). 나머지(금, 국채, 캘린더,
  * 뉴스, 브리핑 등)는 못 받아도 글을 막지 않는다 — 못 받은 항목 이름을 `missing`에 적어 글이 그 부분을 "없다"고
  * 거짓 서술하지 않게 한다. 던지면 호출부가 행을 남기지 않고 다음 tick이 다시 시도한다.
@@ -448,19 +525,36 @@ export async function collectUsCloseSnapshot(
         optional<QuoteRow[]>('stockMoves', [], async () =>
             deps.getStockMoves === undefined ? [] : deps.getStockMoves()
         ),
-        optional<QuoteRow[]>('volatilityTerm', [], async () =>
-            deps.getVolatilityTerm === undefined
-                ? []
-                : deps.getVolatilityTerm(input.now)
+        optional<ReadonlyMap<string, YahooChartQuote | null>>(
+            'volatilityTerm',
+            new Map(),
+            async () =>
+                deps.getVolatilityTerm === undefined
+                    ? new Map()
+                    : deps.getVolatilityTerm(input.now)
         ),
     ]);
     const treasuryCurve = curveResult.value;
     const inflationLinked = inflationLinkedResult.value;
-    const stockMoves = stockMovesResult.value;
-    const volatilityTerm = volatilityTermResult.value;
+    const fmpStockMoves = stockMovesResult.value;
     const activeIssues = buildSnapshotActiveIssues(activeIssuesResult.value);
     const todayEarnings = earningsResult.value;
     const goldQuote = goldResult.value;
+    const previousCloseDay = previousTradingEtDay(etDay);
+    const previousTradingDate = previousTradingIsoDate(input.sessionDate);
+    const keeps = (
+        symbol: string,
+        quote: DayChangeCheck['quote']
+    ): Promise<boolean> =>
+        keepsDayChange(
+            {
+                symbol,
+                quote,
+                sessionDate: input.sessionDate,
+                previousTradingDate,
+            },
+            deps.readPreviousClose
+        );
     const freshTreasury = treasuryResult.value;
     const calendar = calendarResult.value;
     // 브리핑·다이제스트는 선택 재료다 — 못 읽어도 "없다"고 서술할 일이 없어 그 결과의 `missing`은 싣지 않는다.
@@ -472,19 +566,67 @@ export async function collectUsCloseSnapshot(
             ? null
             : buildSnapshotExpectations(expectationsResult.value, input.now);
 
-    const indices = toQuoteRows(summary.indices);
-    const sectors = toQuoteRows(summary.sectors);
+    const officialQuotes = await deps
+        .getOfficialQuotes([
+            ...summary.indices.map(row => row.fmpSymbol),
+            ...summary.sectors.map(row => row.symbol),
+            ...fmpStockMoves.map(row => row.symbol),
+        ])
+        .catch((error: unknown): ReadonlyMap<string, YahooChartQuote> => {
+            console.error(
+                '[market-report] official quotes unavailable:',
+                redactDbErrorForLog(error)
+            );
+            return new Map();
+        });
+    const official = {
+        quotes: officialQuotes,
+        closeAtMs: input.closeAtMs,
+        keepMismatched: false,
+    };
+    const { indices: officialIndices, sectors: officialSectors } =
+        applyOfficialSummary(summary, official);
+    // 지수 종가는 글의 뼈대다. 아직 굳지 않았으면 다음 tick이 다시 읽는다. 더 기다리지 않는 tick에서는 확인 못 한 행을
+    // FMP 값으로 두고 어긋난 행은 뺀다.
+    const notReady = [
+        ...officialIndices.unconfirmed,
+        ...officialIndices.mismatched.map(row => row.symbol),
+    ];
+    if (input.waitForOfficialClose && notReady.length > 0)
+        throw new Error(
+            `[market-report] official close not ready: ${notReady.join(', ')}`
+        );
+    const officialStocks = applyOfficialCloses(fmpStockMoves, {
+        ...official,
+        read: row => row,
+        write: (row, price, changePct, quote) => ({
+            ...row,
+            price: roundTo2Decimals(price),
+            changePct: roundTo2Decimals(changePct),
+            asOf: quote.timeIso,
+        }),
+        isIndex: false,
+    });
+    logOfficialRows(officialIndices, 'indices');
+    logOfficialRows(officialSectors, 'sectors');
+    logOfficialRows(officialStocks, 'stocks');
+    const stockMoves = officialStocks.rows;
+
+    const indices = toQuoteRows(officialIndices.rows);
+    const sectors = toQuoteRows(officialSectors.rows);
     if (indices.length === 0 || sectors.length === 0)
         throw new Error('[market-report] index or sector quotes unavailable');
 
-    // 마감 슬롯은 지수·금·새 자산 모두의 같은 시각 비교에 쓴다. 못 읽으면 값만 빠지고 글은 나간다.
+    // 마감 슬롯은 금·새 자산의 같은 시각 비교에 쓴다. 못 읽으면 값만 빠지고 글은 나간다. 지수는 13:00에 끝나는 조기 마감일에만
+    // 읽는다: 정규 마감일의 "같은 시각"은 종가끼리의 비교라 당일 등락률과 같은 뜻인데, 슬롯의 지수는 마감 직전에 멈춘 FMP
+    // 값이라 같은 뜻의 숫자가 0.05%p쯤 다르게 둘 실린다.
     const macroResult = await optional<MacroAtClose | null>('macro', null, () =>
         readMacroAtClose(
             deps.readMacroNearest,
             [
                 ...MARKET_ARTICLE_MACRO_ASSETS.map(asset => asset.symbol),
                 GOLD_SYMBOL,
-                ...indices.flatMap(row => {
+                ...(input.earlyClose ? indices : []).flatMap(row => {
                     const instrument = macroInstrumentOf(row.symbol);
                     return instrument === null ? [] : [instrument];
                 }),
@@ -502,7 +644,11 @@ export async function collectUsCloseSnapshot(
     const goldUsable =
         goldQuote !== null &&
         goldQuote.price > 0 &&
-        (goldAsOfMs === null || goldAsOfMs >= input.closeAtMs);
+        (goldAsOfMs === null || goldAsOfMs >= input.closeAtMs) &&
+        agreesOnGoldChange(
+            goldQuote.changesPercentage,
+            await deps.readGoldDayChange()
+        );
     const goldRows: QuoteRow[] = goldUsable
         ? [
               {
@@ -517,7 +663,9 @@ export async function collectUsCloseSnapshot(
               },
           ]
         : [];
-    const macroAssetRows = toMacroAssetRows(macro);
+    const macroAssetRows = toMacroAssetRows(
+        macro === null ? null : await dropMismatchedAssets(macro, keeps)
+    );
     const assets: QuoteRow[] =
         macro === null
             ? goldRows
@@ -530,11 +678,26 @@ export async function collectUsCloseSnapshot(
             ? indices
             : indices.map(row => withSameTimeChange(row, macro));
 
+    // VIX 두 만기는 반올림 전 값으로 일봉과 견준 뒤에 행으로 만든다.
+    const termQuotes = volatilityTermResult.value;
+    const checkedTerm = new Map(
+        await Promise.all(
+            [...termQuotes].map(
+                async ([symbol, quote]) =>
+                    [
+                        symbol,
+                        (await keeps(symbol, quote)) ? quote : null,
+                    ] as const
+            )
+        )
+    );
+    const volatilityTerm = toVolatilityTermRows(checkedTerm);
+
     const previousTreasury =
         freshTreasury === null
             ? null
             : await deps
-                  .loadPreviousTreasury(input.sessionDate)
+                  .loadPreviousTreasury(freshTreasury.treasury.date)
                   .catch((error: unknown) => {
                       console.error(
                           '[market-report] previous treasury unavailable:',
@@ -574,7 +737,6 @@ export async function collectUsCloseSnapshot(
               }
             : null;
 
-    const previousCloseDay = previousTradingEtDay(etDay);
     const previousCloseMs =
         previousCloseDay === null
             ? input.closeAtMs - MS_PER_DAY

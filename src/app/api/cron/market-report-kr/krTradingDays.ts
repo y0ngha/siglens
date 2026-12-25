@@ -1,6 +1,7 @@
 import { optionExpiryKindOn } from '@/entities/market-article/lib/optionExpiry';
 import type { OptionExpiryKind } from '@/entities/market-article/model';
 import { KR_EQUITY_SESSION } from '@/shared/api/market/sessionSpecFor';
+import { MS_PER_MINUTE } from '@/shared/config/time';
 import { addUtcIsoDays } from '@/shared/lib/isoDate';
 import {
     isTradingDate,
@@ -40,4 +41,11 @@ export function krOptionExpiryField(date: string): {
 /** 한국 세션 날짜 `date`(KST) **직전** 거래일. */
 export function previousKrTradingDate(date: string): string {
     return previousSessionDate(SPEC, date);
+}
+
+/** 거래일 `date`(KST)의 정규장 마감 시각(epoch ms). 수능일처럼 늦게 닫는 날은 그 마감이다. */
+export function krSessionCloseMs(date: string): number {
+    const noon = new Date(`${date}T12:00:00+09:00`);
+    const closeMinute = SPEC.closeMinuteFor?.(noon) ?? SPEC.closeMinute;
+    return Date.parse(`${date}T00:00:00+09:00`) + closeMinute * MS_PER_MINUTE;
 }

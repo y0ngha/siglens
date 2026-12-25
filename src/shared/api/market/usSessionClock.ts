@@ -94,6 +94,14 @@ export function previousTradingEtDay(etDay: number): number | null {
     return null;
 }
 
+/** `date`(`YYYY-MM-DD`, ET) **보다 앞선** 가장 가까운 거래일. 탐색 상한 안에 없으면 `null`. */
+export function previousTradingIsoDate(date: string): string | null {
+    const previous = previousTradingEtDay(
+        Math.floor(Date.parse(`${date}T00:00:00Z`) / MS_PER_DAY)
+    );
+    return previous === null ? null : isoDateOfEtDay(previous);
+}
+
 /**
  * `etDay` **보다 뒤의** 가장 가까운 거래일의 ET 날 번호. 탐색 상한 안에 없으면 `null`.
  * 다음 세션 일정(실적·배당락·경제 지표)이 어느 날을 가리킬지 정할 때 쓴다 — 금요일 마감 글의 "다음 거래일"은

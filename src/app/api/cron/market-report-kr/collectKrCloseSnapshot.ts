@@ -39,6 +39,7 @@ import {
     toQuoteRows,
     toSources,
 } from '../market-report/collectUsCloseSnapshot';
+import { toCloseFxRows, type ReadFxAtKrClose } from './krFxChange';
 import {
     isQuotedOnKstDate,
     toCloseFuturesRows,
@@ -76,6 +77,8 @@ export interface KrQuotedSummary {
 export interface KrCloseCollectDeps {
     /** 한국 시장 뉴스(네이버)를 먼저 적재한다. 실패해도 수집은 이어진다. */
     ingestKrNews(): Promise<unknown>;
+    /** 장 마감 시각의 원/달러. 이 세션과 직전 세션 것을 읽는다. */
+    readFxAtKrClose: ReadFxAtKrClose;
     /** 코스피·코스닥·원/달러와 KODEX 섹터 ETF 시세(야후)와 시세 시각. 실패한 종목은 0으로 채워져 온다. */
     getMarketSummary(): Promise<KrQuotedSummary>;
     /** 코스피·코스닥 투자자별 순매수(네이버 증권, 억원). 실패는 던져도 된다 — 글을 막지 않고 `missing`에 적는다. */
@@ -260,7 +263,11 @@ export async function collectKrCloseSnapshot(
     const indices = quoteRows.filter(
         row => KR_ARTICLE_INDEX_SYMBOLS.has(row.symbol) && isCurrent(row)
     );
-    const fx = toFxRows(quoteRows);
+    const fx = await toCloseFxRows(
+        toFxRows(quoteRows),
+        input.sessionDate,
+        deps.readFxAtKrClose
+    );
     const sectors = toQuoteRows(summary.sectors)
         .map(withQuoteTime)
         .filter(isCurrent);

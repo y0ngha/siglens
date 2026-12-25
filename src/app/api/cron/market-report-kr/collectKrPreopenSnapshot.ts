@@ -31,6 +31,7 @@ import {
     toSources,
 } from '../market-report/collectUsCloseSnapshot';
 import { KR_FX_NAME, KR_FX_SYMBOL } from './collectKrCloseSnapshot';
+import { toPreopenFxRows, type ReadFxAtKrClose } from './krFxChange';
 import { toInvestorFlowRows, toPreopenFuturesRows } from './krMarketExtras';
 import { krOptionExpiryField, previousKrTradingDate } from './krTradingDays';
 
@@ -40,8 +41,10 @@ const KRX_CLOSE_MS_OFFSET = 15 * MS_PER_HOUR + 30 * MS_PER_MINUTE;
 /** 이 크론이 읽는 값의 출처. 실제 구현은 `createDeps.ts`, 테스트는 가짜를 넣는다. */
 export interface KrPreopenCollectDeps {
     ingestKrNews(): Promise<unknown>;
-    /** 원/달러 현재 시세와 전일 종가 대비 등락률. 못 읽으면 `null`. */
+    /** 원/달러 현재 시세. 못 읽으면 `null`. 등락률은 쓰지 않는다(`readFxAtKrClose`로 다시 잰다). */
     getFxQuote(): Promise<MarketQuote | null>;
+    /** 장 마감 시각의 원/달러. 직전 세션 것을 읽는다. */
+    readFxAtKrClose: ReadFxAtKrClose;
     getCalendar(anchor: string): Promise<EconomicCalendarEventWithAnalysis[]>;
     resolveEventLabels(
         events: readonly EconomicCalendarEventWithAnalysis[]
@@ -157,7 +160,11 @@ export async function collectKrPreopenSnapshot(
     const provisionalEarnings = earningsResult.value;
     const activeIssues = buildSnapshotActiveIssues(activeIssuesResult.value);
 
-    const fx = toFxRow(fxResult.value);
+    const fx = await toPreopenFxRows(
+        toFxRow(fxResult.value),
+        input.sessionDate,
+        deps.readFxAtKrClose
+    );
     const usOvernight = overnightResult.value;
     const investorFlows: KrInvestorFlowRow[] = toInvestorFlowRows(
         flowsResult.value,

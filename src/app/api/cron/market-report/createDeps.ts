@@ -42,33 +42,68 @@ import { marketDataProviderFor } from '@/shared/api/market/getMarketDataProvider
 import { isMarketIssuesEnabled } from '@/shared/api/marketIssuesEnabled';
 import { fetchTreasuryGovCurve } from '@/shared/api/treasury/treasuryGovClient';
 import { getYahooChartQuotes } from '@/shared/api/yahoo/yahooChartQuote';
+import {
+    getYahooMacroDailyCloses,
+    getYahooMacroQuotes,
+} from '@/shared/api/yahoo/yahooMacroSource';
 import { RUSSELL_2000 } from '@/shared/config/dashboard-tickers';
 import { US_DASHBOARD_SCOPE } from '@/shared/config/dashboardScope';
+import { isContinuousFuture } from '@/shared/config/macroPulse';
 import {
     isMarketPreopenEnabled,
     isMarketReportNarrativeEnabled,
 } from '@/shared/config/marketArticle';
 import { getDatabaseClient } from '@/shared/db/client';
+import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { notifyOperator } from '@/shared/email/operatorNotifier';
 import { DEFAULT_LOCALE } from '@/shared/i18n/locales';
 import { addUtcIsoDays } from '@/shared/lib/isoDate';
 import { readStockMoves, US_ARTICLE_STOCKS } from './articleStocks';
 import { collectUsCloseSnapshot } from './collectUsCloseSnapshot';
 import { collectUsPreopenSnapshot } from './collectUsPreopenSnapshot';
+import type { DailyClose } from './confirmDayChange';
 import { coreMarketWrapComposer } from './coreMarketWrapComposer';
 import { listFedRemarkRows } from './fedRemarkRows';
 import { dataOnlyComposer } from './marketWrapComposer';
+import { loadPreviousTreasury } from './previousTreasury';
 import { CROSS_KIND_LIMIT } from './publishMarketArticle';
 import { regularChangeIfFresh } from './regularChange';
 import type { MarketReportDeps } from './runMarketReport';
 import { loadInflationLinked, toSnapshotTreasuryCurve } from './usRateExtras';
-import { VOLATILITY_TERM_SERIES, toVolatilityTermRows } from './volatilityTerm';
+import { VOLATILITY_TERM_SERIES } from './volatilityTerm';
 
 /** 일반 뉴스 적재 때 한 번에 AI로 보강할 기사 수(plan §3: `analyzeLimit: 8`). */
 const INGEST_ANALYZE_LIMIT = 8;
 
 /** 발표일 시가 갭을 읽는 일봉 창(일). 연휴가 끼어도 발표일 직전 거래일 봉이 들어온다. */
 const OPEN_GAP_LOOKBACK_DAYS = 7;
+
+/** FMP 금(`GCUSD`)의 등락률과 견줄 Yahoo 금 선물. */
+const YAHOO_GOLD_SYMBOL = 'GC=F';
+
+/**
+ * 당일 등락률을 검산할 직전 일봉. 연속 선물은 일봉이 실시간 가격보다 늦게 다음 월물로 넘어가므로 지금 가리키는 월물의
+ * 일봉을 읽는다. 월물을 모르거나 읽기가 던지면 `null`(확인 못 함)이다.
+ */
+async function readPreviousClose(
+    symbol: string,
+    sessionDate: string
+): Promise<DailyClose | null> {
+    try {
+        const dailySymbol = isContinuousFuture(symbol)
+            ? (await getYahooMacroQuotes([symbol])).get(symbol)?.contractSymbol
+            : symbol;
+        if (!dailySymbol) return null;
+        const daily = await getYahooMacroDailyCloses(dailySymbol);
+        return daily?.rows.filter(row => row.date < sessionDate).at(-1) ?? null;
+    } catch (error) {
+        console.warn(
+            `[market-report] previous close for ${symbol} unavailable:`,
+            redactDbErrorForLog(error)
+        );
+        return null;
+    }
+}
 
 /** 제목 번역자. 카탈로그 키 타입은 next-intl이 정하고 제목 함수는 같은 키 집합을 좁은 시그니처로 받는다. */
 async function titleTranslator(): Promise<ArticleTitleTranslator> {
@@ -125,7 +160,7 @@ function earningsReaders(
  * 세션 도중에 끄면 그 세션은 표만 있는 글(`data_only`, model null)로 닫히고, 그 행이 있으면 "이미 있음"으로 세므로 다시
  * 켜도 재시도하지 않는다.
  *
- * 크론은 20:20~22:20 UTC에 돈다. DeepSeek 피크(UTC 낮 시간대)를 벗어난 시간이라 별도 조정은 두지 않는다.
+ * 크론은 20:20~22:55 UTC에 돈다. DeepSeek 피크(UTC 낮 시간대)를 벗어난 시간이라 별도 조정은 두지 않는다.
  */
 export function createMarketReportDeps(): MarketReportDeps {
     const { db } = getDatabaseClient();
@@ -149,9 +184,18 @@ export function createMarketReportDeps(): MarketReportDeps {
                     ),
                 getQuote: symbol => provider.getQuote(symbol),
                 getTreasury: () => getFreshTreasuryRates(input.now),
-                loadPreviousTreasury: async sessionDate =>
-                    (await repository.findPreviousPublished(sessionDate))?.data
-                        .treasury ?? null,
+                loadPreviousTreasury: date =>
+                    loadPreviousTreasury(repository, date),
+                getOfficialQuotes: symbols =>
+                    getYahooChartQuotes(symbols, input.now),
+                readPreviousClose,
+                readGoldDayChange: async () => {
+                    const quotes = await getYahooChartQuotes(
+                        [YAHOO_GOLD_SYMBOL],
+                        input.now
+                    );
+                    return quotes.get(YAHOO_GOLD_SYMBOL)?.changePct ?? null;
+                },
                 getCalendar: anchorEt =>
                     readFreshCalendar(anchorEt, 'US', 'market-report'),
                 resolveEventLabels: events =>
@@ -203,12 +247,10 @@ export function createMarketReportDeps(): MarketReportDeps {
                             quotedAtMs >= input.closeAtMs,
                         'market-report'
                     ),
-                getVolatilityTerm: async now =>
-                    toVolatilityTermRows(
-                        await getYahooChartQuotes(
-                            VOLATILITY_TERM_SERIES.map(({ symbol }) => symbol),
-                            now
-                        )
+                getVolatilityTerm: now =>
+                    getYahooChartQuotes(
+                        VOLATILITY_TERM_SERIES.map(({ symbol }) => symbol),
+                        now
                     ),
             }),
         buildTitle: async snapshot =>
@@ -250,6 +292,7 @@ export function createMarketReportDeps(): MarketReportDeps {
                                   ])
                               );
                           },
+                          readPreviousClose,
                           getPremarketQuotes: loadPremarketQuotes,
                           getCalendar: anchorEt =>
                               readFreshCalendar(

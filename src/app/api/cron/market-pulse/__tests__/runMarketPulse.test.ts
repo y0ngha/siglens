@@ -189,7 +189,7 @@ describe('runMarketPulse: 장 마감 감시 단계', () => {
 
     afterEach(() => vi.restoreAllMocks());
 
-    it('마감 60분 뒤 tick에 글 행이 없으면 감시가 알리고 결과에 싣는다', async () => {
+    it('마감 90분 뒤 tick에 글 행이 없으면 감시가 알리고 결과에 싣는다', async () => {
         const deps = makeDeps({
             closeWatchdog: {
                 isEnabled: () => true,
@@ -199,7 +199,7 @@ describe('runMarketPulse: 장 마감 감시 단계', () => {
             },
         });
 
-        const result = await run(deps, new Date('2026-12-10T22:05:00Z'));
+        const result = await run(deps, new Date('2026-12-10T22:35:00Z'));
 
         expect(result.watchdog).toEqual({
             status: 'ok',
@@ -248,7 +248,7 @@ describe('runMarketPulse: 장 마감 감시 단계', () => {
             },
         });
 
-        await run(deps, new Date('2026-12-10T22:05:00Z'));
+        await run(deps, new Date('2026-12-10T22:35:00Z'));
 
         expect(order.slice(0, 2)).toEqual(['snapshot', 'watchdog']);
         expect(order).toEqual(
@@ -268,7 +268,7 @@ describe('runMarketPulse: 장 마감 감시 단계', () => {
             },
         });
 
-        const result = await run(deps, new Date('2026-12-10T22:05:00Z'));
+        const result = await run(deps, new Date('2026-12-10T22:35:00Z'));
 
         expect(result.watchdog.status).toBe('failed');
         expect(result.prune.status).toBe('skipped');

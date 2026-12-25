@@ -216,8 +216,8 @@ A new test file keeps only the mocks its own code path executes. Do not carry ov
 
 Use exact matchers when the value is deterministic, avoid compound boolean assertions, and assert every half of an additive guarantee.
 
-- Imprecise matchers (`toBeGreaterThan(0)`, `toBeDefined()`) let 0, 2 and 10 all pass when the count is always 1. ❌ `expect(items.length).toBeGreaterThan(0)` ✅ `expect(items.length).toBe(1)`.
-- `||`/`&&`/ternary inside `expect` passes on several failure modes. ❌ `expect(arg === undefined || arg.force !== true).toBe(true)` ✅ `expect(firstArgs?.[4]).toEqual({ force: false })`.
+- Imprecise matchers (`toBeGreaterThan(0)`, `toBeDefined()`) let 0, 2 and 10 all pass when the count is always 1.
+- `||`/`&&`/ternary inside `expect` passes on several failure modes.
 - Additive behavior (layer A persists, layer B appended) asserts both parts.
 - No `expect` inside an `if`: when the condition is false, the test passes without checking anything.
 - Check that the serialized or compared value can carry the property under test. ❌ `expect(JSON.stringify(result)).not.toContain('boom')` to prove an `Error` is absent (an `Error` serializes to `{}`, so it always passes) ✅ assert on `result` directly (`expect(result).not.toBeInstanceOf(Error)`, or its `message`).
@@ -245,10 +245,8 @@ Period and threshold constants come from the source (`import { RSI_DEFAULT_PERIO
 
 #### TE-4 — Cover both sides of every branch
 
-A new `if (value < THRESHOLD)` branch needs a case for the branch taken and one for not taken, plus values just below and just above the boundary. Mutation-check each new branch (delete or invert it and confirm a test fails) and confirm the test fails for the intended reason, not an unrelated clock or timeout. A new field in a size-budgeted payload is tested against the budget trimmer.
+A new `if (value < THRESHOLD)` branch needs a case for the branch taken and one for not taken, plus values below, at and above the boundary. Mutation-check each new branch (delete or invert it and confirm a test fails) and confirm the test fails for the intended reason, not an unrelated clock or timeout. A new field in a size-budgeted payload is tested against the budget trimmer.
 
-- ❌ Testing `formatImpliedMove(0.04)` for the floor branch with only `value <= 0` cases.
-- ✅ Below-floor, above-floor and exact-boundary cases.
 - A rule stated as a condition on the input's state ("add the follow-up only when the lead is intact") is tested at the boundary where the implemented check and the stated condition disagree: ❌ only a too-long follow-up. ✅ also a clamped lead followed by a short follow-up.
 - A branch that only logs (a new failure log on a non-OK response) is a branch: assert the log call, and give each sibling step the same non-OK case.
 

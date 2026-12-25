@@ -3,7 +3,8 @@ import { MS_PER_DAY, MS_PER_MINUTE } from '@/shared/config/time';
 /**
  * `market-pulse` 크론이 15분마다 저장하는 거시 지표 목록과 보관 정책.
  *
- * FMP로 받는 심볼과 Yahoo(`chart()` 배치)로 받는 심볼을 나눠 둔다 — Yahoo `v7/quote`는 서버에서 401이라 쓰지 않는다.
+ * FMP로 받는 심볼과 Yahoo(`chart()` 배치)로 받는 심볼을 나눠 둔다 — Yahoo `v7/quote`는
+ * 먼저 받는 crumb에 기대, 그 발급이 막히면 전부 실패하므로 쓰지 않는다.
  * 변화 단위는 `macroChangeUnit`이 정한다. 저장하는 `change_pct`는 **모든 지표에서 가격의 % 변화**다 — 금리(`^TNX`, `2YY=F`)도
  * 수익률 자체의 % 변화이지 bp가 아니다(수익률 4.00 → 4.04면 `change_pct`는 1.0). bp 반응은 두 스냅샷의 가격 차이로 계산한다
  * (`reactionWindow`가 가격 차이 × 100을 낸다).
