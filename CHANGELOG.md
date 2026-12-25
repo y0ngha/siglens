@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.141.8](https://github.com/y0ngha/siglens/compare/v0.141.7...v0.141.8) (2026-12-25)
+
+### Bug Fixes
+
+* 한국 마감 글과 시장 화면이 코스피와 코스닥의 확정 종가를 쓰게 한다 ([#1712](https://github.com/y0ngha/siglens/issues/1712)) ([76c1b06](https://github.com/y0ngha/siglens/commit/76c1b06bec918e1d8b643fb4b5eda3581fcf5e13))
+
 ## [0.141.7](https://github.com/y0ngha/siglens/compare/v0.141.6...v0.141.7) (2026-12-25)
 
 ### Bug Fixes
