@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.141.7](https://github.com/y0ngha/siglens/compare/v0.141.6...v0.141.7) (2026-12-25)
+
+### Bug Fixes
+
+* 시황 글과 시장 화면이 확정 종가와 바로 앞 거래일 값을 쓰게 한다 ([#1711](https://github.com/y0ngha/siglens/issues/1711)) ([795c4ec](https://github.com/y0ngha/siglens/commit/795c4ecbbaba9bcf73850a8a3d6f724a27680835))
+* 한국 증시 2027년 휴장일을 추가하고 잘못된 하루를 뺀다 ([#1710](https://github.com/y0ngha/siglens/issues/1710)) ([07420f3](https://github.com/y0ngha/siglens/commit/07420f38809231af38fdbb38d1dd5775d6295319))
+
 ## [0.141.6](https://github.com/y0ngha/siglens/compare/v0.141.5...v0.141.6) (2026-12-25)
 
 ### Bug Fixes
