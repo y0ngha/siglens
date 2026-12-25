@@ -78,12 +78,97 @@ describe('KR_EQUITY_SESSION.closeMinuteFor', () => {
         expect(closeMinuteFor(new Date('2026-08-17T02:00:00Z'))).toBe(0);
     });
 
+    /**
+     * 목록은 손으로 옮긴 리터럴이라, 공휴일 원래 날짜에서 대체공휴일 규칙(「관공서의 공휴일에 관한 규정」 제3조)으로 따로 계산한
+     * 휴장 평일과 견준다. 설·추석은 일요일과 겹칠 때만, 나머지는 토·일 모두 대체공휴일이 생기고, 신정과 현충일은 없다.
+     */
+    it.each([
+        {
+            year: 2026,
+            substituteOnWeekend: [
+                '03-01',
+                '05-01',
+                '05-05',
+                '05-24',
+                '07-17',
+                '08-15',
+                '10-03',
+                '10-09',
+                '12-25',
+            ],
+            lunar: [
+                ['02-16', '02-17', '02-18'],
+                ['09-24', '09-25', '09-26'],
+            ],
+            // 신정, 지방선거, 현충일, KRX 연말 폐장일.
+            asIs: ['01-01', '06-03', '06-06', '12-31'],
+        },
+        {
+            year: 2027,
+            substituteOnWeekend: [
+                '03-01',
+                '05-01',
+                '05-05',
+                '05-13',
+                '07-17',
+                '08-15',
+                '10-03',
+                '10-09',
+                '12-25',
+            ],
+            lunar: [
+                ['02-06', '02-07', '02-08'],
+                ['09-14', '09-15', '09-16'],
+            ],
+            // 신정, 현충일, KRX 연말 폐장일.
+            asIs: ['01-01', '06-06', '12-31'],
+        },
+    ])(
+        '$year년 휴장 평일은 공휴일과 대체공휴일 규칙으로 계산한 날과 같다',
+        ({ year, substituteOnWeekend, lunar, asIs }) => {
+            const at = (monthDay: string) =>
+                Date.parse(`${year}-${monthDay}T03:00:00Z`);
+            const weekday = (ms: number) => new Date(ms).getUTCDay();
+            const isWeekend = (ms: number) => [0, 6].includes(weekday(ms));
+            const holidays = new Set(
+                [...asIs, ...substituteOnWeekend, ...lunar.flat()].map(at)
+            );
+            const nextOpenDay = (ms: number): number => {
+                const next = ms + MS_PER_DAY;
+                return isWeekend(next) || holidays.has(next)
+                    ? nextOpenDay(next)
+                    : next;
+            };
+            const substitutes = [
+                ...substituteOnWeekend.map(at).filter(isWeekend),
+                ...lunar
+                    .flat()
+                    .map(at)
+                    .filter(ms => weekday(ms) === 0),
+            ].map(nextOpenDay);
+            const expected = [...holidays, ...substitutes].filter(
+                ms => !isWeekend(ms)
+            );
+
+            const closed: number[] = [];
+            for (let ms = at('01-01'); ms <= at('12-31'); ms += MS_PER_DAY)
+                if (!isWeekend(ms) && closeMinuteFor(new Date(ms)) === 0)
+                    closed.push(ms);
+
+            const dates = (list: readonly number[]) =>
+                list
+                    .toSorted((a, b) => a - b)
+                    .map(ms => new Date(ms).toISOString().slice(0, 10));
+            expect(dates(closed)).toEqual(dates(expected));
+        }
+    );
+
     it('평범한 평일은 정규 마감분(930 = 15:30 KST)을 반환한다', () => {
         expect(closeMinuteFor(new Date('2026-08-18T02:00:00Z'))).toBe(930);
     });
 
     it('지평선(KR_CALENDAR_HORIZON) 안쪽 마지막 날짜는 경고 없이 정상 처리된다', () => {
-        // KR_CALENDAR_HORIZON(2026-12-31)은 KRX 연말 폐장일이라 0을 반환하는 게 맞다 —
+        // KR_CALENDAR_HORIZON은 그해 KRX 연말 폐장일이라 0을 반환하는 게 맞다 —
         // 이 케이스는 "경고 없이"와 "휴장일 조회가 지평선 폴백보다 먼저 걸린다"를
         // 동시에 못박는다. `date > horizon`이 아니라 `>=`였다면 이 날짜도 경고와 함께
         // 정상 개장으로 새 버렸을 것이다.
@@ -162,23 +247,29 @@ describe('KR_EQUITY_SESSION 특수 거래일', () => {
         vi.restoreAllMocks();
     });
 
-    it.each([['2023-11-16'], ['2024-11-14'], ['2025-11-13'], ['2026-11-19']])(
-        '수능일 %s은 10:00 개장, 16:30 마감',
-        date => {
-            const noonKst = new Date(`${date}T03:00:00Z`);
-            expect(openMinuteFor(noonKst)).toBe(600);
-            expect(closeMinuteFor(noonKst)).toBe(990);
-        }
-    );
+    it.each([
+        ['2023-11-16'],
+        ['2024-11-14'],
+        ['2025-11-13'],
+        ['2026-11-19'],
+        ['2027-11-18'],
+    ])('수능일 %s은 10:00 개장, 16:30 마감', date => {
+        const noonKst = new Date(`${date}T03:00:00Z`);
+        expect(openMinuteFor(noonKst)).toBe(600);
+        expect(closeMinuteFor(noonKst)).toBe(990);
+    });
 
-    it.each([['2023-01-02'], ['2024-01-02'], ['2025-01-02'], ['2026-01-02']])(
-        '연초 첫 거래일 %s은 10:00 개장, 마감은 평소대로 15:30',
-        date => {
-            const noonKst = new Date(`${date}T03:00:00Z`);
-            expect(openMinuteFor(noonKst)).toBe(600);
-            expect(closeMinuteFor(noonKst)).toBe(930);
-        }
-    );
+    it.each([
+        ['2023-01-02'],
+        ['2024-01-02'],
+        ['2025-01-02'],
+        ['2026-01-02'],
+        ['2027-01-04'],
+    ])('연초 첫 거래일 %s은 10:00 개장, 마감은 평소대로 15:30', date => {
+        const noonKst = new Date(`${date}T03:00:00Z`);
+        expect(openMinuteFor(noonKst)).toBe(600);
+        expect(closeMinuteFor(noonKst)).toBe(930);
+    });
 
     /**
      * 지평선을 다음 해로 늘리면서 특수일 표를 잊으면, 그해 첫 거래일·수능일이 조용히 09:00
