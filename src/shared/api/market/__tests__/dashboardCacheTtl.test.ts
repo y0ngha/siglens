@@ -39,4 +39,44 @@ describe('dashboardCacheTtlSeconds', () => {
         expect(raw).toBeGreaterThan(300);
         expect(dashboardCacheTtlSeconds('kr', '1Day', sunday)).toBe(raw);
     });
+
+    describe('한국 마감 직후(지연 시세가 종가에 닿기 전)', () => {
+        /** 2026-12-15(화) 마감은 15:30 KST = 06:30Z. 지연 20분 + 여유 5분 = 25분. */
+        const ttlAt = (iso: string): number =>
+            dashboardCacheTtlSeconds('kr', '1Day', new Date(iso));
+
+        it.each([
+            ['마감 순간', '2026-12-15T06:30:00Z'],
+            ['1분 뒤', '2026-12-15T06:31:00Z'],
+            ['24분 뒤', '2026-12-15T06:54:00Z'],
+            ['25분 직전', '2026-12-15T06:54:59Z'],
+        ])('%s에는 장중 하한(5분)만 둔다', (_label, at) => {
+            expect(ttlAt(at)).toBe(300);
+        });
+
+        it.each([
+            ['25분 뒤', '2026-12-15T06:55:00Z'],
+            ['주말', '2026-12-19T03:00:00Z'],
+            ['다음 개장 전', '2026-12-15T23:00:00Z'],
+        ])('%s에는 다음 개장까지 둔다', (_label, at) => {
+            const now = new Date(at);
+
+            expect(ttlAt(at)).toBe(
+                computeBarsEffectiveTtl('1Day', now, KR_EQUITY_SESSION)
+            );
+            expect(ttlAt(at)).toBeGreaterThan(300);
+        });
+
+        it('수능일은 16:30 마감부터 센다', () => {
+            expect(ttlAt('2026-11-19T07:31:00Z')).toBe(300);
+        });
+
+        it('미국 대시보드는 한국 마감 직후에도 TTL이 그대로다', () => {
+            const now = new Date('2026-12-15T06:31:00Z');
+
+            expect(dashboardCacheTtlSeconds('us', '1Day', now)).toBe(
+                computeBarsEffectiveTtl('1Day', now, US_EQUITY_SESSION)
+            );
+        });
+    });
 });

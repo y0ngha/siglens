@@ -13,6 +13,7 @@ import type { MarketNewsRow } from '@/entities/market-news/model';
 import type {
     NaverIndexInvestorFlow,
     NaverKospi200Futures,
+    NaverIndexClose,
 } from '@/shared/api/naver/naverIndexMarket';
 import {
     collectKrCloseSnapshot,
@@ -207,6 +208,35 @@ const DIGEST: NewsAnalysisResponse = {
     overallSentiment: 'neutral',
 };
 
+/**
+ * 기본 픽스처의 네이버 값: 요약 행과 값이 같아, 덮어도 표의 숫자는 그대로다(덮기는 `officialCloses`를 바꾼 테스트가 본다).
+ * 값의 시각은 요약의 시세 시각과 다른 15:32 KST다.
+ */
+function officialCloses(
+    overrides: Record<string, NaverIndexClose | undefined> = {}
+): ReadonlyMap<string, NaverIndexClose> {
+    const entries: Record<string, NaverIndexClose | undefined> = {
+        KS11: {
+            market: 'KOSPI',
+            price: 2543.21,
+            changePct: 1.2,
+            tradedAt: '2026-12-11T06:32:00.000Z',
+        },
+        KQ11: {
+            market: 'KOSDAQ',
+            price: 812.34,
+            changePct: -0.8,
+            tradedAt: '2026-12-11T06:32:00.000Z',
+        },
+        ...overrides,
+    };
+    return new Map(
+        Object.entries(entries).flatMap(([symbol, close]) =>
+            close === undefined ? [] : [[symbol, close] as const]
+        )
+    );
+}
+
 function makeDeps(
     overrides: Partial<KrCloseCollectDeps> = {}
 ): KrCloseCollectDeps {
@@ -230,6 +260,7 @@ function makeDeps(
             .mockResolvedValue([newsRow(1), newsRow(2), newsRow(3)]),
         readUsOvernight: vi.fn().mockResolvedValue(KR_FIXTURE_US_OVERNIGHT),
         readActiveIssues: vi.fn().mockResolvedValue([]),
+        getOfficialIndexCloses: vi.fn().mockResolvedValue(officialCloses()),
         ...overrides,
     };
 }
@@ -263,14 +294,14 @@ describe('collectKrCloseSnapshot', () => {
                 nameKo: '코스피',
                 price: 2543.21,
                 changePct: 1.2,
-                asOf: '2026-12-11T06:30:00.000Z',
+                asOf: '2026-12-11T06:32:00.000Z',
             },
             {
                 symbol: 'KQ11',
                 nameKo: '코스닥',
                 price: 812.34,
                 changePct: -0.8,
-                asOf: '2026-12-11T06:30:00.000Z',
+                asOf: '2026-12-11T06:32:00.000Z',
             },
         ]);
     });
@@ -602,6 +633,100 @@ describe('collectKrCloseSnapshot', () => {
             );
 
             expect(snapshot.indices.map(row => row.symbol)).toContain('KS11');
+        });
+    });
+
+    describe('코스피·코스닥의 공식 종가', () => {
+        const KOSPI_CLOSE: NaverIndexClose = {
+            market: 'KOSPI',
+            price: 2544.02,
+            changePct: 1.23,
+            tradedAt: '2026-12-11T11:15:00.000Z',
+        };
+        const collectWith = (
+            closes: ReadonlyMap<string, NaverIndexClose>
+        ): ReturnType<typeof collectKrCloseSnapshot> =>
+            collectKrCloseSnapshot(
+                INPUT,
+                makeDeps({
+                    getOfficialIndexCloses: vi.fn().mockResolvedValue(closes),
+                })
+            );
+
+        beforeEach(() => {
+            vi.spyOn(console, 'warn').mockImplementation(() => {});
+        });
+
+        it('지수의 가격·등락률·시각을 네이버 값으로 바꾼다', async () => {
+            const snapshot = await collectWith(
+                officialCloses({ KS11: KOSPI_CLOSE })
+            );
+
+            expect(snapshot.indices[0]).toEqual({
+                symbol: 'KS11',
+                nameKo: '코스피',
+                price: 2544.02,
+                changePct: 1.23,
+                asOf: '2026-12-11T11:15:00.000Z',
+            });
+            expect(console.warn).not.toHaveBeenCalled();
+        });
+
+        it('네이버 값이 없는 지수는 야후 행을 두고 두 값을 경고에 적는다', async () => {
+            const snapshot = await collectWith(
+                officialCloses({ KS11: undefined, KQ11: undefined })
+            );
+
+            expect(snapshot.indices.map(row => [row.price, row.asOf])).toEqual([
+                [2543.21, '2026-12-11T06:30:00.000Z'],
+                [812.34, '2026-12-11T06:30:00.000Z'],
+            ]);
+            expect(console.warn).toHaveBeenCalledWith(
+                '[market-report-kr] official close not confirmed, keeping Yahoo: KS11 yahoo 2543.21 (1.2%) naver none'
+            );
+        });
+
+        it('마감 전 시각의 네이버 값은 쓰지 않는다', async () => {
+            const snapshot = await collectWith(
+                officialCloses({
+                    KS11: {
+                        ...KOSPI_CLOSE,
+                        tradedAt: '2026-12-11T06:29:59.000Z',
+                    },
+                })
+            );
+
+            expect(snapshot.indices[0].price).toBe(2543.21);
+            expect(console.warn).toHaveBeenCalledWith(
+                '[market-report-kr] official close not confirmed, keeping Yahoo: KS11 yahoo 2543.21 (1.2%) naver 2544.02 (1.23%) at 2026-12-11T06:29:59.000Z'
+            );
+        });
+
+        it('1% 넘게 어긋나면 야후 행을 두고 두 값을 에러로 적는다', async () => {
+            const snapshot = await collectWith(
+                officialCloses({ KS11: { ...KOSPI_CLOSE, price: 2600 } })
+            );
+
+            expect(snapshot.indices[0].price).toBe(2543.21);
+            expect(snapshot.missing).toEqual([]);
+            expect(console.error).toHaveBeenCalledWith(
+                '[market-report-kr] official close mismatch, keeping Yahoo: KS11 yahoo 2543.21 (1.2%) naver 2600 (1.23%) at 2026-12-11T11:15:00.000Z'
+            );
+        });
+
+        it('야후 시세가 그 세션의 것이 아닌 지수는 네이버 값이 있어도 싣지 않는다', async () => {
+            const snapshot = await collectKrCloseSnapshot(
+                INPUT,
+                makeDeps({
+                    getMarketSummary: vi
+                        .fn()
+                        .mockResolvedValue(
+                            quotedSummary(SUMMARY, { stale: ['KS11'] })
+                        ),
+                })
+            );
+
+            expect(snapshot.indices.map(row => row.symbol)).toEqual(['KQ11']);
         });
     });
 

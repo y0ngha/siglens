@@ -25,7 +25,7 @@ import {
 
 /**
  * Yahoo를 기다리는 상한. 심볼 15개를 3개씩 부르고 하나가 8초까지 걸릴 수 있어, 상한이 없으면 Yahoo가 멈춘 동안 이미 받아 둔
- * FMP 요약이 40초 붙잡힌다. 넘기면 모든 행이 "확인 못 함"이 된다.
+ * FMP 요약이 40초 붙잡힌다. 넘기면 모든 행이 "확인 못 함"이 된다. 한국 대시보드의 덮기(`krSummaryOverlay`)도 같은 상한을 쓴다.
  */
 export const OVERLAY_BUDGET_MS = 4 * MS_PER_SECOND;
 
@@ -40,8 +40,8 @@ export interface ClosedUsSession {
 }
 
 /**
- * 미국 대시보드이고 정규장이 열려 있지 않으면, 마지막으로 끝난 세션. 장중이거나 다른 시장이면 `null`이다(다른 시장은
- * 야후가 시세 출처거나 24시간 거래라 덮을 종가가 없다).
+ * 미국 대시보드이고 정규장이 열려 있지 않으면, 마지막으로 끝난 세션. 장중이거나 다른 시장이면 `null`이다(한국의 공식 종가는
+ * `krSummaryOverlay`가 따로 덮고, 크립토는 24시간 거래라 덮을 종가가 없다).
  */
 export function closedUsSession(
     scope: DashboardScopeId,
@@ -71,7 +71,10 @@ export function closedUsSession(
 
 export interface SettledSummary {
     summary: MarketSummaryData;
-    /** 지수 줄의 값이 확정됐는가(미국은 공식 종가, 한국은 서울 마감 기준 원/달러). 아니면 호출부가 잠시 뒤 다시 읽는다. */
+    /**
+     * 지수 줄의 값이 확정됐는가(미국은 공식 종가, 한국은 마감 뒤 코스피·코스닥의 공식 종가와 서울 마감 기준 원/달러). 아니면
+     * 호출부가 잠시 뒤 다시 읽는다.
+     */
     settled: boolean;
 }
 

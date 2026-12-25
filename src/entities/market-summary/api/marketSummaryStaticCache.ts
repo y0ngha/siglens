@@ -12,6 +12,7 @@ import { hasAnyQuote } from '../lib/marketSummaryCompleteness';
 import { hasMissingIndexQuote } from '../lib/shouldCacheMarketSummary';
 import {
     getCachedMarketSummary,
+    getCachedProviderSummary,
     marketSummaryConfigFingerprint,
 } from './marketSummaryCache';
 
@@ -27,26 +28,15 @@ function hasSummaryRows(summary: MarketSummaryData): boolean {
     return summary.indices.length + summary.sectors.length > 0;
 }
 
-/**
- * ISR static-safe market summary. getCachedMarketSummary(redis getOrSetCache)를 Next
- * data cache로 감싸 static generate가 no-store fetch에 막히지 않게 한다. revalidate=1h,
- * `market:summary:<scopeId>` tag(`marketSummaryCacheTag`). RSC prefetch 전용(클라는
- * 별도 client action).
- *
- * 태그는 관심사별로 분리한다(`market:summary:<scopeId>` /
- * `sector:signals:<scopeId>` / `market:briefing:<scopeId>`) — 셋이 한 태그를
- * 공유하면 향후 어느 하나를 revalidateTag로 무효화할 때 나머지까지 함께 날아가는
- * 결합(blast-radius)이 생기므로, 정밀 무효화를 위해 분리해 둔다.
- */
-export function getMarketSummaryStatic(
-    scope: DashboardScope
+/** `read`가 읽는 요약을 Next data cache로 감싼다. 두 요약이 한 엔트리를 나눠 쓰지 않게 `variant`를 키에 넣는다. */
+function readSummaryStatic(
+    scope: DashboardScope,
+    read: typeof getCachedMarketSummary,
+    variant: readonly string[] = []
 ): Promise<MarketSummaryData> {
     return unstable_cache(
         async () => {
-            const summary = await getCachedMarketSummary(
-                marketDataProviderFor(scope.id),
-                scope
-            );
+            const summary = await read(marketDataProviderFor(scope.id), scope);
             // provider가 FMP 실패를 0-가격으로 삼키므로, 빌드 중 FMP가 죽었으면 여기서
             // 던져 그 번들을 Data Cache(1h)에 굳히지 않는다 — 굳으면 60초 뒤 재생성도
             // 같은 0-가격을 읽는다. 호출부(loadMarketSignals)가 catch해 degrade한다.
@@ -82,7 +72,32 @@ export function getMarketSummaryStatic(
             'market-summary-static',
             scope.id,
             marketSummaryConfigFingerprint(scope),
+            ...variant,
         ],
         { revalidate: SECONDS_PER_HOUR, tags: [marketSummaryCacheTag(scope)] }
     )();
+}
+
+/**
+ * ISR static-safe market summary. getCachedMarketSummary(redis getOrSetCache)를 Next
+ * data cache로 감싸 static generate가 no-store fetch에 막히지 않게 한다. revalidate=1h,
+ * `market:summary:<scopeId>` tag(`marketSummaryCacheTag`). RSC prefetch 전용(클라는
+ * 별도 client action).
+ *
+ * 태그는 관심사별로 분리한다(`market:summary:<scopeId>` /
+ * `sector:signals:<scopeId>` / `market:briefing:<scopeId>`) — 셋이 한 태그를
+ * 공유하면 향후 어느 하나를 revalidateTag로 무효화할 때 나머지까지 함께 날아가는
+ * 결합(blast-radius)이 생기므로, 정밀 무효화를 위해 분리해 둔다.
+ */
+export function getMarketSummaryStatic(
+    scope: DashboardScope
+): Promise<MarketSummaryData> {
+    return readSummaryStatic(scope, getCachedMarketSummary);
+}
+
+/** `getMarketSummaryStatic`의 공급자 판: 공식 종가로 덮기 전 값이다(`getCachedProviderSummary`). 공개 API의 전체 출시 상태만 쓴다. */
+export function getProviderSummaryStatic(
+    scope: DashboardScope
+): Promise<MarketSummaryData> {
+    return readSummaryStatic(scope, getCachedProviderSummary, ['provider']);
 }

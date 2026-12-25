@@ -179,10 +179,10 @@ turns one log record into two and can trigger log-based metric filters or poison
 
 #### SA-12 — Verify field semantics against known reference events
 
-Do not infer a provider field's meaning (timezone, unit, adjusted vs raw) from field names or from how earlier code
+Do not infer a provider field's meaning (timezone, unit, adjusted vs raw) from its name or how earlier code
 treated it. Check it against an event whose real value is known (a central-bank decision, an exchange close) and
-record the result next to the parsing code. A field assumed to be local wall-clock time that is actually UTC shifts
-every consumer by hours without any error.
+record the result next to the parsing code. UTC read as local wall-clock time shifts every consumer by hours with no
+error. Judge when a value is final from several sessions' stamps, with margin past the latest.
 
 A community-edited source (Wikidata and the like) read as "official" needs the same care: filter statements by end date
 and rank (deprecated out, preferred-only when any preferred exists), and when one key (a ticker) matches more than one

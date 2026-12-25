@@ -7,13 +7,17 @@ const { mockGetMarketSummary, mockRedisGet, mockRedisSet, mockRedisCtor } =
         mockRedisSet: vi.fn(),
         mockRedisCtor: vi.fn(),
     }));
-const { mockTtl, mockGetYahooChartQuotes, mockGetYahooPriceAt } = vi.hoisted(
-    () => ({
-        mockTtl: vi.fn(() => 60),
-        mockGetYahooChartQuotes: vi.fn(),
-        mockGetYahooPriceAt: vi.fn(),
-    })
-);
+const {
+    mockTtl,
+    mockGetYahooChartQuotes,
+    mockGetYahooPriceAt,
+    mockFetchNaverIndexClose,
+} = vi.hoisted(() => ({
+    mockTtl: vi.fn(() => 60),
+    mockGetYahooChartQuotes: vi.fn(),
+    mockGetYahooPriceAt: vi.fn(),
+    mockFetchNaverIndexClose: vi.fn(),
+}));
 
 vi.mock('@/shared/api/yahoo/yahooChartQuote', () => ({
     getYahooChartQuotes: mockGetYahooChartQuotes,
@@ -21,6 +25,10 @@ vi.mock('@/shared/api/yahoo/yahooChartQuote', () => ({
 
 vi.mock('@/shared/api/yahoo/yahooPriceAt', () => ({
     getYahooPriceAt: mockGetYahooPriceAt,
+}));
+
+vi.mock('@/shared/api/naver/naverIndexMarket', () => ({
+    fetchNaverIndexClose: mockFetchNaverIndexClose,
 }));
 
 vi.mock('@y0ngha/siglens-core', async () => ({
@@ -157,7 +165,11 @@ describe('getCachedMarketSummary', () => {
 
     it('Redis hit 시 getMarketSummary 미호출, 설정 fingerprint 캐시값 반환', async () => {
         mockRedisGet.mockResolvedValue({
-            data: { summary: sampleSummary, settled: true },
+            data: {
+                summary: sampleSummary,
+                settled: true,
+                provider: zeroSummary,
+            },
         });
         const mod = await loadWithEnv({
             url: 'https://x.upstash.io',
@@ -185,7 +197,13 @@ describe('getCachedMarketSummary', () => {
         await mod.getCachedMarketSummary(mockProvider, US_DASHBOARD_SCOPE);
         expect(mockRedisSet).toHaveBeenCalledWith(
             expect.stringMatching(/^market:summary:us:[a-f0-9]{12}$/),
-            { data: { summary: sampleSummary, settled: true } },
+            {
+                data: {
+                    summary: sampleSummary,
+                    settled: true,
+                    provider: sampleSummary,
+                },
+            },
             { ex: 60 }
         );
     });
@@ -421,6 +439,152 @@ describe('getCachedMarketSummary', () => {
             expect(mockGetYahooChartQuotes).not.toHaveBeenCalled();
             expect(ttlWritten()).toEqual([{ ex: 50_000 }]);
             expect(result).toEqual(sampleSummary);
+        });
+    });
+
+    describe('한국 마감 전후의 지수와 TTL', () => {
+        const kospi = {
+            symbol: 'KS11',
+            fmpSymbol: '^KS11',
+            displayName: 'KOSPI',
+            koreanName: '코스피',
+            price: 5262.37,
+            changesPercentage: 0.75,
+        };
+        const kosdaq = {
+            symbol: 'KQ11',
+            fmpSymbol: '^KQ11',
+            displayName: 'KOSDAQ',
+            koreanName: '코스닥',
+            price: 737.5,
+            changesPercentage: -0.41,
+        };
+        const krSummary: MarketSummaryData = {
+            indices: [kospi, kosdaq],
+            sectors: [
+                {
+                    symbol: '091160.KS',
+                    sectorName: 'Semiconductor',
+                    koreanName: '반도체',
+                    price: 40_000,
+                    changesPercentage: 1.1,
+                },
+            ],
+        };
+
+        /** `now`에 읽는다. 네이버는 `tradedAt` 시각의 값을 낸다(`missing` 시장은 실패). */
+        async function read(
+            now: string,
+            tradedAt: string,
+            { sessionTtl = 50_000, missing = '' } = {}
+        ) {
+            vi.spyOn(console, 'warn').mockImplementation(() => {});
+            vi.setSystemTime(new Date(now));
+            mockTtl.mockReturnValue(sessionTtl);
+            mockRedisGet.mockResolvedValue(null);
+            mockRedisSet.mockResolvedValue('OK');
+            mockGetMarketSummary.mockResolvedValue(krSummary);
+            mockFetchNaverIndexClose.mockImplementation(
+                async (market: string) => {
+                    if (market === missing) throw new Error('naver down');
+                    return market === 'KOSPI'
+                        ? { market, price: 5246.43, changePct: 0.44, tradedAt }
+                        : { market, price: 737.23, changePct: -0.45, tradedAt };
+                }
+            );
+            const mod = await loadWithEnv({
+                url: 'https://x.upstash.io',
+                token: 't',
+            });
+            return mod.getCachedMarketSummary(mockProvider, KR_DASHBOARD_SCOPE);
+        }
+
+        const expectWritten = (indexPrices: number[], ex: number) =>
+            expect(mockRedisSet).toHaveBeenCalledWith(
+                expect.stringMatching(/^market:summary:kr:[a-f0-9]{12}$/),
+                {
+                    data: {
+                        summary: expect.objectContaining({
+                            indices: indexPrices.map(price =>
+                                expect.objectContaining({ price })
+                            ),
+                        }),
+                        settled: expect.any(Boolean),
+                        // 덮기 전 야후 값은 그대로 함께 남는다.
+                        provider: krSummary,
+                    },
+                },
+                { ex }
+            );
+
+        it('마감 전에는 네이버를 읽지 않고 장중 TTL(5분)이다', async () => {
+            await read('2026-12-15T06:29:00Z', '2026-12-15T06:29:00Z', {
+                sessionTtl: 60,
+            });
+
+            expect(mockFetchNaverIndexClose).not.toHaveBeenCalled();
+            expectWritten([5262.37, 737.5], 300);
+        });
+
+        it.each([
+            ['1분 뒤', '2026-12-15T06:31:00Z'],
+            ['24분 뒤', '2026-12-15T06:54:00Z'],
+        ])(
+            '마감 %s에는 네이버 값으로 덮되 5분만 둔다(야후 행이 아직 늦다)',
+            async (_label, now) => {
+                await read(now, '2026-12-15T06:30:30Z');
+
+                expectWritten([5246.43, 737.23], 300);
+            }
+        );
+
+        it('네이버 값이 아직 마감 전 시각이면 야후 값을 5분만 둔다', async () => {
+            await read('2026-12-15T06:31:00Z', '2026-12-15T06:29:59Z');
+
+            expectWritten([5262.37, 737.5], 300);
+        });
+
+        it.each([
+            ['25분 뒤', '2026-12-15T06:55:00Z', '2026-12-15T06:55:00Z'],
+            ['주말', '2026-12-19T03:00:00Z', '2026-12-18T11:15:00Z'],
+            ['다음 개장 전', '2026-12-15T23:00:00Z', '2026-12-15T11:15:00Z'],
+        ])(
+            '%s에는 공식 종가를 다음 개장까지 둔다',
+            async (_label, now, tradedAt) => {
+                await read(now, tradedAt);
+
+                expectWritten([5246.43, 737.23], 50_000);
+            }
+        );
+
+        it('getCachedProviderSummary는 같은 엔트리에서 덮기 전 야후 값을 돌려준다', async () => {
+            await read('2026-12-15T06:55:00Z', '2026-12-15T06:55:00Z');
+            const written = mockRedisSet.mock.lastCall?.[1];
+            mockRedisGet.mockResolvedValue(written);
+            mockGetMarketSummary.mockClear();
+            const mod = await loadWithEnv({
+                url: 'https://x.upstash.io',
+                token: 't',
+            });
+
+            const [settled, provider] = await Promise.all([
+                mod.getCachedMarketSummary(mockProvider, KR_DASHBOARD_SCOPE),
+                mod.getCachedProviderSummary(mockProvider, KR_DASHBOARD_SCOPE),
+            ]);
+
+            expect(settled.indices.map(row => row.price)).toEqual([
+                5246.43, 737.23,
+            ]);
+            expect(provider).toEqual(krSummary);
+            expect(mockGetMarketSummary).not.toHaveBeenCalled();
+        });
+
+        it('한 지수를 못 읽으면 10분만 두고 다시 읽는다', async () => {
+            await read('2026-12-19T03:00:00Z', '2026-12-18T11:15:00Z', {
+                missing: 'KOSDAQ',
+            });
+
+            expectWritten([5246.43, 737.5], 600);
         });
     });
 });

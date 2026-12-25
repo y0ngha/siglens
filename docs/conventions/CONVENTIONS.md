@@ -825,8 +825,8 @@ before deleting it.
 
 Privacy policies, terms and in-product copy (prompts, toasts, banners) state exactly what the code does. Compare each
 sentence with every code path that reads or writes the data; on a mismatch change the code or the text, never leave
-both. Update the text in the same change as a new path that writes user data, a new use (extend the purpose list), or a
-store found during the revision that was never disclosed (user-supplied keys, bands, counters). A security limit's
+both. Update the text in the same change as a new path that writes user data, a new use (extend the purpose list), a new
+data source (on every page listing sources), or an undisclosed store found while revising (user-supplied keys, bands, counters). A security limit's
 numbers (attempt caps, TTLs, windows) published there are pinned by a guard reading code constants (durations:
 `privacyRetention.test.ts`; caps: `*Privacy.test.ts`), not test literals.
 

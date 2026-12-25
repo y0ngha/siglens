@@ -8,11 +8,15 @@ import { parseNaverNumber } from './naverInvestorTrend';
  * - `/api/index/{KOSPI|KOSDAQ}/trend`: 그날 투자자별(개인·외국인·기관) 순매수. 단위는 **억원**, 부호 있는 쉼표 문자열이다
  *   (`'-17,931'`). 장중에는 그 시점까지의 누적이고 장 마감 직후에는 잠정치라 확정치와 조금 다를 수 있다. `bizdate`가 이 값이
  *   가리키는 거래일이다 — 호출부가 기대한 세션과 맞는지 반드시 대조한다.
+ * - `/api/index/{KOSPI|KOSDAQ}/basic`: 지수의 현재가·전일 대비 등락률·값의 시각(`localTradedAt`). 지연이 없어 장 마감 뒤의
+ *   값이 공식 종가다(2026-12-24 분 단위 값: 15:30 `5246.42`, 15:32부터 `5246.43`으로 고정). 마감 글과 `/market/kr`이 20분 늦은
+ *   야후 지수 대신 이 값을 쓴다.
  * - `/api/index/FUT/basic`: 코스피 200 선물(최근월물)의 현재가·전일 대비 등락률·마지막 체결 시각(`localTradedAt`, KST 오프셋이
  *   붙은 ISO). 장이 닫혀 있으면 마지막 체결이다. 20분 지연 시세다.
  *
  * 본문 형태가 어긋나면 **던진다**(실패). 네이버는 읽는 쪽 종료·형태 변경을 알리지 않으므로 값이 비어 있는 것과 형태가 틀린 것을
- * 같은 "못 읽음"으로 다룬다. 호출부는 선택 소스로 감싸 `missing`에 적는다.
+ * 같은 "못 읽음"으로 다룬다. 호출부는 선택 소스로 감싸 `missing`에 적거나(순매수·선물), 로그를 남기고 야후 값을 둔다(지수
+ * 종가).
  */
 const NAVER_INDEX_ENDPOINT = 'https://m.stock.naver.com/api/index';
 
@@ -31,12 +35,20 @@ export interface NaverIndexInvestorFlow {
     individualNet: number;
 }
 
-export interface NaverKospi200Futures {
+/** `basic` 본문에서 지수와 선물이 함께 쓰는 값. */
+interface NaverIndexBasic {
     price: number;
     /** 전일 대비 등락률(%, 부호 있음). */
     changePct: number;
     /** 마지막 체결 시각(ISO, UTC로 정규화). */
     tradedAt: string;
+}
+
+export interface NaverIndexClose extends NaverIndexBasic {
+    market: NaverIndexMarket;
+}
+
+export interface NaverKospi200Futures extends NaverIndexBasic {
     /** 네이버가 알려 주는 장 상태(`OPEN`·`CLOSE` 등). 모르면 null. */
     marketStatus: string | null;
 }
@@ -74,9 +86,9 @@ export function parseNaverIndexInvestorFlow(
     return { market, bizdate, foreignNet, institutionNet, individualNet };
 }
 
-/** 선물 기본 시세 본문 → 현재가·등락률·체결 시각. 가격이 0 이하이거나 시각이 읽히지 않으면 던진다. */
-export function parseNaverKospi200Futures(body: unknown): NaverKospi200Futures {
-    if (!isPlainRecord(body)) throw new Error('naver futures: bad body');
+/** `basic` 본문 → 현재가·등락률·체결 시각. 가격이 0 이하이거나 하나라도 읽히지 않으면 던진다. */
+function parseNaverIndexBasic(body: unknown, label: string): NaverIndexBasic {
+    if (!isPlainRecord(body)) throw new Error(`naver ${label}: bad body`);
     const price = parseNaverNumber(body.closePrice);
     const changePct = parseNaverNumber(body.fluctuationsRatio);
     const tradedAtMs =
@@ -89,13 +101,27 @@ export function parseNaverKospi200Futures(body: unknown): NaverKospi200Futures {
         changePct === null ||
         !Number.isFinite(tradedAtMs)
     )
-        throw new Error('naver futures: unreadable field');
+        throw new Error(`naver ${label}: unreadable field`);
+    return { price, changePct, tradedAt: new Date(tradedAtMs).toISOString() };
+}
+
+/** 코스피·코스닥 기본 시세 본문 → 지수 값. 장중에는 그 시점의 값이라 호출부가 `tradedAt`으로 종가인지 확인한다. */
+function parseNaverIndexClose(
+    market: NaverIndexMarket,
+    body: unknown
+): NaverIndexClose {
+    return { market, ...parseNaverIndexBasic(body, 'index close') };
+}
+
+/** 선물 기본 시세 본문 → 현재가·등락률·체결 시각·장 상태. 못 읽으면 던진다. */
+export function parseNaverKospi200Futures(body: unknown): NaverKospi200Futures {
+    const basic = parseNaverIndexBasic(body, 'futures');
     return {
-        price,
-        changePct,
-        tradedAt: new Date(tradedAtMs).toISOString(),
+        ...basic,
         marketStatus:
-            typeof body.marketStatus === 'string' ? body.marketStatus : null,
+            isPlainRecord(body) && typeof body.marketStatus === 'string'
+                ? body.marketStatus
+                : null,
     };
 }
 
@@ -127,6 +153,17 @@ export async function fetchNaverIndexInvestorFlow(
     return parseNaverIndexInvestorFlow(
         market,
         await fetchJson(`${market}/trend${query}`, signal)
+    );
+}
+
+/** 코스피·코스닥 지수의 마지막 값. 실패는 던진다. */
+export async function fetchNaverIndexClose(
+    market: NaverIndexMarket,
+    signal?: AbortSignal
+): Promise<NaverIndexClose> {
+    return parseNaverIndexClose(
+        market,
+        await fetchJson(`${market}/basic`, signal)
     );
 }
 

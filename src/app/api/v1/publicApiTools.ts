@@ -111,6 +111,8 @@ import { PUBLIC_TOOL_TEXTS, type PublicToolText } from './publicToolTexts';
  *   **공개 API에서는 제외**한다 — 실행기를 `allowUnofficialSources: false`로 만들어(`executePublicTool`) 도구가 네이버를
  *   부르지도 않고 `krInvestorTrend`·`trendNote` 키도 응답에서 빠진다. LLM이 아니고
  *   공유 캐시를 거치며, 회원 단위 분당/일 한도(`PUBLIC_API_RATE_LIMITS.data`)가 호출 수를 묶는다.
+ *   `get_market_overview`의 지수·섹터 시세(2026-12): 사이트는 마감 뒤 값을 공식 종가로 덮는데 출처가 미국은 Yahoo, 코스피·코스닥은
+ *   네이버의 비공식 엔드포인트다. `allowUnofficialSources: false`면 덮기 전의 공급자 값을 싣는다(`getProviderSummaryStatic`).
  * - `get_guide`·`get_my_portfolio`·`get_news`(저장분)는 DB(와 보유종목 시세 캐시)만 읽는다.
  *
  * 실제 노출은 허용 목록(`PUBLIC_TOOL_TEXTS`)이 정하므로 에이전트에 새 도구가 생겨도 API에 저절로 나가지 않는다. 이 목록은

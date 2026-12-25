@@ -2,6 +2,7 @@ const {
     fgUs,
     fgKr,
     summary,
+    providerSummary,
     sectorSignals,
     peekBriefing,
     getTranslationsMock,
@@ -17,6 +18,7 @@ const {
     fgUs: vi.fn(),
     fgKr: vi.fn(),
     summary: vi.fn(),
+    providerSummary: vi.fn(),
     sectorSignals: vi.fn(),
     peekBriefing: vi.fn(),
     getTranslationsMock: vi.fn(),
@@ -44,6 +46,7 @@ vi.mock('@/shared/api/market/getCachedMarketDataProvider', () => ({
 }));
 vi.mock('@/entities/market-summary/api/marketSummaryStaticCache', () => ({
     getMarketSummaryStatic: summary,
+    getProviderSummaryStatic: providerSummary,
 }));
 vi.mock('@/entities/sector-signal/api/sectorSignalsStaticCache', () => ({
     getSectorSignalsStatic: sectorSignals,
@@ -248,6 +251,32 @@ describe('getMarketOverviewTool', () => {
         // 크립토 브리핑은 프리웜이 굽지 않아 확정 미스다 — 물어보는 것 자체가 낭비.
         expect(peekBriefing).not.toHaveBeenCalled();
     });
+
+    it.each([
+        ['에이전트', {}, 5246.43],
+        ['지정 회원 전용 API', { allowUnofficialSources: true }, 5246.43],
+        ['전체 출시 API', { allowUnofficialSources: false }, 5262.37],
+    ])(
+        '%s의 지수 값: 비공식 출처를 막으면 덮기 전 공급자 값이다',
+        async (_label, flags, price) => {
+            const row = { symbol: 'KS11', changesPercentage: 0.44 };
+            summary.mockResolvedValue({
+                indices: [{ ...row, price: 5246.43 }],
+                sectors: [],
+            });
+            providerSummary.mockResolvedValue({
+                indices: [{ ...row, price: 5262.37 }],
+                sectors: [],
+            });
+
+            const r = await getMarketOverviewTool({ market: 'kr' }, ctx, {
+                ...rt,
+                ...flags,
+            });
+
+            expect(r).toMatchObject({ indices: [{ symbol: 'KS11', price }] });
+        }
+    );
 
     it('캐시된 시장 브리핑과 공포·탐욕 과거 대비 점수를 함께 싣는다', async () => {
         fgUs.mockResolvedValue({

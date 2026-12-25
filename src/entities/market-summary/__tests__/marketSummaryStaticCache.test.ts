@@ -14,6 +14,7 @@ vi.mock('next/cache', () => ({
 
 vi.mock('../api/marketSummaryCache', () => ({
     getCachedMarketSummary: vi.fn(),
+    getCachedProviderSummary: vi.fn(),
     marketSummaryConfigFingerprint: vi.fn(() => 'abcdef012345'),
 }));
 
@@ -33,9 +34,13 @@ import {
     US_DASHBOARD_SCOPE,
 } from '@/shared/config/dashboardScope';
 import { SECONDS_PER_HOUR } from '@/shared/config/time';
-import { getCachedMarketSummary } from '../api/marketSummaryCache';
+import {
+    getCachedMarketSummary,
+    getCachedProviderSummary,
+} from '../api/marketSummaryCache';
 import {
     getMarketSummaryStatic,
+    getProviderSummaryStatic,
     marketSummaryCacheTag,
 } from '../api/marketSummaryStaticCache';
 
@@ -286,5 +291,29 @@ describe('getMarketSummaryStatic', () => {
         await expect(
             getMarketSummaryStatic(US_DASHBOARD_SCOPE)
         ).rejects.toThrow('fetch failed');
+    });
+});
+
+describe('getProviderSummaryStatic', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it('덮기 전 요약을 확정한 요약과 다른 캐시 키로 읽는다', async () => {
+        vi.mocked(getCachedProviderSummary).mockResolvedValue(sampleSummary);
+
+        await expect(
+            getProviderSummaryStatic(KR_DASHBOARD_SCOPE)
+        ).resolves.toBe(sampleSummary);
+
+        expect(mockGetCachedMarketSummary).not.toHaveBeenCalled();
+        expect(
+            (globalThis as Record<string, unknown>).__lastUnstableCacheKeys
+        ).toEqual([
+            'market-summary-static',
+            'kr',
+            expect.stringMatching(/^[a-f0-9]{12}$/),
+            'provider',
+        ]);
     });
 });
