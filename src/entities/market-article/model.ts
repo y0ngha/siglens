@@ -41,7 +41,7 @@ export interface QuoteRow {
     asOf: string | null;
     /**
      * 전 거래일 **같은 ET 시각** 대비 등락률(%). 스냅샷 v2부터, `macro_snapshots`에 두 시점 값이 다 있을 때만 싣는다.
-     * 없는 것(v1 행, 슬롯 결측)은 필드 자체가 없다 — 저장 JSON에서 `undefined`는 사라진다.
+     * 없는 것(v1 행, 슬롯 결측, 연속 선물 `=F` 행)은 필드 자체가 없다 — 저장 JSON에서 `undefined`는 사라진다.
      */
     vsPrevSameTimePct?: number;
 }

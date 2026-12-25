@@ -2,6 +2,7 @@ import type {
     MarketIssueReaction,
     MarketIssueReactionMetric,
 } from '@y0ngha/siglens-core';
+import { spansContractRoll } from '@/entities/macro-snapshot/lib/contractRoll';
 import { macroChangeUnit } from '@/shared/config/macroPulse';
 import {
     MARKET_ISSUE_BASELINE_BEFORE_MS,
@@ -20,7 +21,7 @@ export interface ReactionPoint {
     price: number;
     /** 시세 자체의 시각. 소스가 안 주면 `null`(신선하다고 본다). */
     quoteAt: Date | null;
-    /** 소스가 준 전일 대비 등락률(%). 없으면 `null`·생략. 한국 시장의 기준 폴백(전일 종가 역산)에만 쓴다. */
+    /** 소스가 준 전일 대비 등락률(%). 없으면 `null`·생략. 한국 시장의 기준 폴백(전일 종가 역산)과 월물 교체 판정에 쓴다. */
     changePct?: number | null;
 }
 
@@ -108,8 +109,20 @@ function measureMetric(
                 point.slotAt.getTime() <=
                 Math.min(startMs + MARKET_ISSUE_REACTION_AFTER_MS, nowMs)
         ) ?? open;
+    const instrument = MARKET_ISSUE_REACTION_INSTRUMENTS[metric];
+    // 월물이 바뀐 구간의 가격 차이는 시장 반응이 아니다. 시장은 열려 있다.
+    if (
+        spansContractRoll(
+            instrument,
+            points,
+            baseline.slotAt.getTime(),
+            end.slotAt.getTime()
+        )
+    ) {
+        return { metric, open: true, reaction: null };
+    }
     // 폴백 기준은 % 지표만 쓴다(금리 bp는 등락률로 역산할 수 없다).
-    if (macroChangeUnit(MARKET_ISSUE_REACTION_INSTRUMENTS[metric]) === 'bp') {
+    if (macroChangeUnit(instrument) === 'bp') {
         return {
             metric,
             open: true,
@@ -137,6 +150,7 @@ function measureMetric(
  * - 한국: 보도 60분 전 이전 슬롯이 없으면(장 시작 갭) 가장 이른 슬롯의 전일 대비 등락률로 전일 종가를 역산해 기준으로 쓴다.
  *   미국은 선물이 거의 24시간 열려 이 상황이 생기지 않아 그대로 기준 없음(반응 없음)이다.
  * - 기준이 0이라 %가 정의되지 않는 지표는 뺀다.
+ * - 구간 안에서 연속 선물의 월물이 바뀐 지표(`spansContractRoll`)는 뺀다.
  *
  * 순수하다 — 슬롯은 호출자가 읽어 넘기고, 시각은 `now`로 받는다.
  */

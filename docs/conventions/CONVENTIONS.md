@@ -610,10 +610,10 @@ measured fact instead of the case ID. If the pointer was the instruction's only 
 #### CM-10 — A measured-figure comment says only what its test asserts, and the test runs on the measured shape
 
 A comment that says a test "pins" or "guards" a measured figure (size, count, width) must match the assertion: a
-ceiling check does not pin it. When the measured input changes (new fields, larger window, live-only shape), re-measure,
-update the figure, and feed the test the shape it was measured on; a smaller fixture passes while the payload drifts.
-Likewise when the design changes (field dropped, read moved): grep touched files for the figure's unit (`KB`, `bytes`,
-`pins`, `guards`) and re-read each comment; the figure outlives the design.
+ceiling check does not pin it. Name the input and premise behind each figure. When the measured input changes (new
+fields, larger window, live-only shape), re-measure and feed the test that shape; a smaller fixture passes while the
+payload drifts. So too for design changes (field dropped, read moved): grep touched files for the figure's unit (`KB`,
+`bytes`, `pins`, `guards`) and re-read each hit; the figure outlives the design.
 
 ```typescript
 // ❌ Pinned by sizeTest: ~4.2KB.   (the test only asserts size < 8KB, on a non-live fixture)

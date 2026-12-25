@@ -14,67 +14,48 @@ import { withConcurrencyLimit } from '@/shared/lib/withConcurrencyLimit';
  */
 export interface YahooChartQuote {
     price: number;
-    /** 직전 거래일 종가 대비 등락률(%). 직전 종가를 못 찾으면 `null`. */
+    /** Yahoo의 당일 등락률(%). 선물은 같은 월물의 전 거래일 정산가 대비다. Yahoo가 값을 안 주면 `null`. */
     changePct: number | null;
     /** 시세 시각 ISO. 응답에 없으면 `null`. */
     timeIso: string | null;
 }
 
-/** 7일이면 연휴가 끼어도 직전 거래일 일봉이 창 안에 들어온다. */
+/** 7일이면 연휴가 끼어도 마지막 종가(시세 가격의 대체값)가 창 안에 들어온다. */
 const WINDOW_DAYS = 7;
 
 /** Yahoo 클라이언트 큐가 4개씩 돈다(`createYahooClient`). 그보다 작게 잡아 다른 호출이 굶지 않게 한다. */
 const YAHOO_CHART_QUOTE_CONCURRENCY = 3;
 
-const PERCENT = 100;
-
-/** `ms`가 속한 UTC 달력 날짜(`YYYY-MM-DD`). 문자열 비교가 날짜 순서와 같다. */
-function utcDay(ms: number): string {
-    return new Date(ms).toISOString().slice(0, 10);
-}
-
 /**
  * 원 `chart()` 응답(일봉) → 시세. 가격은 `meta.regularMarketPrice`, 없으면 마지막 종가다.
- * 등락률의 기준은 **시세 시각의 UTC 날짜보다 앞선 마지막 일봉 종가**다 — 진행 중인 오늘 봉을 기준으로 잡으면 0%에 가까워진다.
  *
- * 전제와 한계:
- * - 일봉 날짜는 거래소 시간대 자정이 UTC로 찍힌 값이다. 거래소가 UTC보다 **앞서는** 시간대(예: 도쿄·서울)면 오늘 봉이
- *   UTC로 어제 날짜가 되어 "오늘보다 앞선 봉"이 오늘 봉 자신일 수 있다 → 등락률이 0%에 가까워진다. 이 목록(`MACRO_YAHOO_INSTRUMENTS`)에
- *   그런 지표는 없다(미국 지수·선물·FX·원자재). 앞선 시간대의 지표를 더하려면 이 기준을 거래소 날짜로 바꿔야 한다.
- * - CME 선물(`ES=F`·`NQ=F`·`CL=F`·`NG=F`)은 Globex가 **다음 거래일 봉을 전날 22:00~23:00 UTC에 연다**. 그 시각부터
- *   00:00 UTC 사이에는 시세 시각의 UTC 날짜가 아직 전날이라 기준이 그 전 거래일 종가가 되어, `changePct`가 방금 끝난 세션
- *   하나를 더 포함한다(두 세션 변화). 00:00 UTC 이후에는 정상으로 돌아온다. 표시·반응 계산은 슬롯 간 가격 차이를 쓰므로 이 구간의
- *   `change_pct`에 기대지 않는다.
- * - FMP 행(`^GSPC`·`^VIX`·`GCUSD`·`BTCUSD` 등)의 `change_pct`는 FMP가 주는 전일 종가 기준 값이라 위 규칙과 의미가 조금 다르다.
- *   두 소스의 `change_pct`를 같은 기준이라고 가정하지 않는다.
+ * 등락률은 Yahoo의 당일 등락률(`meta.regularMarketChangePercent`)만 쓴다. 일봉의 직전 종가로 계산하면 틀리는 경우가 있다:
+ * - 연속 선물(`=F`)은 실시간 가격이 일봉보다 며칠 먼저 다음 월물로 넘어가 서로 다른 월물을 견준다.
+ * - FX 일봉(`KRW=X`)은 하루가 끝난 시점에서 끊기지 않아 이틀 변화가 된다.
+ * - 가장 최근에 끝난 일봉의 종가가 한동안 `null`일 수 있어 그 앞 날짜와 견주게 된다.
+ *
+ * 값이 없으면 `null`이다(틀린 숫자보다 빈 값이 낫다). FMP 행(`^GSPC`·`^VIX`·`GCUSD`·`BTCUSD` 등)의 `change_pct`는 FMP가
+ * 주는 값이라 두 소스의 기준이 같다고 가정하지 않는다.
  */
-function mapChartQuote(raw: unknown): YahooChartQuote | null {
+function mapChartQuote(symbol: string, raw: unknown): YahooChartQuote | null {
     if (!isRecord(raw)) return null;
     const meta = isRecord(raw.meta) ? raw.meta : {};
     const quotes: unknown[] = Array.isArray(raw.quotes) ? raw.quotes : [];
-    const bars = quotes.flatMap((item): { close: number; ms: number }[] => {
-        if (!isRecord(item)) return [];
-        const close = toFiniteNumber(item.close);
-        const iso = toIsoOrNull(item.date);
-        if (close === null || iso === null) return [];
-        return [{ close, ms: Date.parse(iso) }];
-    });
-    const price = toFiniteNumber(meta.regularMarketPrice) ?? bars.at(-1)?.close;
+    const price =
+        toFiniteNumber(meta.regularMarketPrice) ??
+        quotes
+            .flatMap(item => {
+                const close = isRecord(item)
+                    ? toFiniteNumber(item.close)
+                    : null;
+                return close === null ? [] : [close];
+            })
+            .at(-1);
     if (price === undefined) return null;
-    const timeIso = toIsoOrNull(meta.regularMarketTime);
-    const quoteMs = timeIso === null ? bars.at(-1)?.ms : Date.parse(timeIso);
-    const prev =
-        quoteMs === undefined
-            ? undefined
-            : bars.findLast(bar => utcDay(bar.ms) < utcDay(quoteMs));
-    return {
-        price,
-        changePct:
-            prev === undefined || prev.close === 0
-                ? null
-                : ((price - prev.close) / prev.close) * PERCENT,
-        timeIso,
-    };
+    const changePct = toFiniteNumber(meta.regularMarketChangePercent);
+    if (changePct === null)
+        console.warn('[yahooChartQuote] no day change', symbol);
+    return { price, changePct, timeIso: toIsoOrNull(meta.regularMarketTime) };
 }
 
 async function fetchOne(
@@ -90,7 +71,7 @@ async function fetchOne(
         },
         { validateResult: false }
     );
-    return mapChartQuote(raw);
+    return mapChartQuote(symbol, raw);
 }
 
 /**

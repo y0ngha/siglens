@@ -8,6 +8,7 @@ import {
     type MacroChangeUnit,
 } from '@/shared/config/macroPulse';
 import type { MacroSnapshotRow } from '../model';
+import { isContractRoll } from './contractRoll';
 
 /** 한 슬롯에서 한 지표의 변화(바로 앞 슬롯 대비). */
 export interface SlotMove {
@@ -52,6 +53,7 @@ function changeOf(
     const prevAt = (prev.quoteAt ?? prev.slotAt).getTime();
     const curAt = (cur.quoteAt ?? cur.slotAt).getTime();
     if (curAt - prevAt > CO_MOVE_MAX_QUOTE_GAP_MS) return null;
+    if (isContractRoll(instrument, prev, cur)) return null;
     const unit = macroChangeUnit(instrument);
     if (unit === 'bp') return { change: (cur.price - prev.price) * 100, unit };
     if (prev.price === 0) return null;
@@ -62,7 +64,7 @@ function changeOf(
  * 한 날의 15분 슬롯 행(여러 지표 섞임)에서 "여러 지표가 같이 임계값을 넘어 움직인 슬롯"을 찾는다.
  *
  * - 변화는 같은 지표의 **바로 앞 슬롯**(연속, 15분 간격)과 견준다. 앞 슬롯이 없거나 시세 시각이 1시간 넘게 벌어졌으면
- *   (휴장 뒤 첫 시세) 그 슬롯의 그 지표는 변화를 재지 않는다.
+ *   (휴장 뒤 첫 시세) 그 슬롯의 그 지표는 변화를 재지 않는다. 연속 선물의 월물이 바뀐 슬롯(`isContractRoll`)도 재지 않는다.
  * - 같이 움직임: 임계값(`CO_MOVE_RULES`)을 넘은 지표가 `CO_MOVE_MIN_INSTRUMENTS`개 이상이고 `CO_MOVE_MIN_GROUPS`개 이상의
  *   묶음에 걸쳐 있다. 방향은 맞추지 않는다 — 어느 쪽이든 함께 크게 움직인 것이고, 방향은 각 지표의 부호로 읽힌다.
  * - `episodes`는 이어진 슬롯을 합친 것이라 "몇 시부터"에 답한다. 입력 순서와 무관하고 계산은 반올림하지 않는다.

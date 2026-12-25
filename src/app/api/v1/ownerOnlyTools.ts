@@ -50,7 +50,7 @@ const OWNER_ONLY_TOOL_TEXTS: Readonly<Record<string, PublicToolText>> = {
         description: [
             'Prices of commodities, US index futures, the dollar index and exchange rates, with changes over a week to a year and the 52-week range. These are not SIGLENS symbols. Give either `instruments` or `intradayDate`.',
             '',
-            '- A price with a `contract` is the front-month futures price, not the spot price. Longer changes of a futures price include contract rolls.',
+            '- A price with a `contract` is the front-month futures price, not the spot price. For a futures price, the 1-week and 1-month changes compare the same contract month. The 3-month and 1-year changes and the 52-week range include contract rolls.',
             '- `jpy_krw` is won per 1 yen. Korean quotes use 100 yen.',
             '- `quoteDelayMinutes` above 0 means the quote is delayed.',
             '- `found: false` means the quote could not be fetched.',

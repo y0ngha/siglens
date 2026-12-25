@@ -127,3 +127,28 @@ describe('reactionWindow', () => {
         expect(reactionWindow('^GSPC', [], EVENT, 30)).toBeNull();
     });
 });
+
+describe('reactionWindow: 연속 선물의 월물 교체', () => {
+    const series = (afterChangePct: number): MacroPricePoint[] => [
+        { ...point('2026-12-10T13:15:00.000Z', 100), changePct: 0.1 },
+        { ...point('2026-12-10T13:30:00.000Z', 100), changePct: 0.1 },
+        {
+            ...point('2026-12-10T13:45:00.000Z', 103),
+            changePct: afterChangePct,
+        },
+        {
+            ...point('2026-12-10T14:00:00.000Z', 103),
+            changePct: afterChangePct,
+        },
+    ];
+
+    it('기준과 반응 사이에서 월물이 바뀌면 null이다', () => {
+        expect(reactionWindow('ES=F', series(0.1), EVENT, 30)).toBeNull();
+    });
+
+    it('같은 월물의 움직임이면 그대로 잰다', () => {
+        expect(
+            reactionWindow('ES=F', series(3.1), EVENT, 30)?.change
+        ).toBeCloseTo(3, 10);
+    });
+});

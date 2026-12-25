@@ -482,6 +482,7 @@ export function macroQuote(
         timeIso: '2026-11-18T15:20:00.000Z',
         quoteType: 'FUTURE',
         contractExpiryIso: null,
+        contractSymbol: null,
         ...over,
     };
 }

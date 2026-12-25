@@ -328,7 +328,7 @@ export function toSources(
  * 미국 장 마감 표 스냅샷을 모은다 — 글과 메일의 **유일한 숫자 출처**다(plan §1-1).
  *
  * 스냅샷은 `schemaVersion: 3`이다: v2에서 자산 표에 `macro_snapshots`의 마감 슬롯 값을 더하고, 지수·금·그 자산 행에 전 거래일
- * **같은 ET 시각** 대비 등락률(`vsPrevSameTimePct`)을 싣는다. `macro_snapshots`를 못 읽거나 슬롯이 없으면 던지지 않고
+ * **같은 ET 시각** 대비 등락률(`vsPrevSameTimePct`)을 싣는다(연속 선물 행은 제외, `sameTimeChangePct`). `macro_snapshots`를 못 읽거나 슬롯이 없으면 던지지 않고
  * `missing`에 적는다(`macro`: DB 오류, 자산별 이름: 그 자산 슬롯 없음, `sameTime`: 비교값을 하나도 못 만듦). v3는 `expectations`(다음
  * FOMC와 CPI·고용의 시장 기대)를 더한다: 시장 기대 화면과 같은 모델에서 뽑고, 못 읽거나 싣을 줄이 없으면 `null`과
  * `missing`의 `expectations`다. 활성 공개 이슈(`activeIssues`, 최대 3건)는 있을 때만 싣는 선택 필드다.

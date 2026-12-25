@@ -5,6 +5,7 @@ import {
 import type { MacroSnapshotRow } from '@/entities/macro-snapshot/model';
 import type { QuoteRow } from '@/entities/market-article/model';
 import {
+    isContinuousFuture,
     MACRO_INSTRUMENTS,
     type MacroInstrument,
 } from '@/shared/config/macroPulse';
@@ -70,11 +71,14 @@ export async function readMacroAtClose(
 /**
  * 전 거래일 같은 시각 대비 등락률(%). 두 시점 값이 모두 있고 직전 값이 0보다 클 때만 낸다 — 없는 값을 0이나 추정으로
  * 채우지 않는다. 소수 둘째 자리로 반올림한다.
+ *
+ * 연속 선물(`=F`)은 늘 `null`이다: 두 시점이 서로 다른 월물일 수 있는데 슬롯은 어느 월물인지 담지 않는다.
  */
 export function sameTimeChangePct(
     macro: MacroAtClose,
     instrument: string
 ): number | null {
+    if (isContinuousFuture(instrument)) return null;
     const current = macro.current.get(instrument)?.price;
     const previous = macro.previous.get(instrument)?.price;
     if (current === undefined || previous === undefined) return null;

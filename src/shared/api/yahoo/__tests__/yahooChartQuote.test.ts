@@ -26,103 +26,96 @@ const mapChartQuote = async (raw: unknown) => {
 };
 
 describe('mapChartQuote', () => {
+    const warn = vi.fn();
+
     beforeEach(() => {
         vi.clearAllMocks();
+        vi.spyOn(console, 'warn').mockImplementation(warn);
         mocks.isE2EFakeMode.mockReturnValue(false);
     });
 
-    it('meta 가격을 쓰고 시세 시각보다 앞선 마지막 일봉 종가로 등락률을 낸다', async () => {
-        const quote = await mapChartQuote({
-            meta: {
-                regularMarketPrice: 110,
-                regularMarketTime: '2026-12-10T15:00:00.000Z',
-            },
-            quotes: [
-                bar('2026-12-08T00:00:00.000Z', 90),
-                bar('2026-12-09T00:00:00.000Z', 100),
-                bar('2026-12-10T00:00:00.000Z', 109),
+    afterEach(() => vi.restoreAllMocks());
+
+    const meta = (price: number, changePct?: number) => ({
+        regularMarketPrice: price,
+        regularMarketTime: '2026-12-09T15:00:00.000Z',
+        regularMarketChangePercent: changePct,
+    });
+
+    it.each([
+        [
+            // 2026-12 NG=F 실측: 가격은 2월물, 일봉은 1월물(3.543)이라 일봉으로 재면 -11.8%다.
+            '월물이 넘어간 선물',
+            3.125,
+            -1.76,
+            [
+                bar('2026-12-07T00:00:00.000Z', 3.579),
+                bar('2026-12-08T00:00:00.000Z', 3.543),
+                bar('2026-12-09T00:00:00.000Z', 3.125),
             ],
-        });
-
-        expect(quote).toEqual({
-            price: 110,
-            changePct: 10,
-            timeIso: '2026-12-10T15:00:00.000Z',
-        });
-    });
-
-    it('선물이 다음 거래일 봉을 연 22:30 UTC에는 방금 끝난 세션까지 두 세션 변화로 잡는다(문서화된 한계)', async () => {
-        // CME Globex는 다음 거래일 봉을 전날 22:00~23:00 UTC에 연다. 시세 시각의 UTC 날짜가 아직 12-10이라
-        // 기준은 12-09 종가(102)이고, 12-10 세션 종가(105)와 새로 연 12-11 봉은 기준이 되지 못한다.
-        const quote = await mapChartQuote({
-            meta: {
-                regularMarketPrice: 106,
-                regularMarketTime: '2026-12-10T22:30:00.000Z',
-            },
-            quotes: [
-                bar('2026-12-09T00:00:00.000Z', 102),
-                bar('2026-12-10T00:00:00.000Z', 105),
-                bar('2026-12-11T00:00:00.000Z', 105.5),
+        ],
+        [
+            // 직전 일봉 종가가 null이라 그 앞 날짜로 재면 -0.12%다.
+            '직전 일봉이 빈 지수',
+            25000,
+            1.22,
+            [
+                bar('2026-12-07T00:00:00.000Z', 25030),
+                bar('2026-12-08T00:00:00.000Z', null),
             ],
-        });
-
-        expect(quote?.changePct).toBeCloseTo(((106 - 102) / 102) * 100, 10);
-        // 직전 세션 종가(105) 기준이었다면 약 0.95%였을 값과 다르다.
-        expect(quote?.changePct).not.toBeCloseTo(((106 - 105) / 105) * 100, 2);
-    });
-
-    it('meta 가격이 없으면 마지막 종가를 가격으로 쓴다', async () => {
-        const quote = await mapChartQuote({
-            quotes: [
-                bar('2026-12-09T00:00:00.000Z', 100),
-                bar('2026-12-10T00:00:00.000Z', 105),
+        ],
+        [
+            // 일봉 경계가 하루 끝과 달라 일봉으로 재면 이틀 변화(-0.86%)다.
+            'FX',
+            1437.6,
+            0.2,
+            [
+                bar('2026-12-07T00:00:00.000Z', 1450),
+                bar('2026-12-08T00:00:00.000Z', 1450),
             ],
-        });
+        ],
+    ])(
+        '%s: 일봉이 아니라 Yahoo의 당일 등락률을 쓴다',
+        async (_, price, changePct, quotes) => {
+            const quote = await mapChartQuote({
+                meta: meta(price, changePct),
+                quotes,
+            });
 
-        expect(quote).toEqual({ price: 105, changePct: 5, timeIso: null });
-    });
+            expect(quote).toEqual({
+                price,
+                changePct,
+                timeIso: '2026-12-09T15:00:00.000Z',
+            });
+            expect(warn).not.toHaveBeenCalled();
+        }
+    );
 
-    it('종가가 null인 봉은 건너뛴다', async () => {
+    it('당일 등락률이 없으면 일봉으로 대신하지 않고 null이며 경고를 남긴다', async () => {
         const quote = await mapChartQuote({
-            meta: {
-                regularMarketPrice: 50,
-                regularMarketTime: '2026-12-10T15:00:00.000Z',
-            },
-            quotes: [
-                bar('2026-12-08T00:00:00.000Z', 40),
-                bar('2026-12-09T00:00:00.000Z', null),
-            ],
+            meta: meta(110),
+            quotes: [bar('2026-12-08T00:00:00.000Z', 100)],
         });
 
-        expect(quote?.changePct).toBe(25);
-    });
-
-    it('직전 종가가 없으면 등락률은 null이다', async () => {
-        const quote = await mapChartQuote({
-            meta: {
-                regularMarketPrice: 50,
-                regularMarketTime: '2026-12-10T15:00:00.000Z',
-            },
-            quotes: [bar('2026-12-10T00:00:00.000Z', 49)],
-        });
-
-        expect(quote).toEqual({
-            price: 50,
-            changePct: null,
-            timeIso: '2026-12-10T15:00:00.000Z',
-        });
-    });
-
-    it('직전 종가가 0이면 0으로 나누지 않고 null이다', async () => {
-        const quote = await mapChartQuote({
-            meta: {
-                regularMarketPrice: 5,
-                regularMarketTime: '2026-12-10T15:00:00.000Z',
-            },
-            quotes: [bar('2026-12-09T00:00:00.000Z', 0)],
-        });
-
+        expect(quote?.price).toBe(110);
         expect(quote?.changePct).toBeNull();
+        expect(warn).toHaveBeenCalledExactlyOnceWith(
+            '[yahooChartQuote] no day change',
+            'SYM'
+        );
+    });
+
+    it('meta가 없으면 종가가 있는 마지막 봉을 가격으로 쓰고 등락률은 null이다', async () => {
+        const quote = await mapChartQuote({
+            quotes: [
+                bar('2026-12-07T00:00:00.000Z', 98),
+                bar('2026-12-08T00:00:00.000Z', 100),
+                bar('2026-12-09T00:00:00.000Z', 105),
+                bar('2026-12-10T00:00:00.000Z', null),
+            ],
+        });
+
+        expect(quote).toEqual({ price: 105, changePct: null, timeIso: null });
     });
 
     it.each([null, 'x', {}, { meta: {}, quotes: [] }])(

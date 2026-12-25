@@ -33,6 +33,7 @@ const CL = {
     regularMarketTime: new Date('2026-11-14T21:59:00Z'),
     quoteType: 'FUTURE',
     expireIsoDate: new Date('2026-11-20T00:00:00.000Z'),
+    underlyingSymbol: 'CLZ26.NYM',
 };
 /** 2026-11-15 `KRW=X` 실측(만기 없음, 지연 0). */
 const KRW = {
@@ -56,6 +57,7 @@ describe('mapMacroQuote', () => {
             timeIso: '2026-11-14T21:59:00.000Z',
             quoteType: 'FUTURE',
             contractExpiryIso: '2026-11-20T00:00:00.000Z',
+            contractSymbol: 'CLZ26.NYM',
         });
     });
 
@@ -65,6 +67,7 @@ describe('mapMacroQuote', () => {
             delayMinutes: 0,
             quoteType: 'CURRENCY',
             contractExpiryIso: null,
+            contractSymbol: null,
         });
     });
 
@@ -78,10 +81,12 @@ describe('mapMacroQuote', () => {
 });
 
 describe('mapDailyCloses', () => {
-    it('종가 없는 행을 버리고 오래된 순으로 정렬하며 high/low는 없으면 null이다', () => {
+    it('종가 없는 행과 객체가 아닌 행을 버리고 오래된 순으로 정렬하며 high/low는 없으면 null이다', () => {
         const { rows, timeZone } = mapDailyCloses({
             meta: { exchangeTimezoneName: 'America/New_York' },
             quotes: [
+                null,
+                'x',
                 {
                     date: new Date('2026-11-13T05:00:00Z'),
                     close: 90,
@@ -119,6 +124,69 @@ describe('mapDailyCloses', () => {
             ],
         });
         expect(rows.map(r => r.date)).toEqual(['2025-07-01', '2025-12-01']);
+    });
+
+    describe('통화쌍의 종가는 다음 봉의 시가다', () => {
+        // 2026-12 KRW=X 모양: 각 봉의 close는 자기 open 근처(전날의 끝)다.
+        const fxBar = (day: string, open: number | null, close: number) => ({
+            date: new Date(`2026-12-${day}T00:00:00Z`),
+            open,
+            close,
+            high: close + 5,
+            low: close - 5,
+        });
+        const bars = [
+            fxBar('16', 1343.95, 1340.89),
+            fxBar('17', 1350.25, 1353.2),
+            fxBar('18', 1338.79, 1338.8),
+            fxBar('21', 1339.75, 1342.4),
+        ];
+        const map = (instrumentType: string, quotes: unknown[]) =>
+            mapDailyCloses({
+                meta: {
+                    exchangeTimezoneName: 'Europe/London',
+                    instrumentType,
+                },
+                quotes,
+            }).rows;
+        const closes = (rows: ReturnType<typeof map>) =>
+            rows.map(r => [r.date, r.close]);
+
+        it('마지막 봉만 자기 종가를 쓰고 고저는 그날 것이다', () => {
+            const rows = map('CURRENCY', bars);
+            expect(closes(rows)).toEqual([
+                ['2026-12-16', 1350.25],
+                ['2026-12-17', 1338.79],
+                ['2026-12-18', 1339.75],
+                ['2026-12-21', 1342.4],
+            ]);
+            expect(rows[1]).toMatchObject({ high: 1358.2, low: 1348.2 });
+        });
+
+        it('빈 봉은 건너뛰어 시가가 있는 다음 봉을 쓰고, 행과 고저를 잃지 않는다', () => {
+            const rows = map('CURRENCY', [
+                bars[0],
+                bars[1],
+                fxBar('18', null, 1338.8),
+                bars[3],
+            ]);
+            expect(closes(rows)).toEqual([
+                ['2026-12-16', 1350.25],
+                ['2026-12-17', 1339.75],
+                ['2026-12-18', 1339.75],
+                ['2026-12-21', 1342.4],
+            ]);
+            expect(rows[1]).toMatchObject({ high: 1358.2, low: 1348.2 });
+        });
+
+        it('통화쌍이 아니면 자기 종가 그대로다', () => {
+            expect(closes(map('INDEX', bars))).toEqual([
+                ['2026-12-16', 1340.89],
+                ['2026-12-17', 1353.2],
+                ['2026-12-18', 1338.8],
+                ['2026-12-21', 1342.4],
+            ]);
+        });
     });
 
     it('선물 일봉(뉴욕, 여름 04:00Z)은 UTC 날짜와 같은 날로 남는다', () => {
@@ -202,8 +270,8 @@ describe('getYahooMacroQuote / getYahooMacroDailyCloses', () => {
         expect(r.get('KRW=X')?.delayMinutes).toBe(0);
         const keys = getOrSetCache.mock.calls.map(c => c[0]).sort();
         expect(keys).toEqual([
-            'yahoo:macro-quote:v1:CL=F',
-            'yahoo:macro-quote:v1:KRW=X',
+            'yahoo:macro-quote:v2:CL=F',
+            'yahoo:macro-quote:v2:KRW=X',
         ]);
         expect(
             getOrSetCache.mock.calls.every(c => c[1] === SECONDS_PER_MINUTE)
@@ -239,7 +307,7 @@ describe('getYahooMacroQuote / getYahooMacroDailyCloses', () => {
         const r = await getYahooMacroQuotes(['CL=F', 'KRW=X']);
         expect(r.get('CL=F')?.price).toBe(88.56);
         expect(r.get('KRW=X')).toBeNull();
-        expect(threw).toEqual(['yahoo:macro-quote:v1:KRW=X']);
+        expect(threw).toEqual(['yahoo:macro-quote:v2:KRW=X']);
         warn.mockRestore();
     });
 
@@ -298,7 +366,7 @@ describe('getYahooMacroQuote / getYahooMacroDailyCloses', () => {
         expect(spanDays).toBeLessThanOrEqual(405);
         expect(mod).toEqual({ validateResult: false });
         expect(getOrSetCache).toHaveBeenCalledWith(
-            'yahoo:macro-daily:v2:GC=F',
+            'yahoo:macro-daily:v3:GC=F',
             SECONDS_PER_HOUR,
             expect.any(Function)
         );

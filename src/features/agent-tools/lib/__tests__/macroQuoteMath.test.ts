@@ -12,6 +12,17 @@ const row = (
     low: number | null = close
 ): YahooDailyClose => ({ date, close, high, low });
 
+/** 선물이 아닌 지표처럼 네 칸이 같은 일봉을 읽는 호출. */
+const oneSeries = (
+    price: number,
+    quoteDate: string,
+    rows: readonly YahooDailyClose[]
+) =>
+    macroChanges(price, {
+        near: { quoteDate, rows },
+        far: { quoteDate, rows },
+    });
+
 describe('macroChanges', () => {
     const rows = [
         row('2025-11-12', 50),
@@ -23,7 +34,7 @@ describe('macroChanges', () => {
     ];
 
     it('기준일 이전(포함) 마지막 거래일 종가로 현재가 대비를 계산한다', () => {
-        const c = macroChanges(99, '2026-11-15', rows);
+        const c = oneSeries(99, '2026-11-15', rows);
         expect(c['1week']).toEqual({
             baseDate: '2026-11-06',
             baseClose: 85,
@@ -44,8 +55,33 @@ describe('macroChanges', () => {
         expect(c['1year']?.pct).toBeCloseTo(65, 5);
     });
 
+    it('1주·1개월은 near, 3개월·1년은 far 일봉을 각자의 시세 날짜로 읽는다', () => {
+        const near = {
+            quoteDate: '2026-11-14',
+            rows: [row('2026-10-14', 11), row('2026-11-07', 12)],
+        };
+        const c = macroChanges(99, {
+            near,
+            far: { quoteDate: '2026-11-15', rows },
+        });
+        expect(c['1week']?.baseClose).toBe(12);
+        expect(c['1month']?.baseClose).toBe(11);
+        expect(c['3months']?.baseClose).toBe(70);
+        expect(c['1year']?.baseClose).toBe(60);
+    });
+
+    it('한쪽 일봉이 없으면 그쪽 칸만 null이다', () => {
+        const series = { quoteDate: '2026-11-15', rows };
+        const onlyFar = macroChanges(99, { near: null, far: series });
+        expect([onlyFar['1week'], onlyFar['1month']]).toEqual([null, null]);
+        expect(onlyFar['3months']).not.toBeNull();
+        const onlyNear = macroChanges(99, { near: series, far: null });
+        expect([onlyNear['3months'], onlyNear['1year']]).toEqual([null, null]);
+        expect(onlyNear['1week']).not.toBeNull();
+    });
+
     it('기준일 당일 행은 포함한다', () => {
-        const c = macroChanges(100, '2026-11-15', [
+        const c = oneSeries(100, '2026-11-15', [
             row('2026-11-08', 80),
             row('2026-11-09', 90),
         ]);
@@ -56,7 +92,7 @@ describe('macroChanges', () => {
     });
 
     it('일봉이 기준일까지 거슬러 올라가지 않으면 그 칸만 null', () => {
-        const c = macroChanges(99, '2026-11-15', [
+        const c = oneSeries(99, '2026-11-15', [
             row('2026-11-06', 85),
             row('2026-11-13', 90),
         ]);
@@ -67,7 +103,7 @@ describe('macroChanges', () => {
     });
 
     it('빈 일봉이면 전부 null', () => {
-        expect(macroChanges(1, '2026-11-15', [])).toEqual({
+        expect(oneSeries(1, '2026-11-15', [])).toEqual({
             '1week': null,
             '1month': null,
             '3months': null,
@@ -76,7 +112,7 @@ describe('macroChanges', () => {
     });
 
     it('말일 보정: 3월 31일의 1개월 전은 2월 말일 이전', () => {
-        const c = macroChanges(10, '2026-03-31', [
+        const c = oneSeries(10, '2026-03-31', [
             row('2026-02-27', 5),
             row('2026-03-02', 8),
         ]);
@@ -84,7 +120,7 @@ describe('macroChanges', () => {
     });
 
     it('기준 종가가 0이면 pct는 null(0으로 나누지 않는다)', () => {
-        const c = macroChanges(10, '2026-11-15', [row('2026-11-06', 0)]);
+        const c = oneSeries(10, '2026-11-15', [row('2026-11-06', 0)]);
         expect(c['1week']).toMatchObject({ baseClose: 0, pct: null });
     });
 });
