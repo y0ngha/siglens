@@ -16,6 +16,7 @@ import type { MarketNewsRow } from '@/entities/market-news/model';
 import {
     SNAPSHOT_NEWS_LIMIT,
     collectUsCloseSnapshot,
+    toSources,
     type CollectDeps,
     type CollectInput,
 } from '../collectUsCloseSnapshot';
@@ -277,6 +278,48 @@ function makeDeps(overrides: Partial<CollectDeps> = {}): CollectDeps {
         ...overrides,
     };
 }
+
+describe('toSources: 발행처 이름', () => {
+    const SINCE = Date.parse('2026-12-09T00:00:00Z');
+    const UNTIL = Date.parse('2026-12-09T23:00:00Z');
+    const naverRow = (index: number, url: string) =>
+        newsRow(index, { source: 'Naver News', url });
+    const publishersOf = (rows: MarketNewsRow[]) =>
+        toSources(rows, SINCE, UNTIL).map(source => source.publisher);
+
+    it('이름을 아는 호스트는 매체 이름, 모르는 호스트는 플랫폼 표기, FMP 기사는 source 그대로다', () => {
+        expect(
+            publishersOf([
+                naverRow(1, 'https://www.mk.co.kr/news/1'),
+                naverRow(2, 'https://www.press9.kr/news/2'),
+                newsRow(3, { source: 'Reuters' }),
+                // FMP는 발행처가 없으면 사이트 주소를 준다. 네이버 기사가 아니므로 플랫폼 표기로 바꾸지 않는다.
+                newsRow(4, { source: 'example-wire.com' }),
+            ])
+        ).toEqual(['매일경제', 'Naver News', 'Reuters', 'example-wire.com']);
+    });
+
+    it('이름 모르는 두 호스트는 저장 값이 같아도 매체 상한에서는 두 곳으로 센다', () => {
+        // 앞의 30건은 한 도메인, 가장 오래된 2건만 다른 도메인이다. 저장 값(`Naver News`)으로 접어 세면 매체 상한에 걸린 뒤
+        // 남는 자리를 최신순으로 채워 오래된 2건이 빠진다. 분류 상한이 끼지 않게 분류는 비운다.
+        const rows = Array.from({ length: 32 }, (_, i) =>
+            newsRow(i + 1, {
+                source: 'Naver News',
+                category: null,
+                url:
+                    i < 30
+                        ? `https://www.press9.kr/news/${i}`
+                        : `https://www.00news.co.kr/news/${i}`,
+            })
+        );
+
+        const urls = toSources(rows, SINCE, UNTIL).map(source => source.url);
+
+        expect(urls).toHaveLength(SNAPSHOT_NEWS_LIMIT);
+        expect(urls).toContain('https://www.00news.co.kr/news/30');
+        expect(urls).toContain('https://www.00news.co.kr/news/31');
+    });
+});
 
 describe('collectUsCloseSnapshot', () => {
     beforeEach(() => {

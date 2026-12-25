@@ -98,11 +98,11 @@ export async function loadMarketSignals(
         summary.sectors.length === 0 &&
         sectorData.stocks.length === 0;
     // 핀은 `unstable_cache` 안이 아니라 렌더 경로(여기)에서 불러야 효과가 있다.
-    // - 요약 로더가 던졌다: 빈 요약이 ISR에 3600초 굳지 않게 300초로 낮춘다. 섹터 데이터가 남아
-    //   `degraded`가 아니어도 패널이 비므로 낮춘다(안내는 SSR seed의 빈 요약으로 클라가 띄운다).
+    // - 요약 로더가 던졌다: 런타임 degrade 핀(300초)을 건다. 지금은 라우트 주기와 같은 값이라 라우트 주기가
+    //   늘어날 때를 지킨다. 섹터 데이터가 남아 `degraded`가 아니어도 패널이 비므로 건다(안내는 SSR seed의 빈 요약으로 클라가 띄운다).
     // - yahoo(KRX) 지수 시세 결측은 핀을 걸지 않는다: 그 번들은 `getMarketSummaryStatic`의 1시간
-    //   Data Cache에 남아 300초 뒤 재생성도 같은 번들을 읽으므로, 핀은 동일한 ISR write만 늘린다.
-    //   SSR 사본은 그 1시간 경계에서, 클라이언트 refetch는 그보다 먼저 회복한다.
+    //   Data Cache에 남아 더 일찍 재생성해도 같은 번들을 읽는다. 지금은 라우트 주기가 핀과 같아 걸어도 달라지는 것이 없고,
+    //   주기가 늘어나면 동일한 ISR write만 늘린다. SSR 사본은 그 1시간 경계에서, 클라이언트 refetch는 그보다 먼저 회복한다.
     if (summaryFailed) await shortenRevalidateForRuntimeDegrade();
     // 색인 페이지가 입력원 장애로 `noindex` 껍데기가 됐다면 창이 지난 사본을 stale로 내보내지 않는다.
     if (degraded) await flagNoindexDegradedRender();

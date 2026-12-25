@@ -119,8 +119,8 @@ afterEach(() => {
 });
 
 describe.each(CASES)('시장 허브 라우트: $market', testCase => {
-    it('재검증 주기는 1시간 리터럴이다(데이터 캐시 수명과 같다)', () => {
-        expect(testCase.page.revalidate).toBe(3600);
+    it('재검증 주기는 300초 리터럴이다(발행이 엣지를 비우지 못해 새 글이 몇 분 안에 보여야 한다)', () => {
+        expect(testCase.page.revalidate).toBe(300);
     });
 
     it('색인 대상 글이 있으면 index이고 시장 허브 canonical, 시장 RSS 발견 링크, 시장 이름이 든 제목이다', async () => {

@@ -50,7 +50,7 @@ export const MARKET_ISSUE_PAGE_CACHE_SECONDS = 1800;
 /**
  * 활성 이슈 목록(띠)의 수명(24시간). 띠가 놓인 `/news`의 `revalidate`가 24시간이라, 이보다 짧으면 캐시 항목의 수명이 그
  * 페이지의 재생성 주기를 끌어내린다(`src/app/CLAUDE.md#AP-1`). 이슈가 공개되거나 내려갈 때마다 크론이 목록 태그를
- * 무효화하므로 이 값은 안전망일 뿐이고 목록을 새로 굽는 주체는 태그다. 홈·`/market`(1시간)은 이미 더 짧다.
+ * 무효화하므로 이 값은 안전망일 뿐이고 목록을 새로 굽는 주체는 태그다. 홈·`/market`(5분)은 이미 더 짧다.
  */
 const ACTIVE_LIST_CACHE_SECONDS = SECONDS_PER_DAY;
 

@@ -1,6 +1,7 @@
 import { NAVER_NEWS_DISPLAY_NAME } from '@/entities/market-issue/lib/krOutletNames';
 import {
     displayOutletOfArticle,
+    isNamedOutlet,
     outletOfArticle,
 } from '@/entities/market-issue/lib/normalizeOutlet';
 import type { MarketNewsRow } from '@/entities/market-news/model';
@@ -40,9 +41,6 @@ const STRICT_REMARK_CUE = new RegExp(
 
 /** 요약이 "발언 내용을 알 수 없다"고 밝힌 기사. 이름만 있고 요지가 없어 글에 쓸 재료가 아니다. */
 const CONTENT_UNKNOWN = /알 수 없/;
-
-/** 도메인 그대로인 이름(`wikitree.co.kr`). 사람이 읽는 매체 이름이 아니라 귀속할 수 없다. */
-const BARE_DOMAIN = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i;
 
 /** 매칭 대상 인물 한 명과 그 인물이 오늘 일정에 있었다면 그 일정 이름. */
 export interface RemarkTarget {
@@ -133,9 +131,7 @@ export interface RemarkWindow {
 function hasNamedOutlet(row: MarketNewsRow): boolean {
     const outlet = displayOutletOfArticle(row.source, row.url);
     if (outlet === NAVER_NEWS_DISPLAY_NAME) return false;
-    return !(
-        row.source === NAVER_NEWS_SOURCE_LABEL && BARE_DOMAIN.test(outlet)
-    );
+    return row.source !== NAVER_NEWS_SOURCE_LABEL || isNamedOutlet(outlet);
 }
 
 /**

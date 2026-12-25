@@ -1,5 +1,6 @@
 import {
     displayOutletOfArticle,
+    isNamedOutlet,
     normalizeOutlet,
     outletOfArticle,
 } from '../lib/normalizeOutlet';
@@ -166,5 +167,32 @@ describe('displayOutletOfArticle', () => {
         expect(displayOutletOfArticle('CNBC', 'https://cnbc.com/a')).toBe(
             'CNBC'
         );
+    });
+});
+
+describe('isNamedOutlet', () => {
+    it.each(['Reuters', '연합뉴스', 'MBN', 'Investing.com', 'Seeking Alpha'])(
+        '%j는 매체 이름이다',
+        name => {
+            expect(isNamedOutlet(name)).toBe(true);
+        }
+    );
+
+    it.each(['Naver News', '네이버 뉴스'])(
+        '중개 플랫폼 표기 %j는 이름이 아니다',
+        name => {
+            expect(isNamedOutlet(name)).toBe(false);
+        }
+    );
+
+    it.each(['press9.kr', '00news.co.kr', 'example-news.com'])(
+        '도메인 그대로인 %j는 이름이 아니다',
+        name => {
+            expect(isNamedOutlet(name)).toBe(false);
+        }
+    );
+
+    it.each(['', '   '])('빈 값 %j는 이름이 아니다', name => {
+        expect(isNamedOutlet(name)).toBe(false);
     });
 });

@@ -90,8 +90,8 @@ async function loadSignals(scope: DashboardScope): Promise<LoadedSignals> {
  * `getMarketFearGreedReading`, 신호는 `/market`과 같은 `getSectorSignalsStatic`(같은 캐시 키)을
  * 읽는다. 둘 다 `unstable_cache`라 ISR 렌더 중 I/O가 캐시 밖으로 새지 않는다.
  *
- * 어느 쪽이 실패해도 던지지 않는다 — 비운 칸은 섹션이 숨긴다. 대신 그 렌더의 재생성 주기를
- * 짧게 건다. 그러지 않으면 일시 장애로 빈 섹션이 홈 재생성 주기(1h) 내내 CDN에 굳는다.
+ * 어느 쪽이 실패해도 던지지 않는다 — 비운 칸은 섹션이 숨긴다. 대신 그 렌더에 런타임 degrade 핀을 건다.
+ * 지금은 홈의 재생성 주기와 같은 300초이고, 홈 주기가 늘어나도 일시 장애로 빈 섹션이 CDN에 오래 굳지 않는다.
  * - 빌드 중 FMP 차단: `shortenRevalidateIfFmpFailedAtBuild`(60s)
  * - 런타임 실패: 신호 조회가 던졌거나 공포탐욕이 `null`(로더가 실패를 `null`로 삼킨다)이면
  *   `shortenRevalidateForRuntimeDegrade`(300s)

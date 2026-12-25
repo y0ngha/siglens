@@ -23,10 +23,14 @@ import type {
     NextSessionCalendar,
 } from '@/entities/market-calendar/model';
 import type { ExpectationsDisplay } from '@/entities/market-expectations/lib/displayModel';
-import { outletOfArticle } from '@/entities/market-issue/lib/normalizeOutlet';
+import {
+    isNamedOutlet,
+    outletOfArticle,
+} from '@/entities/market-issue/lib/normalizeOutlet';
 import type { MarketIssueRecord } from '@/entities/market-issue/model';
 import type { MarketNewsRow } from '@/entities/market-news/model';
 import type { LatestMarketBriefing } from '@/entities/market-summary/api/latestMarketBriefing';
+import { NAVER_NEWS_SOURCE_LABEL } from '@/entities/news-article/lib/toNaverNewsItem';
 import {
     etDayWallMs,
     isoDateOfEtDay,
@@ -305,7 +309,13 @@ export function toSources(
     return selectSnapshotNews(candidates, untilMs, SNAPSHOT_NEWS_LIMIT).map(
         (candidate, index) => ({
             id: `news-${index + 1}`,
-            publisher: candidate.outlet,
+            // 네이버 기사 중 이름을 모르는 곳(도메인)은 플랫폼 표기로 저장한다: 글 모델(core)은 플랫폼을 매체로 부르지 않고 "보도에
+            // 따르면"으로 쓴다. 매체 수 상한은 위의 `outlet`(도메인 포함)으로 센다.
+            publisher:
+                candidate.row.source === NAVER_NEWS_SOURCE_LABEL &&
+                !isNamedOutlet(candidate.outlet)
+                    ? NAVER_NEWS_SOURCE_LABEL
+                    : candidate.outlet,
             url: candidate.row.url,
             publishedAt: new Date(candidate.row.publishedAt).toISOString(),
             titleKo: candidate.titleKo,

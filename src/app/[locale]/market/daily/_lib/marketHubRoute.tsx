@@ -100,7 +100,8 @@ async function loadMonths(
 }
 
 /**
- * `/market/daily/<시장>` 본문. 목록을 못 읽었으면(`degraded`) 일부가 빠진 허브가 1시간 굳지 않게 이 렌더의 재생성 주기를 짧게 건다.
+ * `/market/daily/<시장>` 본문. 목록을 못 읽었으면(`degraded`) 런타임 degrade 핀(300초, 지금은 라우트 주기와 같다)을 걸어,
+ * 라우트 주기가 늘어나도 일부가 빠진 허브가 오래 굳지 않게 한다.
  * 구조화 데이터는 메타데이터가 noindex를 거는 것과 같은 판정이고 한국어 화면에만 낸다.
  */
 export async function renderMarketHub(

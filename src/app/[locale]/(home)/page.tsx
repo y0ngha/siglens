@@ -104,9 +104,11 @@ export async function generateMetadata({
 
 // 랜딩은 ISR 정적 페이지다 — `?q=` 딥링크는 proxy.ts가 redirect로 처리하므로 이 페이지는
 // searchParams 등 dynamic 의존성이 없다. 소비하면 라우트가 dynamic으로 바뀌어 ISR이 꺼진다.
-// 1h — "오늘의 시장"(공포탐욕·오늘의 신호)이 하루 안에 바뀐다. 데이터는 `/fear-greed`·`/market`과
-// 같은 1h 캐시를 공유하므로 이보다 짧게 잡아도 내용은 더 자주 바뀌지 않는다. 스킬 수는 배포 시 갱신.
-export const revalidate = 3600;
+// 5분 — 엣지(Cloudflare)는 HTML을 `s-maxage` 동안 보관하는데 발행의 태그 무효화는 오리진 캐시만 비운다. 그래서 이 주기가
+// 새 글이 홈에 보이기까지의 지연을 정한다. 캐시된 데이터(`unstable_cache`, 1시간 이상)는 그대로 읽으므로 짧은 주기가
+// 늘리는 것은 페이지 렌더다(실패나 빈 결과처럼 캐시에 남지 않는 읽기만 재생성 때 다시 나간다).
+// 스킬 수는 배포 시 갱신. 리터럴 강제(src/app/CLAUDE.md#AP-1).
+export const revalidate = 300;
 
 /**
  * 홈(`/`). 데이터(스킬 개수·기법 목록·오늘의 시장·번역)를 모으고 섹션을 배치한다.

@@ -5,9 +5,9 @@ import {
 } from '@/app/[locale]/market/daily/_lib/marketHubRoute';
 import { enterLocale } from '@/shared/lib/enterLocale';
 
-// 1h — 새 글은 발행 때 태그로 무효화되므로 시간 기반은 상한선일 뿐이다. 글이 DB에 있어 리터럴이어야 ISR이 걸린다
-// (src/app/CLAUDE.md#AP-1). 전체 허브(`/market/daily`)와 같은 값이다.
-export const revalidate = 3600;
+// 5분 — 전체 허브(`/market/daily`)와 같은 값이다(이유는 그 페이지의 주석). 글이 DB에 있어 리터럴이어야 ISR이 걸린다
+// (src/app/CLAUDE.md#AP-1).
+export const revalidate = 300;
 
 interface MarketDailyUsHubRouteProps {
     readonly params: Promise<{ locale: string }>;
