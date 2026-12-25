@@ -81,10 +81,12 @@ describe('mapMacroQuote', () => {
 });
 
 describe('mapDailyCloses', () => {
-    it('종가 없는 행을 버리고 오래된 순으로 정렬하며 high/low는 없으면 null이다', () => {
+    it('종가 없는 행과 객체가 아닌 행을 버리고 오래된 순으로 정렬하며 high/low는 없으면 null이다', () => {
         const { rows, timeZone } = mapDailyCloses({
             meta: { exchangeTimezoneName: 'America/New_York' },
             quotes: [
+                null,
+                'x',
                 {
                     date: new Date('2026-11-13T05:00:00Z'),
                     close: 90,

@@ -8,7 +8,7 @@ vi.mock('@/shared/api/yahoo/yahooMacroSource', () => ({
     getYahooMacroDailyCloses: getCloses,
 }));
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     AGENT_MACRO_INSTRUMENTS,
     AGENT_MACRO_QUOTES_MAX,
@@ -306,6 +306,8 @@ describe('getMacroQuotesTool', () => {
     });
 
     describe('선물의 1주·1개월은 해당 월물 일봉으로 잰다', () => {
+        afterEach(() => vi.restoreAllMocks());
+
         const flat = (close: number): YahooMacroDaily => ({
             timeZone: 'America/New_York',
             rows: ['2025-10-01', '2026-08-01', '2026-10-01', '2026-11-06'].map(
@@ -332,11 +334,19 @@ describe('getMacroQuotesTool', () => {
         });
 
         it.each([
-            ['월물 일봉을 못 받으면', CL],
-            ['월물 심볼이 없으면', { ...CL, contractSymbol: null }],
+            ['월물 일봉을 못 받으면', CL, ['CL=F', 'CLZ26.NYM'], 0],
+            [
+                '월물 심볼이 없으면(경고를 남긴다)',
+                { ...CL, contractSymbol: null },
+                ['CL=F'],
+                1,
+            ],
         ])(
             '%s 가까운 칸은 null이고 연속 월물로 대신하지 않는다',
-            async (_, quote) => {
+            async (_, quote, requested, warnings) => {
+                const warn = vi
+                    .spyOn(console, 'warn')
+                    .mockImplementation(() => {});
                 getQuote.mockResolvedValue(quote);
                 closesBySymbol({ 'CL=F': 80 });
                 const q = readAt(await run(['wti']), 'quotes', 0);
@@ -344,6 +354,8 @@ describe('getMacroQuotesTool', () => {
                 expect(readAt(q, 'changes', '1month')).toBeNull();
                 expect(readAt(q, 'changes', '3months', 'baseClose')).toBe(80);
                 expect(readAt(q, 'changes', '1year', 'baseClose')).toBe(80);
+                expect(getCloses.mock.calls.map(([s]) => s)).toEqual(requested);
+                expect(warn).toHaveBeenCalledTimes(warnings);
             }
         );
 

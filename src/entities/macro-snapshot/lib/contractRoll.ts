@@ -6,7 +6,7 @@ import type { MacroPricePoint } from '../model';
  * 시세 시각이 이보다 벌어진 두 슬롯은 세션 사이일 수 있다(CME 휴식은 60분). 기준 정산가가 정당하게 바뀌므로 판정하지 않는다. 슬롯이
  * 두 번까지 빠진 것은 같은 세션으로 본다.
  */
-const MAX_ROLL_JUDGE_GAP_MS = 50 * MS_PER_MINUTE;
+export const MAX_ROLL_JUDGE_GAP_MS = 50 * MS_PER_MINUTE;
 /**
  * 가격으로 본 변화와 등락률로 본 변화가 이 값(%p) 이상 다르면 어긋난 것이다. 지수의 15분 임계값(`CO_MOVE_RULES`, 0.2%)보다 작은
  * 어긋남은 판정을 바꾸지 않으므로 보지 않는다(실측한 교체의 차이는 0.5~11%였다).

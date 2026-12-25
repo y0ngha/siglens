@@ -108,6 +108,7 @@ describe('mapChartQuote', () => {
     it('meta가 없으면 종가가 있는 마지막 봉을 가격으로 쓰고 등락률은 null이다', async () => {
         const quote = await mapChartQuote({
             quotes: [
+                bar('2026-12-07T00:00:00.000Z', 98),
                 bar('2026-12-08T00:00:00.000Z', 100),
                 bar('2026-12-09T00:00:00.000Z', 105),
                 bar('2026-12-10T00:00:00.000Z', null),

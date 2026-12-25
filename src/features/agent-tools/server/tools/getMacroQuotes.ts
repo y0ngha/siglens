@@ -88,6 +88,8 @@ async function loadInstrument(
     if (quote === null) return { instrument, found: false as const };
     const { yahooSymbol, unit } = INSTRUMENTS[instrument];
     const isFuture = quote.quoteType === 'FUTURE';
+    if (isFuture && quote.contractSymbol === null)
+        console.warn('[get_macro_quotes] no contract symbol', yahooSymbol);
     // 선물의 1주·1개월은 해당 월물 일봉으로만 잰다. 연속 월물은 실시간 가격과 다른 월물일 수 있어 대신 쓰지 않는다.
     const [daily, contractDaily] = await Promise.all([
         getYahooMacroDailyCloses(yahooSymbol),
