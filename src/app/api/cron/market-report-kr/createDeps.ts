@@ -26,6 +26,7 @@ import { readLatestMarketNewsDigest } from '@/entities/market-news/api/marketNew
 import { getMarketNewsList } from '@/entities/market-news/api/marketNewsRepository';
 import { CATEGORY_CONFIG } from '@/entities/market-news/lib/categoryConfig';
 import type { MarketNewsRow } from '@/entities/market-news/model';
+import { fetchKrOfficialIndexCloses } from '@/entities/market-summary/api/krOfficialIndexCloses';
 import { readLatestMarketBriefing } from '@/entities/market-summary/api/latestMarketBriefing';
 import {
     dartFatalReason,
@@ -135,8 +136,9 @@ async function titleTranslator(): Promise<ArticleTitleTranslator> {
  * 실제 의존성을 엮는다. 호출될 때마다 새로 만든다(요청 사이에 상태를 공유하지 않는다). `closeOverrides`는 로컬 하네스가 지난
  * 세션(과거 시세·뉴스)을 재현할 때 마감 수집의 출처를 바꾸는 자리다. 크론 라우트는 넘기지 않는다.
  *
- * 시세는 야후(KRX는 FMP 플랜에 없다), 뉴스는 네이버(`kr` 카테고리), 캘린더는 한국 경제 캘린더(`KR`)다. 간밤 미국 장은 같은
- * 저장소의 직전 미국 마감 글에서 읽는다. 작성기는 미국 글과 같은 킬 스위치(`MARKET_REPORT_NARRATIVE_ENABLED`)를 따른다.
+ * 시세는 야후(KRX는 FMP 플랜에 없다)이고, 마감 글의 코스피·코스닥만 지연 없는 네이버 지수로 바꾼다. 뉴스는 네이버(`kr`
+ * 카테고리), 캘린더는 한국 경제 캘린더(`KR`)다. 간밤 미국 장은 같은 저장소의 직전 미국 마감 글에서 읽는다. 작성기는 미국 글과
+ * 같은 킬 스위치(`MARKET_REPORT_NARRATIVE_ENABLED`)를 따른다.
  */
 export function createKrMarketReportDeps(
     closeOverrides: Partial<KrCloseCollectDeps> = {}
@@ -329,6 +331,7 @@ export function createKrMarketReportDeps(
                         ]),
                     };
                 },
+                getOfficialIndexCloses: fetchKrOfficialIndexCloses,
                 getInvestorFlows: getKrInvestorFlows,
                 getFutures: () => fetchNaverKospi200Futures(),
                 getCalendar: anchor =>

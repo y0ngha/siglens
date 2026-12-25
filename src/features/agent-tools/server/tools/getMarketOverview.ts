@@ -12,7 +12,10 @@ import { getMarketFearGreedKrStatic } from '@/entities/market-fear-greed/api/mar
 import { getMarketFearGreedStatic } from '@/entities/market-fear-greed/api/marketFearGreedStaticCache';
 import type { MarketFearGreedView } from '@/entities/market-fear-greed/model';
 import { peekBriefingStatic } from '@/entities/market-summary/api/briefingStaticCache';
-import { getMarketSummaryStatic } from '@/entities/market-summary/api/marketSummaryStaticCache';
+import {
+    getMarketSummaryStatic,
+    getProviderSummaryStatic,
+} from '@/entities/market-summary/api/marketSummaryStaticCache';
 import { getSectorSignalsStatic } from '@/entities/sector-signal/api/sectorSignalsStaticCache';
 import type { ToolExecutor } from '@/features/agent-tools/model';
 import { readOutlookField } from '@/features/agent-tools/server/data/expectationsOutlook';
@@ -286,7 +289,11 @@ export const getMarketOverviewTool: ToolExecutor = async (
         // 크립토 공포·탐욕 지수는 있지만(`/fear-greed/crypto`) 이 도구는 읽지 않는다 —
         // 미국·한국 스냅샷은 그 시장의 지수·섹터 데이터로 만들어지므로 빌려 쓸 수도 없다.
         fearGreedFor(market),
-        getMarketSummaryStatic(scope),
+        // 사이트의 요약은 마감 뒤 공식 종가(미국은 Yahoo, 한국은 네이버)로 덮은 값이다. 재배포할 수 없는 출처라 공개 API의 전체
+        // 출시 상태에서는 덮기 전 값을 쓴다.
+        runtime.allowUnofficialSources === false
+            ? getProviderSummaryStatic(scope)
+            : getMarketSummaryStatic(scope),
         getSectorSignalsStatic(scope, DEFAULT_DASHBOARD_TIMEFRAME),
     ]);
 

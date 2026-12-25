@@ -1,7 +1,13 @@
 import 'server-only';
 import { computeBarsEffectiveTtl, type Timeframe } from '@y0ngha/siglens-core';
-import { sessionSpecForDashboardScope } from '@/shared/api/market/sessionSpecFor';
+import {
+    KR_EQUITY_SESSION,
+    sessionSpecForDashboardScope,
+} from '@/shared/api/market/sessionSpecFor';
 import type { DashboardScopeId } from '@/shared/config/dashboardScope';
+import { getDescriptor } from '@/shared/config/marketProfile/registry';
+import { MS_PER_MINUTE } from '@/shared/config/time';
+import { lastSessionCloseAtOrBefore } from '@/shared/lib/marketSessionDate';
 
 /**
  * 서버 캐시(`sectorSignalsCache`, `marketSummaryCache`)만 쓰는 대시보드 TTL 계산.
@@ -24,8 +30,26 @@ import type { DashboardScopeId } from '@/shared/config/dashboardScope';
  */
 const KR_MIN_CACHE_TTL_SECONDS = 300;
 
+/** 시세 지연(`quoteDelayMinutes`)에 더하는 여유(분). 종가가 지연 시세에 실리는 시각이 조금 늦어도 받게 한다. */
+const KR_CLOSE_QUOTE_MARGIN_MINUTES = 5;
+
 /**
- * scope에 맞는 대시보드 캐시 TTL(초). 세션 분기 + 한국 하한을 한 곳에서 적용한다.
+ * 한국 장이 끝난 직후라 지연 시세가 아직 종가에 닿지 않았는가. 이때 "다음 개장까지" 두면 마감 뒤 첫 요청이 받은 20분 전
+ * 값(15:31에 읽으면 15:11 값)이 다음 개장까지 남는다.
+ */
+function isAwaitingKrClosingQuotes(now: Date): boolean {
+    const close = lastSessionCloseAtOrBefore(KR_EQUITY_SESSION, now);
+    const waitMinutes =
+        getDescriptor('kr-equity').quoteDelayMinutes +
+        KR_CLOSE_QUOTE_MARGIN_MINUTES;
+    return (
+        close !== null &&
+        now.getTime() - close.getTime() < waitMinutes * MS_PER_MINUTE
+    );
+}
+
+/**
+ * scope에 맞는 대시보드 캐시 TTL(초). 세션 분기 + 한국 하한 + 한국 마감 직후의 짧은 TTL을 한 곳에서 적용한다.
  *
  * 호출부마다 `computeBarsEffectiveTtl(..., sessionSpecForDashboardScope(id))`를
  * 되풀이하면 하한을 한 곳에만 넣는 실수가 나고, 그 실수는 화면에 아무 표시도
@@ -41,5 +65,8 @@ export function dashboardCacheTtlSeconds(
         now,
         sessionSpecForDashboardScope(scope)
     );
-    return scope === 'kr' ? Math.max(ttl, KR_MIN_CACHE_TTL_SECONDS) : ttl;
+    if (scope !== 'kr') return ttl;
+    return isAwaitingKrClosingQuotes(now)
+        ? KR_MIN_CACHE_TTL_SECONDS
+        : Math.max(ttl, KR_MIN_CACHE_TTL_SECONDS);
 }

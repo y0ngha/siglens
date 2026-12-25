@@ -562,6 +562,8 @@ export const MOCKED_MODULES: Readonly<Record<string, Record<string, unknown>>> =
         },
         '@/entities/market-summary/api/marketSummaryStaticCache': {
             getMarketSummaryStatic: fakes.getMarketSummaryStatic,
+            // 공개 API 설정은 덮기 전 요약을 읽는다. 어느 쪽을 읽는지는 `getMarketOverview.test.ts`가 본다.
+            getProviderSummaryStatic: fakes.getMarketSummaryStatic,
         },
         '@/entities/sector-signal/api/sectorSignalsStaticCache': {
             getSectorSignalsStatic: fakes.getSectorSignalsStatic,

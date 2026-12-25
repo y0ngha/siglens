@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
     readLatestMarketNewsDigest: vi.fn(),
     readLatestMarketBriefing: vi.fn(),
     revalidateMarketArticle: vi.fn(),
+    fetchNaverIndexClose: vi.fn(),
     fetchNaverIndexInvestorFlow: vi.fn(),
     fetchNaverKospi200Futures: vi.fn(),
     isMarketIssuesKrEnabled: vi.fn(),
@@ -97,6 +98,7 @@ vi.mock('@/shared/api/market/getMarketDataProvider', () => ({
         scope === 'kr' ? { getQuote: mocks.getQuote } : undefined,
 }));
 vi.mock('@/shared/api/naver/naverIndexMarket', () => ({
+    fetchNaverIndexClose: mocks.fetchNaverIndexClose,
     fetchNaverIndexInvestorFlow: mocks.fetchNaverIndexInvestorFlow,
     fetchNaverKospi200Futures: mocks.fetchNaverKospi200Futures,
 }));
@@ -299,6 +301,20 @@ describe('createKrMarketReportDeps', () => {
         ]);
         expect(await close.getFutures()).toEqual({ price: 800 });
         expect(await preopen.getFutures()).toEqual({ price: 800 });
+    });
+
+    it('마감 글의 공식 종가는 네이버에서 두 지수를 읽어 지수 심볼로 돌려준다', async () => {
+        mocks.fetchNaverIndexClose.mockImplementation(
+            async (market: string) => ({ market })
+        );
+        const deps = closeCollectDeps();
+
+        const closes = await deps.getOfficialIndexCloses();
+
+        expect([...closes]).toEqual([
+            ['KS11', { market: 'KOSPI' }],
+            ['KQ11', { market: 'KOSDAQ' }],
+        ]);
     });
 
     it('한국 뉴스를 적재할 때 kr 카테고리·분석 상한 8건·한국 로그 접두를 쓴다', async () => {

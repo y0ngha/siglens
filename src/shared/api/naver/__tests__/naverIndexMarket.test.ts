@@ -2,8 +2,10 @@ vi.mock('server-only', () => ({}));
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+    fetchNaverIndexClose,
     fetchNaverIndexInvestorFlow,
     fetchNaverKospi200Futures,
+    type NaverIndexClose,
     parseNaverIndexInvestorFlow,
     parseNaverKospi200Futures,
 } from '@/shared/api/naver/naverIndexMarket';
@@ -25,6 +27,16 @@ const FUT_BASIC = {
     fluctuationsRatio: '-5.52',
     marketStatus: 'OPEN',
     localTradedAt: '2026-12-11T12:18:58+09:00',
+};
+
+// 2026-12-24 마감 뒤 `/KOSPI/basic`에서 받은 본문을 줄인 것이다.
+const BASIC_KOSPI = {
+    itemCode: 'KOSPI',
+    closePrice: '5,246.43',
+    compareToPreviousClosePrice: '22.99',
+    fluctuationsRatio: '0.44',
+    marketStatus: 'CLOSE',
+    localTradedAt: '2026-12-24T20:15:00+09:00',
 };
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -209,5 +221,76 @@ describe('fetchNaverKospi200Futures', () => {
         vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse([]));
 
         await expect(fetchNaverKospi200Futures()).rejects.toThrow();
+    });
+});
+
+describe('fetchNaverIndexClose', () => {
+    /** 네이버가 `body`를 주었을 때 읽은 값. */
+    function readClose(body: unknown): Promise<NaverIndexClose> {
+        vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse(body));
+        return fetchNaverIndexClose('KOSPI');
+    }
+
+    it('쉼표가 든 지수와 등락률을 읽고 시각을 UTC ISO로 바꾼다', async () => {
+        expect(await readClose(BASIC_KOSPI)).toEqual({
+            market: 'KOSPI',
+            price: 5246.43,
+            changePct: 0.44,
+            tradedAt: '2026-12-24T11:15:00.000Z',
+        });
+    });
+
+    it('하락한 날의 등락률은 음수다', async () => {
+        const close = await readClose({
+            ...BASIC_KOSPI,
+            closePrice: '737.23',
+            fluctuationsRatio: '-0.45',
+        });
+
+        expect(close.changePct).toBe(-0.45);
+    });
+
+    it.each([
+        ['본문이 배열이다', []],
+        ['본문이 null이다', null],
+    ])('%s: 형태 오류로 던진다', async (_label, body) => {
+        await expect(readClose(body)).rejects.toThrow(
+            'naver index close: bad body'
+        );
+    });
+
+    it.each([
+        ['가격이 없다', { ...BASIC_KOSPI, closePrice: undefined }],
+        ['가격이 0이다', { ...BASIC_KOSPI, closePrice: '0.00' }],
+        ['등락률을 못 읽는다', { ...BASIC_KOSPI, fluctuationsRatio: '-' }],
+        ['시각이 없다', { ...BASIC_KOSPI, localTradedAt: undefined }],
+        [
+            '달력에 없는 시각이다',
+            { ...BASIC_KOSPI, localTradedAt: '2026-13-24T20:15:00+09:00' },
+        ],
+    ])('%s: 필드 오류로 던진다', async (_label, body) => {
+        await expect(readClose(body)).rejects.toThrow(
+            'naver index close: unreadable field'
+        );
+    });
+
+    it('시장별 basic 주소를 부른다', async () => {
+        const fetchSpy = vi
+            .spyOn(globalThis, 'fetch')
+            .mockResolvedValue(jsonResponse(BASIC_KOSPI));
+
+        const result = await fetchNaverIndexClose('KOSDAQ');
+
+        expect(result.market).toBe('KOSDAQ');
+        expect(fetchSpy).toHaveBeenCalledWith(
+            'https://m.stock.naver.com/api/index/KOSDAQ/basic',
+            expect.objectContaining({ cache: 'no-store' })
+        );
+    });
+
+    it('HTTP 오류는 던진다', async () => {
+        vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse({}, 502));
+
+        await expect(fetchNaverIndexClose('KOSPI')).rejects.toThrow('HTTP 502');
     });
 });
