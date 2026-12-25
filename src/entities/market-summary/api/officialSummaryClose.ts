@@ -5,7 +5,10 @@ import {
     etDayWallMs,
     usSessionDayAt,
 } from '@/shared/api/market/usSessionClock';
-import { getYahooChartQuotes } from '@/shared/api/yahoo/yahooChartQuote';
+import {
+    getYahooChartQuotes,
+    type YahooChartQuote,
+} from '@/shared/api/yahoo/yahooChartQuote';
 import type { DashboardScopeId } from '@/shared/config/dashboardScope';
 import {
     MINUTES_PER_HOUR,
@@ -16,13 +19,13 @@ import {
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { withTimeout } from '@/shared/lib/withTimeout';
 import {
-    applyOfficialCloses,
+    applyOfficialSummary,
     OFFICIAL_CLOSE_DELAY_MINUTES,
 } from '../lib/officialClose';
 
 /**
  * Yahoo를 기다리는 상한. 심볼 15개를 3개씩 부르고 하나가 8초까지 걸릴 수 있어, 상한이 없으면 Yahoo가 멈춘 동안 이미 받아 둔
- * FMP 요약이 40초 붙잡힌다.
+ * FMP 요약이 40초 붙잡힌다. 넘기면 모든 행이 "확인 못 함"이 된다.
  */
 export const OVERLAY_BUDGET_MS = 4 * MS_PER_SECOND;
 
@@ -82,7 +85,9 @@ export async function overlayOfficialClose(
     now: Date
 ): Promise<SettledSummary> {
     try {
-        const quotes = await withTimeout(
+        const quotes = await withTimeout<
+            ReadonlyMap<string, YahooChartQuote | null>
+        >(
             getYahooChartQuotes(
                 [
                     ...summary.indices.map(row => row.fmpSymbol),
@@ -91,38 +96,12 @@ export async function overlayOfficialClose(
                 now
             ),
             OVERLAY_BUDGET_MS,
-            null
+            new Map()
         );
-        if (quotes === null)
-            throw new Error(`no answer in ${OVERLAY_BUDGET_MS}ms`);
-        const official = { quotes, closeAtMs, keepMismatched: true };
-        const indices = applyOfficialCloses(summary.indices, {
-            ...official,
-            read: row => ({
-                symbol: row.fmpSymbol,
-                price: row.price,
-                changePct: row.changesPercentage,
-            }),
-            write: (row, price, changePct) => ({
-                ...row,
-                price,
-                changesPercentage: changePct,
-            }),
-            isIndex: true,
-        });
-        const sectors = applyOfficialCloses(summary.sectors, {
-            ...official,
-            read: row => ({
-                symbol: row.symbol,
-                price: row.price,
-                changePct: row.changesPercentage,
-            }),
-            write: (row, price, changePct) => ({
-                ...row,
-                price,
-                changesPercentage: changePct,
-            }),
-            isIndex: false,
+        const { indices, sectors } = applyOfficialSummary(summary, {
+            quotes,
+            closeAtMs,
+            keepMismatched: true,
         });
         const kept = [
             ...indices.unconfirmed,

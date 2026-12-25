@@ -51,8 +51,31 @@ describe('officialCloseOf', () => {
             timeIso: '2026-12-09T21:00:00.000Z',
         };
 
-        expect(officialCloseOf(input({ yahoo })).status).toBe('official');
+        expect(officialCloseOf(input({ symbol: '^DJI', yahoo })).status).toBe(
+            'official'
+        );
     });
+
+    it.each([
+        ['^GSPC', '2026-12-09T21:14:59.000Z', '2026-12-09T21:15:00.000Z'],
+        ['^VIX', '2026-12-09T21:13:59.000Z', '2026-12-09T21:14:00.000Z'],
+    ])(
+        '%s는 마감 뒤 따로 찍히는 공식 값의 시각이 되기 전이면 확인 전이다',
+        (symbol, tooEarly, printed) => {
+            const statusAt = (timeIso: string) =>
+                officialCloseOf(
+                    input({
+                        symbol,
+                        yahoo: { price: 101, changePct: 1, timeIso },
+                    })
+                ).status;
+
+            expect([statusAt(tooEarly), statusAt(printed)]).toEqual([
+                'unconfirmed',
+                'official',
+            ]);
+        }
+    );
 
     it('가격이 1%를 넘게 다르면 어긋남이고, 1%까지는 받는다', () => {
         const quote = (price: number) => ({
@@ -163,6 +186,8 @@ describe('applyOfficialCloses', () => {
     ];
     const quotes = new Map([
         ['A', { price: 101.2, changePct: null, timeIso: AFTER }],
+        // 마감 전 시각의 시세라 아직 그 세션의 종가가 아니다.
+        ['B', { price: 105, changePct: null, timeIso: '2026-12-09T20:59:58Z' }],
         ['C', { price: 150, changePct: null, timeIso: AFTER }],
     ]);
     const apply = (keepMismatched: boolean) =>

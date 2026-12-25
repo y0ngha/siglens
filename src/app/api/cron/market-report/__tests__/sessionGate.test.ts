@@ -173,15 +173,15 @@ describe('sessionGate: 기존 행', () => {
 });
 
 describe('isFinalTick', () => {
-    it('22:45 UTC tick만 마지막이다(22:20은 아직 한 번 남았다)', () => {
+    it('22:55 UTC tick만 마지막이다(22:45는 아직 한 번 남았다)', () => {
         expect(
             [
-                '2026-12-09T21:45:00Z',
-                '2026-12-09T22:20:00Z',
-                '2026-12-09T22:44:00Z',
+                '2026-12-09T21:55:00Z',
                 '2026-12-09T22:45:00Z',
-                '2026-12-09T22:47:00Z',
-                '2026-12-09T23:45:00Z',
+                '2026-12-09T22:54:00Z',
+                '2026-12-09T22:55:00Z',
+                '2026-12-09T22:57:00Z',
+                '2026-12-09T23:55:00Z',
             ].map(iso => isFinalTick(utc(iso)))
         ).toEqual([false, false, false, true, true, false]);
     });
@@ -192,9 +192,9 @@ describe('waitsForOfficialClose', () => {
         expect(
             [
                 '2026-12-09T20:45:00Z',
-                '2026-12-09T21:45:00Z',
+                '2026-12-09T21:55:00Z',
                 '2026-12-09T22:20:00Z',
-                '2026-12-09T22:45:00Z',
+                '2026-12-09T22:55:00Z',
             ].map(iso => waitsForOfficialClose(utc(iso)))
         ).toEqual([true, true, false, false]);
     });

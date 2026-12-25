@@ -5,7 +5,7 @@ import { escapeHtml } from '@/shared/lib/escapeHtml';
 /**
  * 운영자 알림의 종류(spec §9: 평소에는 메일이 없다).
  *
- * - `no_row`: 하루의 마지막 tick(22:45 UTC)까지 글 행이 하나도 없다.
+ * - `no_row`: 하루의 마지막 tick(22:55 UTC)까지 글 행이 하나도 없다.
  * - `data_only_streak`: 서술을 시도하고도 `data_only`로 끝난 세션이 이틀 이어졌다.
  * - `run_failed`: 서술 단계가 던졌다(공급자 장애 등). 다음 tick이 다시 시도한다.
  * - `seo_noindex`: 글은 발행됐지만 SEO 자가 점검(spec §14-5)에 걸려 색인하지 않는다. 이유와 유사도를 싣는다.

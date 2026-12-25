@@ -77,8 +77,7 @@ function isoDate(cell: string): string | null {
  * CSV의 2년·10년물 행. 열은 이름으로 찾는다(만기 열이 늘어도 위치가 바뀌어도 맞게). 10년물이 빈 행은 건너뛴다.
  */
 function parseTreasuryGovRows(csv: string): TreasuryRateSnapshot[] {
-    const [header, ...lines] = csv.trim().split(/\r?\n/);
-    if (header === undefined) return [];
+    const [header = '', ...lines] = csv.trim().split(/\r?\n/);
     const cols = header.split(',').map(unquote);
     const iDate = cols.indexOf(COLUMN_DATE);
     const i2 = cols.indexOf(COLUMN_2Y);

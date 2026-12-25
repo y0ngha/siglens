@@ -1,4 +1,8 @@
-import { confirmDayChange, keepsDayChange } from '../confirmDayChange';
+import {
+    agreesOnGoldChange,
+    confirmDayChange,
+    keepsDayChange,
+} from '../confirmDayChange';
 
 /** 101에 1% 올랐으면 전일 종가는 100이다. */
 const QUOTE = { price: 101, changePct: 1 };
@@ -30,11 +34,27 @@ describe('confirmDayChange', () => {
             PREVIOUS_DAY,
         ],
         ['직전 거래일을 모르면', QUOTE, bar(150), null],
-        ['등락률이 없으면', { price: 101, changePct: null }, bar(150), null],
+        [
+            '등락률이 없으면',
+            { price: 101, changePct: null },
+            bar(150),
+            PREVIOUS_DAY,
+        ],
     ])('%s 확인 전이다', (_label, quote, previous, day) => {
         expect(confirmDayChange(quote, previous, day)).toEqual({
             status: 'unconfirmed',
         });
+    });
+});
+
+describe('agreesOnGoldChange', () => {
+    it('두 출처의 등락률이 0.5%p까지 다르면 맞는 것으로 보고, 비교할 값이 없어도 그렇다', () => {
+        expect([
+            agreesOnGoldChange(1, 0.5),
+            agreesOnGoldChange(1, 1.5),
+            agreesOnGoldChange(1, 0.25),
+            agreesOnGoldChange(1, null),
+        ]).toEqual([true, true, false, true]);
     });
 });
 
@@ -47,6 +67,27 @@ describe('keepsDayChange', () => {
     };
 
     afterEach(() => vi.restoreAllMocks());
+
+    it.each([
+        ['시세가 없으면', undefined],
+        ['시세를 못 읽었으면', null],
+        ['등락률이 없으면', { price: 101, changePct: null }],
+        ['가격이 0이면', { price: 0, changePct: 1 }],
+    ])('%s 견줄 것이 없어 일봉도 읽지 않고 남긴다', async (_label, quote) => {
+        const read = vi.fn();
+
+        expect(await keepsDayChange({ ...check, quote }, read)).toBe(true);
+        expect(read).not.toHaveBeenCalled();
+    });
+
+    it('확인되면 로그 없이 남긴다', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        expect(
+            await keepsDayChange(check, vi.fn().mockResolvedValue(bar(100)))
+        ).toBe(true);
+        expect(warn).not.toHaveBeenCalled();
+    });
 
     it('확인 전이면 경고하고 남기고, 어긋나면 두 값을 적고 뺀다', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

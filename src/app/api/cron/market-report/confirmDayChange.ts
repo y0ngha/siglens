@@ -82,16 +82,21 @@ export function confirmDayChange(
 
 export interface DayChangeCheck {
     symbol: string;
-    quote: DayChangeQuote;
+    /** 못 읽은 시세는 비어 있다. */
+    quote: DayChangeQuote | null | undefined;
     sessionDate: string;
     previousTradingDate: string | null;
 }
 
-/** 일봉을 읽어 판정하고 로그를 남긴다. 행을 실을 수 있으면 `true`, 어긋난 값이면 `false`다. */
+/**
+ * 일봉을 읽어 판정하고 로그를 남긴다. 어긋난 값이면 `false`, 나머지는 `true`다. 시세가 없거나 등락률·가격이 비었으면 견줄 것이
+ * 없어 일봉도 읽지 않는다 — 그런 행은 호출부가 따로 뺀다.
+ */
 export async function keepsDayChange(
     { symbol, quote, sessionDate, previousTradingDate }: DayChangeCheck,
     read: ReadPreviousClose
 ): Promise<boolean> {
+    if (!quote || quote.changePct === null || !(quote.price > 0)) return true;
     const previous = await read(symbol, sessionDate);
     const verdict = confirmDayChange(quote, previous, previousTradingDate);
     if (verdict.status === 'unconfirmed')

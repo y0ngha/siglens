@@ -139,6 +139,37 @@ describe('overlayOfficialClose', () => {
         });
     });
 
+    it('모두 확인되면 로그를 남기지 않는다', async () => {
+        const warn = vi.spyOn(console, 'warn');
+        mocks.getYahooChartQuotes.mockResolvedValue(
+            new Map([
+                ['^GSPC', { price: 6000, changePct: 0.5, timeIso }],
+                ['^IXIC', { price: 20000, changePct: 0.5, timeIso }],
+                ['XLK', { price: 200, changePct: 1, timeIso }],
+            ])
+        );
+
+        await overlayOfficialClose(SUMMARY, CLOSE_AT_MS, NOW);
+
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['하나만 확인 못 해도', null],
+        ['하나만 어긋나도', { price: 25000, changePct: 0.5, timeIso }],
+    ])('지수 %s 확정이 아니다', async (_label, nasdaq) => {
+        mocks.getYahooChartQuotes.mockResolvedValue(
+            new Map([
+                ['^GSPC', { price: 6000, changePct: 0.5, timeIso }],
+                ['^IXIC', nasdaq],
+            ])
+        );
+
+        const result = await overlayOfficialClose(SUMMARY, CLOSE_AT_MS, NOW);
+
+        expect(result.settled).toBe(false);
+    });
+
     it('확인 못 한 행과 어긋난 행은 FMP 값을 남기고 심볼을 한 줄로 적는다', async () => {
         const warn = vi.spyOn(console, 'warn');
         mocks.getYahooChartQuotes.mockResolvedValue(
@@ -161,6 +192,20 @@ describe('overlayOfficialClose', () => {
             summary: SUMMARY,
             settled: false,
         });
+    });
+
+    it('4초가 되기 전에 온 답은 쓴다', async () => {
+        vi.useFakeTimers();
+        const answer = Promise.withResolvers<Map<string, unknown>>();
+        mocks.getYahooChartQuotes.mockReturnValue(answer.promise);
+
+        const pending = overlayOfficialClose(SUMMARY, CLOSE_AT_MS, NOW);
+        await vi.advanceTimersByTimeAsync(3_900);
+        answer.resolve(
+            new Map([['^GSPC', { price: 6003, changePct: 0.55, timeIso }]])
+        );
+
+        expect((await pending).summary.indices[0].price).toBe(6003);
     });
 
     it('Yahoo가 4초 안에 답하지 않으면 기다리지 않고 FMP 요약을 쓴다', async () => {

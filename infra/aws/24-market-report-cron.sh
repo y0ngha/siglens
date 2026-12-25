@@ -2,11 +2,11 @@
 #
 # infra/aws/24-market-report-cron.sh — 미국 장 마감 글(`/market/daily`) 생성 스케줄 (멱등)
 #
-# `PATCH /api/cron/market-report`를 EventBridge classic Rule → API Destination으로 평일 20~22시(UTC) 매시 20분·45분에
+# `PATCH /api/cron/market-report`를 EventBridge classic Rule → API Destination으로 평일 20~22시(UTC) 매시 20분·45분·55분에
 # 호출한다. EventBridge는 UTC만 지원하고 미국 마감은 서머타임(EDT)에 20:00 UTC, 표준시(EST)에 21:00 UTC라서,
-# 규칙은 하나(`cron(20,45 20-22 ? * MON-FRI *)`)로 두 계절을 모두 덮는다. 어느 tick이 마감 + 40분 이후인지는 라우트의
+# 규칙은 하나(`cron(20,45,55 20-22 ? * MON-FRI *)`)로 두 계절을 모두 덮는다. 어느 tick이 마감 + 40분 이후인지는 라우트의
 # `sessionGate`가 ET 벽시계로 판정하고, 끝난 세션·휴장일·너무 이른 tick은 아무것도 하지 않고 끝난다.
-# 마지막 tick(22:45)은 `sessionGate.ts`의 `FINAL_TICK_UTC_HOUR`·`FINAL_TICK_UTC_MINUTE`와 같아야 한다(하루 마지막 tick에서
+# 마지막 tick(22:55)은 `sessionGate.ts`의 `FINAL_TICK_UTC_HOUR`·`FINAL_TICK_UTC_MINUTE`와 같아야 한다(하루 마지막 tick에서
 # `no_row` 알림이 나가고, 지수 공식 종가를 더 기다리지 않는다).
 # 20~22 UTC는 DeepSeek 피크 요금 구간 밖이다.
 #
@@ -92,11 +92,11 @@ log "role $ROLE_NAME ready ($ROLE_ARN)"
 ensure_cron_connection "$REGION" "$CRON_SECRET"
 ensure_api_destination "$REGION" "$DESTINATION_NAME" "$ENDPOINT" "$CONNECTION_ARN"
 
-### 4) Rule + target — 평일 20~22시(UTC) 매시 20분·45분 ###
+### 4) Rule + target — 평일 20~22시(UTC) 매시 20분·45분·55분 ###
 aws events put-rule --name "$RULE_NAME" \
-  --schedule-expression "cron(20,45 20-22 ? * MON-FRI *)" \
+  --schedule-expression "cron(20,45,55 20-22 ? * MON-FRI *)" \
   --state ENABLED --region "$REGION" >/dev/null
-log "rule $RULE_NAME ready (MON-FRI at :20 and :45 past 20, 21, 22 UTC)"
+log "rule $RULE_NAME ready (MON-FRI at :20, :45 and :55 past 20, 21, 22 UTC)"
 
 aws events put-targets --rule "$RULE_NAME" --region "$REGION" \
   --targets "[{\"Id\":\"market-report\",\"Arn\":\"$DEST_ARN\",\"RoleArn\":\"$ROLE_ARN\",\"HttpParameters\":{\"HeaderParameters\":{},\"QueryStringParameters\":{},\"PathParameterValues\":[]}}]" \

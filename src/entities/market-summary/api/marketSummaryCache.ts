@@ -22,7 +22,8 @@ import { overlaySeoulFx } from './seoulFxOverlay';
 
 /**
  * 저장하는 값을 만드는 방식의 판. 올리면 옛 코드가 쓴 엔트리를 읽지 않는다. 2: 마감 뒤 미국 지수·섹터를 공식 종가로
- * 덮고(옛 엔트리는 마감 직전에 멈춘 FMP 값이 다음 개장까지 남는다) 한국의 원/달러를 서울 마감 기준으로 맞춘다.
+ * 덮고(옛 엔트리는 마감 직전에 멈춘 FMP 값이 다음 개장까지 남는다) 한국의 원/달러를 서울 마감 기준으로 맞춘다. 확정 여부(`settled`)도 함께
+ * 저장한다.
  */
 const SUMMARY_VALUES_VERSION = 2;
 
@@ -106,27 +107,28 @@ export const getCachedMarketSummary = cache(
             now
         );
         const closed = closedUsSession(scope.id, now);
-        // TTL은 값을 읽은 뒤에 정해진다(`getOrSetCache`가 fetcher 다음에 부른다).
-        let expiresWithin = closed?.secondsUntilOfficial ?? ttl;
-        return getOrSetCache(
+        const { summary } = await getOrSetCache<SettledSummary>(
             marketSummaryCacheKey(scope),
-            () => Math.min(ttl, expiresWithin),
-            async () => {
-                const summary = await getMarketSummary(
-                    provider,
-                    [...scope.indices],
-                    [...scope.sectorEtfs]
-                );
-                const settled = await settleSummary(
+            ({ settled }) =>
+                Math.min(
+                    ttl,
+                    settled
+                        ? (closed?.secondsUntilOfficial ?? ttl)
+                        : UNSETTLED_RETRY_SECONDS
+                ),
+            async () =>
+                settleSummary(
                     scope,
-                    summary,
+                    await getMarketSummary(
+                        provider,
+                        [...scope.indices],
+                        [...scope.sectorEtfs]
+                    ),
                     closed,
                     now
-                );
-                if (!settled.settled) expiresWithin = UNSETTLED_RETRY_SECONDS;
-                return settled.summary;
-            },
-            summary => shouldCacheMarketSummary(scope, summary)
+                ),
+            value => shouldCacheMarketSummary(scope, value.summary)
         );
+        return summary;
     }
 );

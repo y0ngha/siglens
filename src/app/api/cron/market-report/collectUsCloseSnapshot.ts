@@ -32,6 +32,7 @@ import type { MarketNewsRow } from '@/entities/market-news/model';
 import type { LatestMarketBriefing } from '@/entities/market-summary/api/latestMarketBriefing';
 import {
     applyOfficialCloses,
+    applyOfficialSummary,
     type OfficialCloseRows,
 } from '@/entities/market-summary/lib/officialClose';
 import { NAVER_NEWS_SOURCE_LABEL } from '@/entities/news-article/lib/toNaverNewsItem';
@@ -53,6 +54,7 @@ import { buildSnapshotRemarks } from './buildSnapshotRemarks';
 import {
     agreesOnGoldChange,
     keepsDayChange,
+    type DayChangeCheck,
     type ReadPreviousClose,
 } from './confirmDayChange';
 import { MARKET_ARTICLE_MACRO_ASSETS } from './macroAssets';
@@ -245,16 +247,11 @@ const DAY_CHECKED_ASSETS: readonly string[] = [
 /** 당일 등락률이 일봉과 어긋나는 자산의 마감 슬롯을 뺀다(그 자산은 `missing`에 오른다). */
 async function dropMismatchedAssets(
     macro: MacroAtClose,
-    keeps: (
-        symbol: string,
-        quote: { price: number; changePct: number | null }
-    ) => Promise<boolean>
+    keeps: (symbol: string, quote: DayChangeCheck['quote']) => Promise<boolean>
 ): Promise<MacroAtClose> {
     const dropped = await Promise.all(
         DAY_CHECKED_ASSETS.map(async symbol => {
             const row = macro.current.get(symbol);
-            if (row === undefined || row.changePct === null || !(row.price > 0))
-                return null;
             return (await keeps(symbol, row)) ? null : symbol;
         })
     );
@@ -547,7 +544,7 @@ export async function collectUsCloseSnapshot(
     const previousTradingDate = previousTradingIsoDate(input.sessionDate);
     const keeps = (
         symbol: string,
-        quote: { price: number; changePct: number | null }
+        quote: DayChangeCheck['quote']
     ): Promise<boolean> =>
         keepsDayChange(
             {
@@ -587,20 +584,8 @@ export async function collectUsCloseSnapshot(
         closeAtMs: input.closeAtMs,
         keepMismatched: false,
     };
-    const officialIndices = applyOfficialCloses(summary.indices, {
-        ...official,
-        read: row => ({
-            symbol: row.fmpSymbol,
-            price: row.price,
-            changePct: row.changesPercentage,
-        }),
-        write: (row, price, changePct) => ({
-            ...row,
-            price,
-            changesPercentage: changePct,
-        }),
-        isIndex: true,
-    });
+    const { indices: officialIndices, sectors: officialSectors } =
+        applyOfficialSummary(summary, official);
     // 지수 종가는 글의 뼈대다. 아직 굳지 않았으면 다음 tick이 다시 읽는다. 더 기다리지 않는 tick에서는 확인 못 한 행을
     // FMP 값으로 두고 어긋난 행은 뺀다.
     const notReady = [
@@ -611,20 +596,6 @@ export async function collectUsCloseSnapshot(
         throw new Error(
             `[market-report] official close not ready: ${notReady.join(', ')}`
         );
-    const officialSectors = applyOfficialCloses(summary.sectors, {
-        ...official,
-        read: row => ({
-            symbol: row.symbol,
-            price: row.price,
-            changePct: row.changesPercentage,
-        }),
-        write: (row, price, changePct) => ({
-            ...row,
-            price,
-            changesPercentage: changePct,
-        }),
-        isIndex: false,
-    });
     const officialStocks = applyOfficialCloses(fmpStockMoves, {
         ...official,
         read: row => row,
@@ -707,7 +678,7 @@ export async function collectUsCloseSnapshot(
             ? indices
             : indices.map(row => withSameTimeChange(row, macro));
 
-    // VIX 두 만기는 30분 뒤에야 굳는다. 반올림 전 값으로 일봉과 견준 뒤에 행으로 만든다.
+    // VIX 두 만기는 반올림 전 값으로 일봉과 견준 뒤에 행으로 만든다.
     const termQuotes = volatilityTermResult.value;
     const checkedTerm = new Map(
         await Promise.all(
@@ -715,12 +686,7 @@ export async function collectUsCloseSnapshot(
                 async ([symbol, quote]) =>
                     [
                         symbol,
-                        quote === null ||
-                        quote.changePct === null ||
-                        !(quote.price > 0) ||
-                        (await keeps(symbol, quote))
-                            ? quote
-                            : null,
+                        (await keeps(symbol, quote)) ? quote : null,
                     ] as const
             )
         )

@@ -6,7 +6,7 @@ import { resolveReportNow } from './reportNow';
 import { runMarketReport } from './runMarketReport';
 
 /**
- * 미국 장 마감 글 크론 — EventBridge가 평일 20:20~22:45 UTC에 매시 20분·45분에 부른다(`cron(20,45 20-22 ? * MON-FRI *)`).
+ * 미국 장 마감 글 크론 — EventBridge가 평일 20:20~22:55 UTC에 매시 20분·45분·55분에 부른다(`cron(20,45,55 20-22 ? * MON-FRI *)`).
  * 서머타임(EDT)과 표준시(EST) 두 벌을 한 규칙으로 덮고, 어느 tick이 마감 + 40분 이후인지는 `sessionGate`가 ET 벽시계로
  * 판정한다. 끝난 세션·휴장일·너무 이른 tick은 아무것도 하지 않고 끝난다.
  *

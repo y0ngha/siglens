@@ -1,9 +1,11 @@
+import type { MarketSummaryData } from '@y0ngha/siglens-core';
 import type { YahooChartQuote } from '@/shared/api/yahoo/yahooChartQuote';
+import { MS_PER_MINUTE } from '@/shared/config/time';
 
 /**
- * 정규장 마감 뒤 이만큼(분) 지나야 종가를 공식값으로 본다. `^VIX`·`^VIX9D`·`^VIX3M`은 마감 30분 뒤에야 확정되고, Yahoo의
- * `^GSPC` 공식 종가는 16:31~16:37 ET에 붙는다(2026-12-14~24 실측). 마감 글의 수집 시각(`REPORT_DELAY_MINUTES`)과 `/market`
- * 대시보드가 같은 값을 쓴다 — 두 화면이 같은 종가를 보여야 한다.
+ * 정규장 마감 뒤 이만큼(분) 지나야 종가를 공식값으로 본다. `^VIX`·`^VIX9D`·`^VIX3M`은 마감 15분 뒤에 확정되고, Yahoo의
+ * `^GSPC` 공식 종가는 마감 31~41분 뒤에 찍힌다(2026-12-22~24 세 세션). 마감 글의 수집 시각(`REPORT_DELAY_MINUTES`)과
+ * `/market` 대시보드가 같은 값을 쓴다 — 두 화면이 같은 종가를 보여야 한다.
  */
 export const OFFICIAL_CLOSE_DELAY_MINUTES = 40;
 
@@ -22,6 +24,16 @@ const MAX_PRICE_GAP_RATIO = 0.01;
 /** 변동성 지수는 1%가 0.15포인트뿐이고 16:15 ET까지 움직인다. 한쪽이 몇 분만 늦어도 1%를 넘으므로 따로 둔다. */
 const VOLATILITY_INDEX = '^VIX';
 const MAX_VOLATILITY_PRICE_GAP_RATIO = 0.1;
+
+/**
+ * 공식 종가가 종이 울린 뒤에 따로 찍히는 지수와, 그 값의 시각이 적어도 마감 몇 분 뒤인가. S&P 500은 종과 함께 실시간 산출이
+ * 멈추고, VIX는 16:15 ET까지 움직인다. 그 전의 값은 시각이 마감 이후로 찍혀 있어도 공식 종가가 아니다. 나머지 지수·ETF·종목은
+ * 마감 시각의 값이 곧 종가다.
+ */
+const LATE_PRINT_MINUTES: Readonly<Record<string, number>> = {
+    '^GSPC': 15,
+    [VOLATILITY_INDEX]: 14,
+};
 
 /** 다시 계산한 등락률과 Yahoo의 등락률이 이 값(%p) 안이면 같은 전일 종가를 본 것이다. */
 const MAX_CHANGE_GAP_POINTS = 0.05;
@@ -42,7 +54,7 @@ export interface OfficialCloseInput {
 export type OfficialCloseResult =
     /** 공식 종가와 그것으로 다시 계산한 당일 등락률(%). */
     | { status: 'official'; price: number; changePct: number }
-    /** Yahoo가 아직 그 세션의 종가를 내지 않았다. */
+    /** Yahoo가 아직 그 세션의 공식 종가를 내지 않았다. */
     | { status: 'unconfirmed' }
     /** 두 공급자가 어긋난다. */
     | { status: 'mismatch'; fmpPrice: number; yahooPrice: number };
@@ -62,12 +74,14 @@ export function officialCloseOf({
     closeAtMs,
     isIndex,
 }: OfficialCloseInput): OfficialCloseResult {
+    const printedFrom =
+        closeAtMs + (LATE_PRINT_MINUTES[symbol] ?? 0) * MS_PER_MINUTE;
     if (
         yahoo === null ||
         yahoo === undefined ||
         !(yahoo.price > 0) ||
         yahoo.timeIso === null ||
-        !(Date.parse(yahoo.timeIso) >= closeAtMs)
+        !(Date.parse(yahoo.timeIso) >= printedFrom)
     )
         return { status: 'unconfirmed' };
 
@@ -183,5 +197,50 @@ export function applyOfficialCloses<T>(
                   ]
                 : []
         ),
+    };
+}
+
+export interface OfficialSummaryRows {
+    indices: OfficialCloseRows<MarketSummaryData['indices'][number]>;
+    sectors: OfficialCloseRows<MarketSummaryData['sectors'][number]>;
+}
+
+/** 시장 요약의 지수·섹터 행에 공식 종가를 적용한다. 마감 글과 `/market` 대시보드가 같은 행을 같은 방법으로 바꾼다. */
+export function applyOfficialSummary(
+    summary: MarketSummaryData,
+    options: Pick<
+        ApplyOfficialClosesOptions<never>,
+        'quotes' | 'closeAtMs' | 'keepMismatched'
+    >
+): OfficialSummaryRows {
+    return {
+        indices: applyOfficialCloses(summary.indices, {
+            ...options,
+            read: row => ({
+                symbol: row.fmpSymbol,
+                price: row.price,
+                changePct: row.changesPercentage,
+            }),
+            write: (row, price, changePct) => ({
+                ...row,
+                price,
+                changesPercentage: changePct,
+            }),
+            isIndex: true,
+        }),
+        sectors: applyOfficialCloses(summary.sectors, {
+            ...options,
+            read: row => ({
+                symbol: row.symbol,
+                price: row.price,
+                changePct: row.changesPercentage,
+            }),
+            write: (row, price, changePct) => ({
+                ...row,
+                price,
+                changesPercentage: changePct,
+            }),
+            isIndex: false,
+        }),
     };
 }

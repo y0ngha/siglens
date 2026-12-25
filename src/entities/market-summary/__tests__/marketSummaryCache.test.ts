@@ -156,7 +156,9 @@ describe('getCachedMarketSummary', () => {
     });
 
     it('Redis hit 시 getMarketSummary 미호출, 설정 fingerprint 캐시값 반환', async () => {
-        mockRedisGet.mockResolvedValue({ data: sampleSummary });
+        mockRedisGet.mockResolvedValue({
+            data: { summary: sampleSummary, settled: true },
+        });
         const mod = await loadWithEnv({
             url: 'https://x.upstash.io',
             token: 't',
@@ -183,7 +185,7 @@ describe('getCachedMarketSummary', () => {
         await mod.getCachedMarketSummary(mockProvider, US_DASHBOARD_SCOPE);
         expect(mockRedisSet).toHaveBeenCalledWith(
             expect.stringMatching(/^market:summary:us:[a-f0-9]{12}$/),
-            { data: sampleSummary },
+            { data: { summary: sampleSummary, settled: true } },
             { ex: 60 }
         );
     });

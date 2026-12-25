@@ -160,7 +160,7 @@ function earningsReaders(
  * 세션 도중에 끄면 그 세션은 표만 있는 글(`data_only`, model null)로 닫히고, 그 행이 있으면 "이미 있음"으로 세므로 다시
  * 켜도 재시도하지 않는다.
  *
- * 크론은 20:20~22:45 UTC에 돈다. DeepSeek 피크(UTC 낮 시간대)를 벗어난 시간이라 별도 조정은 두지 않는다.
+ * 크론은 20:20~22:55 UTC에 돈다. DeepSeek 피크(UTC 낮 시간대)를 벗어난 시간이라 별도 조정은 두지 않는다.
  */
 export function createMarketReportDeps(): MarketReportDeps {
     const { db } = getDatabaseClient();

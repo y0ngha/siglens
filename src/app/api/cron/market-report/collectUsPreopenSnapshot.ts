@@ -235,14 +235,10 @@ async function dropMismatchedFutures(
     const previousTradingDate = previousTradingIsoDate(sessionDate);
     const checked = await Promise.all(
         [...quotes].map(async ([symbol, quote]) => {
-            const keep =
-                quote === null ||
-                quote.changePct === null ||
-                !(quote.price > 0) ||
-                (await keepsDayChange(
-                    { symbol, quote, sessionDate, previousTradingDate },
-                    read
-                ));
+            const keep = await keepsDayChange(
+                { symbol, quote, sessionDate, previousTradingDate },
+                read
+            );
             return [symbol, keep ? quote : null] as const;
         })
     );

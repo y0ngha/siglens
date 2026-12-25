@@ -380,6 +380,22 @@ describe('collectUsCloseSnapshot', () => {
         });
     });
 
+    it('금 시세에 시각이 없으면 시각 없이 싣는다', async () => {
+        const snapshot = await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({
+                getQuote: vi
+                    .fn()
+                    .mockResolvedValue({ ...GOLD, timestamp: undefined }),
+            })
+        );
+
+        expect(snapshot.assets[0]).toMatchObject({
+            symbol: 'GCUSD',
+            asOf: null,
+        });
+    });
+
     it('금 시세는 공급자 시각을 asOf로 싣는다', async () => {
         const deps = makeDeps();
         const snapshot = await collectUsCloseSnapshot(INPUT, deps);
@@ -1960,6 +1976,64 @@ describe('collectUsCloseSnapshot: 공식 종가', () => {
             price: 6071.17,
             missing: ['indices'],
         });
+    });
+
+    it('확인 못 한 심볼은 경고로, 어긋나서 뺀 행은 두 값과 함께 오류로 남긴다', async () => {
+        const warn = vi.spyOn(console, 'warn');
+        const error = vi.spyOn(console, 'error');
+        const quotes = await official({ '^RUT': null, XLE: { price: 120 } })();
+        const nvda = {
+            symbol: 'NVDA',
+            nameKo: '엔비디아',
+            price: 100,
+            changePct: 1,
+            asOf: null,
+        };
+
+        await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({
+                getOfficialQuotes: vi.fn().mockResolvedValue(
+                    new Map([
+                        ...quotes,
+                        [
+                            'NVDA',
+                            {
+                                price: 103,
+                                changePct: 4,
+                                timeIso: AFTER_CLOSE,
+                            },
+                        ],
+                    ])
+                ),
+                getStockMoves: vi.fn().mockResolvedValue([nvda]),
+            })
+        );
+
+        expect(warn).toHaveBeenCalledWith(
+            '[market-report] official close unconfirmed (indices), keeping FMP: ^RUT'
+        );
+        expect(error).toHaveBeenCalledWith(
+            '[market-report] official close mismatch (sectors), rows dropped: XLE fmp 94.12 yahoo 120'
+        );
+        expect(error).toHaveBeenCalledWith(
+            '[market-report] official close mismatch (stocks), rows dropped: NVDA fmp 100 yahoo 103'
+        );
+    });
+
+    it('모두 확인되면 공식 종가 로그가 없다', async () => {
+        const warn = vi.spyOn(console, 'warn');
+        const error = vi.spyOn(console, 'error');
+
+        await collectUsCloseSnapshot(
+            INPUT,
+            makeDeps({ getOfficialQuotes: official() })
+        );
+
+        const officialLogs = [...warn.mock.calls, ...error.mock.calls].filter(
+            ([message]) => String(message).includes('official close')
+        );
+        expect(officialLogs).toEqual([]);
     });
 
     it('섹터는 지수를 기다리는 tick에도 확인 못 하면 FMP 값, 어긋나면 뺀다', async () => {
