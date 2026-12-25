@@ -124,7 +124,7 @@
                     "cci": "overbought",
                     "mfi": "neutral"
                 },
-                "oscillatorSummary": "0 of 5 oscillators oversold; 3 overbought (stochastic %K 80.9, Williams %R -14.51, CCI 188.41); neutral: RSI 59.32, MFI 79.37",
+                "oscillatorSummary": "0 of 5 oscillators oversold; 3 overbought (stochastic %K 80.9, Williams %R -14.51, CCI 188.41); neutral: RSI 59.32, MFI 79.46",
                 "macd": {
                     "macd": 8557.83,
                     "signal": 7495.91,
@@ -159,7 +159,7 @@
                     "percentD": 69.3015
                 },
                 "cci": 188.407,
-                "mfi": 79.3654,
+                "mfi": 79.4574,
                 "williamsR": -14.5099,
                 "vwap": 121930,
                 "ichimoku": {
@@ -229,7 +229,7 @@
                     "h": 106157,
                     "l": 99062,
                     "c": 101822,
-                    "v": 34840854
+                    "v": 37492314
                 },
                 {
                     "t": "2026-10-01",
@@ -735,7 +735,7 @@
                             "high": 106157,
                             "low": 99062,
                             "close": 101822,
-                            "volume": 34840854
+                            "volume": 37492314
                         },
                         {
                             "time": 1790812800,
@@ -878,7 +878,7 @@
                     "cci": "overbought",
                     "mfi": "neutral"
                 },
-                "oscillatorSummary": "0 of 5 oscillators oversold; 3 overbought (stochastic %K 80.9, Williams %R -14.51, CCI 188.41); neutral: RSI 59.32, MFI 79.37",
+                "oscillatorSummary": "0 of 5 oscillators oversold; 3 overbought (stochastic %K 80.9, Williams %R -14.51, CCI 188.41); neutral: RSI 59.32, MFI 79.46",
                 "macd": {
                     "macd": 8557.83,
                     "signal": 7495.91,
@@ -913,7 +913,7 @@
                     "percentD": 69.3015
                 },
                 "cci": 188.407,
-                "mfi": 79.3654,
+                "mfi": 79.4574,
                 "williamsR": -14.5099,
                 "vwap": 121930,
                 "ichimoku": {
@@ -983,7 +983,7 @@
                     "h": 106157,
                     "l": 99062,
                     "c": 101822,
-                    "v": 34840854
+                    "v": 37492314
                 },
                 {
                     "t": "2026-10-01",

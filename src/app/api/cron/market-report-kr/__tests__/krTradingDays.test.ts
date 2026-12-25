@@ -18,8 +18,8 @@ describe('nextKrTradingDate', () => {
         expect(nextKrTradingDate('2026-12-24')).toBe('2026-12-28');
     });
 
-    it('추석 연휴를 건너뛴다', () => {
-        expect(nextKrTradingDate('2026-09-23')).toBe('2026-09-29');
+    it('추석 연휴를 건너뛴다(토요일과 겹친 추석에는 대체공휴일이 없다)', () => {
+        expect(nextKrTradingDate('2026-09-23')).toBe('2026-09-28');
     });
 });
 
@@ -30,6 +30,10 @@ describe('previousKrTradingDate', () => {
 
     it('성탄절 휴장 뒤 첫 거래일의 전 거래일은 24일이다', () => {
         expect(previousKrTradingDate('2026-12-28')).toBe('2026-12-24');
+    });
+
+    it('새해 첫 거래일의 전 거래일은 연말 폐장일(목)과 신정(금)을 건너뛴 30일이다', () => {
+        expect(previousKrTradingDate('2027-01-04')).toBe('2026-12-30');
     });
 });
 

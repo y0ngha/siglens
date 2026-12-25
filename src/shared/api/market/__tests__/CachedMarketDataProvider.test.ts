@@ -1641,11 +1641,10 @@ describe('CachedMarketDataProvider', () => {
             };
             await providerOver(getBars, KR_EQUITY_SESSION).getBars(opts);
 
-            // KRX closed 09-24..09-28; the next session is 09-29. (In production the 5-day TTL would
-            // have expired this entry over a 6-day gap and the next read would fetch the full window;
-            // the fake Redis does not expire, which isolates the yahoo-session overlap logic.)
-            ledger = [...ledger, ...barsOn(['2026-09-29'])];
-            vi.setSystemTime(new Date('2026-09-29T11:00:00Z')); // L = 09-29
+            // KRX closed 09-24..09-27; the next session is 09-28. The fake Redis does not
+            // expire entries, which isolates the yahoo-session overlap logic from the TTL.
+            ledger = [...ledger, ...barsOn(['2026-09-28'])];
+            vi.setSystemTime(new Date('2026-09-28T11:00:00Z')); // L = 09-28
             const result = await providerOver(
                 getBars,
                 KR_EQUITY_SESSION
@@ -1656,11 +1655,11 @@ describe('CachedMarketDataProvider', () => {
                 expect.objectContaining({
                     symbol: '005930.KS',
                     from: '2026-09-23',
-                    before: '2026-09-29',
+                    before: '2026-09-28',
                 })
             );
-            expect(result.at(-1)?.time).toBe(utcSeconds('2026-09-29'));
-            expect((await readEodEntry('005930.KS'))?.asOf).toBe('2026-09-29');
+            expect(result.at(-1)?.time).toBe(utcSeconds('2026-09-28'));
+            expect((await readEodEntry('005930.KS'))?.asOf).toBe('2026-09-28');
         });
 
         it('crypto session: rolls the next UTC day with the overlap from the last cached day', async () => {
