@@ -177,7 +177,8 @@ export const loadMarketPreopenArticleStatic = cache(
 );
 
 /**
- * 허브용 최근 글(최신순, 표 스냅샷 없음). 허브 페이지 revalidate(1시간)와 TTL을 맞췄다. 글이 하나도 없으면
+ * 허브용 최근 글(최신순, 표 스냅샷 없음). TTL은 1시간이다 — 찾은 목록은 허브 페이지(5분)가 더 자주 다시 구워도 DB를 다시
+ * 읽지 않고, 발행이 `MARKET_ARTICLE_CACHE_TAG`로 바로 무효화한다. 글이 하나도 없으면
  * `missing`(허브는 빈 화면으로 noindex)이고 캐시에 남지 않는다.
  */
 export const loadRecentMarketArticlesStatic = cache(

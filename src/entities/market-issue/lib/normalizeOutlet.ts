@@ -58,6 +58,24 @@ const IPV4_HOST = /^\d{1,3}(?:\.\d{1,3}){3}$/;
  */
 const PLATFORM_DOMAINS: ReadonlySet<string> = new Set(['naver.com']);
 
+/** 점으로 이은 소문자 도메인(`press9.kr`). `outletOfArticle`이 호스트를 소문자로 만들므로 대문자가 섞인 `Investing.com`은 이름이다. */
+const BARE_DOMAIN = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/;
+
+/**
+ * 사람에게 보일 수 있는 매체 이름인가. 중개 플랫폼 표기(`Naver News`·`네이버 뉴스`), 이름을 몰라 도메인이 남은 값, 빈 문자열은
+ * 이름이 아니다. 매체 수를 셀 때는 도메인도 서로 다른 매체라 이 술어를 쓰지 않는다.
+ */
+export function isNamedOutlet(name: string): boolean {
+    const trimmed = name.trim();
+    if (
+        trimmed === '' ||
+        trimmed === NAVER_NEWS_SOURCE_LABEL ||
+        trimmed === NAVER_NEWS_DISPLAY_NAME
+    )
+        return false;
+    return !BARE_DOMAIN.test(trimmed);
+}
+
 /**
  * 호스트에서 등록 도메인(`news.hankyung.com` → `hankyung.com`, `www.mk.co.kr` → `mk.co.kr`)을 뽑는다. 호스트가 아니거나 IPv4
  * 주소이거나 중개 플랫폼(네이버)이면 `null`.

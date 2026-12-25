@@ -101,8 +101,8 @@ interface MarketContentProps extends MarketScopeProps {
  * bailout 없음) 딥링크는 하이드레이션 직후 반영된다.
  *
  * 마감 글 카드(`closeArticle`)는 서버가 만들어 두고 **놓을지는 클라이언트가 시계로** 정한다: 정규장 마감부터 다음 개장
- * 전까지, 그 세션의 글이 나왔으면 브리핑 대신 글 카드를 보인다. 이 페이지는 `revalidate = 3600`이라 서버가 시각으로
- * 갈랐다면 마감·개장 뒤 최대 한 시간 동안 낡은 쪽이 굳는다(`useIsClosedSessionDate`). 서버는 재생성 시각의 판정을
+ * 전까지, 그 세션의 글이 나왔으면 브리핑 대신 글 카드를 보인다. 이 페이지는 ISR(`revalidate = 300`)이라 서버가 시각으로
+ * 갈랐다면 마감·개장 뒤에도 캐시된 동안 낡은 쪽이 굳는다(`useIsClosedSessionDate`). 서버는 재생성 시각의 판정을
  * 초기값(`initialClosed`)으로만 넘겨 하이드레이션 뒤 자리 바뀜(DS-5)을 줄인다.
  *
  * 데이터 흐름:

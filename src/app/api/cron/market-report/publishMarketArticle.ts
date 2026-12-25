@@ -44,7 +44,8 @@ export const CROSS_KIND_LIMIT = 12;
 
 /**
  * IndexNow 제출을 미루는 시간. 태그 무효화는 다음 요청이 재생성하는 방식이라 알림이 옛 렌더를 가리킬 수 있다.
- * 허브(`/market/daily`)의 ISR 주기(1시간)에 여유 15분을 더한다 — 글 페이지는 처음 생기는 주소라 허브가 더 늦다.
+ * 데이터 캐시 수명(1시간)에 여유 15분을 더한 값이라 허브(`/market/daily`)의 ISR 주기(5분)보다 넉넉하다 — 글 페이지는
+ * 처음 생기는 주소라 허브가 더 늦다.
  */
 export const INDEXNOW_DELAY_MS = MS_PER_HOUR + 15 * MS_PER_MINUTE;
 

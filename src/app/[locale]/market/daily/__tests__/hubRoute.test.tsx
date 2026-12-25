@@ -112,7 +112,7 @@ describe('시장 글 허브 라우트 (/market/daily, 미국 탭의 별칭)', ()
         expect(alias[0]?.url).toBe(`${SITE_URL}/market/daily/us`);
     });
 
-    it('읽지 못했으면 빈 화면이 1시간 굳지 않게 재생성 주기를 낮춘다', async () => {
+    it('읽지 못했으면 빈 화면이 오래 굳지 않게 런타임 degrade 핀을 건다', async () => {
         mocks.loadMarketHubItemsStatic.mockResolvedValue({
             status: 'degraded',
             items: [],
@@ -125,8 +125,8 @@ describe('시장 글 허브 라우트 (/market/daily, 미국 탭의 별칭)', ()
         );
     });
 
-    it('revalidate는 시장 허브와 같은 리터럴이다', () => {
-        expect(dailyPage.revalidate).toBe(3600);
+    it('revalidate는 300초다 — 발행이 엣지를 비우지 못해 새 글이 몇 분 안에 보여야 하고, 시장 허브와 같은 값이다', () => {
+        expect(dailyPage.revalidate).toBe(300);
         expect(usPage.revalidate).toBe(dailyPage.revalidate);
     });
 });

@@ -26,7 +26,7 @@ function valueOrEmpty(
 /**
  * 한 시장(`/market/daily/us`, `/market/daily/kr`)의 장 마감 글과 장 시작 전 글을 합친 최신순 목록. 전체 허브(`/market/daily`)와 같은
  * 규칙이다: 한쪽 목록이 없어도(`missing`: 스위치가 꺼졌거나 아직 글이 없다) 나머지로 서고, 한쪽이라도 **읽지 못했으면**(`degraded`)
- * 전체를 `degraded`로 본다 — 못 읽은 목록이 빠진 허브가 1시간 굳지 않게 한다. 목록은 전체 허브와 같은 캐시 항목을 읽는다.
+ * 전체를 `degraded`로 본다 — 못 읽은 목록이 빠진 허브가 오래 굳지 않게 한다. 목록은 전체 허브와 같은 캐시 항목을 읽는다.
  */
 export async function loadMarketHubItemsStatic(
     market: MarketArticleMarketValue

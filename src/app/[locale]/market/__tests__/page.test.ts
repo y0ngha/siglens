@@ -929,8 +929,8 @@ describe('/market 가장 최근 마감 시황 카드', () => {
 });
 
 /**
- * 마감 뒤 구간(정규장 마감 ~ 다음 개장)에는 브리핑 자리에 마감 글 카드를 올린다. 이 라우트는 ISR(`revalidate = 3600`)이라
- * **서버가 시각으로 가르면 경계가 캐시에 최대 한 시간 굳는다.** 그래서 서버는 재생성 시각의 판정을 초기값으로만 넘기고 카드 노드를 한 번만 만든다. 어느 쪽이 보일지는 클라이언트
+ * 마감 뒤 구간(정규장 마감 ~ 다음 개장)에는 브리핑 자리에 마감 글 카드를 올린다. 이 라우트는 ISR(`revalidate = 300`)이라
+ * **서버가 시각으로 가르면 경계가 캐시에 굳는다.** 그래서 서버는 재생성 시각의 판정을 초기값으로만 넘기고 카드 노드를 한 번만 만든다. 어느 쪽이 보일지는 클라이언트
  * 시계가 정한다(`useIsClosedSessionDate`, 경계 동작은 `usCloseWindow`·`MarketSummaryPanel` 테스트가 본다).
  */
 describe('/market 마감 글 카드 전환 (브리핑 자리)', () => {
@@ -1082,8 +1082,8 @@ describe('/market 마감 글 카드 전환 (브리핑 자리)', () => {
         }
     );
 
-    it('페이지는 여전히 ISR 리터럴 revalidate이고 요청 데이터(headers·cookies)를 읽지 않는다', () => {
-        expect(pageModule.revalidate).toBe(3600);
+    it('revalidate는 300초 ISR 리터럴(발행이 엣지를 비우지 못해 새 글 카드가 몇 분 안에 보여야 한다)이고 요청 데이터(headers·cookies)를 읽지 않는다', () => {
+        expect(pageModule.revalidate).toBe(300);
         const source = blankComments(
             readFileSync('src/app/[locale]/market/MarketRouteBody.tsx', 'utf8')
         );

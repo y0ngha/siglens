@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_SOURCES } from '@/entities/market-article/__tests__/fixtures/usCloseSnapshot';
+import { defined } from '@/shared/test-utils/defined';
 import { ArticleSources } from '../ui/ArticleSources';
 
 describe('ArticleSources', () => {
@@ -33,6 +34,27 @@ describe('ArticleSources', () => {
             screen.getByText('미국 증시, 물가 지표 이후 혼조')
         ).toBeInTheDocument();
     });
+
+    it.each([
+        ['저장된 도메인', 'press9.kr'],
+        ['사이트 주소만 온 FMP 기사', 'example-wire.com'],
+        ['중개 플랫폼 표기', 'Naver News'],
+    ])(
+        '%s(%s)는 출처 이름으로 보이지 않고 빈 칸도 남기지 않는다',
+        (_, publisher) => {
+            const source = defined(FIXTURE_SOURCES[0]);
+
+            render(
+                <ArticleSources
+                    heading="참고한 기사"
+                    sources={[{ ...source, publisher }]}
+                />
+            );
+
+            expect(screen.queryByText(publisher)).not.toBeInTheDocument();
+            expect(screen.getByRole('listitem').innerHTML).toMatch(/<\/a>$/);
+        }
+    );
 
     it('기사가 없으면 제목도 그리지 않는다', () => {
         const { container } = render(

@@ -5,9 +5,12 @@ import {
 } from '@/app/[locale]/market/daily/_lib/marketHubRoute';
 import { enterLocale } from '@/shared/lib/enterLocale';
 
-// 1h — 새 글은 발행 때 태그로 무효화되므로 시간 기반은 상한선일 뿐이다. 글이 DB에 있어 리터럴이어야 ISR이 걸린다
-// (src/app/CLAUDE.md#AP-1: import한 상수로 두면 조용히 무시된다). `/market/daily/us`·`/kr`과 같은 값이다.
-export const revalidate = 3600;
+// 5분 — 엣지(Cloudflare)는 HTML을 `s-maxage` 동안 보관하는데 발행의 태그 무효화는 오리진 캐시만 비운다. 그래서 이 주기가
+// 새 글이 목록에 보이기까지의 지연을 정한다. 캐시된 데이터(`unstable_cache`, 1시간)는 그대로 읽으므로 짧은 주기가
+// 늘리는 것은 페이지 렌더다(실패나 빈 결과처럼 캐시에 남지 않는 읽기만 재생성 때 다시 나간다).
+// 글이 DB에 있어 리터럴이어야 ISR이 걸린다(src/app/CLAUDE.md#AP-1: import한 상수로 두면 조용히 무시된다).
+// `/market/daily/us`·`/kr`과 같은 값이다.
+export const revalidate = 300;
 
 interface DailyHubRouteProps {
     readonly params: Promise<{ locale: string }>;

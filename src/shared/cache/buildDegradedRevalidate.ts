@@ -156,7 +156,7 @@ const pinIncompleteSessionRevalidate = unstable_cache(
 /**
  * 빌드 중 FMP가 실패했으면(회로 열림 또는 `FMP_AT_BUILD=off`) 이 페이지의
  * revalidate를 60초로 낮춘다. 런타임 렌더와 정상 빌드에서는 아무것도 하지 않아
- * 라우트 고유 revalidate(market·fear-greed 3600, economy 86400)가 그대로 쓰인다.
+ * 라우트 고유 revalidate(fear-greed 3600, economy 86400)가 그대로 쓰인다.
  *
  * 효과: degrade된 빌드 HTML이 서빙되는 배포(파일시스템 ISR 캐시 — 로컬 `next start`,
  * S3 핸들러 미등록 self-host)에서 배포 후 첫 요청(warm-isr.sh·봇·사용자)이 60초 뒤
