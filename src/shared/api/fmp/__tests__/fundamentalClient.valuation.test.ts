@@ -121,3 +121,91 @@ describe('FmpFundamentalClient valuation fetch sharing', () => {
         expect(ratios?.returnOnEquityTTM).toBe(0.3);
     });
 });
+
+describe('FmpFundamentalClient priced reads', () => {
+    beforeEach(() => {
+        fmpGet.mockReset();
+    });
+
+    function mockPair(metrics: object | null, ratios: object | null): void {
+        fmpGet.mockImplementation(async (path: string) => {
+            const row = path === 'key-metrics-ttm' ? metrics : ratios;
+            return row === null ? [] : [row];
+        });
+    }
+
+    it('returns the profile with the price its market cap was computed at', async () => {
+        const row = {
+            symbol: 'AAPL',
+            companyName: 'Apple Inc.',
+            sector: 'Technology',
+            industry: 'Consumer Electronics',
+            marketCap: 3_000,
+            ceo: null,
+            website: null,
+            description: null,
+        };
+        fmpGet.mockResolvedValueOnce([{ ...row, price: 200 }]);
+        const client = new FmpFundamentalClient();
+
+        expect(await client.getPricedProfile('AAPL')).toEqual({
+            profile: row,
+            providerPrice: 200,
+        });
+
+        fmpGet.mockResolvedValueOnce([row]);
+        expect((await client.getPricedProfile('AAPL'))?.providerPrice).toBe(
+            null
+        );
+    });
+
+    it('derives the price from P/E × EPS, also for a loss-making company', async () => {
+        const client = new FmpFundamentalClient();
+        mockPair(null, {
+            priceToEarningsRatioTTM: 25,
+            netIncomePerShareTTM: 8,
+        });
+        expect((await client.getPricedTtm('AAPL'))?.providerPrice).toBe(200);
+
+        mockPair(null, {
+            priceToEarningsRatioTTM: -25,
+            netIncomePerShareTTM: -8,
+        });
+        expect((await client.getPricedTtm('AAPL'))?.providerPrice).toBe(200);
+    });
+
+    it('has no price when EPS is missing', async () => {
+        mockPair(null, { priceToEarningsRatioTTM: 25 });
+        expect(
+            (await new FmpFundamentalClient().getPricedTtm('AAPL'))
+                ?.providerPrice
+        ).toBeNull();
+    });
+
+    it('splits EV by market cap, falls back to net debt / EBITDA, else null', async () => {
+        const client = new FmpFundamentalClient();
+        mockPair(
+            {
+                marketCap: 800,
+                enterpriseValueTTM: 1_000,
+                evToEBITDATTM: 10,
+                netDebtToEBITDATTM: 5,
+            },
+            null
+        );
+        expect((await client.getPricedTtm('AAPL'))?.equityShareOfEv).toBe(0.8);
+
+        mockPair({ evToEBITDATTM: 10, netDebtToEBITDATTM: 2.5 }, null);
+        expect((await client.getPricedTtm('AAPL'))?.equityShareOfEv).toBe(0.75);
+
+        mockPair({ evToEBITDATTM: 10 }, null);
+        expect((await client.getPricedTtm('AAPL'))?.equityShareOfEv).toBeNull();
+    });
+
+    it('returns null when both endpoints are empty', async () => {
+        mockPair(null, null);
+        expect(
+            await new FmpFundamentalClient().getPricedTtm('ZZZZ')
+        ).toBeNull();
+    });
+});

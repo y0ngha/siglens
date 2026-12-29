@@ -750,7 +750,8 @@ export const getFundamentalsTool: ToolExecutor = async (args, _ctx, rt) => {
         // 그 아래 Next 데이터 캐시가 같은 24h로 겹쳐 상한이 두 창의 합이었다.
         // growth·cash flow는 연간 재무제표 캐시에서 오고, 그 캐시는 최대 7일 간다. 다만 FMP 값이
         // 바뀌지 않는 구간에서만 7일이라(`statementsCachePolicy.ts`) 신선도는 24시간 TTL과 같다.
-        // 회사가 같은 결산을 정정한 경우만 예외다.
+        // 회사가 같은 결산을 정정한 경우만 예외다. 미국 종목의 marketCap·valuation 배수는 `price`와 같은
+        // 시세로 읽을 때마다 다시 맞춘다(`pricedFundamentalsPolicy.ts`).
         cachedSectionsMaxAgeHours:
             FMP_FUNDAMENTAL_CACHE_TTL_SECONDS / SECONDS_PER_HOUR,
         source: 'fundamental data provider (cached)',

@@ -1,4 +1,5 @@
 import { createE2EGatedSingleton } from '@/shared/api/createE2EGatedSingleton';
+import { loadFmpPrice } from '@/shared/api/market/loadFmpPrice';
 import { YahooFundamentalProvider } from '@/shared/api/yahoo/YahooFundamentalProvider';
 import { isKrEquitySymbol } from '@/shared/config/marketProfile/registry';
 import { CachedFinancialStatementsProvider } from './CachedFinancialStatementsProvider';
@@ -7,6 +8,11 @@ import { CurrentGradesFmpClient } from './CurrentGradesFmpClient';
 import { FmpFinancialStatementsClient } from './financialStatementsClient';
 import type { FundamentalProviderWithRawPeers } from './fundamentalProvider.types';
 import { loadNextEarningsDate } from './loadNextEarningsDate';
+import { PricedFundamentals } from './PricedFundamentals';
+
+/** 다음 실적 예정일. 재무제표와 TTM 지표의 TTL이 함께 쓴다. */
+const nextEarningsDate = (symbol: string): Promise<string | null> =>
+    loadNextEarningsDate(getFundamentalDataProvider(symbol), symbol);
 
 /**
  * FMP(미국·크립토) 경로. E2E에서는 Fake로 대체된다.
@@ -18,21 +24,24 @@ import { loadNextEarningsDate } from './loadNextEarningsDate';
  */
 const getFmpProvider: () => FundamentalProviderWithRawPeers =
     createE2EGatedSingleton(
-        () =>
-            new CachedFundamentalProvider(
-                // 투자의견 분포는 Yahoo의 현재 분포로 바꿔 끼운다(FMP 값은 누적이라 과대) — `CurrentGradesFmpClient`.
-                new CurrentGradesFmpClient(),
+        () => {
+            // 투자의견 분포는 Yahoo의 현재 분포로 바꿔 끼운다(FMP 값은 누적이라 과대) — `CurrentGradesFmpClient`.
+            const client = new CurrentGradesFmpClient();
+            return new CachedFundamentalProvider(
+                client,
                 new CachedFinancialStatementsProvider(
                     new FmpFinancialStatementsClient(),
-                    symbol =>
-                        loadNextEarningsDate(
-                            getFundamentalDataProvider(symbol),
-                            symbol
-                        )
+                    nextEarningsDate
                 ),
                 // peer 목록에 섞여 오는 한국 종목은 yahoo 경로로 per/psr을 받는다(FMP는 402).
-                peer => getFundamentalDataProvider(peer).getKeyMetricsTtm(peer)
-            ),
+                peer => getFundamentalDataProvider(peer).getKeyMetricsTtm(peer),
+                // 시가총액·PER 등은 FMP 값을 오래 두고 읽을 때 지금 주가로 맞춘다.
+                new PricedFundamentals(client, {
+                    priceOf: loadFmpPrice,
+                    nextEarningsDate,
+                })
+            );
+        },
         () => {
             // Sync factory — no dynamic import possible here, so the fake loads via a
             // gated require. Server-only and dead when E2E_TEST is unset (Turbopack

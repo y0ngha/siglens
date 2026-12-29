@@ -49,6 +49,103 @@ interface ValuationRaw {
     ratios: RawFmpRatiosTtm | null;
 }
 
+/** Company profile with the price its `marketCap` was computed at (`null` when FMP omits it). */
+export interface PricedProfile {
+    profile: FundamentalProfile;
+    providerPrice: number | null;
+}
+
+/** TTM multiples and ratios with what is needed to restate the multiples at another price. */
+export interface PricedTtm {
+    keyMetrics: FundamentalValuationMetrics;
+    ratios: FundamentalRatiosInput;
+    /**
+     * `P/E × EPS` — the price the multiples were computed at, in whatever currency FMP states EPS.
+     * For an ADR that may not be the trading currency, so check it against a real price before use.
+     */
+    providerPrice: number | null;
+    /**
+     * Market cap as a fraction of enterprise value — the part of EV/EBITDA that moves with the
+     * price. Above 1 for a net-cash company. `null` when FMP gave no way to split EV.
+     */
+    equityShareOfEv: number | null;
+}
+
+function toKeyMetrics({
+    metrics,
+    ratios,
+}: ValuationRaw): FundamentalValuationMetrics | null {
+    if (metrics === null && ratios === null) return null;
+    return {
+        peRatioTTM: toFiniteNumber(
+            ratios?.priceToEarningsRatioTTM ?? metrics?.peRatioTTM
+        ),
+        priceToSalesRatioTTM: toFiniteNumber(
+            ratios?.priceToSalesRatioTTM ?? metrics?.priceToSalesRatioTTM
+        ),
+        pbRatioTTM: toFiniteNumber(
+            ratios?.priceToBookRatioTTM ?? metrics?.pbRatioTTM
+        ),
+        pegRatioTTM: toFiniteNumber(
+            ratios?.priceToEarningsGrowthRatioTTM ?? metrics?.pegRatioTTM
+        ),
+        enterpriseValueOverEBITDATTM: toFiniteNumber(
+            metrics?.evToEBITDATTM ??
+                ratios?.enterpriseValueMultipleTTM ??
+                metrics?.enterpriseValueOverEBITDATTM
+        ),
+        epsTTM: toFiniteNumber(ratios?.netIncomePerShareTTM ?? metrics?.epsTTM),
+    };
+}
+
+function toRatios({
+    metrics,
+    ratios,
+}: ValuationRaw): FundamentalRatiosInput | null {
+    if (ratios === null && metrics === null) return null;
+    return {
+        returnOnEquityTTM: toFiniteNumber(
+            metrics?.returnOnEquityTTM ?? ratios?.returnOnEquityTTM
+        ),
+        returnOnAssetsTTM: toFiniteNumber(
+            metrics?.returnOnAssetsTTM ?? ratios?.returnOnAssetsTTM
+        ),
+        operatingProfitMarginTTM: toFiniteNumber(
+            ratios?.operatingProfitMarginTTM
+        ),
+        netProfitMarginTTM: toFiniteNumber(ratios?.netProfitMarginTTM),
+        debtRatioTTM: toFiniteNumber(
+            ratios?.debtToAssetsRatioTTM ?? ratios?.debtRatioTTM
+        ),
+        currentRatioTTM: toFiniteNumber(
+            ratios?.currentRatioTTM ?? metrics?.currentRatioTTM
+        ),
+    };
+}
+
+function impliedPrice({
+    peRatioTTM,
+    epsTTM,
+}: FundamentalValuationMetrics): number | null {
+    if (peRatioTTM === null || epsTTM === null) return null;
+    const price = peRatioTTM * epsTTM;
+    return price > 0 ? price : null;
+}
+
+function equityShareOfEv(
+    { metrics }: ValuationRaw,
+    evToEbitda: number | null
+): number | null {
+    const marketCap = toFiniteNumber(metrics?.marketCap);
+    const enterpriseValue = toFiniteNumber(metrics?.enterpriseValueTTM);
+    if (marketCap !== null && enterpriseValue !== null && enterpriseValue !== 0)
+        return marketCap / enterpriseValue;
+    const netDebtToEbitda = toFiniteNumber(metrics?.netDebtToEBITDATTM);
+    if (netDebtToEbitda === null || evToEbitda === null || evToEbitda === 0)
+        return null;
+    return 1 - netDebtToEbitda / evToEbitda;
+}
+
 export interface FmpEarningsReportItem {
     symbol: string;
     earningsDate: string;
@@ -109,20 +206,28 @@ export function currentFiscalYearRow(
 export class FmpFundamentalClient implements FundamentalDataProvider {
     /** Fetch company profile; returns `null` when FMP returns an empty array. */
     async getProfile(symbol: string): Promise<FundamentalProfile | null> {
+        return (await this.getPricedProfile(symbol))?.profile ?? null;
+    }
+
+    /** {@link getProfile} plus the share price FMP computed the market cap with. */
+    async getPricedProfile(symbol: string): Promise<PricedProfile | null> {
         const arr = await fmpGet<RawFmpProfile[]>('profile', { symbol });
         const r = arr[0];
         if (!r) return null;
         const marketCap = toFiniteNumber(r.marketCap ?? r.mktCap);
         if (marketCap === null) return null;
         return {
-            symbol: r.symbol,
-            companyName: r.companyName,
-            sector: r.sector,
-            industry: r.industry,
-            marketCap,
-            ceo: r.ceo,
-            website: r.website,
-            description: r.description,
+            profile: {
+                symbol: r.symbol,
+                companyName: r.companyName,
+                sector: r.sector,
+                industry: r.industry,
+                marketCap,
+                ceo: r.ceo,
+                website: r.website,
+                description: r.description,
+            },
+            providerPrice: toFiniteNumber(r.price),
         };
     }
 
@@ -184,52 +289,30 @@ export class FmpFundamentalClient implements FundamentalDataProvider {
     async getKeyMetricsTtm(
         symbol: string
     ): Promise<FundamentalValuationMetrics | null> {
-        const { metrics, ratios } = await this.getValuationRaw(symbol);
-        if (metrics === null && ratios === null) return null;
-        return {
-            peRatioTTM: toFiniteNumber(
-                ratios?.priceToEarningsRatioTTM ?? metrics?.peRatioTTM
-            ),
-            priceToSalesRatioTTM: toFiniteNumber(
-                ratios?.priceToSalesRatioTTM ?? metrics?.priceToSalesRatioTTM
-            ),
-            pbRatioTTM: toFiniteNumber(
-                ratios?.priceToBookRatioTTM ?? metrics?.pbRatioTTM
-            ),
-            pegRatioTTM: toFiniteNumber(
-                ratios?.priceToEarningsGrowthRatioTTM ?? metrics?.pegRatioTTM
-            ),
-            enterpriseValueOverEBITDATTM: toFiniteNumber(
-                metrics?.evToEBITDATTM ??
-                    ratios?.enterpriseValueMultipleTTM ??
-                    metrics?.enterpriseValueOverEBITDATTM
-            ),
-            epsTTM: toFiniteNumber(
-                ratios?.netIncomePerShareTTM ?? metrics?.epsTTM
-            ),
-        };
+        return toKeyMetrics(await this.getValuationRaw(symbol));
     }
 
     /** Fetch TTM profitability and financial health ratios; returns `null` when unavailable. */
     async getRatiosTtm(symbol: string): Promise<FundamentalRatiosInput | null> {
-        const { metrics, ratios } = await this.getValuationRaw(symbol);
-        if (ratios === null && metrics === null) return null;
+        return toRatios(await this.getValuationRaw(symbol));
+    }
+
+    /**
+     * {@link getKeyMetricsTtm} and {@link getRatiosTtm} from one FMP pair, plus what is needed to
+     * restate the price-based multiples at another price. `null` when both endpoints are empty.
+     */
+    async getPricedTtm(symbol: string): Promise<PricedTtm | null> {
+        const raw = await this.getValuationRaw(symbol);
+        const keyMetrics = toKeyMetrics(raw);
+        const ratios = toRatios(raw);
+        if (keyMetrics === null || ratios === null) return null;
         return {
-            returnOnEquityTTM: toFiniteNumber(
-                metrics?.returnOnEquityTTM ?? ratios?.returnOnEquityTTM
-            ),
-            returnOnAssetsTTM: toFiniteNumber(
-                metrics?.returnOnAssetsTTM ?? ratios?.returnOnAssetsTTM
-            ),
-            operatingProfitMarginTTM: toFiniteNumber(
-                ratios?.operatingProfitMarginTTM
-            ),
-            netProfitMarginTTM: toFiniteNumber(ratios?.netProfitMarginTTM),
-            debtRatioTTM: toFiniteNumber(
-                ratios?.debtToAssetsRatioTTM ?? ratios?.debtRatioTTM
-            ),
-            currentRatioTTM: toFiniteNumber(
-                ratios?.currentRatioTTM ?? metrics?.currentRatioTTM
+            keyMetrics,
+            ratios,
+            providerPrice: impliedPrice(keyMetrics),
+            equityShareOfEv: equityShareOfEv(
+                raw,
+                keyMetrics.enterpriseValueOverEBITDATTM
             ),
         };
     }

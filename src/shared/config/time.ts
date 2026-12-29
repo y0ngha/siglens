@@ -45,6 +45,11 @@ export const SESSION_KEYED_CACHE_REVALIDATE_SECONDS = SECONDS_PER_DAY;
  */
 export const FMP_FUNDAMENTAL_CACHE_TTL_SECONDS = SECONDS_PER_DAY;
 /**
+ * 7일 — 읽을 때 지금 주가로 다시 맞추는 FMP 값(시가총액·PER 등)의 Redis TTL 상한. 언제 이 값을 쓰는지는
+ * `pricedFundamentalsPolicy.ts`가 정한다.
+ */
+export const FMP_REPRICED_CACHE_TTL_SECONDS = SECONDS_PER_DAY * 7;
+/**
  * 24h — 재무제표의 기본 TTL. 새 결산이 나올 수 있는 동안과 한국 종목(yahoo)이 쓴다. 실적 발표
  * 직후 하루 넘게 옛 값을 보이지 않게 한다.
  */

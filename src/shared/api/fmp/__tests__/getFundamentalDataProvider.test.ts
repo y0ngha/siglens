@@ -145,6 +145,47 @@ describe('getFundamentalDataProvider (prod)', () => {
         );
     });
 
+    it('FMP 경로는 시가총액과 PER을 지금 시세로 맞추고 FMP를 다시 부르지 않는다', async () => {
+        const quote = { price: 100 };
+        const fmpFetch = vi.fn(async (path: string) => {
+            if (path === 'quote')
+                return [{ symbol: 'AAPL', name: 'Apple', ...quote }];
+            if (path === 'profile')
+                return [{ symbol: 'AAPL', price: 100, marketCap: 1_000 }];
+            if (path === 'ratios-ttm')
+                return [
+                    { priceToEarningsRatioTTM: 20, netIncomePerShareTTM: 5 },
+                ];
+            return [];
+        });
+        const store = new Map<string, unknown>();
+        vi.doMock('@/shared/api/fmp/httpClient', () => ({ fmpGet: fmpFetch }));
+        vi.doMock('@/shared/cache/redisClient', () => ({
+            getRedisClient: () => ({
+                get: async (key: string) => store.get(key) ?? null,
+                set: async (key: string, value: unknown) => {
+                    store.set(key, value);
+                },
+            }),
+        }));
+        const { getFundamentalDataProvider } =
+            await import('@/shared/api/fmp/getFundamentalDataProvider');
+        const provider = getFundamentalDataProvider('AAPL');
+        await provider.getProfile('AAPL');
+        await provider.getKeyMetricsTtm('AAPL');
+
+        quote.price = 110;
+        store.delete('quote:snapshot:AAPL');
+
+        expect((await provider.getProfile('AAPL'))?.marketCap).toBe(1_100);
+        expect(
+            (await provider.getKeyMetricsTtm('AAPL'))?.peRatioTTM
+        ).toBeCloseTo(22, 10);
+        expect(
+            fmpFetch.mock.calls.filter(([path]) => path !== 'quote')
+        ).toHaveLength(4);
+    });
+
     it.each(['005930.KS', '247540.KQ', '005930.ks'])(
         'returns the same KR singleton for %s',
         async symbol => {

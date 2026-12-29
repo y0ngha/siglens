@@ -6,6 +6,8 @@ export interface RawFmpProfile {
     companyName: string;
     sector: string;
     industry: string;
+    /** `marketCap`을 계산할 때 쓴 주가. */
+    price?: number | null;
     marketCap?: number | null;
     mktCap?: number | null;
     ceo: string | null;
@@ -33,6 +35,9 @@ export interface RawFmpKeyMetricsTtm {
     returnOnEquityTTM?: number | null;
     returnOnAssetsTTM?: number | null;
     currentRatioTTM?: number | null;
+    marketCap?: number | null;
+    enterpriseValueTTM?: number | null;
+    netDebtToEBITDATTM?: number | null;
 }
 
 /**
