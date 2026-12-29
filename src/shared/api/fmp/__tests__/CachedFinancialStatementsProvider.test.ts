@@ -2,10 +2,14 @@ import type {
     FinancialStatementsProvider,
     IncomeStatementRow,
 } from '@y0ngha/siglens-core';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CachedFinancialStatementsProvider } from '@/shared/api/fmp/CachedFinancialStatementsProvider';
 import { decodeCacheValue } from '@/shared/cache/cacheValueCodec';
-import { FMP_STATEMENTS_CACHE_TTL_SECONDS } from '@/shared/config/time';
+import {
+    FMP_STATEMENTS_CACHE_TTL_SECONDS,
+    FMP_STATEMENTS_SETTLED_CACHE_TTL_SECONDS,
+    SECONDS_PER_DAY,
+} from '@/shared/config/time';
 
 // In-memory fake Redis mirroring the pattern in CachedFundamentalProvider.test.ts.
 // NOTE: react cache is a pass-through in vitest — second calls re-enter
@@ -465,5 +469,160 @@ describe('CachedFinancialStatementsProvider — limit slicing (cache-key/limit m
         expect(warm).toHaveLength(10);
         // The warm call served from Redis — inner not called a second time.
         expect(inner.getIncomeStatements).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('CachedFinancialStatementsProvider — TTL follows the reporting cycle', () => {
+    // The fixture rows are FY2024 ending 2024-09-28, so the next annual period ends 2025-09-28.
+    const BEFORE_NEXT_PERIOD_END = new Date('2025-06-02T12:00:00Z');
+    const AFTER_NEXT_PERIOD_END = new Date('2025-10-02T12:00:00Z');
+
+    beforeEach(() => {
+        resetSharedState();
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    function ttlOf(key: string): number | undefined {
+        return fakeRedis.set.mock.calls.find(call => call[0] === key)?.[2]?.ex;
+    }
+
+    it('keeps every statement for 7 days while no new period can exist, without asking for the earnings date', async () => {
+        vi.setSystemTime(BEFORE_NEXT_PERIOD_END);
+        const nextEarningsDate = vi.fn(async () => '2025-07-31');
+        const provider = new CachedFinancialStatementsProvider(
+            makeInner(),
+            nextEarningsDate
+        );
+        const read = ['AAPL', 'annual', 5] as const;
+
+        await Promise.all([
+            provider.getIncomeStatements(...read),
+            provider.getBalanceSheets(...read),
+            provider.getCashFlowStatements(...read),
+            provider.getIncomeStatementGrowths(...read),
+            provider.getFinancialGrowths(...read),
+            provider.getCashFlowGrowths(...read),
+        ]);
+
+        const ttls = new Map(
+            fakeRedis.set.mock.calls.map(call => [call[0], call[2]?.ex])
+        );
+        expect(ttls).toEqual(
+            new Map(
+                [
+                    'income',
+                    'balance',
+                    'cashflow',
+                    'income-growth',
+                    'financial-growth',
+                    'cashflow-growth',
+                ].map(type => [
+                    `financials:${type}:AAPL:annual`,
+                    FMP_STATEMENTS_SETTLED_CACHE_TTL_SECONDS,
+                ])
+            )
+        );
+        expect(nextEarningsDate).not.toHaveBeenCalled();
+    });
+
+    it('stops short of the earnings date once the next period has ended', async () => {
+        vi.setSystemTime(AFTER_NEXT_PERIOD_END);
+        const nextEarningsDate = vi.fn(async () => '2025-10-14');
+        const provider = new CachedFinancialStatementsProvider(
+            makeInner(),
+            nextEarningsDate
+        );
+
+        await provider.getIncomeStatements('AAPL', 'annual', 5);
+
+        expect(ttlOf('financials:income:AAPL:annual')).toBe(
+            5 * SECONDS_PER_DAY
+        );
+        expect(nextEarningsDate).toHaveBeenCalledWith('AAPL');
+    });
+
+    it('keeps 24 hours when the earnings date is unknown while a new period is due', async () => {
+        vi.setSystemTime(AFTER_NEXT_PERIOD_END);
+        const provider = new CachedFinancialStatementsProvider(
+            makeInner(),
+            async () => null
+        );
+
+        await provider.getBalanceSheets('AAPL', 'annual', 5);
+
+        expect(ttlOf('financials:balance:AAPL:annual')).toBe(
+            FMP_STATEMENTS_CACHE_TTL_SECONDS
+        );
+    });
+
+    it('keeps an empty response for 24 hours', async () => {
+        vi.setSystemTime(BEFORE_NEXT_PERIOD_END);
+        const provider = new CachedFinancialStatementsProvider(
+            makeInner({ getBalanceSheets: vi.fn(async () => []) }),
+            async () => null
+        );
+
+        await provider.getBalanceSheets('AAPL', 'annual', 5);
+
+        expect(ttlOf('financials:balance:AAPL:annual')).toBe(
+            FMP_STATEMENTS_CACHE_TTL_SECONDS
+        );
+    });
+
+    it('keeps growth rows for 24 hours when the income statement is a different period', async () => {
+        vi.setSystemTime(BEFORE_NEXT_PERIOD_END);
+        const provider = new CachedFinancialStatementsProvider(
+            makeInner({
+                getCashFlowGrowths: vi.fn(async () => [
+                    {
+                        fiscalYear: '2023',
+                        period: 'FY',
+                        growthOperatingCashFlow: 0.01,
+                        growthFreeCashFlow: 0.02,
+                        growthCapitalExpenditure: 0.03,
+                    },
+                ]),
+            }),
+            async () => null
+        );
+
+        await provider.getCashFlowGrowths('AAPL', 'annual', 5);
+
+        expect(ttlOf('financials:cashflow-growth:AAPL:annual')).toBe(
+            FMP_STATEMENTS_CACHE_TTL_SECONDS
+        );
+    });
+
+    it('applies the same TTL to the single-row reads that share the annual keys', async () => {
+        vi.setSystemTime(BEFORE_NEXT_PERIOD_END);
+        const provider = new CachedFinancialStatementsProvider(
+            makeInner(),
+            async () => null
+        );
+
+        await provider.getLatestAnnualCashFlow('AAPL');
+        await provider.getLatestAnnualIncomeGrowth('AAPL');
+
+        expect(ttlOf('financials:cashflow:AAPL:annual')).toBe(
+            FMP_STATEMENTS_SETTLED_CACHE_TTL_SECONDS
+        );
+        expect(ttlOf('financials:income-growth:AAPL:annual')).toBe(
+            FMP_STATEMENTS_SETTLED_CACHE_TTL_SECONDS
+        );
+    });
+
+    it('keeps 24 hours without an earnings date source (the yahoo path)', async () => {
+        vi.setSystemTime(BEFORE_NEXT_PERIOD_END);
+        const provider = new CachedFinancialStatementsProvider(makeInner());
+
+        await provider.getCashFlowStatements('005930.KS', 'annual', 5);
+
+        expect(ttlOf('financials:cashflow:005930.KS:annual')).toBe(
+            FMP_STATEMENTS_CACHE_TTL_SECONDS
+        );
     });
 });

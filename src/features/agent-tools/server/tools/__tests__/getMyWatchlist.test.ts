@@ -40,7 +40,7 @@ vi.mock('@/shared/db/client', () => ({
     getDatabaseClient: () => ({ db: {} }),
 }));
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WATCHLIST_RESULT_MAX_CHARS } from '@/features/agent-tools/lib/truncate';
 import {
     getMyWatchlistTool,
@@ -69,6 +69,10 @@ const row = (symbol: string, companyName: string | null, day: number) => ({
 });
 
 describe('getMyWatchlistTool', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
         launched.on = false;
@@ -211,6 +215,11 @@ describe('getMyWatchlistTool', () => {
     });
 
     it('공개된 뒤에는 살아 있는 알림만 조건·가격·끝나는 날과 함께 싣는다(회원 소유자로 읽는다)', async () => {
+        // 만료일(2026-12-24)이 지나지 않은 시점에 고정한다.
+        vi.useFakeTimers({
+            toFake: ['Date'],
+            now: new Date('2026-11-25T15:00:00Z'),
+        });
         launched.on = true;
         findByUser.mockResolvedValue([]);
         listForSubscriber.mockResolvedValue([

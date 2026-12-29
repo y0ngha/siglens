@@ -1,4 +1,4 @@
-import { getOrSetCache } from '@/shared/cache/getOrSetCache';
+import { getOrSetCache, type CacheTtl } from '@/shared/cache/getOrSetCache';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 
 /** 에러 처리 전략 — 'empty': 로깅 후 [] 반환, 'rethrow': 에러 전파 */
@@ -24,7 +24,7 @@ interface CachedListOpts {
  * `getOrSetCache → slice → catch` 3단 조합만 캡슐화한다.
  *
  * @param key      Redis 캐시 키 (호출자가 완성된 키를 전달)
- * @param ttl      캐시 TTL(초)
+ * @param ttl      캐시 TTL(초), 또는 받은 목록으로 TTL을 정하는 함수
  * @param max      반환 상한 — getOrSetCache 결과를 slice(0, max)로 잘라 반환한다.
  *                 cold fetch 시 inner 호출 상한은 caller의 `fetcher` 클로저에 바인딩되며,
  *                 이 함수는 캐시된 전체 목록에서 slice만 적용한다.
@@ -34,7 +34,7 @@ interface CachedListOpts {
  */
 export function cachedListWithLimit<T>(
     key: string,
-    ttl: number,
+    ttl: CacheTtl<T[]>,
     max: number,
     fetcher: () => Promise<T[]>,
     opts: CachedListOpts = {}

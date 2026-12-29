@@ -4,6 +4,8 @@ import { YahooFinancialStatementsProvider } from '@/shared/api/yahoo/YahooFinanc
 import { isKrEquitySymbol } from '@/shared/config/marketProfile/registry';
 import { CachedFinancialStatementsProvider } from './CachedFinancialStatementsProvider';
 import { FmpFinancialStatementsClient } from './financialStatementsClient';
+import { getFundamentalDataProvider } from './getFundamentalDataProvider';
+import { loadNextEarningsDate } from './loadNextEarningsDate';
 
 function loadFake(): FinancialStatementsProvider {
     // Sync factory — no dynamic import possible here, so the fake loads via a
@@ -17,12 +19,20 @@ function loadFake(): FinancialStatementsProvider {
     return new FakeFinancialStatementsProvider();
 }
 
-/** FMP(미국) 경로. E2E에서는 Fake로 대체된다. */
+/**
+ * FMP(미국) 경로. E2E에서는 Fake로 대체된다. 다음 실적일 출처를 주므로 새 결산이 나올 수 없는 동안
+ * 재무제표를 7일 둔다(`statementsCachePolicy.ts`).
+ */
 const getFmpProvider: () => FinancialStatementsProvider =
     createE2EGatedSingleton(
         () =>
             new CachedFinancialStatementsProvider(
-                new FmpFinancialStatementsClient()
+                new FmpFinancialStatementsClient(),
+                symbol =>
+                    loadNextEarningsDate(
+                        getFundamentalDataProvider(symbol),
+                        symbol
+                    )
             ),
         loadFake
     );
