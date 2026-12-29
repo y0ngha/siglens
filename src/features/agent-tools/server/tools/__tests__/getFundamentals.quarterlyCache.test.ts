@@ -114,7 +114,8 @@ describe('get_fundamentals recentQuarters source', () => {
 
         expect(getOrSetCache).toHaveBeenCalledWith(
             'financials:income:STX:quarter',
-            expect.any(Number),
+            // The TTL is a function of the returned rows (`statementsCachePolicy.ts`).
+            expect.any(Function),
             expect.any(Function)
         );
         expect(fmpGet).not.toHaveBeenCalled();
