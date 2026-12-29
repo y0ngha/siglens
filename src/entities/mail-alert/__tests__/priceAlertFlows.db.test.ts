@@ -142,6 +142,8 @@ describe.skipIf(!URL)(
         }
 
         beforeAll(async () => {
+            // 저장소는 만료 여부를 실제 시계로 본다. 제안의 만료일이 지나지 않은 시점에 고정한다.
+            vi.useFakeTimers({ toFake: ['Date'], now: NOW });
             const target = describeTarget(URL as string);
             if (!target.isLocal || target.viaTunnel) {
                 throw new Error(
@@ -179,6 +181,7 @@ describe.skipIf(!URL)(
         });
 
         afterAll(async () => {
+            vi.useRealTimers();
             await admin?.unsafe(`DROP SCHEMA IF EXISTS "${SCHEMA}" CASCADE`);
             await client?.end();
             await admin?.end();
