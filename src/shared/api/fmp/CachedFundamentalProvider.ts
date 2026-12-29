@@ -139,12 +139,12 @@ export class CachedFundamentalProvider implements FundamentalProviderWithRawPeer
         private readonly priced: PricedFundamentals | null = null
     ) {}
 
-    getProfile = cache(
-        (symbol: string): Promise<FundamentalProfile | null> =>
-            this.priced?.getProfile(symbol) ??
-            getOrSetCache(`fundamental:profile:${sym(symbol)}`, TTL, () =>
-                this.inner.getProfile(symbol)
-            )
+    getProfile = cache((symbol: string): Promise<FundamentalProfile | null> =>
+        this.priced !== null
+            ? this.priced.getProfile(symbol)
+            : getOrSetCache(`fundamental:profile:${sym(symbol)}`, TTL, () =>
+                  this.inner.getProfile(symbol)
+              )
     );
 
     /**
@@ -166,11 +166,11 @@ export class CachedFundamentalProvider implements FundamentalProviderWithRawPeer
      */
     getKeyMetricsTtm = cache(
         (symbol: string): Promise<FundamentalValuationMetrics | null> =>
-            (
-                this.priced?.getKeyMetricsTtm(symbol) ??
-                getOrSetCache(keyMetricsKey(symbol), TTL, () =>
-                    this.fetchValuationPair(symbol, 'key-metrics')
-                )
+            (this.priced !== null
+                ? this.priced.getKeyMetricsTtm(symbol)
+                : getOrSetCache(keyMetricsKey(symbol), TTL, () =>
+                      this.fetchValuationPair(symbol, 'key-metrics')
+                  )
             ).catch(error => {
                 console.error(
                     '[CachedFundamentalProvider] key-metrics fetch failed (not cached):',
@@ -183,11 +183,11 @@ export class CachedFundamentalProvider implements FundamentalProviderWithRawPeer
     /** valuation 장애를 로깅 후 캐싱 없이 graceful null로 변환 — 사유는 getKeyMetricsTtm JSDoc 참고. */
     getRatiosTtm = cache(
         (symbol: string): Promise<FundamentalRatiosInput | null> =>
-            (
-                this.priced?.getRatiosTtm(symbol) ??
-                getOrSetCache(ratiosKey(symbol), TTL, () =>
-                    this.fetchValuationPair(symbol, 'ratios')
-                )
+            (this.priced !== null
+                ? this.priced.getRatiosTtm(symbol)
+                : getOrSetCache(ratiosKey(symbol), TTL, () =>
+                      this.fetchValuationPair(symbol, 'ratios')
+                  )
             ).catch(error => {
                 console.error(
                     '[CachedFundamentalProvider] ratios fetch failed (not cached):',

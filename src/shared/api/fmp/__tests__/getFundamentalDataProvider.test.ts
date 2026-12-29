@@ -186,6 +186,39 @@ describe('getFundamentalDataProvider (prod)', () => {
         ).toHaveLength(4);
     });
 
+    it('데이터가 없는 종목은 엔드포인트마다 FMP를 한 번만 부르고 null을 준다', async () => {
+        const fmpFetch = vi.fn(async (path: string) =>
+            path === 'quote'
+                ? [{ symbol: 'ZZZZ', name: 'Unknown', price: 100 }]
+                : []
+        );
+        const store = new Map<string, unknown>();
+        vi.doMock('@/shared/api/fmp/httpClient', () => ({ fmpGet: fmpFetch }));
+        vi.doMock('@/shared/cache/redisClient', () => ({
+            getRedisClient: () => ({
+                get: async (key: string) => store.get(key) ?? null,
+                set: async (key: string, value: unknown) => {
+                    store.set(key, value);
+                },
+            }),
+        }));
+        const { getFundamentalDataProvider } =
+            await import('@/shared/api/fmp/getFundamentalDataProvider');
+        const provider = getFundamentalDataProvider('ZZZZ');
+
+        expect(await provider.getProfile('ZZZZ')).toBeNull();
+        expect(await provider.getProfile('ZZZZ')).toBeNull();
+        expect(await provider.getKeyMetricsTtm('ZZZZ')).toBeNull();
+        expect(await provider.getRatiosTtm('ZZZZ')).toBeNull();
+
+        expect(
+            fmpFetch.mock.calls
+                .map(([path]) => path)
+                .filter(path => path !== 'quote')
+                .toSorted()
+        ).toEqual(['key-metrics-ttm', 'profile', 'ratios-ttm']);
+    });
+
     it.each(['005930.KS', '247540.KQ', '005930.ks'])(
         'returns the same KR singleton for %s',
         async symbol => {

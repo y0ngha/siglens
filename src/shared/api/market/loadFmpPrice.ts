@@ -14,6 +14,7 @@ import { readRecentPrice, usablePriceOf } from './recentPriceStore';
  *   현재가와 같은 스냅샷이라 배수와 현재가가 어긋나지 않는다.
  * - 페이지 렌더와 배치는 6시간 안에 조회된 주가가 있으면 그것을 쓴다. 종목 페이지의 헤더가 이미 시세를
  *   읽으므로 대부분 `quote` 호출이 늘지 않고, 결과가 페이지 캐시에 하루 남으므로 분 단위로 새로울 필요가 없다.
+ *   크립토도 같은 이유로 6시간 안의 주가를 쓴다.
  */
 export async function loadFmpPrice(symbol: string): Promise<number | null> {
     const fetchQuote = () =>
