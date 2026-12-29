@@ -2,6 +2,11 @@ vi.mock('@/shared/lib/sleep', () => ({
     sleep: vi.fn().mockResolvedValue(undefined),
 }));
 
+// 페이지를 100장까지 넘기는 케이스가 있어, 가짜 시계에서 분당 호출 제한의 자리를 기다리지 않게 한다.
+vi.mock('@/shared/api/fmp/fmpRateLimiter', () => ({
+    waitForFmpSlot: async () => {},
+}));
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runWithRenderBudget } from '@/shared/lib/renderBudget';
 import {

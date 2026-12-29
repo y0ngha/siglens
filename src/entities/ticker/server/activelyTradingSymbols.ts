@@ -1,4 +1,5 @@
 import { tryReadFmpConfig } from '@y0ngha/siglens-core';
+import { waitForFmpSlot } from '@/shared/api/fmp/fmpRateLimiter';
 import { isOfflineBuild } from '@/shared/api/offlineBuild';
 import {
     MS_PER_HOUR,
@@ -67,6 +68,7 @@ async function fetchSymbols(): Promise<ReadonlySet<string> | null> {
     const config = tryReadFmpConfig();
     if (!config) return null;
     const params = new URLSearchParams({ apikey: config.apiKey });
+    await waitForFmpSlot();
     const res = await fetch(`${FMP_URL}?${params}`, {
         signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
         // 2MB라 Next 데이터 캐시 항목 상한을 넘는다 — 캐시에 넣으려 들지 않게 한다.

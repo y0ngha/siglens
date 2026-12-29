@@ -8,6 +8,7 @@ vi.mock('@y0ngha/siglens-core', () => ({
 }));
 vi.mock('@/shared/api/offlineBuild', () => ({
     isOfflineBuild: () => isOfflineBuildMock(),
+    isBuildPhase: () => false,
 }));
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
