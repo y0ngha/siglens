@@ -6,6 +6,7 @@ import { CachedFundamentalProvider } from './CachedFundamentalProvider';
 import { CurrentGradesFmpClient } from './CurrentGradesFmpClient';
 import { FmpFinancialStatementsClient } from './financialStatementsClient';
 import type { FundamentalProviderWithRawPeers } from './fundamentalProvider.types';
+import { loadNextEarningsDate } from './loadNextEarningsDate';
 
 /**
  * FMP(미국·크립토) 경로. E2E에서는 Fake로 대체된다.
@@ -22,7 +23,12 @@ const getFmpProvider: () => FundamentalProviderWithRawPeers =
                 // 투자의견 분포는 Yahoo의 현재 분포로 바꿔 끼운다(FMP 값은 누적이라 과대) — `CurrentGradesFmpClient`.
                 new CurrentGradesFmpClient(),
                 new CachedFinancialStatementsProvider(
-                    new FmpFinancialStatementsClient()
+                    new FmpFinancialStatementsClient(),
+                    symbol =>
+                        loadNextEarningsDate(
+                            getFundamentalDataProvider(symbol),
+                            symbol
+                        )
                 ),
                 // peer 목록에 섞여 오는 한국 종목은 yahoo 경로로 per/psr을 받는다(FMP는 402).
                 peer => getFundamentalDataProvider(peer).getKeyMetricsTtm(peer)

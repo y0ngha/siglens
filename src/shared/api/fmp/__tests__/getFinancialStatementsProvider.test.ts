@@ -1,4 +1,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+    FMP_STATEMENTS_CACHE_TTL_SECONDS,
+    FMP_STATEMENTS_SETTLED_CACHE_TTL_SECONDS,
+} from '@/shared/config/time';
 import { MODULE_LOAD_TIMEOUT_MS } from '@/shared/test-utils/testTimeouts';
 
 vi.mock('@/shared/api/e2eEnv', () => ({ isE2E: () => false }));
@@ -14,6 +18,10 @@ describe('getFinancialStatementsProvider (prod)', () => {
     }, MODULE_LOAD_TIMEOUT_MS);
 
     afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+        vi.doUnmock('@/shared/cache/redisClient');
+        vi.doUnmock('@/shared/api/fmp/httpClient');
         vi.resetModules();
     });
 
@@ -57,6 +65,63 @@ describe('getFinancialStatementsProvider (prod)', () => {
             await import('@/shared/api/fmp/getFinancialStatementsProvider');
         expect(getFinancialStatementsProvider('247540.KQ')).toBe(
             getFinancialStatementsProvider('005930.KS')
+        );
+    });
+
+    it('keeps US statements past 24 hours and Korean ones at 24 hours', async () => {
+        // The FMP path is wired with the earnings-date source; the yahoo path is not.
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2025-06-02T12:00:00Z'));
+        const set = vi.fn(async () => 'OK');
+        vi.doMock('@/shared/cache/redisClient', () => ({
+            getRedisClient: () => ({ get: async () => null, set }),
+        }));
+        vi.doMock('@/shared/api/fmp/httpClient', () => ({
+            fmpGet: async () => [
+                { fiscalYear: '2024', period: 'FY', date: '2024-12-31' },
+            ],
+        }));
+        const { getFinancialStatementsProvider } =
+            await import('@/shared/api/fmp/getFinancialStatementsProvider');
+        const kr = getFinancialStatementsProvider('005930.KS');
+        const { YahooFinancialStatementsProvider } =
+            await import('@/shared/api/yahoo/YahooFinancialStatementsProvider');
+        vi.spyOn(
+            YahooFinancialStatementsProvider.prototype,
+            'getBalanceSheets'
+        ).mockResolvedValue([
+            {
+                fiscalYear: '2024',
+                period: 'FY',
+                date: '2024-12-31',
+                totalAssets: 1,
+                totalCurrentAssets: 1,
+                totalLiabilities: 1,
+                totalCurrentLiabilities: 1,
+                cashAndShortTermInvestments: 1,
+                totalDebt: 1,
+                netDebt: 1,
+                totalStockholdersEquity: 1,
+                currentRatio: null,
+            },
+        ]);
+
+        await getFinancialStatementsProvider('AAPL').getBalanceSheets(
+            'AAPL',
+            'annual',
+            5
+        );
+        await kr.getBalanceSheets('005930.KS', 'annual', 5);
+
+        expect(set).toHaveBeenCalledWith(
+            'financials:balance:AAPL:annual',
+            expect.anything(),
+            { ex: FMP_STATEMENTS_SETTLED_CACHE_TTL_SECONDS }
+        );
+        expect(set).toHaveBeenCalledWith(
+            'financials:balance:005930.KS:annual',
+            expect.anything(),
+            { ex: FMP_STATEMENTS_CACHE_TTL_SECONDS }
         );
     });
 

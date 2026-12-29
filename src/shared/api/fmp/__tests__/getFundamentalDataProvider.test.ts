@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { SECONDS_PER_DAY } from '@/shared/config/time';
 import { MODULE_LOAD_TIMEOUT_MS } from '@/shared/test-utils/testTimeouts';
 
 vi.mock('@/shared/api/e2eEnv', () => ({ isE2E: () => false }));
@@ -14,6 +15,7 @@ describe('getFundamentalDataProvider (prod)', () => {
     }, MODULE_LOAD_TIMEOUT_MS);
 
     afterEach(() => {
+        vi.useRealTimers();
         // doMock을 쓰는 케이스가 단언 도중 실패해도 목이 다음 케이스로 새지 않게 여기서 푼다.
         vi.doUnmock('@/shared/api/fmp/httpClient');
         vi.doUnmock('@/shared/cache/redisClient');
@@ -111,6 +113,36 @@ describe('getFundamentalDataProvider (prod)', () => {
                 ([, params]) => params.symbol === '005380.KS'
             )
         ).toEqual([]);
+    });
+
+    it('현금흐름이 읽는 연간 재무제표도 다음 실적일에 맞춘 TTL로 저장한다', async () => {
+        // 결산(2024-12-31)의 다음 결산일이 지났고 발표까지 12일 남았다: 7일 여유를 뺀 5일만 둔다.
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2026-01-10T12:00:00Z'));
+        const set = vi.fn(async () => 'OK');
+        vi.doMock('@/shared/cache/redisClient', () => ({
+            getRedisClient: () => ({ get: async () => null, set }),
+        }));
+        vi.doMock('@/shared/api/fmp/httpClient', () => ({
+            fmpGet: async () => [
+                { fiscalYear: '2024', period: 'FY', date: '2024-12-31' },
+            ],
+        }));
+        const { getFundamentalDataProvider } =
+            await import('@/shared/api/fmp/getFundamentalDataProvider');
+        const provider = getFundamentalDataProvider('AAPL');
+        const earnings = vi
+            .spyOn(provider, 'getEarningsReport')
+            .mockResolvedValue({ symbol: 'AAPL', earningsDate: '2026-01-22' });
+
+        await provider.getCashFlowStatement('AAPL');
+
+        expect(earnings).toHaveBeenCalledWith('AAPL');
+        expect(set).toHaveBeenCalledWith(
+            'financials:cashflow:AAPL:annual',
+            expect.anything(),
+            { ex: 5 * SECONDS_PER_DAY }
+        );
     });
 
     it.each(['005930.KS', '247540.KQ', '005930.ks'])(

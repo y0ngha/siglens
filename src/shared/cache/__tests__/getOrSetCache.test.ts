@@ -83,6 +83,19 @@ describe('getOrSetCache 함수는', () => {
         );
     });
 
+    it('ttlSeconds가 비동기 함수이면 resolve된 값을 ex로 사용한다', async () => {
+        const redis = createRedisStub();
+        mockedGetRedisClient.mockReturnValue(redis as never);
+
+        await getOrSetCache(
+            'k',
+            async (value: number) => value * 10,
+            async () => 42
+        );
+
+        expect(redis.set).toHaveBeenCalledWith('k', { data: 42 }, { ex: 420 });
+    });
+
     it('ttlSeconds가 함수이면 fetch된 값을 받아 반환값을 ex로 사용한다', async () => {
         const redis = createRedisStub();
         mockedGetRedisClient.mockReturnValue(redis as never);
