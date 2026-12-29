@@ -1,5 +1,6 @@
 import { readFmpConfig } from '@y0ngha/siglens-core';
 import { FmpHttpError } from '@/shared/api/fmp/FmpHttpError';
+import { waitForFmpSlot } from '@/shared/api/fmp/fmpRateLimiter';
 import {
     FMP_RENDER_FETCH_TIMEOUT_MS,
     FMP_RENDER_RETRY,
@@ -57,6 +58,11 @@ export interface FmpGetOptions {
  * once per call — only `fetch()` is inside the retry loop so each attempt gets
  * a fresh `AbortSignal` timeout.
  *
+ * Every HTTP attempt first takes a slot from the process-wide FMP rate limiter
+ * (`waitForFmpSlot`). The first slot is taken before the retry loop starts, so
+ * waiting for it does not eat the retry budget, and the fetch timeout starts
+ * only once the request is sent.
+ *
  * During `next build` the retry loop is skipped and a build-wide breaker opens
  * on the first transient failure (`FMP_AT_BUILD` policy, see `offlineBuild.ts`)
  * — a single 429 retry chain is enough to push a page past Next's 60s
@@ -97,7 +103,16 @@ export async function fmpGet<T>(
         ? FMP_RENDER_FETCH_TIMEOUT_MS
         : FMP_FETCH_TIMEOUT_MS;
 
+    const slot = { held: false };
+    const takeSlot = async (): Promise<void> => {
+        await waitForFmpSlot();
+        slot.held = true;
+    };
+
     const fetchOnce = async (): Promise<T> => {
+        // 첫 시도의 자리는 재시도 예산이 시작되기 전에 받아 둔다. 재시도는 여기서 새로 받는다.
+        if (!slot.held) await takeSlot();
+        slot.held = false;
         const res = await fetch(
             `${FMP_STABLE_BASE}/${path}?${params.toString()}`,
             {
@@ -131,6 +146,7 @@ export async function fmpGet<T>(
 
     if (!isBuildPhase()) {
         if (options.retryTransient === false) return fetchOnce();
+        await takeSlot();
         return withRetry(
             fetchOnce,
             inRender ? FMP_RENDER_RETRY : FMP_TRANSIENT_RETRY

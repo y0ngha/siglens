@@ -1,4 +1,5 @@
 import { tryReadFmpConfig } from '@y0ngha/siglens-core';
+import { waitForFmpSlot } from '@/shared/api/fmp/fmpRateLimiter';
 import {
     assertOnline,
     isOfflineBuild,
@@ -103,6 +104,7 @@ async function fetchFmpEndpoint(
     });
     const url = `${FMP_BASE_URL}/${endpoint}?${params}`;
 
+    await waitForFmpSlot();
     let res: Response;
     try {
         res = await fetch(url, {

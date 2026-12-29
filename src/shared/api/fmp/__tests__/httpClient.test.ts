@@ -23,6 +23,7 @@ vi.mock('@y0ngha/siglens-core', () => ({
 import { readFmpConfig } from '@y0ngha/siglens-core';
 import type { MockedFunction } from 'vitest';
 import { FmpHttpError } from '@/shared/api/fmp/FmpHttpError';
+import * as fmpRateLimiter from '@/shared/api/fmp/fmpRateLimiter';
 import { FMP_RENDER_FETCH_TIMEOUT_MS } from '@/shared/api/fmp/fmpRetry';
 import { FMP_STABLE_BASE, fmpGet } from '@/shared/api/fmp/httpClient';
 import {
@@ -38,6 +39,7 @@ const sleepMock = sleep as MockedFunction<typeof sleep>;
 
 describe('fmpGet 함수는', () => {
     beforeEach(() => {
+        fmpRateLimiter.__resetFmpRateLimiterForTests();
         vi.stubGlobal('fetch', mockFetch);
         mockFetch.mockReset();
         sleepMock.mockClear();
@@ -198,6 +200,67 @@ describe('fmpGet 함수는', () => {
             const error = await fmpGet('profile').catch((e: unknown) => e);
             expect(error).toBeInstanceOf(FmpHttpError);
             expect((error as FmpHttpError).retryAfterSeconds).toBeNull();
+        });
+    });
+
+    describe('분당 호출 제한에서는', () => {
+        it('재시도마다 자리를 새로 받고, 자리를 받은 뒤에 요청을 보낸다', async () => {
+            const order: string[] = [];
+            vi.spyOn(fmpRateLimiter, 'waitForFmpSlot').mockImplementation(
+                async () => {
+                    order.push('slot');
+                }
+            );
+            mockFetch
+                .mockImplementationOnce(async () => {
+                    order.push('fetch');
+                    return {
+                        ok: false,
+                        status: 500,
+                        headers: new Headers(),
+                    };
+                })
+                .mockImplementationOnce(async () => {
+                    order.push('fetch');
+                    return {
+                        ok: true,
+                        status: 200,
+                        headers: new Headers(),
+                        json: async () => [],
+                    };
+                });
+
+            await fmpGet('profile');
+
+            expect(order).toEqual(['slot', 'fetch', 'slot', 'fetch']);
+        });
+
+        it('retryTransient: false면 자리도 하나만 받는다', async () => {
+            const wait = vi
+                .spyOn(fmpRateLimiter, 'waitForFmpSlot')
+                .mockResolvedValue(undefined);
+            mockOk([]);
+
+            await fmpGet('profile', {}, { retryTransient: false });
+
+            expect(wait).toHaveBeenCalledTimes(1);
+        });
+
+        it('자리를 기다린 시간은 렌더 재시도 예산에 들어가지 않는다', async () => {
+            const now = { value: 1_000_000 };
+            vi.spyOn(Date, 'now').mockImplementation(() => now.value);
+            vi.spyOn(fmpRateLimiter, 'waitForFmpSlot').mockImplementation(
+                async () => {
+                    now.value += fmpRateLimiter.FMP_FOREGROUND_MAX_WAIT_MS;
+                }
+            );
+            mockError(500);
+            mockOk({ ok: true });
+
+            await expect(
+                runWithRenderBudget(() => fmpGet('profile'))
+            ).resolves.toEqual({ ok: true });
+            expect(mockFetch).toHaveBeenCalledTimes(2);
         });
     });
 
