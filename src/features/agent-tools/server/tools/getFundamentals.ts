@@ -748,9 +748,9 @@ export const getFundamentalsTool: ToolExecutor = async (args, _ctx, rt) => {
         // 이 도구는 프로바이더를 직접 부르므로 거치는 캐시는 Redis(`getOrSetCache`)
         // 한 계층뿐이다 — miss면 안쪽 `fmpGet`이 FMP를 새로 읽는다(no-store). 예전엔
         // 그 아래 Next 데이터 캐시가 같은 24h로 겹쳐 상한이 두 창의 합이었다.
-        // growth·cash flow는 연간 재무제표 캐시에서 온다. 새 결산이 나올 수 없는 동안은 7일까지
-        // 두지만(`statementsCachePolicy.ts`) 그동안은 FMP 값도 같으므로 24시간보다 뒤처지지 않는다
-        // (회사가 같은 결산을 정정한 경우만 예외다).
+        // growth·cash flow는 연간 재무제표 캐시에서 오고, 그 캐시는 최대 7일 간다. 다만 FMP 값이
+        // 바뀌지 않는 구간에서만 7일이라(`statementsCachePolicy.ts`) 신선도는 24시간 TTL과 같다.
+        // 회사가 같은 결산을 정정한 경우만 예외다.
         cachedSectionsMaxAgeHours:
             FMP_FUNDAMENTAL_CACHE_TTL_SECONDS / SECONDS_PER_HOUR,
         source: 'fundamental data provider (cached)',
