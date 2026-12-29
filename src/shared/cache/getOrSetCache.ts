@@ -56,13 +56,19 @@ function isCacheEnvelope<T>(value: unknown): value is CacheEnvelope<T> {
 const inFlight = new Map<string, Promise<unknown>>();
 
 /**
+ * TTL(초) 또는 받은 값으로 TTL을 정하는 함수. 비동기 함수는 TTL에 다른 조회가 필요할 때 쓴다(예:
+ * 재무제표 TTL이 다음 실적일을 본다). **던지면 안 된다** — 던지면 방금 받은 값까지 잃는다.
+ */
+export type CacheTtl<T> = number | ((value: T) => number | Promise<number>);
+
+/**
  * miss 경로: fetch 후 조건부로 Redis에 기록한다. Redis 쓰기 실패는 삼킨다 —
  * 값 자체는 이미 확보했으므로 호출부에 전파할 이유가 없다.
  */
 async function fetchAndStore<T>(
     redis: Redis | null,
     key: string,
-    ttlSeconds: number | ((value: T) => number),
+    ttlSeconds: CacheTtl<T>,
     fetcher: () => Promise<T>,
     shouldCache: (value: T) => boolean
 ): Promise<T> {
@@ -70,7 +76,9 @@ async function fetchAndStore<T>(
 
     if (redis !== null && shouldCache(fresh)) {
         const ex =
-            typeof ttlSeconds === 'function' ? ttlSeconds(fresh) : ttlSeconds;
+            typeof ttlSeconds === 'function'
+                ? await ttlSeconds(fresh)
+                : ttlSeconds;
         await writeEnvelope(redis, key, fresh, ex);
     }
     return fresh;
@@ -151,14 +159,14 @@ export async function setCacheValue<T>(
  * 좁은 기준의 대기자가 넓은 기준으로 저장된 캐시를 축소 덮어쓰는 것을 막기 위함이다.
  *
  * `ttlSeconds`는 숫자 또는 fetch된 값을 받아 TTL(초)을 반환하는 함수다. 함수 형태를 쓰면
- * 결과에 따라 TTL을 달리할 수 있다(예: FMP EOD 미발행/지연 시 짧은 재시도 TTL). 숫자 호출부는
- * 영향 없음.
+ * 결과에 따라 TTL을 달리할 수 있다(예: FMP EOD 미발행/지연 시 짧은 재시도 TTL). 비동기 함수도
+ * 받는다(`CacheTtl`). 숫자 호출부는 영향 없음.
  *
  * Redis 미설정/장애 시에는 graceful fallback — `fetcher()`를 직접 호출한다.
  */
 export async function getOrSetCache<T>(
     key: string,
-    ttlSeconds: number | ((value: T) => number),
+    ttlSeconds: CacheTtl<T>,
     fetcher: () => Promise<T>,
     shouldCache: (value: T) => boolean = () => true,
     isFresh: (value: T) => boolean = () => true

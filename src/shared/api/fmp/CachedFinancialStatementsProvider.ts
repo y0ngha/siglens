@@ -13,10 +13,13 @@ import { cache } from 'react';
 import { getOrSetCache } from '@/shared/cache/getOrSetCache';
 import { revenueKeySuffix } from '@/shared/cache/revenueKeySuffix';
 import { FMP_STATEMENTS_CACHE_TTL_SECONDS } from '@/shared/config/time';
+import { toUtcIsoDate } from '@/shared/lib/isoDate';
 import { cachedListWithLimit } from './cachedListWithLimit';
+import {
+    isAwaitingNextStatement,
+    statementsTtlSeconds,
+} from './statementsCachePolicy';
 import { sym } from './symKey';
-
-const TTL = FMP_STATEMENTS_CACHE_TTL_SECONDS;
 
 /**
  * Cold-cache fetch는 항상 이 고정 상한으로 inner를 호출하고 전체 배열을 캐싱한다.
@@ -46,11 +49,26 @@ const incomeKey = (symbol: string, period: StatementPeriod): string =>
 const financialGrowthKey = (symbol: string, period: StatementPeriod): string =>
     `financials:financial-growth:${sym(symbol)}:${period}${revenueKeySuffix(symbol)}`;
 
+/** 다음 실적 예정일을 돌려주는 함수 — 일정이 없거나 조회에 실패하면 던지지 않고 `null`이어야 한다. */
+export type NextEarningsDateSource = (symbol: string) => Promise<string | null>;
+
+/** 결산일(`date`)을 실은 재무제표 행 — 손익·재무상태·현금흐름표. */
+interface DatedRow {
+    date: string;
+}
+
+/** 결산 이름표만 있는 성장률 행. */
+interface LabelledRow {
+    fiscalYear: string;
+    period: string;
+}
+
 /**
  * `FinancialStatementsProvider`를 감싸 메서드별 Redis 캐싱을 주입하는 데코레이터.
  *
- * 재무제표(income/balance/cashflow) 및 성장률 시계열은 분기(~45일) 단위로 갱신되므로
- * 24 h TTL로 FMP 호출 빈도를 억제한다. 각 메서드는 `React.cache`로 RSC 요청 스코프
+ * 재무제표(income/balance/cashflow) 및 성장률 시계열은 회사가 새 결산을 낼 때만 바뀐다. FMP
+ * 경로는 새 결산이 나올 수 없는 동안 7일, 나올 수 있는 동안 24시간 둔다
+ * (`statementsCachePolicy.ts`). 각 메서드는 `React.cache`로 RSC 요청 스코프
  * dedup + `getOrSetCache`로 cross-request Redis 캐싱을 적용한다.
  *
  * inner throw(FMP 장애)는 빈 배열 `[]`로 graceful fallback해 페이지 렌더를 막지 않는다.
@@ -65,7 +83,71 @@ const financialGrowthKey = (symbol: string, period: StatementPeriod): string =>
  * 호출자의 `limit`은 읽을 때 slice로 적용한다(상세는 `MAX_STATEMENT_LIMIT` JSDoc 참고).
  */
 export class CachedFinancialStatementsProvider implements FinancialStatementsProvider {
-    constructor(private readonly inner: FinancialStatementsProvider) {}
+    /**
+     * @param nextEarningsDate 주면 결산 주기에 맞춰 TTL을 늘린다. 주지 않으면(yahoo 경로) 늘
+     *   24시간이다.
+     */
+    constructor(
+        private readonly inner: FinancialStatementsProvider,
+        private readonly nextEarningsDate: NextEarningsDateSource | null = null
+    ) {}
+
+    /** 가장 최근 결산일이 `latestPeriodEnd`인 재무제표의 TTL(초). 던지지 않는다. */
+    private async ttlFor(
+        symbol: string,
+        period: StatementPeriod,
+        latestPeriodEnd: string | null
+    ): Promise<number> {
+        if (this.nextEarningsDate === null)
+            return FMP_STATEMENTS_CACHE_TTL_SECONDS;
+        const today = toUtcIsoDate(new Date());
+        const earningsDate = isAwaitingNextStatement(
+            latestPeriodEnd,
+            period,
+            today
+        )
+            ? await this.nextEarningsDate(symbol)
+            : null;
+        return statementsTtlSeconds(
+            latestPeriodEnd,
+            period,
+            earningsDate,
+            today
+        );
+    }
+
+    /** 결산일을 실은 표의 TTL 함수. FMP는 최신 결산을 맨 앞에 준다. */
+    private statementTtl(
+        symbol: string,
+        period: StatementPeriod
+    ): (rows: readonly DatedRow[]) => Promise<number> {
+        return rows => this.ttlFor(symbol, period, rows[0]?.date ?? null);
+    }
+
+    /**
+     * 성장률 행의 TTL 함수. 성장률 행에는 결산일이 없어 같은 결산의 손익계산서에서 가져온다(같은
+     * Redis 키라 대개 캐시 hit이고, 6종을 함께 읽는 화면에서는 진행 중인 요청을 나눠 쓴다). 손익이
+     * 비었거나 다른 결산이면 날짜를 모르는 것으로 보고 24시간 둔다.
+     */
+    private growthTtl(
+        symbol: string,
+        period: StatementPeriod
+    ): (rows: readonly LabelledRow[]) => Promise<number> {
+        return async rows => {
+            const latest = rows[0];
+            if (this.nextEarningsDate === null || latest === undefined)
+                return FMP_STATEMENTS_CACHE_TTL_SECONDS;
+            const [income] = await this.getIncomeStatements(symbol, period, 1);
+            const isSamePeriod =
+                income?.fiscalYear === latest.fiscalYear &&
+                income?.period === latest.period;
+            return this.ttlFor(
+                symbol,
+                period,
+                isSamePeriod ? income.date : null
+            );
+        };
+    }
 
     getIncomeStatements = cache(
         (
@@ -75,7 +157,7 @@ export class CachedFinancialStatementsProvider implements FinancialStatementsPro
         ): Promise<IncomeStatementRow[]> =>
             cachedListWithLimit(
                 incomeKey(symbol, period),
-                TTL,
+                this.statementTtl(symbol, period),
                 limit,
                 () =>
                     this.inner.getIncomeStatements(
@@ -98,7 +180,7 @@ export class CachedFinancialStatementsProvider implements FinancialStatementsPro
         ): Promise<BalanceSheetRow[]> =>
             cachedListWithLimit(
                 `financials:balance:${sym(symbol)}:${period}`,
-                TTL,
+                this.statementTtl(symbol, period),
                 limit,
                 () =>
                     this.inner.getBalanceSheets(
@@ -121,7 +203,7 @@ export class CachedFinancialStatementsProvider implements FinancialStatementsPro
         ): Promise<CashFlowRow[]> =>
             cachedListWithLimit(
                 cashFlowKey(symbol, period),
-                TTL,
+                this.statementTtl(symbol, period),
                 limit,
                 () =>
                     this.inner.getCashFlowStatements(
@@ -144,7 +226,7 @@ export class CachedFinancialStatementsProvider implements FinancialStatementsPro
         ): Promise<IncomeGrowthRow[]> =>
             cachedListWithLimit(
                 incomeGrowthKey(symbol, period),
-                TTL,
+                this.growthTtl(symbol, period),
                 limit,
                 () =>
                     this.inner.getIncomeStatementGrowths(
@@ -167,7 +249,7 @@ export class CachedFinancialStatementsProvider implements FinancialStatementsPro
         ): Promise<FinancialGrowthRow[]> =>
             cachedListWithLimit(
                 financialGrowthKey(symbol, period),
-                TTL,
+                this.growthTtl(symbol, period),
                 limit,
                 () =>
                     this.inner.getFinancialGrowths(
@@ -190,7 +272,7 @@ export class CachedFinancialStatementsProvider implements FinancialStatementsPro
         ): Promise<CashFlowGrowthRow[]> =>
             cachedListWithLimit(
                 `financials:cashflow-growth:${sym(symbol)}:${period}`,
-                TTL,
+                this.growthTtl(symbol, period),
                 limit,
                 () =>
                     this.inner.getCashFlowGrowths(
@@ -219,7 +301,7 @@ export class CachedFinancialStatementsProvider implements FinancialStatementsPro
         async (symbol: string): Promise<CashFlowRow | null> => {
             const rows = await getOrSetCache(
                 cashFlowKey(symbol, 'annual'),
-                TTL,
+                this.statementTtl(symbol, 'annual'),
                 () =>
                     this.inner.getCashFlowStatements(
                         symbol,
@@ -239,7 +321,7 @@ export class CachedFinancialStatementsProvider implements FinancialStatementsPro
         async (symbol: string): Promise<IncomeGrowthRow | null> => {
             const rows = await getOrSetCache(
                 incomeGrowthKey(symbol, 'annual'),
-                TTL,
+                this.growthTtl(symbol, 'annual'),
                 () =>
                     this.inner.getIncomeStatementGrowths(
                         symbol,
