@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.141.9](https://github.com/y0ngha/siglens/compare/v0.141.8...v0.141.9) (2026-12-30)
+
+### Bug Fixes
+
+* 재무제표 캐시를 최대 7일로 늘려 FMP 호출을 줄인다 ([#1713](https://github.com/y0ngha/siglens/issues/1713)) ([24cc66c](https://github.com/y0ngha/siglens/commit/24cc66cc1fc9d08e0c5d8264e1789a902ce6eea7))
+* FMP 호출에 앱 전체가 함께 쓰는 분당 제한을 건다 ([#1714](https://github.com/y0ngha/siglens/issues/1714)) ([5a23e72](https://github.com/y0ngha/siglens/commit/5a23e7200b2bb46b68dcadcbbae14e68f9fea860))
+* PER과 시가총액을 읽을 때마다 지금 주가로 맞춘다 ([#1715](https://github.com/y0ngha/siglens/issues/1715)) ([a763846](https://github.com/y0ngha/siglens/commit/a763846a5e51d897bde293d7cc51f61352d0fb04))
+
 ## [0.141.8](https://github.com/y0ngha/siglens/compare/v0.141.7...v0.141.8) (2026-12-25)
 
 ### Bug Fixes
