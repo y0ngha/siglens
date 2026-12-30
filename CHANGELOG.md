@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.141.11](https://github.com/y0ngha/siglens/compare/v0.141.10...v0.141.11) (2026-12-30)
+
+### Bug Fixes
+
+* 에이전트가 데이장 시세를 답하게 한다 ([#1718](https://github.com/y0ngha/siglens/issues/1718)) ([b419a61](https://github.com/y0ngha/siglens/commit/b419a619549a6e4170773aa3ec4b27d3fb8df4b3))
+* 주말과 미국 휴장일에도 코인 당일 봉을 붙인다 ([#1717](https://github.com/y0ngha/siglens/issues/1717)) ([6f4ea9f](https://github.com/y0ngha/siglens/commit/6f4ea9fb63bfa6d59a56f2c11f49a01c0d44530f))
+* siglens-core 3.26.7을 적용해 데이장 시간을 정규장으로 답하지 않게 한다 ([#1719](https://github.com/y0ngha/siglens/issues/1719)) ([7fa12f1](https://github.com/y0ngha/siglens/commit/7fa12f18d68b455866524691148778a9167def77))
+
 ## [0.141.10](https://github.com/y0ngha/siglens/compare/v0.141.9...v0.141.10) (2026-12-30)
 
 ### Bug Fixes
