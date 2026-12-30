@@ -38,6 +38,7 @@ import {
     isNextEarningsCacheFresh,
     nextEarningsTtlSeconds,
 } from './nextEarningsCachePolicy';
+import type { PricedFundamentals } from './PricedFundamentals';
 import { sym } from './symKey';
 
 const TTL = FMP_FUNDAMENTAL_CACHE_TTL_SECONDS;
@@ -128,17 +129,22 @@ export class CachedFundamentalProvider implements FundamentalProviderWithRawPeer
      *   FMP peer 목록에는 한국 상장(현대차·기아 등)이 섞여 오는데, FMP 플랜은 한국 종목의
      *   key-metrics-ttm에 402를 돌려줘 그 peer의 per/psr이 비기 때문이다(2026-10-21 운영 로그
      *   `FMP key-metrics-ttm 402 (005380.KS)` 등 14건 — 로그에서 `cost exception`과 `.KS)`로 다시 확인할 수 있다).
+     * @param priced 주면 프로필(시가총액)·TTM 지표·비율을 여기서 읽는다 — FMP 값을 오래 두고 읽을 때 지금
+     *   주가로 맞춘다. yahoo 경로는 주지 않고 받은 값을 하루 둔다.
      */
     constructor(
         private readonly inner: FundamentalProvider,
         private readonly annualStatements: LatestAnnualStatementsSource | null = null,
-        private readonly peerKeyMetrics: PeerKeyMetricsSource | null = null
+        private readonly peerKeyMetrics: PeerKeyMetricsSource | null = null,
+        private readonly priced: PricedFundamentals | null = null
     ) {}
 
     getProfile = cache((symbol: string): Promise<FundamentalProfile | null> =>
-        getOrSetCache(`fundamental:profile:${sym(symbol)}`, TTL, () =>
-            this.inner.getProfile(symbol)
-        )
+        this.priced !== null
+            ? this.priced.getProfile(symbol)
+            : getOrSetCache(`fundamental:profile:${sym(symbol)}`, TTL, () =>
+                  this.inner.getProfile(symbol)
+              )
     );
 
     /**
@@ -160,8 +166,11 @@ export class CachedFundamentalProvider implements FundamentalProviderWithRawPeer
      */
     getKeyMetricsTtm = cache(
         (symbol: string): Promise<FundamentalValuationMetrics | null> =>
-            getOrSetCache(keyMetricsKey(symbol), TTL, () =>
-                this.fetchValuationPair(symbol, 'key-metrics')
+            (this.priced !== null
+                ? this.priced.getKeyMetricsTtm(symbol)
+                : getOrSetCache(keyMetricsKey(symbol), TTL, () =>
+                      this.fetchValuationPair(symbol, 'key-metrics')
+                  )
             ).catch(error => {
                 console.error(
                     '[CachedFundamentalProvider] key-metrics fetch failed (not cached):',
@@ -174,8 +183,11 @@ export class CachedFundamentalProvider implements FundamentalProviderWithRawPeer
     /** valuation 장애를 로깅 후 캐싱 없이 graceful null로 변환 — 사유는 getKeyMetricsTtm JSDoc 참고. */
     getRatiosTtm = cache(
         (symbol: string): Promise<FundamentalRatiosInput | null> =>
-            getOrSetCache(ratiosKey(symbol), TTL, () =>
-                this.fetchValuationPair(symbol, 'ratios')
+            (this.priced !== null
+                ? this.priced.getRatiosTtm(symbol)
+                : getOrSetCache(ratiosKey(symbol), TTL, () =>
+                      this.fetchValuationPair(symbol, 'ratios')
+                  )
             ).catch(error => {
                 console.error(
                     '[CachedFundamentalProvider] ratios fetch failed (not cached):',

@@ -258,6 +258,19 @@ describe('CachedMarketDataProvider', () => {
         expect(inner.getQuote).toHaveBeenCalledTimes(1);
     });
 
+    it('미국 세션에서만 조회한 주가를 따로 남긴다(배수 계산용)', async () => {
+        await new CachedMarketDataProvider(makeInner()).getQuote('aapl');
+        expect(store.get('quote:recent-price:AAPL')).toEqual({
+            data: SAMPLE_QUOTE.price,
+        });
+
+        await new CachedMarketDataProvider(
+            makeInner(),
+            KR_EQUITY_SESSION
+        ).getQuote('005930.KS');
+        expect(store.has('quote:recent-price:005930.KS')).toBe(false);
+    });
+
     describe('quote snapshot TTL off-hours', () => {
         beforeEach(() => vi.useFakeTimers({ toFake: ['Date'] }));
         afterEach(() => vi.useRealTimers());

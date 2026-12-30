@@ -43,6 +43,7 @@ import type {
 } from './marketProvider.types';
 import { mergeBarsByTime } from './mergeBarsByTime';
 import { isUsableSnapshot, quoteSnapshotTtlSeconds } from './quoteSnapshotTtl';
+import { rememberRecentPrice } from './recentPriceStore';
 
 /**
  * `isLongDailyWindow` 라우팅 게이트의 룩백 임계값(일 수).
@@ -398,7 +399,13 @@ export class CachedMarketDataProvider
         return getOrSetCache(
             buildQuoteSnapshotKey(symbol),
             quoteSnapshotTtlSeconds(this.ttl(QUOTE_TTL_TIMEFRAME)),
-            () => this.inner.getQuoteSnapshot(symbol),
+            async () => {
+                const snapshot = await this.inner.getQuoteSnapshot(symbol);
+                // 주가만 더 오래 남긴다 — 읽는 곳이 미국 종목 배수뿐이라 그 세션에서만 쓴다(`loadFmpPrice`).
+                if (this.session === US_EQUITY_SESSION)
+                    await rememberRecentPrice(symbol, snapshot.quote);
+                return snapshot;
+            },
             isUsableSnapshot
         );
     }

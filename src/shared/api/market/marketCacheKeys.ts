@@ -14,6 +14,14 @@ export function buildQuoteSnapshotKey(symbol: string): string {
 }
 
 /**
+ * 마지막으로 조회한 주가 하나만 담는 키(`recentPriceStore.ts`). 시세 스냅샷은 길어야 5분이라, 시세가 몇 시간
+ * 묵어도 되는 곳(펀더멘털 배수 계산)이 매번 `quote`를 다시 부르지 않게 따로 더 오래 둔다.
+ */
+export function buildRecentPriceKey(symbol: string): string {
+    return `quote:recent-price:${symbol.toUpperCase()}`;
+}
+
+/**
  * 캐시 키는 결과에 영향을 줄 수 있는 `GetBarsOptions` 필드를 모두 포함한다 —
  * symbol/timeframe/from/before에 더해 limit까지. 현재 FmpMarketProvider는 limit을
  * URL에 쓰지 않지만, 캐시를 거치는 호출부(fetchBarsWithIndicators)는 limit을

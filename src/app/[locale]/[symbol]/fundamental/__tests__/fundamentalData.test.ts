@@ -18,6 +18,8 @@ vi.mock('@/entities/ticker/server/koreanTranslator', () => ({
 // 반환값을 덮어쓸 수 있다.
 const fundamentalClient = vi.hoisted(() => ({
     getProfile: vi.fn().mockResolvedValue(null),
+    getPricedProfile: vi.fn().mockResolvedValue(null),
+    getPricedTtm: vi.fn().mockResolvedValue(null),
     getStockPeers: vi.fn().mockResolvedValue([]),
     getKeyMetricsTtm: vi.fn().mockResolvedValue(null),
     getRatiosTtm: vi.fn().mockResolvedValue(null),
@@ -35,6 +37,8 @@ vi.mock('@/shared/api/fmp/fundamentalClient', async importOriginal => ({
     >()),
     FmpFundamentalClient: class MockFmpFundamentalClient {
         getProfile = fundamentalClient.getProfile;
+        getPricedProfile = fundamentalClient.getPricedProfile;
+        getPricedTtm = fundamentalClient.getPricedTtm;
         getStockPeers = fundamentalClient.getStockPeers;
         getKeyMetricsTtm = fundamentalClient.getKeyMetricsTtm;
         getRatiosTtm = fundamentalClient.getRatiosTtm;
@@ -46,6 +50,10 @@ vi.mock('@/shared/api/fmp/fundamentalClient', async importOriginal => ({
         getPriceTargetConsensus = fundamentalClient.getPriceTargetConsensus;
         getPriceTargetSummary = fundamentalClient.getPriceTargetSummary;
     },
+}));
+// 시가총액·배수를 맞출 시세도 실제 FMP로 나가지 않게 한다.
+vi.mock('@/shared/api/market/loadFmpPrice', () => ({
+    loadFmpPrice: async () => null,
 }));
 // FMP 경로의 현금흐름·성장률은 재무제표 클라이언트에서 온다(`getFundamentalDataProvider`가
 // 재무제표 캐시를 주입한다). 그 클라이언트도 모킹해 실제 FMP로 나가지 않게 한다.

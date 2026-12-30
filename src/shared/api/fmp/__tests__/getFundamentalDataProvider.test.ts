@@ -145,6 +145,80 @@ describe('getFundamentalDataProvider (prod)', () => {
         );
     });
 
+    it('FMP 경로는 시가총액과 PER을 지금 시세로 맞추고 FMP를 다시 부르지 않는다', async () => {
+        const quote = { price: 100 };
+        const fmpFetch = vi.fn(async (path: string) => {
+            if (path === 'quote')
+                return [{ symbol: 'AAPL', name: 'Apple', ...quote }];
+            if (path === 'profile')
+                return [{ symbol: 'AAPL', price: 100, marketCap: 1_000 }];
+            if (path === 'ratios-ttm')
+                return [
+                    { priceToEarningsRatioTTM: 20, netIncomePerShareTTM: 5 },
+                ];
+            return [];
+        });
+        const store = new Map<string, unknown>();
+        vi.doMock('@/shared/api/fmp/httpClient', () => ({ fmpGet: fmpFetch }));
+        vi.doMock('@/shared/cache/redisClient', () => ({
+            getRedisClient: () => ({
+                get: async (key: string) => store.get(key) ?? null,
+                set: async (key: string, value: unknown) => {
+                    store.set(key, value);
+                },
+            }),
+        }));
+        const { getFundamentalDataProvider } =
+            await import('@/shared/api/fmp/getFundamentalDataProvider');
+        const provider = getFundamentalDataProvider('AAPL');
+        await provider.getProfile('AAPL');
+        await provider.getKeyMetricsTtm('AAPL');
+
+        quote.price = 110;
+        store.delete('quote:snapshot:AAPL');
+
+        expect((await provider.getProfile('AAPL'))?.marketCap).toBe(1_100);
+        expect(
+            (await provider.getKeyMetricsTtm('AAPL'))?.peRatioTTM
+        ).toBeCloseTo(22, 10);
+        expect(
+            fmpFetch.mock.calls.filter(([path]) => path !== 'quote')
+        ).toHaveLength(4);
+    });
+
+    it('데이터가 없는 종목은 엔드포인트마다 FMP를 한 번만 부르고 null을 준다', async () => {
+        const fmpFetch = vi.fn(async (path: string) =>
+            path === 'quote'
+                ? [{ symbol: 'ZZZZ', name: 'Unknown', price: 100 }]
+                : []
+        );
+        const store = new Map<string, unknown>();
+        vi.doMock('@/shared/api/fmp/httpClient', () => ({ fmpGet: fmpFetch }));
+        vi.doMock('@/shared/cache/redisClient', () => ({
+            getRedisClient: () => ({
+                get: async (key: string) => store.get(key) ?? null,
+                set: async (key: string, value: unknown) => {
+                    store.set(key, value);
+                },
+            }),
+        }));
+        const { getFundamentalDataProvider } =
+            await import('@/shared/api/fmp/getFundamentalDataProvider');
+        const provider = getFundamentalDataProvider('ZZZZ');
+
+        expect(await provider.getProfile('ZZZZ')).toBeNull();
+        expect(await provider.getProfile('ZZZZ')).toBeNull();
+        expect(await provider.getKeyMetricsTtm('ZZZZ')).toBeNull();
+        expect(await provider.getRatiosTtm('ZZZZ')).toBeNull();
+
+        expect(
+            fmpFetch.mock.calls
+                .map(([path]) => path)
+                .filter(path => path !== 'quote')
+                .toSorted()
+        ).toEqual(['key-metrics-ttm', 'profile', 'ratios-ttm']);
+    });
+
     it.each(['005930.KS', '247540.KQ', '005930.ks'])(
         'returns the same KR singleton for %s',
         async symbol => {
