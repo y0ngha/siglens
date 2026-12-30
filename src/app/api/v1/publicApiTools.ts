@@ -59,6 +59,8 @@ import { PUBLIC_TOOL_TEXTS, type PublicToolText } from './publicToolTexts';
  *   Yahoo 우선인 프로바이더 메서드가 아니라 FMP 자체 값(`getFmpGradesConsensus`, 원래 Redis 키
  *   `fundamental:grades-consensus:<SYM>`)을 읽는다 — 미국 종목의 공개 `get_fundamentals` 출력은 이 변경 전과
  *   같다(FMP 건수, 새 키 없음). 한국 종목은 원래 Yahoo 프로바이더라 그대로다. `consensus`에는 다섯 건수만 싣는다.
+ *   `get_quote`의 `dayMarket`(2026-12, 데이장 마지막 체결)도 같은 규칙이다. `allowUnofficialSources: false`면 FMP 체결만 보고
+ *   Yahoo는 부르지도 캐시에서 읽지도 않는다(`loadDayMarketTrade`).
  *
  * `get_company_filings`(2026-11): 공개 API에 **노출한다**. LLM을 부르지 않고, SEC EDGAR(공공 자료, 재배포 제한 없음)의
  *   제출 목록·색인·문서와 DB의 CIK 맵(`sec_cik_symbol_map`)만 읽는다. SEC 요청은 `secClient`의 전역 요청 간격과

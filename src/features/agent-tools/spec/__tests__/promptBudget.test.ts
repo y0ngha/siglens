@@ -213,9 +213,14 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   from a tool result that labels one). Measured: ko guest 66,195 chars. Why
  *   raise: the agent answered a 데이장 question with the regular open. System
  *   prompt budget 65,300 -> 66,500; the tool budgets are unchanged.
+ * - 2026-12-30 (toolset 2026-12-30.1): `get_quote` describes `dayMarket`, the last
+ *   overnight-session trade of a US stock, and its routing row names 데이장. Tool
+ *   specs 86,801 -> 87,326 chars of JSON. Why raise rather than cut: the user asked
+ *   for day-market prices, which nothing in the prompt covered. Tool specs budget
+ *   87,000 -> 87,500; the other budgets are unchanged.
  */
 const SYSTEM_PROMPT_CHAR_BUDGET = 66_500;
-const TOOL_SPECS_JSON_CHAR_BUDGET = 87_000;
+const TOOL_SPECS_JSON_CHAR_BUDGET = 87_500;
 const TOOL_DESCRIPTION_MAX_CHARS = 7_100;
 const FLOOR_SLACK = 2_000;
 

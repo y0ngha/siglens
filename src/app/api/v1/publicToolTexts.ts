@@ -37,6 +37,7 @@ export const PUBLIC_TOOL_TEXTS: Readonly<Record<string, PublicToolText>> = {
             '- `asOf` is the time of the quote or, when `asOfIsFetchTime` is true, the time SIGLENS fetched it.',
             '- `resolvedName` and `resolvedSymbol` name the instrument that was priced. It can differ from the one you meant, for example an ETF instead of an index, or another share class.',
             '- `symbolCorrectedFrom` appears when a Korean suffix was corrected (.KS is KOSPI, .KQ is KOSDAQ).',
+            '- `dayMarket` appears on US stocks and ETFs only while the overnight session before a US trading day is open (20:00 to 04:00 New York time). It holds the last trade of that session, not an official close, and is null when there is none.',
         ].join('\n'),
     },
     get_bars_indicators: {

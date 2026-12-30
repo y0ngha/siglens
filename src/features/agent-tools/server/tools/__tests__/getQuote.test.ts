@@ -1,8 +1,12 @@
-const { profile, assetInfo, getQuote, spec } = vi.hoisted(() => ({
+const { profile, assetInfo, getQuote, spec, dayTrade } = vi.hoisted(() => ({
     profile: vi.fn(),
     assetInfo: vi.fn(),
     getQuote: vi.fn(),
     spec: vi.fn(),
+    dayTrade: vi.fn(),
+}));
+vi.mock('@/entities/extended-hours/server/loadDayMarketTrade', () => ({
+    loadDayMarketTrade: dayTrade,
 }));
 vi.mock('@/entities/ticker/server/getAssetInfo', () => ({
     getAssetInfo: assetInfo,
@@ -21,10 +25,11 @@ vi.mock('@/shared/config/marketProfile/registry', () => ({
     }),
 }));
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getQuoteTool } from '@/features/agent-tools/server/tools/getQuote';
 import { QUOTE_MAX_AGE_MS } from '@/shared/config/quoteFreshness';
 import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from '@/shared/config/time';
+import { defined } from '@/shared/test-utils/defined';
 
 const ctx = {
     userId: 'u',
@@ -41,6 +46,8 @@ describe('getQuoteTool', () => {
     beforeEach(() => {
         assetInfo.mockReset();
         assetInfo.mockResolvedValue(null);
+        dayTrade.mockReset();
+        dayTrade.mockResolvedValue(null);
     });
 
     it('KR 심볼은 kr-equity 세션 스펙 + KRW + 20분 지연 표기, 3개로 절단', async () => {
@@ -135,6 +142,94 @@ describe('getQuoteTool', () => {
             quotes: Array<{ found: boolean }>;
         };
         expect(r.quotes[0]).toEqual({ symbol: 'AAPL', found: false });
+    });
+
+    describe('dayMarket — 데이장 시세', () => {
+        /** 2026-12-30 13:41 KST: 데이장인데 23:30 개장만 답하던 시각. */
+        const DAY_MARKET = '2026-12-30T04:41:00Z';
+        const LAST_CLOSE = {
+            price: 100,
+            changesPercentage: 1,
+            timestamp: Date.parse('2026-12-29T21:00:01Z') / 1000,
+        };
+        const run = async (symbol: string, now: string, runtime = rt) => {
+            vi.setSystemTime(new Date(now));
+            const r = (await getQuoteTool(
+                { symbols: [symbol] },
+                ctx,
+                runtime
+            )) as {
+                quotes: Array<Record<string, unknown>>;
+            };
+            return defined(r.quotes[0], 'quote');
+        };
+
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ['Date'] });
+            profile.mockResolvedValue('us-equity');
+            getQuote.mockResolvedValue(LAST_CLOSE);
+            dayTrade.mockResolvedValue({
+                price: 102.5,
+                timestampMs: Date.parse('2026-12-30T04:40:00Z'),
+                source: 'fmp',
+            });
+        });
+
+        afterEach(() => vi.useRealTimers());
+
+        it('데이장에는 마지막 체결을 따로 싣고 price는 정규장 시세 그대로다', async () => {
+            expect(await run('NVDA', DAY_MARKET)).toMatchObject({
+                price: 100,
+                dayMarket: {
+                    price: 102.5,
+                    tradedAt: '2026-12-30T04:40:00.000Z',
+                    changePctFromLastClose: 2.5,
+                },
+            });
+        });
+
+        it('공급자 심볼로 조회하고, 공개 API 경로에서는 Yahoo를 쓰지 않게 한다', async () => {
+            assetInfo.mockResolvedValue({
+                symbol: 'BRK.B',
+                name: 'Berkshire',
+                fmpSymbol: 'BRK-B',
+            });
+            const lookupArgs = async (runtime: typeof rt) => {
+                dayTrade.mockClear();
+                await run('BRK.B', DAY_MARKET, runtime);
+                return dayTrade.mock.calls;
+            };
+            const publicRuntime = { ...rt, allowUnofficialSources: false };
+            expect(await lookupArgs(rt)).toEqual([
+                ['BRK-B', expect.anything(), new Date(DAY_MARKET), true],
+            ]);
+            expect(await lookupArgs(publicRuntime)).toEqual([
+                ['BRK-B', expect.anything(), new Date(DAY_MARKET), false],
+            ]);
+        });
+
+        it('체결을 못 찾으면 null로 알린다', async () => {
+            dayTrade.mockResolvedValue(null);
+            expect((await run('NVDA', DAY_MARKET)).dayMarket).toBeNull();
+        });
+
+        it('데이장이 아니면 필드도 조회도 없다', async () => {
+            // 2026-12-30 19:00 KST, 프리마켓.
+            const quote = await run('NVDA', '2026-12-30T10:00:00Z');
+            expect(quote).not.toHaveProperty('dayMarket');
+            expect(dayTrade).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            ['한국 종목', 'kr-equity', '005930.KS'],
+            ['코인', 'crypto', 'BTCUSD'],
+            ['지수', 'us-equity', '^GSPC'],
+        ])('%s에는 붙이지 않는다', async (_name, profileId, symbol) => {
+            profile.mockResolvedValue(profileId);
+            const quote = await run(symbol, DAY_MARKET);
+            expect(quote).not.toHaveProperty('dayMarket');
+            expect(dayTrade).not.toHaveBeenCalled();
+        });
     });
 
     describe('asOf/asOfIsFetchTime (spec §3.8, B10)', () => {

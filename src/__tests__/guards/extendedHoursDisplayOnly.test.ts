@@ -41,11 +41,15 @@ const PROVIDER_TOKEN_ALLOWED = [
     'shared/api/market/marketProvider.types.ts',
 ];
 /**
- * 확장 시세 entity를 import할 수 있는 슬라이스 밖 파일. 시장 글 크론의 의존성 조립 한 곳뿐이다: 장 시작 전 글이 프리마켓
+ * 확장 시세 entity를 import할 수 있는 슬라이스 밖 파일. 시장 글 크론의 의존성 조립은 장 시작 전 글이 프리마켓
  * 특징 종목(`loadPremarketQuotes`)을 읽는다. 글은 "그 시각 프리마켓 시세"로 표시되고 정규장 종가·봉·지표·분석 입력에는
- * 섞이지 않는다. 다른 소비자가 필요하면 이 목록을 고치는 리뷰가 "표시 전용인가"를 다시 묻는다.
+ * 섞이지 않는다. 에이전트 `get_quote`는 데이장(야간 세션) 마지막 체결만 `dayMarket` 필드로 따로 싣고 `price`에는 섞지
+ * 않는다. 다른 소비자가 필요하면 이 목록을 고치는 리뷰가 "표시 전용인가"를 다시 묻는다.
  */
-const ENTITY_IMPORT_ALLOWED = ['app/api/cron/market-report/createDeps.ts'];
+const ENTITY_IMPORT_ALLOWED = [
+    'app/api/cron/market-report/createDeps.ts',
+    'features/agent-tools/server/tools/getQuote.ts',
+];
 const ENTITY_DIR = 'entities/extended-hours/';
 const WIDGET_DIR = 'widgets/extended-hours/';
 

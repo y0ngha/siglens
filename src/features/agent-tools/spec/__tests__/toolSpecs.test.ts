@@ -1212,6 +1212,9 @@ describe('AGENT_TOOL_SPECS', () => {
         expect(quote).toContain('asOfIsFetchTime');
         expect(quote).toContain('as of <time>');
         expect(quote).toContain('never as the trade time');
+        expect(quote).toContain('데이장, 데이마켓 or 주간거래');
+        expect(quote).toContain('never the official close');
+        expect(quote).toContain('dayMarket null means');
     });
 
     it('툴 설명의 턴당 숫자는 AGENT_TURN_CAPS에서 온다 — 상한을 바꾸면 모델이 읽는 문장도 따라간다', () => {
