@@ -88,7 +88,8 @@ export class PricedFundamentals {
         price: number | null
     ): Promise<Anchored<PricedTtm>> {
         return this.readAnchored(
-            `fundamental:priced-ttm:${sym(symbol)}`,
+            // `-v2`: 기준 주가가 FMP 시세다. 버전 없는 키는 기준이 달라 읽으면 안 된다.
+            `fundamental:priced-ttm-v2:${sym(symbol)}`,
             price,
             () => this.source.getPricedTtm(symbol),
             entry => this.ttmTtl(symbol, entry)

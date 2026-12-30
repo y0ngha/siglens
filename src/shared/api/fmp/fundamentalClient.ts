@@ -60,8 +60,12 @@ export interface PricedTtm {
     keyMetrics: FundamentalValuationMetrics;
     ratios: FundamentalRatiosInput;
     /**
-     * `P/E × EPS` — the price the multiples were computed at, in whatever currency FMP states EPS.
-     * For an ADR that may not be the trading currency, so check it against a real price before use.
+     * FMP's quote price fetched together with the multiples, which FMP computes at its live price.
+     * Not derived from `P/E × EPS` or a market-cap ratio: FMP's per-share EPS uses another share
+     * count than its multiples, and the TTM market cap is in the reporting currency, which for EUR
+     * filers sits close enough to USD to pass for a price move. Measured 2026-12-30: RIVN 11.70 vs
+     * 12.80, ASML cap ratio 0.94. Re-check by comparing `quote.price` with
+     * `priceToEarningsRatioTTM × netIncomePerShareTTM`, and the two `marketCap`s.
      */
     providerPrice: number | null;
     /**
@@ -121,15 +125,6 @@ function toRatios({
             ratios?.currentRatioTTM ?? metrics?.currentRatioTTM
         ),
     };
-}
-
-function impliedPrice({
-    peRatioTTM,
-    epsTTM,
-}: FundamentalValuationMetrics): number | null {
-    if (peRatioTTM === null || epsTTM === null) return null;
-    const price = peRatioTTM * epsTTM;
-    return price > 0 ? price : null;
 }
 
 function equityShareOfEv(
@@ -299,17 +294,22 @@ export class FmpFundamentalClient implements FundamentalDataProvider {
 
     /**
      * {@link getKeyMetricsTtm} and {@link getRatiosTtm} from one FMP pair, plus what is needed to
-     * restate the price-based multiples at another price. `null` when both endpoints are empty.
+     * restate the price-based multiples at another price. `null` when both endpoints are empty, in
+     * which case the quote is not requested. A failed quote throws like the other two endpoints:
+     * going on without it would anchor at a price up to 6 hours old and cache that for up to 7 days.
      */
     async getPricedTtm(symbol: string): Promise<PricedTtm | null> {
         const raw = await this.getValuationRaw(symbol);
         const keyMetrics = toKeyMetrics(raw);
         const ratios = toRatios(raw);
         if (keyMetrics === null || ratios === null) return null;
+        const [quote] = await fmpGet<Array<{ price?: number }>>('quote', {
+            symbol,
+        });
         return {
             keyMetrics,
             ratios,
-            providerPrice: impliedPrice(keyMetrics),
+            providerPrice: toFiniteNumber(quote?.price),
             equityShareOfEv: equityShareOfEv(
                 raw,
                 keyMetrics.enterpriseValueOverEBITDATTM
