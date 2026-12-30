@@ -47,7 +47,10 @@ describe('marketDataProviderFor', () => {
         expect(marketDataProviderFor('us')).toBeInstanceOf(FmpMarketProvider);
     });
 
-    it('scope="crypto"도 kr이 아니므로 getMarketDataProvider()로 위임한다', () => {
-        expect(marketDataProviderFor('crypto')).toBe(getMarketDataProvider());
+    it('scope="crypto"면 미국과 다른 FmpMarketProvider 싱글턴을 반환한다', () => {
+        const crypto = marketDataProviderFor('crypto');
+        expect(crypto).toBeInstanceOf(FmpMarketProvider);
+        expect(crypto).not.toBe(getMarketDataProvider());
+        expect(marketDataProviderFor('crypto')).toBe(crypto);
     });
 });
