@@ -1,9 +1,11 @@
+import { CRYPTO_SESSION, type MarketSessionSpec } from '@y0ngha/siglens-core';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
 class FakeFmp {
     readonly kind = 'fmp';
+    constructor(readonly session?: MarketSessionSpec) {}
 }
 class FakeYahoo {
     readonly kind = 'yahoo';
@@ -52,6 +54,16 @@ describe('marketDataProviderFor', () => {
         const { marketDataProviderFor } = await loadModule();
 
         expect(marketDataProviderFor('kr')).toBe(marketDataProviderFor('kr'));
+    });
+
+    // 미국 달력이 들어가면 주말·미국 휴장일마다 코인의 오늘 봉이 버려진다.
+    it('(Happy) crypto scope의 FMP provider는 24시간 세션으로 만든다', async () => {
+        const { marketDataProviderFor } = await loadModule();
+
+        expect(marketDataProviderFor('crypto')).toMatchObject({
+            kind: 'fmp',
+            session: CRYPTO_SESSION,
+        });
     });
 
     // 빌드 중 FMP 가드가 이 술어로 scope를 거른다 — provider 분기와 어긋나면 yahoo인

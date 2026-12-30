@@ -9,7 +9,10 @@ import { isE2E } from '@/shared/api/e2eEnv';
 import { FMP_EXCHANGE_TIME_ZONE } from '@/shared/api/fmp/FmpMarketProvider';
 import { YahooMarketProvider } from '@/shared/api/yahoo/YahooMarketProvider';
 import { CachedMarketDataProvider } from './CachedMarketDataProvider';
-import { getMarketDataProvider } from './getMarketDataProvider';
+import {
+    getMarketDataProvider,
+    marketDataProviderFor,
+} from './getMarketDataProvider';
 import type { ExtendedBarsProvider } from './marketProvider.types';
 import { KR_EQUITY_SESSION } from './sessionSpecFor';
 
@@ -54,7 +57,7 @@ export function getCachedMarketDataProvider(
     if (isE2E()) return getMarketDataProvider();
     if (session === KR_EQUITY_SESSION) {
         // FMP 플랜에 KRX가 포함되지 않아 provider 자체가 다르다 — 크립토가 세션만
-        // 바꿔 같은 FmpMarketProvider를 감싸는 것과 다른 지점이다.
+        // 바꾼 FmpMarketProvider를 감싸는 것과 다른 지점이다.
         if (cachedKrEquity !== null) return cachedKrEquity;
         cachedKrEquity = new CachedMarketDataProvider(
             new YahooMarketProvider(),
@@ -65,7 +68,7 @@ export function getCachedMarketDataProvider(
     if (session === CRYPTO_SESSION) {
         if (cachedCrypto !== null) return cachedCrypto;
         cachedCrypto = new CachedMarketDataProvider(
-            getMarketDataProvider(),
+            marketDataProviderFor('crypto'),
             CRYPTO_SESSION,
             FMP_PROVIDER_OPTIONS
         );
