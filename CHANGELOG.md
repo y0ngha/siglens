@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.141.10](https://github.com/y0ngha/siglens/compare/v0.141.9...v0.141.10) (2026-12-30)
+
+### Bug Fixes
+
+* PER 등 주가 배수의 기준 주가를 FMP 시세로 바꾼다 ([#1716](https://github.com/y0ngha/siglens/issues/1716)) ([fd7068a](https://github.com/y0ngha/siglens/commit/fd7068a49bfc8b5bdc654b52b90ae3195f4c9681))
+
 ## [0.141.9](https://github.com/y0ngha/siglens/compare/v0.141.8...v0.141.9) (2026-12-30)
 
 ### Bug Fixes
