@@ -73,7 +73,7 @@ export const EXTENDED_QUOTE_CACHE_TTL_SECONDS = SECONDS_PER_MINUTE;
  */
 export const EXTENDED_QUOTE_TIMEOUT_CACHE_TTL_SECONDS = 10;
 
-/** 60s — 데이장 마지막 체결(`quote:day:<SYM>`)의 Redis TTL. 종목·분당 업스트림 조회를 한 번으로 묶는다. */
+/** 60s — 데이장 마지막 체결(`quote:day:<source>:<SYM>`)의 Redis TTL. 종목·분당 업스트림 조회를 한 번으로 묶는다. */
 export const DAY_MARKET_TRADE_CACHE_TTL_SECONDS = SECONDS_PER_MINUTE;
 
 /**

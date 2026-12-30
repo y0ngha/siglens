@@ -1,7 +1,7 @@
 vi.mock('server-only', () => ({}));
 
-import YahooFinance from 'yahoo-finance2';
 import { describe, expect, it, vi } from 'vitest';
+import YahooFinance from 'yahoo-finance2';
 import { getYahooClient } from '@/shared/api/yahoo/createYahooClient';
 import { getYahooDayMarketTrade } from '@/shared/api/yahoo/yahooDayMarketTrade';
 

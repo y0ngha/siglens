@@ -47,7 +47,11 @@ describe('getYahooDayMarketTrade', () => {
     it('미국 클래스 주식은 Yahoo 표기(하이픈)로 바꿔 부른다', async () => {
         mocks.quote.mockResolvedValue(undefined);
         await getYahooDayMarketTrade('BRK.B');
-        expect(mocks.quote.mock.calls[0]?.[0]).toBe('BRK-B');
+        expect(mocks.quote).toHaveBeenCalledWith(
+            'BRK-B',
+            expect.anything(),
+            expect.anything()
+        );
     });
 
     it('시각이 Date로 와도 읽는다', async () => {
