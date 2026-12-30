@@ -2,6 +2,7 @@ vi.mock('@/shared/api/fmp/httpClient', () => ({
     fmpGet: vi.fn(),
 }));
 
+import { CRYPTO_SESSION } from '@y0ngha/siglens-core';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { FmpMarketProvider } from '@/shared/api/fmp/FmpMarketProvider';
 import { fmpGet } from '@/shared/api/fmp/httpClient';
@@ -685,13 +686,24 @@ describe('FmpMarketProvider — 라이브 일봉 거래일 가드', () => {
         ]);
     });
 
-    it('quote 봉이 걸러져도 시세(getQuote)는 그대로 돌려준다', async () => {
+    it('quote 봉이 걸러져도 스냅샷의 시세는 그대로 돌려준다', async () => {
         vi.setSystemTime(new Date('2026-11-30T02:35:00Z'));
         mockEndpoints([], epoch('2026-11-30T02:30:00Z'));
 
-        const quote = await provider.getQuote('AAPL');
+        const snapshot = await provider.getQuoteSnapshot('AAPL');
+
+        expect(snapshot.quote?.price).toBe(150);
+        expect(snapshot.todayBar).toBeNull();
+    });
+
+    it('getQuote는 봉을 만들지 않아 휴장일 시세에도 경고를 남기지 않는다', async () => {
+        vi.setSystemTime(new Date('2026-12-26T15:00:00Z')); // 토요일
+        mockEndpoints([], epoch('2026-12-26T15:00:00Z'));
+
+        const quote = await provider.getQuote('GCUSD');
 
         expect(quote?.price).toBe(150);
+        expect(warn).not.toHaveBeenCalled();
     });
 
     it('before가 있는 요청은 quote를 부르지 않아 가드가 개입하지 않는다', async () => {
@@ -706,5 +718,80 @@ describe('FmpMarketProvider — 라이브 일봉 거래일 가드', () => {
 
         expect(bars.map(b => b.time)).toEqual([utcDay('2026-11-29')]);
         expect(warn).not.toHaveBeenCalled();
+    });
+});
+
+describe('FmpMarketProvider — 크립토(24시간) 오늘 봉', () => {
+    const provider = new FmpMarketProvider(CRYPTO_SESSION);
+    const epoch = (iso: string): number => Date.parse(iso) / MS_PER_SECOND;
+    let warn: ReturnType<typeof vi.spyOn>;
+
+    /** 지금 시각에 체결된 quote와 주어진 EOD 행으로 BTCUSD 일봉을 받아 봉 날짜만 돌려준다. */
+    async function dailyBarDates(
+        now: string,
+        eodDates: string[]
+    ): Promise<string[]> {
+        vi.setSystemTime(new Date(now));
+        mockFmpGet.mockImplementation(async (path: string) =>
+            path === 'quote'
+                ? [makeQuote(epoch(now))]
+                : eodDates.map(date => makeOhlcvBar(date))
+        );
+        const bars = await provider.getBars({
+            symbol: 'BTCUSD',
+            timeframe: '1Day',
+        });
+        return bars.map(b =>
+            new Date(b.time * MS_PER_SECOND).toISOString().slice(0, 10)
+        );
+    }
+
+    beforeEach(() => {
+        mockFmpGet.mockReset();
+        vi.useFakeTimers({ toFake: ['Date'] });
+        warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+        warn.mockRestore();
+    });
+
+    it('토요일에도 오늘 봉을 이력 끝에 붙인다', async () => {
+        expect(
+            await dailyBarDates('2026-12-19T15:00:00Z', [
+                '2026-12-18',
+                '2026-12-17',
+            ])
+        ).toEqual(['2026-12-17', '2026-12-18', '2026-12-19']);
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('미국 휴장일(성탄절)에도 오늘 봉을 이력 끝에 붙인다', async () => {
+        expect(
+            await dailyBarDates('2026-12-25T15:00:00Z', ['2026-12-24'])
+        ).toEqual(['2026-12-24', '2026-12-25']);
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('UTC 자정 직후(미 동부로는 아직 전날)의 체결은 새 UTC 날짜의 봉이 된다', async () => {
+        // 2026-12-30T00:10Z = 12-29 19:10 EST
+        expect(
+            await dailyBarDates('2026-12-30T00:10:00Z', ['2026-12-29'])
+        ).toEqual(['2026-12-29', '2026-12-30']);
+    });
+
+    it('UTC 자정 직전의 체결은 그날 봉으로 남는다', async () => {
+        expect(
+            await dailyBarDates('2026-12-29T23:59:00Z', ['2026-12-28'])
+        ).toEqual(['2026-12-28', '2026-12-29']);
+    });
+
+    it('EOD 이력에 오늘(UTC) 행이 이미 있으면 겹쳐 붙이지 않는다', async () => {
+        expect(
+            await dailyBarDates('2026-12-26T02:00:00Z', [
+                '2026-12-26',
+                '2026-12-25',
+            ])
+        ).toEqual(['2026-12-25', '2026-12-26']);
     });
 });

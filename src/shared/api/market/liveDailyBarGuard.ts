@@ -16,8 +16,8 @@ export type LiveBarDropReason = 'non-trading-day' | 'future-date';
  * - 세션 달력상 거래일이 아님(주말·NYSE 휴장일)
  * - 조회 시점 현지(ET) 날짜보다 뒤(야간 체결이 다음 거래일 날짜로 찍힌 경우)
  *
- * 봉 날짜는 세션 타임존의 달력 날짜를 UTC 자정으로 표현한 값이다(`toFmpTodayBar`).
- * 24시간 시장(`always-open`)은 이 가드의 대상이 아니다.
+ * 봉 날짜는 세션 달력 날짜(24시간 시장은 UTC 날짜)를 UTC 자정으로 표현한 값이다(`toFmpTodayBar`).
+ * 24시간 시장(`always-open`)은 이 가드의 대상이 아니다 — 주말·휴장일 봉도 실제 거래다.
  */
 export function liveDailyBarDropReason(
     bar: Bar,

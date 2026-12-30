@@ -3,6 +3,7 @@ import {
     type GetBarsOptions,
     type Bar,
     type MarketQuote,
+    type MarketSessionSpec,
     type ProviderTimeframe,
 } from '@y0ngha/siglens-core';
 import { fmpGet } from '@/shared/api/fmp/httpClient';
@@ -13,7 +14,7 @@ import type {
     QuoteSnapshot,
     SiglensMarketProvider,
 } from '@/shared/api/market/marketProvider.types';
-import { MS_PER_SECOND, MS_PER_HOUR } from '@/shared/config/time';
+import { MS_PER_SECOND } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import {
     MARCH,
@@ -23,8 +24,9 @@ import {
     EDT_OFFSET_HOURS,
     EST_OFFSET_HOURS,
     nthSundayDay,
-    getEasternOffsetHours,
 } from '@/shared/lib/eastern';
+import { toUtcIsoDate } from '@/shared/lib/isoDate';
+import { zonedDate } from '@/shared/lib/marketSessionDate';
 
 const ISO_DATE_PREFIX_LENGTH = 10; // "YYYY-MM-DD"
 
@@ -34,7 +36,6 @@ const ISO_DATE_PREFIX_LENGTH = 10; // "YYYY-MM-DD"
  * 캐시 계층(`CachedMarketDataProvider`)이 같은 날짜 경계로 히스토리와 오늘 tail을 나눈다.
  */
 export const FMP_EXCHANGE_TIME_ZONE = 'America/New_York';
-const ISO_DATE_LENGTH = 'YYYY-MM-DD'.length;
 
 // FMP ET→UTC timestamp conversion. Canonical home after the market-provider
 // ejection: siglens-core no longer fetches market data (it owns only the
@@ -235,16 +236,22 @@ function toFmpMarketQuote(symbol: string, quote: FmpQuote): MarketQuote {
     };
 }
 
-function toFmpTodayBar(quote: FmpQuote): Bar {
-    // Derive the ET-local trading date from the quote timestamp.
-    // UTC toISOString() would cross to the next calendar day after ~19:00 EST
-    // (or ~20:00 EDT) for after-hours trades — producing a wrong +1 day date.
-    // Shift by the ET offset first so getUTCDate/Month/FullYear reflect wall-clock ET.
-    const quoteMs = quote.timestamp * MS_PER_SECOND;
-    const etDate = new Date(
-        quoteMs + getEasternOffsetHours(new Date(quoteMs)) * MS_PER_HOUR
-    );
-    const dateStr = etDate.toISOString().slice(0, ISO_DATE_LENGTH);
+/**
+ * quote 행 → 오늘 봉. 봉 날짜는 체결 시각이 속한 **세션 달력** 날짜이고, 일봉 이력(`toFmpDailyBar`)과
+ * 같은 달력이어야 이력 끝에 하루도 겹치거나 밀리지 않고 붙는다.
+ *
+ * - 미국 주식: 미 동부 날짜. UTC 날짜를 쓰면 19:00 EST(20:00 EDT) 뒤의 시간외 체결이 다음 날로 넘어간다.
+ * - 24시간 시장(크립토): UTC 날짜. FMP 코인 일봉이 UTC 일 단위이고 quote의 시가·거래량도 같은 경계에서
+ *   새로 시작한다(2026-12-30 05:21 UTC BTCUSD 차트 확인: 시가가 전날 일봉 종가와 이어지고, 누적 거래량이
+ *   전날의 1/10을 넘어 미 동부 자정 뒤 21분치로 볼 수 없다). 미 동부 날짜를 쓰면 00:00 UTC부터
+ *   미 동부 자정까지 오늘 값이 어제 날짜로 찍힌다.
+ */
+function toFmpTodayBar(quote: FmpQuote, session: MarketSessionSpec): Bar {
+    const quoteTime = new Date(quote.timestamp * MS_PER_SECOND);
+    const dateStr =
+        session.kind === 'always-open'
+            ? toUtcIsoDate(quoteTime)
+            : zonedDate(quoteTime, session.timeZone);
     return {
         time: Math.floor(
             new Date(dateStr + 'T00:00:00Z').getTime() / MS_PER_SECOND
@@ -261,8 +268,17 @@ function toFmpTodayBar(quote: FmpQuote): Bar {
  * FMP adapter for the core `MarketDataProvider` port. Fetches bars/quotes via
  * the shared `fmpGet` HTTP client (retry + structured FmpHttpError). Quote
  * failures degrade to `null`; bar failures propagate (after fmpGet's retries).
+ *
+ * `session` is the calendar of the symbols this instance serves: it dates the
+ * quote-derived today bar and decides which dates the live-bar guard drops. FMP
+ * serves both US equities and crypto, so each market gets its own instance
+ * (`marketDataProviderFor`) — the symbol alone cannot tell a coin from a stock.
  */
 export class FmpMarketProvider implements SiglensMarketProvider {
+    constructor(
+        private readonly session: MarketSessionSpec = US_EQUITY_SESSION
+    ) {}
+
     async getBars(options: GetBarsOptions): Promise<Bar[]> {
         // `options.limit` is intentionally not forwarded: this adapter bounds
         // results by the `from`/`before` date window, because the FMP historical
@@ -346,8 +362,13 @@ export class FmpMarketProvider implements SiglensMarketProvider {
         return [...eodBars, todayBar];
     }
 
+    /**
+     * 시세만 필요한 호출자용. 오늘 봉은 만들지 않는다 — 시황 수집처럼 미국 provider로 코인(`BTCUSD`)·금
+     * (`GCUSD`) 시세만 읽는 곳에서, 쓰지도 않을 봉을 미국 달력으로 판정해 "버렸다"는 경고를 남기지 않게 한다.
+     */
     async getQuote(symbol: string): Promise<MarketQuote | null> {
-        return (await this.getQuoteSnapshot(symbol)).quote;
+        const row = await this.fetchQuoteRow(symbol);
+        return row === null ? null : this.mapQuote(symbol, row);
     }
 
     /** 오늘(최근 거래일) 봉을 /quote로 조회한다(OHLCV). EOD 캐시의 live tail 전용. */
@@ -391,25 +412,10 @@ export class FmpMarketProvider implements SiglensMarketProvider {
      * 다른 쪽은 살린다.
      */
     async getQuoteSnapshot(symbol: string): Promise<QuoteSnapshot> {
-        let raw: FmpQuote[];
-        try {
-            raw = await fmpGet<FmpQuote[]>('quote', { symbol });
-        } catch (error) {
-            console.warn(
-                '[FmpMarketProvider] quote snapshot fetch failed:',
-                symbol,
-                redactDbErrorForLog(error)
-            );
-            return { quote: null, todayBar: null };
-        }
-        const row = Array.isArray(raw) ? raw[0] : undefined;
-        if (row === undefined) {
-            return { quote: null, todayBar: null };
-        }
+        const row = await this.fetchQuoteRow(symbol);
+        if (row === null) return { quote: null, todayBar: null };
         return {
-            quote: mapOrNull('FmpMarketProvider', 'getQuote', symbol, () =>
-                toFmpMarketQuote(symbol, row)
-            ),
+            quote: this.mapQuote(symbol, row),
             todayBar: mapOrNull(
                 'FmpMarketProvider',
                 'today-quote',
@@ -417,13 +423,35 @@ export class FmpMarketProvider implements SiglensMarketProvider {
                 () =>
                     // 야간 체결(23/5)이 quote 시각을 움직여도 일요일·휴장일·미래 날짜의 봉을 내보내지
                     // 않는다. 일봉 이력 병합, 시세 스냅샷 캐시, 직접 호출이 모두 이 한 곳을 거친다.
+                    // 24시간 시장은 주말·휴장일에도 거래되므로 가드가 그대로 통과시킨다.
                     keepLiveDailyBar(
-                        toFmpTodayBar(row),
-                        US_EQUITY_SESSION,
+                        toFmpTodayBar(row, this.session),
+                        this.session,
                         new Date(),
                         symbol
                     )
             ),
         };
+    }
+
+    private mapQuote(symbol: string, row: FmpQuote): MarketQuote | null {
+        return mapOrNull('FmpMarketProvider', 'getQuote', symbol, () =>
+            toFmpMarketQuote(symbol, row)
+        );
+    }
+
+    /** `/quote` 한 행. 조회 예외는 경고 후 `null`, 빈·비배열 응답도 `null`. */
+    private async fetchQuoteRow(symbol: string): Promise<FmpQuote | null> {
+        try {
+            const raw = await fmpGet<FmpQuote[]>('quote', { symbol });
+            return (Array.isArray(raw) ? raw[0] : undefined) ?? null;
+        } catch (error) {
+            console.warn(
+                '[FmpMarketProvider] quote snapshot fetch failed:',
+                symbol,
+                redactDbErrorForLog(error)
+            );
+            return null;
+        }
     }
 }

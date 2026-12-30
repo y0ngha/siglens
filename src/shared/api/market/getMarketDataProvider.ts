@@ -1,3 +1,4 @@
+import { CRYPTO_SESSION } from '@y0ngha/siglens-core';
 import { createE2EGatedSingleton } from '@/shared/api/createE2EGatedSingleton';
 import { isE2E } from '@/shared/api/e2eEnv';
 import { FmpMarketProvider } from '@/shared/api/fmp/FmpMarketProvider';
@@ -5,7 +6,10 @@ import { YahooMarketProvider } from '@/shared/api/yahoo/YahooMarketProvider';
 import type { DashboardScopeId } from '@/shared/config/dashboardScope';
 import type { SiglensMarketProvider } from './marketProvider.types';
 
-/** Returns the app's market data provider (FMP in prod, fake under E2E_TEST). */
+/**
+ * Returns the app's US-equity market data provider (FMP in prod, fake under E2E_TEST).
+ * Crypto daily bars need the 24/7 calendar — use `marketDataProviderFor('crypto')`.
+ */
 export const getMarketDataProvider: () => SiglensMarketProvider =
     createE2EGatedSingleton(
         () => new FmpMarketProvider(),
@@ -28,6 +32,9 @@ export const getMarketDataProvider: () => SiglensMarketProvider =
  * 미국·크립토는 FMP지만 **KRX는 FMP 플랜에 없어** yahoo를 쓴다. 그 분기를 대시보드
  * 캐시마다 되풀이하면 한 곳만 빠져도 한국 페이지가 조용히 빈 시세를 그린다.
  *
+ * 크립토는 같은 FMP라도 인스턴스가 따로다 — 오늘 봉의 날짜와 휴장일 판정이 24시간 달력(`CRYPTO_SESSION`)을
+ * 따라야 한다. 미국 인스턴스를 같이 쓰면 주말·미국 휴장일마다 코인의 오늘 봉이 버려진다.
+ *
  * E2E에서는 scope와 무관하게 `getMarketDataProvider()`(=FakeMarketProvider)를 쓴다 —
  * 픽스처가 소스별로 갈리면 E2E가 배선을 검증하는 것처럼 보이지만 실제로는 픽스처만
  * 검증한다. 여기 캐시 데코레이터를 씌우지 않는 것도 미국 경로와 같은 이유다:
@@ -36,11 +43,21 @@ export const getMarketDataProvider: () => SiglensMarketProvider =
 export function marketDataProviderFor(
     scope: DashboardScopeId
 ): SiglensMarketProvider {
-    if (scopeUsesFmp(scope) || isE2E()) return getMarketDataProvider();
-    if (krProvider === null) krProvider = new YahooMarketProvider();
-    return krProvider;
+    if (isE2E()) return getMarketDataProvider();
+    // `default`를 두지 않는다 — 새 scope가 생기면 반환값이 빠져 컴파일 에러가 난다.
+    switch (scope) {
+        case 'us':
+            return getMarketDataProvider();
+        case 'crypto':
+            cryptoProvider ??= new FmpMarketProvider(CRYPTO_SESSION);
+            return cryptoProvider;
+        case 'kr':
+            krProvider ??= new YahooMarketProvider();
+            return krProvider;
+    }
 }
 
+let cryptoProvider: SiglensMarketProvider | null = null;
 let krProvider: SiglensMarketProvider | null = null;
 
 /**

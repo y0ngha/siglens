@@ -6,14 +6,19 @@ import {
 } from '@y0ngha/siglens-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockIsE2E, fakeRawProvider, ctorCalls } = vi.hoisted(() => ({
-    ctorCalls: [] as unknown[][],
-    mockIsE2E: vi.fn(() => false),
-    fakeRawProvider: {
-        getBars: vi.fn(async () => [] as Bar[]),
-        getQuote: vi.fn(async () => null),
-    } as MarketDataProvider,
-}));
+const { mockIsE2E, fakeRawProvider, fakeCryptoProvider, ctorCalls } =
+    vi.hoisted(() => ({
+        ctorCalls: [] as unknown[][],
+        mockIsE2E: vi.fn(() => false),
+        fakeRawProvider: {
+            getBars: vi.fn(async () => [] as Bar[]),
+            getQuote: vi.fn(async () => null),
+        } as MarketDataProvider,
+        fakeCryptoProvider: {
+            getBars: vi.fn(async () => [] as Bar[]),
+            getQuote: vi.fn(async () => null),
+        } as MarketDataProvider,
+    }));
 vi.mock('@/shared/api/e2eEnv', () => ({ isE2E: mockIsE2E }));
 
 // getMarketDataProvider는 isE2E()=true 시 require('./FakeMarketProvider')를 CJS로
@@ -24,6 +29,8 @@ vi.mock('@/shared/api/e2eEnv', () => ({ isE2E: mockIsE2E }));
 // isE2E=true 시 같은 인스턴스를 반환하는 것)에 충분하다.
 vi.mock('@/shared/api/market/getMarketDataProvider', () => ({
     getMarketDataProvider: () => fakeRawProvider,
+    marketDataProviderFor: (scope: string) =>
+        scope === 'crypto' ? fakeCryptoProvider : fakeRawProvider,
 }));
 
 // 생성자 인자를 기록하기 위한 얇은 서브클래스. `session`이 private이라 밖에서 못
@@ -171,6 +178,17 @@ describe('getCachedMarketDataProvider', () => {
         // 스펙으로 감싸져도 아무 테스트가 안 걸린다(KR 케이스와 같은 피해).
         getCachedMarketDataProvider();
         expect(ctorCalls.at(-1)?.[1]).toBe(US_EQUITY_SESSION);
+    });
+
+    it('크립토는 24시간 세션으로 만든 크립토 전용 FMP provider를 감싼다', async () => {
+        const { getCachedMarketDataProvider } =
+            await import('@/shared/api/market/getCachedMarketDataProvider');
+
+        getCachedMarketDataProvider(CRYPTO_SESSION);
+        expect(ctorCalls.at(-1)?.[0]).toBe(fakeCryptoProvider);
+
+        getCachedMarketDataProvider(US_EQUITY_SESSION);
+        expect(ctorCalls.at(-1)?.[0]).toBe(fakeRawProvider);
     });
 
     /**
