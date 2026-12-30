@@ -95,8 +95,9 @@ async function loadFrom(
  * 창을 넘긴다.
  *
  * FMP `aftermarket-trade`와 Yahoo를 **함께** 부르고(전체 상한 `QUOTE_LOOKUP_TIMEOUT_MS` 하나), 체결 시각이 이 데이장 안인
- * 것만 쓴다. 둘 다 맞으면 FMP다. 두 출처가 데이장 체결을 실제로 주는지는 운영에서 잰 적이 없어(2026-12-30) 출처별 마지막 체결
- * 시각을 로그로 남긴다. 한쪽이 데이장을 싣지 않는 것이 확인되면 그 출처를 뺀다.
+ * 것만 쓴다. 둘 다 맞으면 FMP다. 2026-12-30 00:55 ET에 직접 불러 보니 Yahoo는 다섯 종목 모두 그 데이장의 체결을 줬고, FMP는 네 종목
+ * 모두 전날 19:59 ET 애프터장 체결이었다. 한 번 잰 값이라 출처별 마지막 체결 시각을 로그로 남긴다. FMP가 데이장을 싣지 않는 것이
+ * 로그로도 확인되면 그 출처를 뺀다.
  *
  * @param symbol - 공급자 심볼(`fmpSymbol`). 지수(`^`)에는 체결이 없어 조회하지 않는다.
  * @param allowYahoo - `false`면 Yahoo를 부르지도 캐시에서 읽지도 않는다(공개 API, `ToolRuntime.allowUnofficialSources`).

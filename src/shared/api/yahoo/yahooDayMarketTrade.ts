@@ -23,7 +23,7 @@ const OVERNIGHT_QUOTE_OPTIONS: object = { overnightPrice: true };
  * 미국 종목의 데이장 마지막 체결(Yahoo `overnightMarketPrice`·`overnightMarketTime`). 필드가 없거나 값이 깨졌거나 조회가
  * 실패하면 `null`이고 던지지 않는다.
  *
- * 두 필드 이름은 다른 공개 프로젝트의 기록(2026-12)에서 확인했고 운영에서 잰 값이 아니다. 그래서 시각이 없으면 가격도 버리고,
+ * 두 필드는 문서에 없고, 2026-12-30 데이장에 AAPL 등 다섯 종목을 직접 조회해 확인했다. 예고 없이 바뀔 수 있어 시각이 없으면 가격도 버리고,
  * 호출부(`loadDayMarketTrade`)가 체결 시각이 지금 데이장 안인지 다시 본다. 봉·지표·분석에는 섞지 않는다.
  *
  * 라이브러리는 모르는 옵션을 거절하므로 `validateOptions: false`, 모르는 결과 필드는 타입이 없으므로
