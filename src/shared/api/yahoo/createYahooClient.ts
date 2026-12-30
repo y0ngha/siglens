@@ -127,9 +127,10 @@ function guardMethodsAgainstOfflineBuild<T extends object>(client: T): T {
 export function createYahooClient(): InstanceType<typeof YahooFinance> {
     const client = new YahooFinance({
         // 첫 호출에 뜨는 마케팅 배너와, 비정형 응답에서 쏟아지는 다중 행 스키마 경고를
-        // 억제한다. throw 동작은 그대로라 에러 처리 경로는 바뀌지 않는다.
+        // 억제한다. throw 동작은 그대로라 에러 처리 경로는 바뀌지 않는다. 옵션 경고도 끈다: 라이브러리가 모르는
+        // `overnightPrice`를 넘기는 `yahooDayMarketTrade`가 부를 때마다 오류 로그를 남기기 때문이다.
         suppressNotices: ['yahooSurvey' as const],
-        validation: { logErrors: false },
+        validation: { logErrors: false, logOptionsErrors: false },
         fetch: (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
             // 백스톱. 정상 경로에서는 `guardMethodsAgainstOfflineBuild`가 메서드
             // 호출 단계에서 이미 막아 여기까지 오지 않는다 — `quote`가 타는 crumb

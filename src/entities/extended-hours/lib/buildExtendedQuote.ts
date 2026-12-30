@@ -38,6 +38,24 @@ const isPositiveFinite = (n: unknown): n is number =>
     typeof n === 'number' && Number.isFinite(n) && n > 0;
 
 /**
+ * 체결이 이 세션 창 안에서 났고 값이 온전한가. 창 밖의 체결(전날 애프터마켓의 마지막 체결 등)과 서버 시계보다
+ * 허용치 넘게 미래인 체결을 거른다. 확장 세션과 데이장이 같은 판정을 쓴다.
+ */
+export function isTradeInWindow(
+    trade: Pick<ExtendedHoursTrade, 'price' | 'timestampMs'>,
+    window: { startMs: number; endMs: number },
+    nowMs: number
+): boolean {
+    return (
+        isPositiveFinite(trade.price) &&
+        Number.isFinite(trade.timestampMs) &&
+        trade.timestampMs >= window.startMs &&
+        trade.timestampMs < window.endMs &&
+        trade.timestampMs <= nowMs + TRADE_CLOCK_SKEW_MS
+    );
+}
+
+/**
  * 마지막 확장 세션 체결과 기준 종가로 한 줄 시세를 만든다. 근거가 하나라도 어긋나면 `null`이다
  * — 틀린 등락을 보이느니 아무것도 보이지 않는 편이 낫다.
  *
@@ -54,18 +72,8 @@ export function buildExtendedQuote({
     nowMs,
 }: BuildExtendedQuoteInput): ExtendedHoursQuote | null {
     if (trade === null || reference === null) return null;
-    if (!isPositiveFinite(trade.price) || !isPositiveFinite(reference.price)) {
-        return null;
-    }
-    const { timestampMs } = trade;
-    if (
-        !Number.isFinite(timestampMs) ||
-        timestampMs < window.startMs ||
-        timestampMs >= window.endMs ||
-        timestampMs > nowMs + TRADE_CLOCK_SKEW_MS
-    ) {
-        return null;
-    }
+    if (!isPositiveFinite(reference.price)) return null;
+    if (!isTradeInWindow(trade, window, nowMs)) return null;
     if (!isPositiveFinite(reference.timestampSec)) return null;
     const referenceMs = reference.timestampSec * MS_PER_SECOND;
     const referenceDay = etDayNumber(referenceMs);
@@ -86,6 +94,6 @@ export function buildExtendedQuote({
         referenceClose: reference.price,
         change,
         changePercent: (change / reference.price) * 100,
-        tradedAtMs: timestampMs,
+        tradedAtMs: trade.timestampMs,
     };
 }

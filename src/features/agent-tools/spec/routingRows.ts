@@ -144,7 +144,7 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
     },
     {
         requires: ['get_quote'],
-        text: "Current price or today's move of a symbol → get_quote.",
+        text: "Current price or today's move of a symbol, including a US stock's price in the day market (데이장, 데이마켓 가격) → get_quote.",
     },
     {
         requires: ['get_fundamentals'],

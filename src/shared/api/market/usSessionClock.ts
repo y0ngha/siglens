@@ -28,6 +28,8 @@ import { toUtcIsoDate } from '@/shared/lib/isoDate';
 export const PRE_MARKET_OPEN_MINUTE = 4 * MINUTES_PER_HOUR;
 /** 애프터마켓 종료 20:00 ET (정규 마감일). */
 export const AFTER_HOURS_END_MINUTE = 20 * MINUTES_PER_HOUR;
+/** 데이장 시작 20:00 ET(거래일 전날 저녁). 끝은 그 거래일의 {@link PRE_MARKET_OPEN_MINUTE}. */
+export const DAY_MARKET_OPEN_MINUTE = 20 * MINUTES_PER_HOUR;
 /** 13:00 반장 마감일의 애프터마켓은 17:00 ET까지다. */
 export const EARLY_CLOSE_AFTER_HOURS_END_MINUTE = 17 * MINUTES_PER_HOUR;
 
@@ -137,5 +139,35 @@ export function usSessionDayAt(at: Date): UsSessionDay {
         afterHoursEndMinute: isUsMarketEarlyClose(at)
             ? EARLY_CLOSE_AFTER_HOURS_END_MINUTE
             : AFTER_HOURS_END_MINUTE,
+    };
+}
+
+/** 데이장 한 번의 UTC 경계. */
+export interface DayMarketWindow {
+    /** 시작 UTC epoch ms(포함) — 거래일 전날 20:00 ET. */
+    startMs: number;
+    /** 종료 UTC epoch ms(미포함) — 거래일 04:00 ET. */
+    endMs: number;
+    /** 이 데이장이 속한 **거래일**의 ET 날 번호(`etDayNumber`). 시작한 저녁의 다음 날이다. */
+    tradingEtDay: number;
+}
+
+/**
+ * `now`가 미국 주식의 데이장(국내 증권사의 데이장·데이마켓·주간거래)이면 그 창을, 아니면 `null`.
+ *
+ * 거래일 전날 20:00 ET ~ 그날 04:00 ET다(한국시간 10:00~18:00, 서머타임에는 한 시간 빠르다. 토스증권 공지
+ * 2026-12-01). 첫 한 시간은 대체거래소만, 21:00 ET부터는 정규거래소도 거래한다. 다음 날이 휴장이면 열리지 않는다
+ * — 금요일 밤·토요일·휴장일 전날 저녁은 `null`이고 일요일 저녁은 월요일이 거래일이면 열린다.
+ */
+export function dayMarketWindowAt(now: Date): DayMarketWindow | null {
+    const { day, minuteOfDay } = etWallClock(now.getTime());
+    const isEvening = minuteOfDay >= DAY_MARKET_OPEN_MINUTE;
+    if (!isEvening && minuteOfDay >= PRE_MARKET_OPEN_MINUTE) return null;
+    const tradingEtDay = isEvening ? day + 1 : day;
+    if (!isTradingEtDay(tradingEtDay)) return null;
+    return {
+        startMs: etDayWallMs(tradingEtDay - 1, DAY_MARKET_OPEN_MINUTE),
+        endMs: etDayWallMs(tradingEtDay, PRE_MARKET_OPEN_MINUTE),
+        tradingEtDay,
     };
 }

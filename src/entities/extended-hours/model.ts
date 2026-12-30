@@ -20,3 +20,23 @@ export interface ExtendedHoursQuote {
     changePercent: number;
     tradedAtMs: number;
 }
+
+/** 데이장 체결의 출처. */
+export type DayMarketSource = 'fmp' | 'yahoo';
+
+/**
+ * 데이장(거래일 전날 20:00 ET ~ 그날 04:00 ET)의 마지막 체결 — **표시 전용**이다. 프리·애프터마켓 가격과 같은 규칙으로
+ * 봉·지표·분석 입력·SEO 스냅샷에 섞지 않는다.
+ */
+export interface DayMarketTrade {
+    price: number;
+    timestampMs: number;
+    source: DayMarketSource;
+}
+
+/** 에이전트 `get_quote`가 싣는 데이장 시세. `tradedAt`은 체결 시각 ISO다. */
+export interface DayMarketQuote {
+    price: number;
+    tradedAt: string;
+    changePctFromLastClose: number | null;
+}

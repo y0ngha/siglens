@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+    dayMarketWindowAt,
     etDayNumber,
     etDayWallMs,
     etWallClock,
@@ -9,6 +10,8 @@ import {
     previousTradingEtDay,
     usSessionDayAt,
 } from '@/shared/api/market/usSessionClock';
+import { MS_PER_HOUR } from '@/shared/config/time';
+import { defined } from '@/shared/test-utils/defined';
 
 const day = (y: number, m: number, d: number) =>
     etDayNumber(Date.UTC(y, m - 1, d, 17));
@@ -177,5 +180,44 @@ describe('isoDateOfEtDay', () => {
     it('UTC로는 다음 날인 ET 저녁도 ET 날짜를 돌려준다', () => {
         const etDay = etDayNumber(Date.UTC(2026, 11, 10, 1)); // 2026-12-09 20:00 ET
         expect(isoDateOfEtDay(etDay)).toBe('2026-12-09');
+    });
+});
+
+describe('dayMarketWindowAt — 데이장(거래일 전날 20:00 ET ~ 그날 04:00 ET)', () => {
+    const at = (iso: string) => dayMarketWindowAt(new Date(iso));
+
+    it('겨울에는 한국시간 10:00~18:00이다', () => {
+        const window = {
+            startMs: Date.UTC(2026, 11, 30, 1, 0),
+            endMs: Date.UTC(2026, 11, 30, 9, 0),
+            tradingEtDay: day(2026, 12, 30),
+        };
+        expect(at('2026-12-30T00:59:59Z')).toBeNull();
+        expect(at('2026-12-30T01:00:00Z')).toEqual(window);
+        // ET 자정을 넘어도 같은 창이다.
+        expect(at('2026-12-30T05:30:00Z')).toEqual(window);
+        expect(at('2026-12-30T08:59:59Z')).toEqual(window);
+        expect(at('2026-12-30T09:00:00Z')).toBeNull();
+    });
+
+    it('서머타임에는 한국시간 09:00~17:00이다', () => {
+        expect(at('2027-07-14T04:00:00Z')).toEqual({
+            startMs: Date.UTC(2027, 6, 14, 0, 0),
+            endMs: Date.UTC(2027, 6, 14, 8, 0),
+            tradingEtDay: day(2027, 7, 14),
+        });
+    });
+
+    it('금요일 밤·휴장일 전날 저녁에는 없고, 월요일이 거래일이면 일요일 저녁에 열린다', () => {
+        expect(at('2026-12-12T03:00:00Z')).toBeNull(); // 금 22:00 ET
+        expect(at('2026-12-25T03:00:00Z')).toBeNull(); // 크리스마스 전날 22:00 ET
+        expect(at('2026-12-14T03:00:00Z')?.tradingEtDay).toBe(
+            day(2026, 12, 14)
+        );
+    });
+
+    it('서머타임이 시작한 일요일 저녁도 여덟 시간이다', () => {
+        const window = defined(at('2027-03-15T01:30:00Z'), 'window');
+        expect(window.endMs - window.startMs).toBe(8 * MS_PER_HOUR);
     });
 });
