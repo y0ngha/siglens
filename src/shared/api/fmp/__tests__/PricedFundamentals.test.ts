@@ -28,7 +28,7 @@ vi.mock('@/shared/cache/redisClient', () => ({
 }));
 
 const PROFILE_KEY = 'fundamental:priced-profile:AAPL';
-const TTM_KEY = 'fundamental:priced-ttm:AAPL';
+const TTM_KEY = 'fundamental:priced-ttm-v2:AAPL';
 
 const pricedProfile = (marketCap = 1_000): PricedProfile => ({
     profile: {
@@ -131,7 +131,7 @@ describe('PricedFundamentals', () => {
         expect(ttlOf(TTM_KEY)).toBe(FMP_REPRICED_CACHE_TTL_SECONDS);
     });
 
-    it('주가가 분할처럼 크게 바뀌면 다시 받고, 되짚은 주가가 아직 옛것이면 지금 주가를 기준으로 삼는다', async () => {
+    it('주가가 분할처럼 크게 바뀌면 다시 받고, FMP가 준 주가가 아직 옛것이면 지금 주가를 기준으로 삼는다', async () => {
         const { price, source, priced } = setup();
         await priced.getProfile('AAPL');
 

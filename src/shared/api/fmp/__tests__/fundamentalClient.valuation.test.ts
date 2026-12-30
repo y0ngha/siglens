@@ -127,9 +127,18 @@ describe('FmpFundamentalClient priced reads', () => {
         fmpGet.mockReset();
     });
 
-    function mockPair(metrics: object | null, ratios: object | null): void {
+    function mockPair(
+        metrics: object | null,
+        ratios: object | null,
+        quote: object | null = null
+    ): void {
+        const rows: Record<string, object | null> = {
+            'key-metrics-ttm': metrics,
+            'ratios-ttm': ratios,
+            quote,
+        };
         fmpGet.mockImplementation(async (path: string) => {
-            const row = path === 'key-metrics-ttm' ? metrics : ratios;
+            const row = rows[path] ?? null;
             return row === null ? [] : [row];
         });
     }
@@ -159,23 +168,36 @@ describe('FmpFundamentalClient priced reads', () => {
         );
     });
 
-    it('derives the price from P/E × EPS, also for a loss-making company', async () => {
-        const client = new FmpFundamentalClient();
-        mockPair(null, {
-            priceToEarningsRatioTTM: 25,
-            netIncomePerShareTTM: 8,
-        });
-        expect((await client.getPricedTtm('AAPL'))?.providerPrice).toBe(200);
-
-        mockPair(null, {
-            priceToEarningsRatioTTM: -25,
-            netIncomePerShareTTM: -8,
-        });
-        expect((await client.getPricedTtm('AAPL'))?.providerPrice).toBe(200);
+    it('anchors the multiples at the quoted price, not at P/E × EPS', async () => {
+        // RIVN, 2026-12-30: P/E × EPS gives 11.7 while FMP computed the multiples at 12.8.
+        mockPair(
+            null,
+            { priceToEarningsRatioTTM: -5.69, netIncomePerShareTTM: -2.06 },
+            { price: 12.8 }
+        );
+        expect(
+            (await new FmpFundamentalClient().getPricedTtm('RIVN'))
+                ?.providerPrice
+        ).toBe(12.8);
+        expect(fmpGet).toHaveBeenCalledWith('quote', { symbol: 'RIVN' });
     });
 
-    it('has no price when EPS is missing', async () => {
-        mockPair(null, { priceToEarningsRatioTTM: 25 });
+    it('throws when the quote fails instead of returning multiples without a price', async () => {
+        fmpGet.mockImplementation(async (path: string) => {
+            if (path === 'quote') throw new Error('FMP 503');
+            return [{ priceToEarningsRatioTTM: 25 }];
+        });
+        await expect(
+            new FmpFundamentalClient().getPricedTtm('AAPL')
+        ).rejects.toThrow('FMP 503');
+    });
+
+    it.each([null, {}])('has no price when the quote is %j', async quote => {
+        mockPair(
+            null,
+            { priceToEarningsRatioTTM: 25, netIncomePerShareTTM: 8 },
+            quote
+        );
         expect(
             (await new FmpFundamentalClient().getPricedTtm('AAPL'))
                 ?.providerPrice
@@ -202,10 +224,11 @@ describe('FmpFundamentalClient priced reads', () => {
         expect((await client.getPricedTtm('AAPL'))?.equityShareOfEv).toBeNull();
     });
 
-    it('returns null when both endpoints are empty', async () => {
+    it('returns null without asking for a quote when both endpoints are empty', async () => {
         mockPair(null, null);
         expect(
             await new FmpFundamentalClient().getPricedTtm('ZZZZ')
         ).toBeNull();
+        expect(fmpGet).not.toHaveBeenCalledWith('quote', expect.anything());
     });
 });

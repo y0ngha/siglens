@@ -34,16 +34,16 @@ const PROFILE = {
 };
 
 describe('anchorPriceOf', () => {
-    it('FMP 값에서 되짚은 주가가 지금 주가와 가까우면 그것을 쓴다', () => {
+    it('FMP가 함께 준 주가가 지금 주가와 가까우면 그것을 쓴다', () => {
         expect(anchorPriceOf(195, 200)).toBe(195);
     });
 
-    it('통화가 다른 ADR처럼 크게 어긋나면 지금 주가를 쓴다', () => {
+    it('분할 직후처럼 크게 어긋나면 지금 주가를 쓴다', () => {
         expect(anchorPriceOf(6_200, 200)).toBe(200);
     });
 
     it.each([null, 0, -3, Number.NaN])(
-        '되짚은 주가를 쓸 수 없으면(%j) 지금 주가를 쓴다',
+        '함께 준 주가를 쓸 수 없으면(%j) 지금 주가를 쓴다',
         providerPrice => {
             expect(anchorPriceOf(providerPrice, 200)).toBe(200);
         }
