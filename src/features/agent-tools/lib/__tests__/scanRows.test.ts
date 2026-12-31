@@ -94,7 +94,7 @@ describe('computeScanMetrics', () => {
     const indicators = calculateIndicators(bars);
 
     it('추세·RSI·거래량 배수·변화율을 core 함수와 같은 봉에서 읽는다', () => {
-        const metrics = computeScanMetrics(bars, indicators, false);
+        const metrics = computeScanMetrics(bars, indicators, '1Day', false);
         expect(metrics.trend).toBe('uptrend');
         // 계속 오르기만 한 시리즈의 RSI는 100에 가깝다. 값 자체는 core 계산이고, 여기서는 소수 한 자리 반올림만 본다.
         expect(metrics.rsi).toBeGreaterThan(90);
@@ -107,7 +107,7 @@ describe('computeScanMetrics', () => {
     });
 
     it('진행 중인 마지막 봉은 거래량 기준에서만 물리고 변화율은 마지막 두 봉 그대로다', () => {
-        const metrics = computeScanMetrics(bars, indicators, true);
+        const metrics = computeScanMetrics(bars, indicators, '1Day', true);
         expect(metrics.volumeRatio).toBe(1);
         expect(metrics.changePct).toBe(0.36);
     });
@@ -117,10 +117,31 @@ describe('computeScanMetrics', () => {
         const metrics = computeScanMetrics(
             one,
             calculateIndicators(one),
+            '1Day',
             false
         );
         expect(metrics.changePct).toBeNull();
         expect(metrics.volumeRatio).toBeNull();
+    });
+});
+
+describe('computeScanMetrics — 봉 주기', () => {
+    // 천천히 오르다 마지막 봉만 내린다: 종가가 이동평균의 2% 안이지만 0.5 ATR보다는 멀다.
+    const closes = Array.from(
+        { length: 80 },
+        (_, i) => 100 + i * 0.05 - (i === 79 ? 0.45 : 0)
+    );
+    const bars = barsOf(
+        closes,
+        closes.map(() => 100)
+    );
+    const indicators = calculateIndicators(bars);
+
+    it('분봉은 지지·저항 근접을 ATR 기준으로 보고, 일봉은 2% 기준으로 본다', () => {
+        const daily = computeScanMetrics(bars, indicators, '1Day', false);
+        const intraday = computeScanMetrics(bars, indicators, '5Min', false);
+        expect(daily.bullishSignals).toBe(intraday.bullishSignals + 1);
+        expect(daily.bearishSignals).toBe(intraday.bearishSignals);
     });
 });
 

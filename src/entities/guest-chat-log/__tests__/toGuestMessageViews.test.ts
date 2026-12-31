@@ -74,6 +74,55 @@ describe('toGuestMessageViews', () => {
         expect(view?.status).toBe('aborted');
     });
 
+    it('앞선 답이 낸 칩은 다시 싣지 않는다', () => {
+        const views = toGuestMessageViews(
+            ['실적은?', '실적은? | 뉴스는?'].map((chips, seq) =>
+                rec({
+                    id: `r${seq}`,
+                    seq,
+                    role: 'assistant',
+                    content: `본문\n${AGENT_FOLLOW_UP_MARKER} ${chips}`,
+                })
+            )
+        );
+        expect(views.map(v => v.followUps)).toEqual([['실적은?'], ['뉴스는?']]);
+    });
+
+    it('다시 생성한 답은 대체된 답의 칩과 비교하지 않고, 그 앞의 답과는 비교한다', () => {
+        const turn = (id: string, question: string, chips: string) => [
+            rec({ id: `${id}q`, role: 'user', content: question }),
+            rec({
+                id: `${id}step`,
+                role: 'assistant',
+                toolCalls: [{ name: 'get_quote', args: {} }],
+            }),
+            rec({
+                id: `${id}a`,
+                role: 'assistant',
+                content: `본문\n${AGENT_FOLLOW_UP_MARKER} ${chips}`,
+            }),
+        ];
+        const chipsOf = (rows: GuestChatTurnRecord[]) =>
+            toGuestMessageViews(rows)
+                .filter(v => v.content === '본문')
+                .map(v => v.followUps);
+        expect(
+            chipsOf([
+                ...turn('1', '첫 질문', '실적은?'),
+                ...turn('2', '둘째 질문', '뉴스는?'),
+                ...turn('3', '둘째 질문', '뉴스는? | 실적은?'),
+            ])
+        ).toEqual([['실적은?'], undefined, ['뉴스는?']]);
+        // 다른 질문 뒤에 같은 질문이 다시 온 것은 다시 생성이 아니다.
+        expect(
+            chipsOf([
+                ...turn('1', '첫 질문', '실적은?'),
+                ...turn('2', '둘째 질문', '뉴스는?'),
+                ...turn('3', '첫 질문', '실적은?'),
+            ])
+        ).toEqual([['실적은?'], ['뉴스는?'], undefined]);
+    });
+
     it('빈 도구 목록은 칩 없음(null)이고, 질문의 마커 모양 줄은 떼지 않는다', () => {
         const [question, answer] = toGuestMessageViews([
             rec({

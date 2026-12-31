@@ -104,6 +104,9 @@ function pickChange(
  * 분석 결과의 `higherTimeframe`·`marketBackdrop`을 표시 모델로 옮긴다. 두 필드가 모두 없거나 쓸 수 없는 형태면
  * `null`(옛 결과). 알 수 없는 값은 걸러 내고 `null` 추세는 보합으로 바꾸지 않는다. `dataAsOf`는 비교 지수 기준일을
  * 말할지 가리는 데만 쓴다. 판정은 하지 않는다(core가 계산한 값을 옮길 뿐).
+ *
+ * 상위 시간대 봉이 0개(`bars: 0`)인 읽기도 없는 것으로 본다. 일봉 조회가 실패해 시간봉 값(`hourly`)만 담긴
+ * 결과라서, "일봉 추세를 아직 판단할 수 없다"고 쓰면 읽지 못한 것을 판단하지 못한 것으로 잘못 말하게 된다.
  */
 export function buildAnalysisContextModel(
     analysis: Pick<
@@ -116,7 +119,10 @@ export function buildAnalysisContextModel(
     const backdrop = analysis.marketBackdrop;
 
     const higherTimeframe: HigherTimeframeContext | null =
-        htf !== undefined && htf !== null && KINDS.includes(htf.kind)
+        htf !== undefined &&
+        htf !== null &&
+        htf.bars !== 0 &&
+        KINDS.includes(htf.kind)
             ? {
                   kind: htf.kind,
                   trend: trendOrNull(htf.trend),

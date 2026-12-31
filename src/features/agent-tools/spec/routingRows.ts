@@ -285,7 +285,7 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
     {
         requires: ['get_theme_snapshot'],
         text: available =>
-            `The mood, rally or sell-off of an investment theme rather than one stock or a GICS sector (양자 테마 분위기, 네오클라우드 매도세, AI 반도체 관련주, 원전주, 우주항공주, 코인 관련주, 2차전지, 방산주, 조선주) → get_theme_snapshot with the matching theme${available.has('get_news') ? '; when the user asks why it moved, call get_theme_snapshot first and then, in the next step, get_news for the best and worst names its summary lists' : ''}. When no theme on its list matches (로봇, 바이오, 게임 …), do not call get_theme_snapshot at all — not even with a neighbouring theme as a stand-in: say SIGLENS has no basket for that theme and answer from the market overview or the news.`,
+            `The mood, rally or sell-off of an investment theme rather than one stock or a GICS sector (양자 테마 분위기, 네오클라우드 매도세, AI 반도체 관련주, 원전주, 우주항공주, 코인 관련주, 2차전지, 방산주, 조선주, 국내 로봇주, 게임주, 사이버보안주, 빅테크) → get_theme_snapshot with the matching theme${available.has('get_news') ? '; when the user asks why it moved, call get_theme_snapshot first and then, in the next step, get_news for the best and worst names its summary lists' : ''}. When no theme on its list matches (항공, 여행, 미국 바이오 …), do not call get_theme_snapshot at all — not even with a neighbouring theme as a stand-in: say SIGLENS has no basket for that theme and answer from the market overview or the news.`,
     },
     {
         requires: ['get_index_history_stats'],

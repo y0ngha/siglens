@@ -112,6 +112,7 @@ async function readSymbol(
                 ...computeScanMetrics(
                     bars,
                     indicators,
+                    timeframe,
                     lastBarIsForming(bars, session, now)
                 ),
             },

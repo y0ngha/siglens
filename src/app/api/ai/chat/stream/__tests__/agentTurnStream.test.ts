@@ -198,6 +198,63 @@ describe('agentTurnStream', () => {
         expect(release).toHaveBeenCalledTimes(1);
     });
 
+    it('이전 답변이 낸 후속 질문 칩은 done에서 빼고, 저장하는 원문은 그대로 둔다', async () => {
+        const content = '본문\n\n[[followups]] 실적은? | 뉴스는? | 옵션은?';
+        runTurn.mockResolvedValue({
+            ...OK_TURN,
+            assistant: { role: 'assistant', content },
+        });
+        const text = await readAll(
+            start({
+                turn: {
+                    ...memberTurn(),
+                    history: [
+                        {
+                            role: 'user',
+                            content: '질문\n[[followups]] 뉴스는?',
+                        },
+                        {
+                            role: 'assistant',
+                            content: '앞 답\n[[followups]] 실적은?',
+                        },
+                    ],
+                },
+            }).stream
+        );
+        expect(text).toContain('"followUps":["뉴스는?","옵션은?"]');
+        expect(appendMessages).toHaveBeenCalledWith(
+            'c1',
+            expect.arrayContaining([expect.objectContaining({ content })])
+        );
+    });
+
+    it('이전 턴에서 도구를 부르는 단계가 쓴 칩은 비교하지 않는다(저장된 대화와 같은 판정)', async () => {
+        runTurn.mockResolvedValue({
+            ...OK_TURN,
+            assistant: {
+                role: 'assistant',
+                content: '본문\n[[followups]] 실적은? | 뉴스는?',
+            },
+        });
+        const text = await readAll(
+            start({
+                turn: {
+                    ...memberTurn(),
+                    history: [
+                        {
+                            role: 'assistant',
+                            content: '조회\n[[followups]] 실적은?',
+                            toolCalls: [
+                                { id: 't', name: 'get_quote', args: {} },
+                            ],
+                        },
+                    ],
+                },
+            }).stream
+        );
+        expect(text).toContain('"followUps":["실적은?","뉴스는?"]');
+    });
+
     it('KRX 세션 스펙을 runAgentTurn에 넘긴다', async () => {
         await readAll(start().stream);
         expect(runTurn).toHaveBeenCalledWith(

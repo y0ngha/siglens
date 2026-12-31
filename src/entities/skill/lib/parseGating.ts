@@ -3,7 +3,9 @@ import type {
     SkillStateFeature,
     SkillStatePredicate,
     SkillStatePredicateKind,
+    Timeframe,
 } from '@y0ngha/siglens-core';
+import { TIMEFRAMES } from '@/shared/config/market';
 import { isRecord } from '@/shared/lib/isRecord';
 import { isOneOf } from './guards';
 
@@ -41,16 +43,15 @@ const _signalKindsAreExhaustive: MissingSignalKind extends never
 void _signalKindsAreExhaustive;
 
 /**
- * scripts/validate-skills.ts의 `STATE_FEATURES` / `STATE_PREDICATE_KINDS`와 같은 목록이다.
- * core의 SkillStateFeature / SkillStatePredicateKind에 멤버가 늘면 두 곳을 함께 고친다.
- * (src/는 런타임 파서이고 scripts/는 빌드 타임 검증기라 앱 `src/`를 import할 수 없어 공유하지
- * 못한다. `satisfies` + 아래 완전성 가드가 이쪽 사본의 드리프트를 빌드 실패로 드러낸다.)
+ * 런타임 파서와 CI 검증기(`scripts/validate-skills.ts`)가 함께 쓰는 목록이다. core의
+ * SkillStateFeature / SkillStatePredicateKind에 멤버가 늘면 `satisfies`와 아래 완전성 가드가 빌드를
+ * 실패시킨다.
  *
  * `chandelier`·`ewma`는 core의 정식 `SkillStateFeature` 게이팅 키(짧은 형태)이며
  * `chandelierExit` / `ewmaVolatility` 같은 IndicatorResult 필드명과 의도적으로 다르다.
  * `satisfies` 검사가 이 키를 강제하므로 필드명에 맞춰 바꾸지 않는다.
  */
-const SKILL_STATE_FEATURES = [
+export const SKILL_STATE_FEATURES = [
     'bollinger',
     'keltner',
     'williamsR',
@@ -72,7 +73,7 @@ const SKILL_STATE_FEATURES = [
     'yangZhang',
     'ewma',
 ] as const satisfies readonly SkillStateFeature[];
-const SKILL_STATE_PREDICATE_KINDS = [
+export const SKILL_STATE_PREDICATE_KINDS = [
     'pctB',
     'bandDistAtr',
     'level',
@@ -106,10 +107,9 @@ void _predicateKindsAreExhaustive;
  * 차트에서도 `false`라 게이팅된 스킬에 도달할 수 없다. 각 절반만이 아니라 쌍을 여기서 검증해,
  * 도달 불가 조합을 CI 검증기에만 맡기지 않고 런타임 파서에서도 거른다.
  *
- * scripts/validate-skills.ts의 `VALID_STATE_PAIRS`와 같은 목록이다. core가 평가하는 쌍이
- * 바뀌면 두 곳을 함께 고친다. (src/는 런타임 파서, scripts/는 빌드 타임 검증기 — 공유 import 없음)
+ * `scripts/validate-skills.ts`도 이 목록을 쓴다. core가 평가하는 쌍이 바뀌면 여기만 고친다.
  */
-const VALID_STATE_PAIRS: ReadonlySet<string> = new Set([
+export const VALID_STATE_PAIRS: ReadonlySet<string> = new Set([
     'bollinger:pctB',
     'keltner:bandDistAtr',
     'williamsR:level',
@@ -159,6 +159,19 @@ const parseStatePredicate = (raw: unknown): SkillStatePredicate | undefined => {
 };
 
 /**
+ * `gating.timeframes`(스킬이 적용되는 봉 주기 목록)를 파싱한다. 허용 목록은 `scripts/validate-skills.ts`와 같은
+ * `TIMEFRAMES`다. 작성 순서가 카탈로그 지문을 바꾸지 않게 표준 순서로, 중복 없이 돌려준다.
+ *
+ * 배열이 아니거나 비었거나 모르는 주기가 섞이면 undefined다. core 로더처럼 이 필드만 버리고 나머지 게이팅은
+ * 살리므로 스킬은 모든 주기에 적용된다. 오타는 CI 검증기(`yarn validate:skills`)만 막는다.
+ */
+const parseTimeframes = (raw: unknown): readonly Timeframe[] | undefined => {
+    if (!Array.isArray(raw) || raw.length === 0) return undefined;
+    if (!raw.every(name => isOneOf(TIMEFRAMES, name))) return undefined;
+    return TIMEFRAMES.filter(timeframe => raw.includes(timeframe));
+};
+
+/**
  * `gating` frontmatter 블록을 core 로더와 같은 규칙으로 검증·정규화한다. 블록이 잘못됐거나
  * 도달 불가능하면 undefined(태그 없는 스킬)를 돌려준다. 이 파서는 throw하지 않지만 core의
  * `selectSkills`가 fail-closed라서, 화이트리스트에 오른 스킬의 gating이 undefined면 throw해
@@ -172,7 +185,9 @@ export const parseGating = (raw: unknown): SkillGating | undefined => {
 
     const tier = raw.tier;
     if (!isOneOf(SKILL_GATING_TIERS, tier)) return undefined;
-    if (tier === 'always_on') return { tier: 'always_on' };
+    const timeframes = parseTimeframes(raw.timeframes);
+    const scope = timeframes === undefined ? {} : { timeframes };
+    if (tier === 'always_on') return { tier: 'always_on', ...scope };
 
     const signalKind = raw.signal_kind;
     if (!isOneOf(SIGNAL_KINDS, signalKind)) return undefined;
@@ -186,10 +201,10 @@ export const parseGating = (raw: unknown): SkillGating | undefined => {
         ) {
             return undefined;
         }
-        return { tier: 'gated', signalKind: 'event', triggers };
+        return { tier: 'gated', signalKind: 'event', triggers, ...scope };
     }
 
     const state = parseStatePredicate(raw.state);
     if (state === undefined) return undefined;
-    return { tier: 'gated', signalKind: 'state', state };
+    return { tier: 'gated', signalKind: 'state', state, ...scope };
 };

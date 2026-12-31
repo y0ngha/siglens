@@ -131,6 +131,24 @@ describe('scan_symbols — 인자 검증', () => {
 });
 
 describe('scan_symbols — 직접 지정', () => {
+    it('신호를 요청한 봉 주기로 판정한다(지지·저항 근접은 분봉과 일봉의 기준이 다르다)', async () => {
+        // 천천히 오르다 마지막 봉만 내린다: 종가가 이동평균의 2% 안이지만 0.5 ATR보다는 멀다.
+        const bars = series(0, 1).bars.map((bar, i) => {
+            const close = 100 + i * 0.05 - (i === 79 ? 0.45 : 0);
+            return { ...bar, open: close, high: close, low: close, close };
+        });
+        serveSeries({ AAA: { bars, indicators: calculateIndicators(bars) } });
+        const bullishOn = async (timeframe: string): Promise<number> => {
+            const [line = ''] = linesOf(
+                await run({ universe: 'custom', symbols: ['AAA'], timeframe })
+            );
+            return Number(/sig \+(\d+)/.exec(line)?.[1]);
+        };
+        const daily = await bullishOn('1Day');
+        expect(daily).toBeGreaterThan(0);
+        expect(await bullishOn('5Min')).toBe(daily - 1);
+    });
+
     it('종목당 한 줄과 순위 기준 헤더를 싣고, 기준대로 큰 값이 먼저다', async () => {
         serveSeries({
             AAA: series(1, 1),
