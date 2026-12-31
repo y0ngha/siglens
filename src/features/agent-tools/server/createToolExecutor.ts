@@ -220,13 +220,12 @@ export function availableToolNames(): Set<string> {
     if (e2eFake) names.delete(SCAN_SYMBOLS_TOOL);
     // 봉 3개로는 시간 구간 통계도 의미가 없고, FMP를 바로 부르는 나머지 셋은 fake 공급자가 없어 늘 실패한다.
     if (e2eFake)
-        for (const name of [
+        [
             GET_INTRADAY_WINDOW_STATS_TOOL,
             GET_ETF_PROFILE_TOOL,
             GET_MARKET_MOVERS_TOOL,
             GET_MARKET_CALENDAR_TOOL,
-        ])
-            names.delete(name);
+        ].forEach(name => names.delete(name));
     // 가격대 알림 제안은 공개 전에는 모델에 내놓지 않는다 — 카드의 만들기 버튼이 전부 `unavailable`일 때 제안만 나가면 안 된다.
     if (!isPriceAlertLaunched()) names.delete(PROPOSE_PRICE_ALERT_TOOL);
     return names;
