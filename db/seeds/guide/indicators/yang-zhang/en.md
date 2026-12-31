@@ -33,7 +33,7 @@ The method was published by Dennis Yang and Qiang Zhang in the Journal of Busine
 It measures only the size of the swings, so it has no direction. It is mainly used for risk management.
 
 - A high value means everyday swings are large, so a tight stop is easily hit by meaningless noise. A low value is taken only as a hint that there is little need to widen the stop much.
-- A rising value means price has room to go further when another signal appears, and a falling value means little room.
+- A rising value means wider swings in both directions, and a falling value means narrower ones. It does not mean price will go further one way.
 
 ## How SIGLENS detects it
 

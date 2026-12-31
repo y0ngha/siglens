@@ -36,9 +36,9 @@ SIGLENS takes two clear highs (swing highs: turning points from which price reve
 - The curve must open upward, and both its low point and the actual lowest point must sit in the middle half of the span in time.
 - The curve must match the actual closes well: a single curve must explain at least 60% of the closes' ups and downs.
 - U shape: at least 40% of the closes must sit in the bottom third of the saucer's depth. Sharp V shapes drop out here.
-- The depth (from the lower rim to the bottom) must be at least 2.5 times ATR and also at least a set share of price (0.5% on 5- to 30-minute bars, 1% on 1- to 4-hour bars, 3% on daily bars).
+- The depth (from the lower rim to the bottom) must be at least 2.5 times ATR and also at least a set share of price (0.5% on 5- to 30-minute bars, 1% on 1- to 4-hour bars, 3% on daily bars, 6% on weekly bars).
 
-Unlike a cup and handle, a prior advance is not required. The breakout level is the higher of the two rims. The measured target adds the saucer's depth to it, and the conservative target adds half. The target is the price reached if the move repeats the pattern's height; it is a reference value because past moves often went that far, not a promise that price will get there. The invalidation level is the price at which the pattern is considered broken: the most recent swing low on the right side after the bottom (or the bottom itself if there is none).
+Unlike a cup and handle, a prior advance is not required. The breakout level is the higher of the two rims. The measured target adds the height from the higher rim to the bottom, and the conservative target adds half of that. The target is the price reached if the move repeats the pattern's height; it is a reference value because moves often went that far in Bulkowski's figures, not a promise that price will get there. The invalidation level is the price at which the pattern is considered broken: the most recent swing low on the right side after the bottom (or the bottom itself if there is none).
 
 ## Watch out for
 

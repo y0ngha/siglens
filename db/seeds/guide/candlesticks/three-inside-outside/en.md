@@ -36,10 +36,11 @@ The bullish versions did better than the bearish ones. Bulkowski said results we
 
 ## How SIGLENS detects it
 
-SIGLENS looks for a harami or engulfing pattern followed by a third bar that takes one more step in the same direction. It checks only the shape of the three bars, not the preceding trend.
+SIGLENS looks for a harami or engulfing pattern followed by a third bar that takes one more step in the same direction. It checks the prior move: over the 10 bars before the pattern, the close must have moved by at least one [ATR](/guide/indicators/atr) (the average range of recent bars), down for the up versions and up for the down versions.
 
 - Three inside: the first body is at least 60% of its own high-to-low range, and the second body sits inside the first. The third bar closes beyond the first bar's open (above for up, below for down).
-- Three outside: the second body covers the first body, and the third bar closes beyond the second bar's close. The length of the first body is not considered.
+- Three outside: the second body covers the first body, and the third bar closes beyond the second bar's close. The first bar does not need a long body, but it must not be a doji.
+- In both, the first body must be at least 0.25 times ATR.
 
 It carries more weight with large bodies, high volume on the third bar, and a location at support or resistance.
 

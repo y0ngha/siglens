@@ -14,8 +14,8 @@ faq:
 
 ## How it looks
 
-- Upside gap two crows: a long bullish bar, a bearish bar that gaps above its body, then a second bearish bar that opens above the first body and closes at or below the first bearish bar's close. It looks like two crows perched above a gap. Textbooks read it as a bearish reversal at the end of an advance.
-- Downside gap two rabbits: the mirror image. A long bearish bar, a bullish bar that gaps below its body, then a second bullish bar that opens below the first body and closes at or above the first bullish bar's close. Textbooks read it as a bullish reversal at the end of a decline.
+- Upside gap two crows: a long bullish bar, a bearish bar that gaps above its body, then a second bearish bar whose body covers the first bearish body but still closes above the bullish bar's close. It looks like two crows perched above a gap. Textbooks read it as a bearish reversal at the end of an advance.
+- Downside gap two rabbits: the mirror image. A long bearish bar, a bullish bar that gaps below its body, then a second bullish bar whose body covers the first bullish body but still closes below the bearish bar's close. Textbooks read it as a bullish reversal at the end of a decline.
 
 ## What it tells you
 
@@ -23,12 +23,12 @@ Price gapped up (a gap is a stretch where it doesn't overlap the prior bar), and
 
 ## How SIGLENS detects it
 
-SIGLENS checks only bar shape, not the preceding trend. The upside gap two crows must meet all of the conditions below; the downside gap two rabbits is the mirror image.
+SIGLENS looks at bar shape and the move before it: over the 10 bars before the pattern, the close must have moved by at least one [ATR](/guide/indicators/atr) (the average range of recent bars), down for two rabbits and up for two crows. The upside gap two crows must meet all of the conditions below; the downside gap two rabbits is the mirror image.
 
 - The first bullish bar's body is at least 60% of its own high-to-low range.
 - The first bearish bar's body sits entirely above the first bullish body.
-- The second bearish bar opens above the first bullish body and at or below the first bearish bar's open.
-- The second bearish bar closes at or below the first bearish bar's close.
+- The second bearish bar opens above the first bearish bar's open.
+- The second bearish bar closes below the first bearish bar's close but above the bullish bar's close. If it fills the gap, it is not this pattern.
 
 Thomas Bulkowski, who counted what price actually did after each pattern across decades of US stock charts and published the results in books, found that the upside gap two crows went against the textbook: 60% were upward continuations and 40% reversed down. Its performance rank (a ranking by how far price went afterward) was 74th of 103. Near the yearly high (the upper third of the year's price range), upward continuation was especially common. The downside gap two rabbits isn't in Bulkowski's list, so no published rate exists.
 

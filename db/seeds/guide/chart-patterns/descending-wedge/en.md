@@ -42,9 +42,9 @@ SIGLENS connects clear turning points (swings: highs and lows where price revers
 - Each line is touched at least three times. A swing within 0.35 ATR of a line counts as a touch.
 - No bar inside the span pokes more than 0.25 ATR outside the lines.
 - The final width is 0.7× the starting width or less. A ratio of 0.7–0.85 is not treated as a wedge, and a nearly parallel 0.85–1.15 counts as a channel.
-- It spans at least 15 bars, and the width at the first touch (the pattern height) is at least 2.5 ATR and at least a minimum share of price (0.5% on 5–30 minute bars, 1% on 1–4 hour bars, 3% on daily bars).
+- It spans at least 15 bars, and the width at the first touch (the pattern height) is at least 2.5 ATR and at least a minimum share of price (0.5% on 5–30 minute bars, 1% on 1–4 hour bars, 3% on daily bars, 6% on weekly bars).
 
-SIGLENS treats the direction as up and computes the measured target as the upper line plus the pattern height, and the conservative target as the upper line plus half the height. A target is the price reached if price moves another pattern height; it is a reference based on how often that happened in the past, not a promise. The invalidation level (the price at which the pattern counts as broken) is the last swing low that touched the lower line. A close below it breaks the bullish pattern.
+SIGLENS treats the direction as up and computes the measured target as the upper line plus the pattern height, and the conservative target as the upper line plus half the height. A target is the price reached if price moves another pattern height; it is a reference value because moves often went that far in Bulkowski's figures, not a promise. The invalidation level (the price at which the pattern counts as broken) is the last swing low that touched the lower line. A close below it breaks the bullish pattern.
 
 If a close clears the upper line by more than 0.25 ATR and the latest close is back inside the wedge, SIGLENS marks it as a "failed breakout."
 

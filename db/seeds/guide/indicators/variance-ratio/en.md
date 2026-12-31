@@ -34,14 +34,14 @@ It does not give direction. It only says the stretch is trending; whether price 
 
 ## How SIGLENS detects it
 
-SIGLENS compares one-day movement with two-day movement and marks the trend side or the pullback side as clear only when the value is far enough from 1.
+SIGLENS compares one-day movement with two-day movement and marks a lean to the trend side or the pullback side only when the value is far enough from 1.
 
 - Range: per-bar returns over the last 60 bars (daily returns on a daily chart).
 - Comparison: one bar versus two bars (q=2). On a daily chart, if two-day movement is more than twice one-day movement, it leans toward trend; if less, toward pullback.
-- 1.2 or above: the trend side is read as clear.
-- 0.8 or below: the pullback side is read as clear.
+- 1.2 or above: read as a weak lean to the trend side.
+- 0.8 or below: read as a weak lean to the pullback side.
 
-It is one of three indicators, with the [Hurst exponent](/guide/indicators/hurst) and [regression R²](/guide/indicators/regression-r2), for reading the market's state, and confidence is highest when all three point the same way. The variance ratio originally comes with a formal statistical test, so it gets heavy weight among the three, but SIGLENS uses a simplified fixed cutoff instead of that test. In the formal test, the cutoff changes with the comparison period and the sample size. It is not used to decide direction.
+The market's state is decided from this value together with the [Hurst exponent](/guide/indicators/hurst). SIGLENS names a trending or mean-reverting market only when the variance ratio passes its limit and the Hurst exponent is on the same side of 0.55, because even randomly moving prices pass the variance ratio limit by chance about one time in eight. The variance ratio originally comes with a formal statistical test, but SIGLENS uses a simplified fixed cutoff instead of that test. In the formal test, the cutoff changes with the comparison period and the sample size. It is not used to decide direction.
 
 ## Watch out for
 

@@ -34,7 +34,7 @@ Thomas Bulkowski, who tracked how chart patterns played out over decades of US s
 
 The same four types of [double bottom](/guide/chart-patterns/double-bottom) had failure rates of 12–16% and reached the target 65–73% of the time. The shapes mirror each other, but the top version worked less well. With only two highs as reference points, it also gives more false signals than a [head and shoulders](/guide/chart-patterns/head-and-shoulders), which has a head as an extra reference point. That makes checking volume and the close more important.
 
-The volume rule is also the opposite of a double bottom. In a double top, volume on the second high should be lower than on the first to show buying has faded. If price rallies back after breaking the neckline, fails to reclaim it, and turns down, the bearish case gets stronger.
+Volume is also read differently from a double bottom. In a double top, volume on the second high should be lower than on the first to show buying has faded. In a double bottom, lighter volume at the second low is common, and what counts is whether it rises as price clears the neckline. If price rallies back after breaking the neckline, fails to reclaim it, and turns down, the bearish case gets stronger.
 
 ## How SIGLENS finds it
 
@@ -44,16 +44,16 @@ SIGLENS takes the two most recent clear highs (swing highs: turning points where
 - The two highs are at least 10 bars apart.
 - No bar between them rises more than 0.25 ATR above the highs.
 - The neckline is the lowest swing low between the two highs. It must sit in the middle half of the span between them, meaning at least 25% of the full distance from either high.
-- The height from the average high to the neckline is at least 2.5 ATR and at least a minimum share of price (0.5% on 5–30 minute bars, 1% on 1–4 hour bars, 3% on daily bars).
+- The height from the average high to the neckline is at least 2.5 ATR and at least a minimum share of price (0.5% on 5–30 minute bars, 1% on 1–4 hour bars, 3% on daily bars, 6% on weekly bars).
 - If the lows between the two highs clearly rise toward them (by 1.5 ATR or more), SIGLENS treats it as an [ascending triangle](/guide/chart-patterns/ascending-triangle), not a double top.
 - If the second high is older than the longer of the last 20 bars and half the pattern's length, it is not shown.
 
-The invalidation level (the price at which the pattern counts as broken) is the higher of the two highs. A close above it breaks the pattern. The neckline minus the pattern height is the measured target, and the neckline minus half the height is the conservative target. A target is the price reached if price moves another pattern height; it is a reference drawn from past cases, not a promise. Only about half of past cases actually got that far. Once a close rises above the invalidation level or price has already reached the measured target, the pattern is no longer shown.
+The invalidation level (the price at which the pattern counts as broken) is the higher of the two highs. A close above it breaks the pattern. The neckline minus the pattern height is the measured target, and the neckline minus half the height is the conservative target. A target is the price reached if price moves another pattern height; it is a reference drawn from past cases, not a promise. In Bulkowski's figures, only about half of the cases got that far. Once a close rises above the invalidation level or price has already reached the measured target, the pattern is no longer shown.
 
 ## Watch out when
 
 - In a strong uptrend, the two highs may be a breather before more upside.
 - If the highs are fewer than 10 bars apart, it is more likely short-term noise than a change in trend.
 - If volume on the second high is equal to or higher than on the first, the case that buying has weakened is thin.
-- If the neckline is not at least 3% below the average high, the middle dip is too shallow to count as a neckline.
+- On a daily chart, if the neckline is not at least 3% below the average high, the middle dip is too shallow to count as a neckline.
 - A wick below the neckline intraday that comes back is not confirmation.

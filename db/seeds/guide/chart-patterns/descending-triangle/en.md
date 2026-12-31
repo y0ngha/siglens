@@ -41,9 +41,9 @@ SIGLENS connects clear turning points (swings: highs and lows where price revers
 - Each line is touched at least twice. A swing within 0.35 ATR of a line counts as a touch.
 - No bar inside the span pokes more than 0.25 ATR outside the lines.
 - The end width narrows to 0.7× the starting width or less.
-- It spans at least 15 bars, and the width at the first touch (the pattern height) is at least 2.5 ATR and at least a minimum share of price (0.5% on 5–30 minute bars, 1% on 1–4 hour bars, 3% on daily bars).
+- It spans at least 15 bars, and the width at the first touch (the pattern height) is at least 2.5 ATR and at least a minimum share of price (0.5% on 5–30 minute bars, 1% on 1–4 hour bars, 3% on daily bars, 6% on weekly bars).
 
-Following the textbook direction, SIGLENS computes the measured target as the support line minus the pattern height, and the conservative target as the support line minus half the height. This is a calculation rule, not a direction forecast. A target is the price reached if price moves another pattern height; it is a reference drawn from past cases, not a promise. Only about half of past cases actually got that far. The invalidation level (the price at which the pattern counts as broken) is the last high that touched the upper line. A close above it breaks the bearish pattern.
+Following the textbook direction, SIGLENS computes the measured target as the support line minus the pattern height, and the conservative target as the support line minus half the height. This is a calculation rule, not a direction forecast. A target is the price reached if price moves another pattern height; it is a reference drawn from past cases, not a promise. In Bulkowski's figures, only about half of the cases got that far. The invalidation level (the price at which the pattern counts as broken) is the last high that touched the upper line. A close above it breaks the bearish pattern.
 
 If a close breaks the support by more than 0.25 ATR and the latest close is back inside the triangle, SIGLENS marks it as a "failed breakout."
 

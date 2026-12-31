@@ -1,6 +1,6 @@
 ---
 title: "Stochastic Oscillator"
-aliases: [Stochastic, Stochastic Oscillator, Slow Stochastic, "%K %D", Stochastics]
+aliases: [Stochastic, Stochastic Oscillator, Slow Stochastic, "%K", "%D", Stochastics]
 summary: "A momentum indicator showing, from 0 to 100, where the current close sits within the recent high-low range."
 seoTitle: "How to Read the Stochastic: %K/%D Crosses and 80/20"
 seoDescription: How the stochastic oscillator is calculated, its 80 and 20 levels, how to read %K/%D crosses and divergences, and when overbought and oversold readings mislead in a trend.
@@ -31,11 +31,11 @@ SIGLENS checks whether the last bar's close is pinned to the top or the bottom o
 
 - It uses the standard (14, 3, 3) setting.
 - It marks the last bar's slow %K at 80 or above as overbought and at 20 or below as oversold.
-- In a sideways market with no clear direction, where [ADX](/guide/indicators/adx) (a measure of trend strength) is below 20, it treats signals as more reliable.
-- In a trending market with ADX above 25, it allows that signals can lag price.
-- It takes timing from the Stochastic and medium-term direction from [MACD](/guide/indicators/macd), and gives weight to a cross when both point the same way.
+- In a sideways market with no clear direction, where [ADX](/guide/indicators/adx) (a measure of trend strength) is below 20, it reads an extreme as a stretch that may come back toward the middle of the range.
+- In a trending market with ADX above 25, only readings in the direction of the trend matter. Oversold in an uptrend is read as a pullback, and overbought in an uptrend as strength.
+- It also looks at whether %K is above or below %D now. %K on top in the oversold zone means the push down is easing; %K below in the overbought zone means the push up is easing. The moment the two lines cross is not flagged as a signal.
 
-[Williams %R](/guide/indicators/williams-r) is the same calculation as the raw %K before smoothing, just on a different scale, so it carries the same information. Reading both does not make a signal twice as trustworthy. But the Stochastic SIGLENS shows is slow %K, smoothed once, so comparing which one reaches an extreme first can be a hint. If the unsmoothed %R reaches an extreme first and slow %K follows, a turning point may be close.
+[Williams %R](/guide/indicators/williams-r) is the same calculation as the raw %K before smoothing, just on a different scale, so it carries the same information. Reading both does not make a signal twice as trustworthy. The Stochastic SIGLENS shows is slow %K, smoothed once, so the two move a little differently, but they count as one piece of evidence.
 
 ## Watch out for
 

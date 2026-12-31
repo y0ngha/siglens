@@ -39,13 +39,13 @@ SIGLENS first uses ADX to tell whether the market is trending at all. Direction 
 - ADX(14) at or above 25: read as a trending market.
 - ADX below 20: read as a weak-trend market.
 - Between 20 and 25: not called either way.
-- High zones such as 40 and 60, plus the slope of ADX: used to gauge how strong the trend is and whether force is building or fading.
+- High zones such as 40 and 60: used to gauge how strong the trend is. Only the level of the latest ADX is read; whether it is rising or falling is not judged.
 - A DMI crossover, where +DI and -DI cross: counts as a signal only when ADX on the crossover bar is at least 20.
 
 When read alongside other indicators:
 
-- ADX above 25 with price above a mid-term moving average (SIGLENS uses the 60-bar EMA): the uptrend is confirmed by both trend strength and the moving average.
-- ADX above 25 with RSI overbought (the zone where price is seen as having risen too far): because the market is trending, this is read as the trend continuing rather than reversing.
+- ADX above 25, +DI above -DI, and price above a mid-term moving average (SIGLENS uses the 60-bar EMA): strength, direction and the moving average all point to an uptrend.
+- ADX above 25 with RSI overbought (the zone where price is seen as having risen too far): if +DI is on top, this is read as the strength of the trend rather than a reversal. If -DI is on top, it is read as a bounce against a falling trend.
 - ADX below 20: [MACD](/guide/indicators/macd) crossovers produce many small false signals, so they get less trust.
 
 ## Watch out for

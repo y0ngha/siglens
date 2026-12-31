@@ -9,7 +9,7 @@ faq:
   - q: "What are the default Supertrend settings?"
     a: "ATR period 10 and multiplier 3.0 are the standard. They suit daily-chart swing trading, and SIGLENS uses them."
   - q: "When is a Supertrend signal confirmed?"
-    a: "After the bar closes. A line cross while the bar is still in progress is not treated as a signal, and a confirmed signal does not change later."
+    a: "After the bar closes. A flip that appears while the bar is still in progress can be undone before the close, and a confirmed signal does not change later."
 ---
 
 ## How it's calculated
@@ -33,9 +33,9 @@ SIGLENS looks for the bar where the line has just jumped to the other side of pr
 - Setting: the standard ATR period 10 and multiplier 3.0.
 - Direction: the line below price means an uptrend, above means a downtrend.
 - Reversal signal: marked when the close crosses the line, the line moves to the other side, and that flip happened within the last 3 bars.
-- Trend strength: a narrowing gap between the line and price is read as the trend dulling and a turn getting close.
+- Distance to the line: price far from the line has room before a flip, and price close to it is near one. The distance is read against [ATR](/guide/indicators/atr).
 - Filtering sideways markets: it also checks whether [ADX](/guide/indicators/adx), which measures trend strength, is above 25.
-- Volume: reversals on days with above-average volume get more weight.
+- Volume: when the flip came on the last finished bar, whether that bar's volume was above its 20-bar average is checked too.
 
 ## Watch out for
 

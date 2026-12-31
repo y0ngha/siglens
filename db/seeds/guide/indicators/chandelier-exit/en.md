@@ -1,6 +1,6 @@
 ---
 title: Chandelier Exit
-aliases: [Chandelier Stop, Chandelier Exit indicator, ATR trailing stop]
+aliases: [Chandelier Stop, Chandelier Exit indicator, ATR trailing stop, Trailing Stop]
 summary: A trailing stop (a stop-loss that moves up as price rises) set 3 times ATR below the recent high. It manages an open position and is not an entry signal.
 seoTitle: Chandelier Exit Meaning and Trailing Stop
 seoDescription: The Chandelier Exit is the 22-bar high minus three times ATR. Learn how to read its trend-change marks and why it shouldn't be used as an entry signal.
@@ -40,9 +40,9 @@ SIGLENS flags the moment the trend direction has just flipped. It doesn't flag a
 - Stop lines: both stop lines are calculated on every bar from the last 22 bars' high and low and 3 times ATR(22).
 - Up to down: while reading the trend as up, a close below the long stop switches it to down.
 - Down to up: while reading it as down, a close above the short stop switches it to up.
-- Flip marker: flagged only when this switch happened within the last 3 bars.
+- Flip marker: flagged only when this switch happened on the last bar.
 
-When SIGLENS tested these flips as entry signals, returns after the flip did not clearly improve. That is the expected result for a line that trails behind ATR, and it means the indicator wasn't built for entries in the first place. So it is read only as an exit line and a reference for trend phase.
+There is no confirmed evidence that returns improve after a flip. The line trails behind price by a multiple of ATR, so it reacts late, and it was never built for entries. So SIGLENS reads it only as an exit line and a reference for trend phase.
 
 Whether the stop distance is wide or narrow for current volatility is checked alongside ATR or other volatility indicators. Whether a flip marker is a real trend change or noise inside a range is judged with trend-phase indicators.
 

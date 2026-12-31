@@ -45,13 +45,13 @@ SIGLENS catches the moment %B reaches a band edge and turns back inside. While %
 
 There are several thresholds because each does a different job. 0.95 and 0.05 catch the turn back from the edge, 0.80 and 0.20 separate a trend that keeps hugging the edge, and the 0.98 and 0.02 in the [Bollinger Bands](/guide/indicators/bollinger-bands) article are a stricter check of whether price is pressed against a band on daily bars.
 
-SIGLENS checked this on two years of data for 10 large US stocks. On daily bars, after %B came down below 0.95, price tended to drift lower on average over the next 5 to 10 bars. The downward tendency was small, and the upward side after %B rose back above 0.05 was not even that clear. So SIGLENS puts less weight on the upward signal, and uses neither alone without a confirming indicator.
+SIGLENS checked this on daily bars of 65 US and Korean stocks from 2018 to 2026. Neither the drop below 0.95 nor the rise above 0.05 was followed by a better move than comparison dates after 1, 5, 10 or 20 bars. So a crossing is read only as a description of where price sits now, and neither one is used alone.
 
-For confirmation, SIGLENS adds money-flow indicators such as [MFI](/guide/indicators/mfi), volume, and reversal candles, rather than RSI or MACD, which measure the same momentum (the force behind a move) again. An extreme %B inside a squeeze, where BandWidth is narrow, is more likely the start of rising volatility than a pullback. So crossings carry more weight when BandWidth is normal or wide.
+For confirmation, SIGLENS looks at evidence that measures something else, such as volume or reversal candles, rather than indicators like RSI that measure the same stretch again. Only the current BandWidth value is read, so it is not enough to call a squeeze. A squeeze is mentioned only when [Squeeze Momentum](/guide/indicators/squeeze-momentum) or a [Bollinger Bands](/guide/indicators/bollinger-bands) squeeze signal shows one.
 
 ## Watch out for
 
 - Bollinger himself said that touching a band is just a touch, not a signal. SIGLENS doesn't decide on a %B crossing alone without confirmation either.
-- The tendency above is for a short horizon of about 5 to 10 bars on daily charts. There is no evidence that it holds on minute charts or over several weeks.
+- The check above was done on daily bars. Minute and weekly bars were not measured.
 - In a clear trend, %B stays at the extreme for a long time, so reading it against the trend is easy to get wrong.
 - BandWidth tells you only that volatility is growing. Direction has to be judged separately.

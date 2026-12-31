@@ -43,9 +43,9 @@ SIGLENS colors every bar and points out the moments when a direction is blocked 
 - Calculation: each bar's color comes from the 13-bar EMA and the MACD (12, 26, 9) histogram.
 - When it is flagged: when the last bar is green or red (a state that blocks one direction), or when the color changed from the previous bar (the blocked direction has changed).
 
-When SIGLENS checked later returns from the colors alone, there was no clear difference. That is an expected result, because a prohibition rule is not a tool that earns money by itself. It is a tool attached to another trading method to filter out trades against the trend. So SIGLENS uses this indicator as a filter that permits a direction, not as a buy or sell signal.
+There is no confirmed evidence that the colors alone improve later returns, and SIGLENS has not measured how much the filter improves results when added to another method. A prohibition rule was never a tool that earns money by itself. So SIGLENS uses it only to point out when something runs against the current short-term flow, not as a buy or sell signal.
 
-For example, when daily [Bollinger %B](/guide/indicators/bollinger-percent-b) says "price has risen too far and a pullback may come," that signal is ignored if the impulse is green and accepted only when it is red or blue. The clearer the trend in a market, the more costly trades against the trend tend to be, so this filter is more useful there.
+For example, if another method points to a rise but the bar is red, SIGLENS notes that it runs against the short-term flow. It does not cancel that view. The wider trend is read alongside: red inside an uptrend is a pullback, and green inside a downtrend is a rebound.
 
 ## Watch out for
 

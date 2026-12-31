@@ -29,13 +29,13 @@ Instead of restarting every day, you can also pick an important day, such as an 
 
 ## How SIGLENS detects it
 
-SIGLENS looks at whether price is above or below today's VWAP, whether it is hovering near it, and whether it crosses VWAP with volume behind it. VWAP restarts from the open of every trading day. Dates are split on Coordinated Universal Time (UTC), but the US and Korean regular sessions both fall within that one day.
+SIGLENS looks at whether price is above or below today's VWAP on intraday charts, and how far away it is. The moment price crosses VWAP is not flagged as a signal. VWAP restarts from the open of every trading day. Dates are split on Coordinated Universal Time (UTC), but the US and Korean regular sessions both fall within that one day.
 
-- On an intraday chart, when price is 1× [ATR](/guide/indicators/atr) (the average size of recent bars' moves) or more away from VWAP, SIGLENS flags it as worth watching. The 1 to 2% figure above is a common rule of thumb; SIGLENS uses this ATR yardstick instead of a percentage.
+- On 5-minute to 1-hour charts, when price is 1× [ATR](/guide/indicators/atr) (the average size of recent bars' moves) or more away from VWAP, SIGLENS flags it as worth watching. It does not do this on 4-hour charts, where a stock's trading day has only about two bars. The 1 to 2% figure above is a common rule of thumb; SIGLENS uses this ATR yardstick instead of a percentage.
 - On a daily chart it does not check this distance, because one bar is one day and VWAP equals that day's (high + low + close) ÷ 3.
-- When VWAP sits near the POC (the price where the most volume traded) of the [volume profile](/guide/indicators/volume-profile), the volume-weighted average price and the most-traded price point to the same place, so support or resistance there is considered stronger.
+- When VWAP sits near the POC (the price where the most volume traded) of the [volume profile](/guide/indicators/volume-profile), the volume-weighted average price and the most-traded price sit at about the same place, and SIGLENS notes that. It does not treat support or resistance there as stronger because they overlap.
 
-SIGLENS also considers pairing VWAP for the broad direction with [Stochastic RSI](/guide/indicators/stochastic-rsi) for short-term timing within it.
+VWAP is a reference line for a single day, so the broad direction is checked separately with trend indicators, not with VWAP.
 
 ## Watch out for
 

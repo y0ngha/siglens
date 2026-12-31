@@ -33,7 +33,7 @@ SIGLENS connects clear highs and lows (swings: turning points where price revers
 - There must be at least 5 touches in total, with at least 3 on one line. A swing within 0.35 times ATR of a line counts as a touch.
 - No bar may poke out past a line by more than 0.25 times ATR.
 - It must last at least 15 bars.
-- The width at the last touch must be at least 2.5 times ATR and at least a set share of price (0.5% on 5- to 30-minute bars, 1% on 1- to 4-hour bars, 3% on daily bars). Because the pattern keeps widening, height is measured at the last touch.
+- The width at the last touch must be at least 2.5 times ATR and at least a set share of price (0.5% on 5- to 30-minute bars, 1% on 1- to 4-hour bars, 3% on daily bars, 6% on weekly bars). Because the pattern keeps widening, height is measured at the last touch.
 
 SIGLENS does not label tops and bottoms separately; direction comes from the trend over the 20 bars before the pattern. The side toward which the close moved at least 2 times ATR in that span sets the direction; with no such trend, SIGLENS sets neither a direction nor a target. SIGLENS assumes the prior trend's direction, but keeps in mind that the tabulation found more upward breakouts.
 

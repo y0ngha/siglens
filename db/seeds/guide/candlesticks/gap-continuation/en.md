@@ -19,7 +19,7 @@ A bar goes against the trend but fails to reverse it. A gap is a stretch where t
 - Upside Tasuki gap: three bars. The first is bullish; the second is a bullish bar that gaps up above the first bar's high; the third is a bearish bar that opens inside the second body and closes inside the gap. The third bar does not fill the whole gap.
 - Downside Tasuki gap: also three bars. The first is bearish; the second is a bearish bar that gaps down below the first bar's low; the third is a bullish bar that closes inside the gap.
 - On neck: a long bearish bar followed by a bullish bar that opens below the prior low and closes near that low.
-- In neck: a long bearish bar followed by a bullish bar that opens below the prior low and closes slightly above it, no more than 5% above the prior close.
+- In neck: a long bearish bar followed by a bullish bar that opens below the prior low and closes slightly above it, and at most a little way into the prior body.
 
 ## What it tells you
 
@@ -27,11 +27,11 @@ A rebound or pullback was blocked at the gap or the prior low. Textbooks read th
 
 ## How SIGLENS detects it
 
-SIGLENS checks only bar shape, not the preceding trend. All four are classified as neutral, with no set direction.
+SIGLENS looks at bar shape and the move before it: over the 10 bars before the pattern, the close must have moved by at least one [ATR](/guide/indicators/atr) (the average range of recent bars), down for the downside tasuki, on neck and in neck and up for the upside tasuki. All four are classified as neutral, with no set direction.
 
 - Upside Tasuki gap: the second bullish bar's low must be above the first bullish bar's high, so there is a gap. The third, bearish bar opens below the second close, and its close must stay above the first bar's high, so the gap is not fully filled. The downside version is the mirror image.
-- On neck: the first bearish bar has a long body, at least 60% of its own high-to-low range. The next bullish bar opens below the first bar's low and closes within 0.2% of that low.
-- In neck: same conditions, but the bullish bar closes above the first bar's low and no more than 5% above the first bar's close.
+- On neck: the first bearish bar has a long body, at least 60% of its own high-to-low range. The next bullish bar opens below the first bar's low and closes almost at that low: within the smaller of 0.2% of price and 0.1 times ATR. The first bar's body must be at least 0.25 times ATR.
+- In neck: same conditions, but the bullish bar closes above the first bar's low and goes no more than a quarter of the way into the first bar's body.
 
 In the data of Thomas Bulkowski, who counted what price actually did after each pattern across decades of US stock charts and published the results in books, these shapes did not lean much either way:
 

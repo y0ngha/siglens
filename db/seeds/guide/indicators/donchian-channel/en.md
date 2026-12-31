@@ -35,13 +35,13 @@ SIGLENS watches whether price has reached the very top or bottom of the last 20 
 - Reached: the current price has touched the upper or lower line
 - Near: the current price is within 5% of the channel width of the upper or lower line
 
-Because the current bar is part of the channel, touching the upper line means the current bar has set a new 20-bar high. So in this calculation the close can never sit above the upper line; touching it is the new-high breakout. The "close above the upper line" described earlier assumes a channel drawn from the previous 20 bars, without the current one. Such a spot is read as a breakout candidate, and in a sideways market also as a resistance or support candidate.
+Because the current bar is part of the channel, touching the upper line means the current bar has set a new 20-bar high. So in this calculation the close can never sit above the upper line. Whether it is a breakout is checked separately: the close has to be above the highest high of the previous 20 bars, without the current one. The "close above the upper line" described earlier assumes a channel drawn from the previous 20 bars, without the current one. Such a spot is read as a breakout candidate, and in a sideways market also as a resistance or support candidate.
 
 To check whether it is a real breakout, it looks at combinations like these.
 
-- Breakout together with rising ATR: the trend is likely starting. If ATR stays flat, it is often a false breakout.
+- Breakout together with rising ATR: the range is expanding with the move. If ATR is flat or falling, there is no expansion behind the breakout.
 - [ADX](/guide/indicators/adx), which measures trend strength, above 25 at the breakout: already in a trend, and the breakout is acceleration. Below 20: the breakout came in a sideways market and needs more confirmation.
-- [OBV](/guide/indicators/obv) at a new high in the breakout direction, or the MACD histogram growing: volume and momentum (the force behind the move) point the same way.
+- Volume above its 20-bar average: the breakout comes with more trading than usual.
 
 ## Watch out for
 

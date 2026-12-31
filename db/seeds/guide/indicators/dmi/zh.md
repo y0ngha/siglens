@@ -1,6 +1,6 @@
 ---
 title: DMI
-aliases: [动向指标, 趋向指标, Directional Movement Index, +DI -DI]
+aliases: [动向指标, 趋向指标, Directional Movement Index, '+DI', '-DI']
 summary: 通过比较买方力量（+DI）与卖方力量（-DI）两条线，显示趋势方向和强弱对比的指标。
 seoTitle: DMI指标怎么看，+DI与-DI交叉
 seoDescription: DMI中的+DI和-DI是什么，如何以ADX 20为标准过滤两线交叉，以及为什么震荡行情里杂讯信号多。
