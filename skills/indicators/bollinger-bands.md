@@ -1,9 +1,9 @@
 ---
 name: Bollinger Bands Signal Guide
-description: 볼린저 밴드(20,2) 신호 해석 가이드. 스퀴즈, 밴드 워크, 브레이크아웃, 평균 회귀
+description: 볼린저 밴드(20,2) 신호 해석 가이드. 밴드 위치, 밴드 워크, 스퀴즈 판정 기준, 평균 회귀
 type: indicator_guide
 indicators: ['bollinger']
-confidence_weight: 0.85
+confidence_weight: 0.75
 usage_roles: [signal, confirmation, measurement]
 computed_card: bollinger
 gating:
@@ -12,9 +12,9 @@ gating:
   state:
     feature: bollinger
     predicate: pctB
-token_cost: 522
-digest_hash: "c9c823c4"
-digest_text_hash: "36797b9f"
+token_cost: 438
+digest_hash: "d565d59d"
+digest_text_hash: "073a8833"
 ---
 
 ## Overview
@@ -31,66 +31,56 @@ Bollinger Bands consist of a middle band (20-period SMA) and an upper and lower 
 
 ### Bollinger Squeeze (Contraction)
 
-- When the bands narrow significantly (low bandwidth), volatility has compressed and energy is building. A squeeze does not predict direction — it signals an imminent breakout in either direction.
-- To identify the breakout direction, use complementary indicators: MACD trend, ADX directionality, or recent price structure (higher lows vs. lower highs).
-- A squeeze followed by a high-volume breakout above the upper band is a strong bullish trend initiation signal. The same below the lower band is strongly bearish.
+- A squeeze is a BandWidth low against its own history (Bollinger's convention is roughly a six-month low). It does not predict direction.
+- The prompt prints one BandWidth value, so it cannot show a squeeze. The model calls a squeeze only when the `Squeeze Momentum` line says `squeeze ON` or a `bollinger_squeeze_*` signal is listed.
+- This guide is injected on %B extremes, so a mid-band squeeze does not bring it into the prompt.
 
-### Middle Band Crossover
+### Middle Band
 
-- Price closing above the middle band (20 SMA) from below: early bullish momentum shift — potential uptrend beginning.
-- Price closing below the middle band from above: early bearish momentum shift.
+- Price above the middle band (20 SMA): above the 20-bar average. Below: under it. The prompt shows the side, not when price crossed.
 
 ### Band Walk (Trend Continuation)
 
-- Price closing consistently outside or at the upper band for 3 or more consecutive bars: a strong trend is in progress — mean reversion strategies are inappropriate.
-- Band walk on the lower band for 3 or more consecutive bars: a strong downtrend is in progress.
+- In a trend, price can keep closing at or outside the band on the trend side. Mean-reversion readings do not fit there.
+- Only the latest bands are printed, so the number of bars spent on the band cannot be stated.
 
 ### Mean Reversion (Range Context)
 
-- In a sideways or low-ADX environment: price reaching the upper band signals a potential pullback toward the middle; price reaching the lower band signals a potential bounce.
-- Mean reversion trades are most reliable when RSI confirms overbought (> 70) or oversold (< 30) at the same time as band touch.
+- In a sideways or low-ADX market, the upper band leaves room back toward the middle and the lower band leaves room for a bounce.
+- An RSI extreme at the same time describes the same stretch rather than adding separate proof.
 
 ## Recommended Combinations
 
-- Bollinger Bands + RSI: RSI < 30 near lower band = mean reversion buy candidate; RSI > 70 near upper band = potential mean reversion sell in ranging markets.
-- Bollinger Bands + MACD/ADX: Determine trend regime first. If ADX > 25 and MACD is trending, band touches are continuation signals — not reversals.
+- Bollinger Bands + ADX/DMI: determine the trend regime first. In a trend, touches on the trend side are part of the trend, not reversals.
+- Bollinger Bands + RSI: both describe how stretched price is; mention them together, not as independent confirmations.
 - Bollinger Bands + Volume Profile: When price bounces from the lower band near a Volume Profile POC level, the lower band and the POC sit at about the same price; mention it as an observation.
 
 ## Caveats
 
-- Never interpret an upper band touch as an automatic sell signal. In trending conditions, this is precisely where a trend continuation trade would be placed.
-- Bollinger squeeze predicts volatility expansion, not direction. Always identify the likely direction with a trend filter before trading a squeeze breakout.
-- The standard (20, 2) settings are the usual reference. On shorter bar timeframes, narrower periods like (10, 2.0) increase sensitivity but also noise.
+- Never interpret an upper band touch as an automatic sell signal.
+- Measured on daily bars (55 U.S. + 10 Korean symbols pooled, 2018–2026): a close above the upper band and a bounce off the lower band showed no edge over matched dates at 1, 5, 10 or 20 bars; not measured on other timeframes.
+- A squeeze predicts volatility expansion, not direction.
+- The (20, 2) settings are fixed by the engine.
 
 <!-- PROMPT_DIGEST:START -->
 ### Bollinger Bands Signal Guide
-- Middle = 20-period SMA; upper/lower = ±2 standard deviations. Widen in high vol, contract in low vol.
+- Middle = 20-bar SMA; upper/lower = ±2 standard deviations. Wider in high volatility, narrower in low.
+- Only the latest bands and one BandWidth figure are printed. This guide appears when %B sits at a band extreme.
 
-Band touch / position:
-- Touch/exceed UPPER: statistically high. Ranging = potential overbought; strong uptrend = "walk the band" = trend continuation, NOT a sell.
-- Touch/below LOWER: statistically low. Ranging = potential oversold; strong downtrend = band-walk on the lower side.
-- Band touches are context-dependent, not absolute entry/exit triggers.
+Band touch / position (`- Bollinger: price position`):
+- At or above UPPER: high relative to the last 20 bars. In a range, stretched; in an uptrend, price can walk the band, so a touch is not a sell signal by itself.
+- At or below LOWER: low relative to the last 20 bars. In a range, stretched; in a downtrend, price can walk down the band.
+- Only the latest bands are printed, so do not state how many bars price has walked a band.
 
-Squeeze (contraction):
-- Narrow bands (low bandwidth) = compressed volatility, energy building — imminent breakout in EITHER direction (no direction implied).
-- Find direction via MACD trend / ADX directionality / price structure (higher lows vs lower highs).
-- Squeeze + high-volume breakout above upper = strong bullish initiation; below lower = strongly bearish.
+Squeeze: one BandWidth value cannot show a squeeze. Call a squeeze only when the `Squeeze Momentum` line says `squeeze ON` or a `bollinger_squeeze_*` signal is listed; it gives no direction by itself.
 
-Middle band crossover:
-- Close above 20 SMA from below = early bullish shift (potential uptrend beginning); below from above = early bearish shift.
+Middle band: price above it = above the 20-bar average, below = under it. State the side; do not say it just crossed.
 
-Band walk (continuation):
-- Close outside/at UPPER band ≥3 consecutive bars = strong uptrend, mean-reversion inappropriate.
-- LOWER band ≥3 consecutive bars = strong downtrend.
+Reading order: settle the regime FIRST (ADX, +DI/-DI, `### Trend (computed)`).
+- Trending: a touch on the trend side is part of the trend, not a reversal.
+- Ranging (ADX<20): upper band = room back toward the middle; lower band = room for a bounce toward the middle.
+- + RSI: `RSI zone` overbought/oversold at the same band describes the same stretch; it is not separate proof.
+- + Volume Profile: lower band near a printed POC = both at about the same price (an observation).
 
-Mean reversion (sideways / low-ADX):
-- Upper band = potential pullback toward middle; lower band = potential bounce.
-- Most reliable when RSI confirms overbought (>70) or oversold (<30) at the same time as band touch.
-
-Combinations:
-- + RSI: RSI<30 near lower band = mean-reversion buy candidate; RSI>70 near upper = mean-reversion sell in ranging markets.
-- + MACD/ADX: determine regime FIRST; if ADX>25 and MACD trending, band touches are continuation signals not reversals.
-- + Volume Profile: bounce from lower band near a POC level = lower band and POC at about the same price (an observation).
-
-Caveats: never auto-sell on an upper band touch (that's precisely a trend-continuation entry zone); squeeze predicts vol expansion not direction — identify direction with a trend filter first; (20,2) is the standard reference; narrower (10,2.0) on short bar timeframes raises sensitivity and noise.
+Measured on daily bars (55 U.S. + 10 Korean symbols pooled, 2018–2026): a close above the upper band and a bounce off the lower band showed no edge over matched dates at 1, 5, 10 or 20 bars; not measured on other timeframes. Describe them; do not call them reliable.
 <!-- PROMPT_DIGEST:END -->

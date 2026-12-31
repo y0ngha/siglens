@@ -9,9 +9,9 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [bullish_counterattack_line, bearish_counterattack_line, bullish_belt_hold, bearish_belt_hold]
-token_cost: 322
-digest_hash: "9f1eb2d4"
-digest_text_hash: "637ac799"
+token_cost: 409
+digest_hash: "dd251964"
+digest_text_hash: "3dd3bb27"
 ---
 
 ## Overview
@@ -21,8 +21,7 @@ digest_text_hash: "637ac799"
 - **Bullish Counterattack Line** (two candles): tall bearish candle → tall bullish candle closing at (nearly) the same price as the prior close.
 - **Bearish Counterattack Line** (two candles): tall bullish candle → tall bearish candle closing at (nearly) the same price as the prior close.
 
-Bulkowski catalogs counterattack lines under their other name, **meeting lines**. The core detector checks
-shape only (0.2% close tolerance for counterattack), not the prior trend.
+Bulkowski catalogs counterattack lines under their other name, **meeting lines**. The core detector requires a prior move in the direction the pattern needs — at least 1 ATR over the 10 bars before its first bar — and the prompt's pattern line states that move. It is a short-term move only, so the larger trend must still be judged from the chart (MA/EMA stack, swing structure). A counterattack close must match the prior close within 0.2% of price, which is loose on short intraday bars.
 
 ## Literature (Bulkowski, not measured by SIGLENS)
 
@@ -41,6 +40,7 @@ shape only (0.2% close tolerance for counterattack), not the prior trend.
 ## Caveats
 
 - Belt holds are common single candles; do not call a trend change from one.
+- Counterattack: in gapless markets (crypto, most intraday bars) this shape rests on tiny open/close differences — treat a detection there as weak.
 - Never derive a price target from the candles; defer levels to Market Reference / support-resistance.
 
 ## AI Analysis Instructions
@@ -48,8 +48,9 @@ shape only (0.2% close tolerance for counterattack), not the prior trend.
 <!-- PROMPT_DIGEST:START -->
 Counterattack / Belt Hold Guide
 - Interpret only if a counterattack_line or belt_hold label is listed in the detected-pattern section.
-- Belt Hold: one tall candle opening at its extreme (bullish opens at the low, bearish at the high). Counterattack: tall candle → tall opposite candle closing at ~the same price (Bulkowski's "meeting lines"). The detector checks shape only — verify the prior trend yourself.
-- Bulkowski's study (literature, US stocks; not measured by SIGLENS, so describe it in words: never quote its percentages, call them a probability or restate them as a ratio such as 50% or 반반): both Belt Holds reversed in most of his cases but performed below average — reverse often, move little. Both Counterattacks showed no reliable direction in his study (no usable edge either way), yet ranked among his better performers once price broke out. Weight 0.4 (weakest label; near random — needs confirmation).
+- Belt Hold: one tall candle opening at its extreme (bullish opens at the low, bearish at the high). Counterattack: tall candle → tall opposite candle closing at ~the same price (Bulkowski's "meeting lines"). The detector already requires the prior move (at least 1 ATR over the 10 bars before the pattern) and the pattern's line states it: quote that move. It is a short-term move only; judge the larger trend yourself (MA/EMA stack, swing structure).
+- Bulkowski's study (literature, US stocks; not measured by SIGLENS, so describe it in words: never quote its percentages, call them a probability or restate them as a ratio such as 50% or 반반): both Belt Holds reversed in most of his cases but performed below average — reverse often, move little. Both Counterattacks showed no reliable direction in his study (no usable edge either way), yet ranked among his better performers once price broke out.
 - Belt Hold: short-lived turn; stronger when taller than recent candles and at S/R. Counterattack: direction random, but trends once it breaks; for the bearish version Bulkowski's confirmation is a lower next close.
+- Counterattack: in gapless markets (crypto, most intraday bars) this shape rests on tiny open/close differences — treat a detection there as weak. The two closes match within 0.2% of price, which can exceed a short intraday bar.
 - Weak in sideways ranges (ADX < 20). Never call a trend change from one candle; never derive a target — cite levels only from Market Reference / S/R.
 <!-- PROMPT_DIGEST:END -->

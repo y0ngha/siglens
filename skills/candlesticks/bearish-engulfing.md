@@ -9,9 +9,9 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [bearish_engulfing]
-token_cost: 340
-digest_hash: "b3aca5c5"
-digest_text_hash: "e36ad1ed"
+token_cost: 371
+digest_hash: "63b87a37"
+digest_text_hash: "003cf2bd"
 ---
 
 ## Overview
@@ -19,8 +19,7 @@ digest_text_hash: "e36ad1ed"
 Two candles. The first is bullish; the second is bearish and its **body** opens at or above the prior
 close and closes at or below the prior open, so the second body covers the first. Shadows are ignored.
 
-The textbook pattern requires a preceding uptrend. The core detector checks the two-candle shape only —
-it does not check the trend — so the prior advance must be verified from the chart.
+The textbook pattern requires a preceding uptrend. The core detector requires a prior move in the direction the pattern needs — at least 1 ATR over the 10 bars before its first bar — and the prompt's pattern line states that move. It is a short-term move only, so the larger trend must still be judged from the chart (MA/EMA stack, swing structure).
 
 ## Literature (Bulkowski, not measured by SIGLENS)
 
@@ -48,8 +47,8 @@ it does not check the trend — so the prior advance must be verified from the c
 <!-- PROMPT_DIGEST:START -->
 Bearish Engulfing Guide
 - Interpret only if bearish_engulfing is listed in the detected-pattern section.
-- Shape: bullish candle, then a bearish candle whose BODY opens ≥ prior close and closes ≤ prior open (ignore wicks). The detector checks shape only — verify the preceding advance yourself (EMA20 slope, higher swing highs).
-- Bulkowski's study (literature, US stocks; not measured by SIGLENS, so describe it in words: never quote its percentages, call them a probability or restate them as a ratio such as 50% or 반반): it reversed down in a large majority of his cases, yet ranked among his weakest performers because failed (upward) breakouts perform worst of all candles. S&C V.29:11 ("Eight Best-Performing Candles"): after a downward breakout the average 10-day drop was larger in bear markets than in bull markets. Weight 0.75.
+- Shape: bullish candle, then a bearish candle whose BODY opens ≥ prior close and closes ≤ prior open (ignore wicks). The detector already requires the prior move (at least 1 ATR over the 10 bars before the pattern) and the pattern's line states it: quote that move. It is a short-term move only; judge the larger trend yourself (MA/EMA stack, swing structure).
+- Bulkowski's study (literature, US stocks; not measured by SIGLENS, so describe it in words: never quote its percentages, call them a probability or restate them as a ratio such as 50% or 반반): it reversed down in a large majority of his cases, yet ranked among his weakest performers because failed (upward) breakouts perform worst of all candles. S&C V.29:11 ("Eight Best-Performing Candles"): after a downward breakout the average 10-day drop was larger in bear markets than in bull markets.
 - Stronger: clear prior uptrend; 2nd body taller than recent candles; above-average 2nd-candle volume; RSI overbought / upper Bollinger touch; near resistance. Weak: sideways range (ADX < 20) → say "sideways range: engulfing reliability is low".
 - Confirmation = a later close below the pattern's low. A close above the pattern's high voids the bearish read.
 - Gapless markets (crypto) form it more easily — require extra confirmation.

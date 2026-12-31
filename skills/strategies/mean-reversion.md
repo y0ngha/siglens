@@ -11,9 +11,10 @@ gating:
   state:
     feature: williamsR
     predicate: level
-token_cost: 862
-digest_hash: "72c58363"
-digest_text_hash: "85ec1190"
+  timeframes: [1Day]
+token_cost: 944
+digest_hash: "7381e10f"
+digest_text_hash: "27038f79"
 ---
 
 ## Overview
@@ -30,7 +31,7 @@ This skill replaces an earlier version (range-bound Bollinger + RSI(14) + ADX < 
 
 ## The Measured Setup (measured on daily bars only)
 
-When `## Deterministic Metrics` carries a `### Short-term sell-off check (computed, 1Day bars)` block (printed when the bars are daily and 200+ are loaded), it already states this reading, its inputs and the measured base rate — cite that block and do not classify again. Otherwise all three inputs are printed in the prompt — cite them, never recompute:
+When `## Deterministic Metrics` carries a `### Short-term sell-off check (computed, 1Day bars)` block (printed on every daily chart), it already states this reading, its inputs and the measured base rate — cite that block and do not classify again. With fewer than 200 daily bars the block reads `Not measurable` and `MA(200)` is `N/A`: the setup cannot be judged. The inputs it uses:
 
 | Condition | Where to read it | Setup value |
 |---|---|---|
@@ -85,27 +86,28 @@ Each of these was measured on the same data and **did not** hold up. Do not use 
 ## Where It Does Not Apply
 
 - **Below MA(200).** Short-term sell-offs below the 200-day average also bounced on average, but their 10-day losses worse than -10% were more frequent in almost every period — 8.8% of cases vs 3.3% pooled, 1.3–2.8× by period (16.5% vs 9.0% in 2007–09), and siglens-trader's portfolio test found adding them raised returns and maximum drawdown together. Describe such a reading as a higher-risk rebound candidate, never as this setup.
-- **Non-daily timeframes.** Nothing here was measured on intraday or weekly bars, and MA(200) on a 1-hour chart is a different object. siglens-trader measured 1-hour entries with tight exits at -0.25% to -0.30% per trade after costs. On non-daily charts, report the readings as context only and state that the measured setup used daily bars.
+- **Markets outside the measured set.** The figures were measured on U.S. large caps. `### Short-term sell-off check` prints a `Measured:` line only where the rate may be quoted at all: crypto and leveraged or inverse products get the values and the reading without one, and for Korean stocks and for funds the line itself says the figures were not measured on them. On crypto report the readings as context, quote no rate and keep `trend` neutral. For Korean stocks and for funds, repeat the scope sentence the `Measured:` line prints.
+- **Non-daily timeframes.** Nothing here was measured on intraday or weekly bars, and MA(200) on a 1-hour chart is a different object, so the guide is injected on daily charts only (`gating.timeframes`). siglens-trader measured 1-hour entries with tight exits at -0.25% to -0.30% per trade after costs.
 - **Information-driven drops.** A price rule cannot tell a noisy pullback from a repricing (earnings miss, guidance cut, regulatory shock). The big failures of this setup are those. When the prompt shows a fresh negative catalyst, say that the setup's history does not cover it.
 
 ---
 
 ## Confidence Weight Rationale
 
-confidence_weight: 0.8 — the only strategy skill whose rule was backtested end to end on the same inputs the prompt shows, across five market periods (2000–2026) and two independent data sources, with the same sign in every period. It is not higher because the edge is small per trade (tenths of a percent over baseline in most periods), it is relative rather than absolute in bear markets, and it is blind to news-driven drops.
+confidence_weight: 0.8 — for U.S. stocks on daily bars: the only strategy skill whose rule was backtested end to end on the same inputs the prompt shows, across five market periods (2000–2026) and two independent data sources, with the same sign in every period. It is not higher because the edge is small per trade (tenths of a percent over baseline in most periods), it is relative rather than absolute in bear markets, and it is blind to news-driven drops.
 
 ---
 
 ## AI Analysis Instructions
 
-Read the latest close against `MA(200)`, then `Williams %R(14)`, then `Connors RSI` and `MA(5)` — all from the indicator list already in the prompt; never compute them yourself. Classify the chart as exactly one of: setup met, near setup, not met, or not applicable (non-daily chart, or close at/below MA(200)).
+Read the latest close against `MA(200)`, then `Williams %R(14)`, then `Connors RSI` and `MA(5)` — all from the indicator list already in the prompt; never compute them yourself. Classify the chart as exactly one of: setup met, near setup, not met, or not applicable (crypto, leveraged or inverse products, or close at/below MA(200)).
 
 Return the summary in **this exact structured format** (one `**label**: value` pair per line):
 
 ```
 **추세 필터**: [종가 vs MA(200), 예: "종가 182.40이 MA200 165.10 위라 장기 상승 추세 안이에요" / "종가가 MA200 아래라 측정된 셋업 적용 범위 밖이에요"]
 **단기 과매도**: [Williams %R(14) 값과 해석, Connors RSI 보조, 예: "Williams %R -94로 14봉 저점 부근에서 마감했어요(측정 기준 -90 이하 충족). Connors RSI 8도 같은 방향이에요"]
-**셋업 판정**: [충족 / 근접(-80~-90) / 미충족 / 해당 없음(일봉 아님 또는 MA200 아래) 중 하나와 한 줄 근거]
+**셋업 판정**: [충족 / 근접(-80~-90) / 미충족 / 해당 없음(측정 대상이 아닌 자산 또는 MA200 아래) 중 하나와 한 줄 근거]
 **되돌림 기준**: [MA(5) 값, 예: "종가가 MA5 176.20 위로 마감하면 되돌림 완료로 보는 기준, 또는 약 10거래일"]
 **지표 합의와의 관계**: [컨플루언스와 신호가 약세여도 이 셋업에서는 정상 상태임을 설명하고, 컨플루언스 청산 규칙까지 충족이면 주의로 덧붙임, 예: "지표 합의는 약세예요. 이 셋업이 나오는 날의 전형적인 상태라 셋업을 무효화하지 않아요"]
 **상세 분석**: [셋업의 측정된 성격(상대 우위, 수일 호흡), 뉴스성 급락 여부, 하방 리스크를 포함한 상세 분석 문단]
@@ -116,12 +118,14 @@ Additional output rules:
 - A bearish indicator tally does not cancel a met setup; state both facts and explain the relationship. A met confluence exit rule is a caution to mention (historically weaker than other setup days, still above baseline), not a cancellation.
 - When the setup is met, describe it as a historically favourable short-term pullback reading, not as a certainty or an instruction; mention that in broad market sell-offs the edge was relative, not absolute.
 - On the overbought side (%R ≥ -20), say there is no measured sell edge; do not turn it into a bearish call.
-- Set the `trend` field: `bullish` only when the setup is met on a daily chart; `neutral` in every other case (near setup, not met, overbought, below MA(200), non-daily). This skill never sets `bearish`.
+- Quote a win share, a return or a baseline only when the sell-off block prints a `Measured:` line, and keep the scope that line states.
+- Set the `trend` field: `bullish` only when the setup is met on a stock or fund; `neutral` in every other case (near setup, not met, overbought, below MA(200), crypto, leveraged or inverse products). This skill never sets `bearish`.
 
 <!-- PROMPT_DIGEST:START -->
 평균 회귀 전략 (confidence_weight 0.8) — measured, daily only
-Setup = short-term sell-off inside a long-term uptrend. When the chart's bars are daily and 200+ are loaded, ## Deterministic Metrics prints a `### Short-term sell-off check (computed, 1Day bars)` block with the reading, its inputs and the measured base rate — cite that block and do not classify again. Without the block, read the setup from the indicator list (never recompute):
-1. Bars: daily (the measured timeframe). 2. Latest close ABOVE MA(200). 3. Williams %R(14) ≤ -90.
+SCOPE FIRST: the rates below were measured on U.S. large caps. Quote a rate only when the sell-off block prints a `Measured:` line, with the scope that line states. Crypto and leveraged or inverse products print none: report the readings as context, quote no rate from this guide, trend neutral. For Korean stocks and for funds, repeat the scope sentence the `Measured:` line prints.
+Setup = short-term sell-off inside a long-term uptrend. On every daily chart ## Deterministic Metrics prints a `### Short-term sell-off check (computed, 1Day bars)` block with the reading, its inputs and the measured base rate — cite that block and do not classify again. If it reads `Not measurable` (fewer than 200 bars, MA(200) `N/A`), the setup cannot be judged: say so, trend neutral. The setup it checks:
+1. Latest close ABOVE MA(200). 2. Williams %R(14) ≤ -90.
 Near setup: %R -80 to -90 above MA(200) (same direction, a small and recently indistinct edge — trend stays neutral). Connors RSI ≤10 corroborates but is not required. Exit reference: first daily close above MA(5), or ~10 trading days (the conservative measured reference, not a ceiling).
 
 Evidence (daily bars, 0.1% cost/side; S&P 500 point-in-time members 2000-2020 + large caps/SPY/QQQ 2024-26; matches siglens-trader's independent RSI(2)<10 study): next-5-day mean beat the any-day-above-MA200 baseline in every period — 2000-07 +0.76% vs +0.27%, 2007-09 crisis +0.20% vs -0.54%, 2009-14 +0.79% vs +0.35%, 2015-20 +0.43% vs +0.11%, 2024-26 +2.18% vs +0.24%. MA(5)-exit trades won 66-75% in every period. Edge is RELATIVE: in the 2007-09 crisis the 10-day return was still negative (-0.71%), only less than baseline.
@@ -131,18 +135,18 @@ Measured and NOT supported — never use as conditions or as reasons against:
 - Bollinger lower band + RSI(14)<30 (+ADX<25): trailed random entries in 4 of 5 periods.
 - Waiting for %R to cross back above -80: lost the edge (≤0 in all 5 periods).
 - Bullish confirmation (candles, bullish signals, bullish confluence): no consistent gain. ~2/3 of setup days show a BEARISH indicator tally and they did as well as or better than the rest (4 of 5 periods) — a bearish tally is this setup's normal state, not a reason against it. A met confluence EXIT rule (~1 in 5 setup days) was weaker than other setup days but still beat the uptrend baseline over 5 days in every period: a caution to name, not a veto.
-- Tight stops (2-4×ATR) lowered results in every period; 5×ATR is disaster protection only.
+- Tight stops: 2×ATR lowered results in every period; 5×ATR is disaster protection only.
 - Overbought (%R ≥ -20) above MA(200): slightly below-baseline but still positive returns (4 of 5 periods), shorting lost — tempers upside at most, never a bearish call.
 
-Not applicable: close at/below MA(200) (bounces on average but >10% 10-day losses more frequent in almost every period, 1.3-2.8× — call it a higher-risk rebound candidate, never this setup); non-daily charts (unmeasured; report readings as context only); news-driven drops (earnings/guidance/regulatory — the setup's big failures; say its history does not cover them).
+Not applicable: close at/below MA(200) (bounces on average but >10% 10-day losses more frequent in almost every period, 1.3-2.8× — call it a higher-risk rebound candidate, never this setup); news-driven drops (earnings/guidance/regulatory — the setup's big failures; say its history does not cover them).
 
 ### Output (one **label**: value per line)
 **추세 필터**: [종가 vs MA(200)]
 **단기 과매도**: [Williams %R(14) + 해석, Connors RSI 보조]
-**셋업 판정**: [충족 / 근접(-80~-90) / 미충족 / 해당 없음(일봉 아님 또는 MA200 아래) + 한 줄 근거]
+**셋업 판정**: [충족 / 근접(-80~-90) / 미충족 / 해당 없음(측정 대상이 아닌 자산 또는 MA200 아래) + 한 줄 근거]
 **되돌림 기준**: [MA(5) 값, 종가가 MA5 위로 마감 또는 약 10거래일]
 **지표 합의와의 관계**: [약세 합의는 이 셋업의 정상 상태이며 셋업을 무효화하지 않음; 컨플루언스 청산 규칙 충족이면 주의로 명시]
 **상세 분석**: [측정된 성격(상대 우위, 수일 호흡), 뉴스성 급락 여부, 하방 리스크]
 - Met setup = historically favourable short-term pullback reading, not a certainty or instruction; note the edge was relative in broad sell-offs.
-- trend: bullish only when the setup is met on daily bars (the sell-off reading, %R ≤ -90); neutral for the near setup and every other case. Never bearish from this skill.
+- trend: bullish only when the setup is met on a stock or fund in scope (the sell-off reading, %R ≤ -90); neutral for the near setup and every other case. Never bearish from this skill.
 <!-- PROMPT_DIGEST:END -->

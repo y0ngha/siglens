@@ -1,6 +1,6 @@
 ---
 name: EMA Signal Guide
-description: EMA 신호 해석 가이드. 지지/저항, 기울기, 크로스오버, 다중 기간 정렬
+description: EMA 신호 해석 가이드. 지지/저항, EMA20 기울기, 배열 순서, 가격 위치
 type: indicator_guide
 indicators: ['ema']
 confidence_weight: 0.8
@@ -8,81 +8,77 @@ usage_roles: [signal, confirmation, regime]
 computed_card: ema
 gating:
   tier: always_on
-token_cost: 382
-digest_hash: "4c91359a"
-digest_text_hash: "9e1d2b16"
+token_cost: 332
+digest_hash: "049d1219"
+digest_text_hash: "8e9d2bcf"
 ---
 
 ## Overview
 
-EMA (Exponential Moving Average) applies exponentially decaying weights to historical price data, giving more influence to recent prices compared to a simple moving average. This makes EMA more responsive to price changes and better suited for trend detection in dynamic markets. The project uses EMA periods of 9, 20, 21, and 60.
+EMA (Exponential Moving Average) applies exponentially decaying weights to historical price data, giving more influence to recent prices compared to a simple moving average. This makes EMA more responsive to price changes and better suited for trend detection in dynamic markets. The project uses EMA periods of 9, 20, 21, and 60 **bars**: EMA(60) is about one quarter on daily charts, over a year on weekly, about five hours on 5-minute.
 
 ## Signal Interpretation
 
 ### EMA as Dynamic Support and Resistance
 
-- In an uptrend, price pulling back to EMA(20) or EMA(21) and then bouncing upward is a classic pullback-to-support entry. The longer the trend, the more reliable this retest is.
-- In a downtrend, price rallying up to EMA(20) or EMA(21) and then reversing is a pullback-to-resistance sell opportunity.
-- EMA(60) acts as medium-term trend structure support/resistance. A decisive close above or below EMA(60) signals a potential trend regime change.
-- EMA(9) is highly responsive and best used for short-term momentum confirmation rather than support/resistance levels.
+- In an uptrend, EMA(20)/EMA(21) below price is where a pullback is often watched. In a downtrend the same averages above price act as resistance.
+- EMA(60) is medium-term trend structure: the side the close is on matters.
+- EMA(9) is highly responsive and best used for short-term momentum rather than support/resistance levels.
 
 ### EMA Slope (Trend Direction)
 
-- EMA rising steeply: strong bullish momentum. Price is accelerating above the average.
-- EMA rising slowly or flattening: momentum is losing strength — potential consolidation or reversal ahead.
-- EMA declining: bearish trend in progress. Strength is proportional to the angle of decline.
+- The prompt prints only EMA20's move over the last 20 bars, in the computed trend block. The slope of the other EMAs is not printed and must not be described.
 
-### EMA Crossover (Multi-Period)
+### EMA Order (Multi-Period)
 
-- EMA(9) crossing above EMA(20/21): short-term momentum has shifted bullish — an early entry signal in an uptrend context.
-- EMA(9) crossing below EMA(20/21): short-term momentum has turned bearish.
-- EMA(20/21) crossing above EMA(60): a medium-term bullish crossover, confirming a stronger structural trend shift.
-- EMA(20/21) crossing below EMA(60): a medium-term bearish crossover.
+- EMA(9) above EMA(20/21): the short-term side is up; below: down.
+- EMA(20/21) above EMA(60): the medium-term side is up; below: down.
+- The prompt shows this order as a state, not the moment of a crossing.
 
 ### EMA Alignment (Bull/Bear Stack)
 
-- All EMAs aligned in ascending order (EMA9 > EMA20 > EMA60): a strongly bullish configuration where all timeframes agree — favors long positions.
-- All EMAs aligned in descending order (EMA9 < EMA20 < EMA60): a strongly bearish configuration.
-- EMAs intertwined or crossing each other: no clear trend — avoid trend-following strategies.
+- EMA9 > EMA20 > EMA21 > EMA60: a bullish stack.
+- The reverse order: a bearish stack.
+- Any other order: mixed, no aligned trend.
 
 ### Price Position Relative to EMAs
 
-- Price above all EMAs: bullish structure. Use dips toward EMA(20) as entry opportunities.
-- Price below all EMAs: bearish structure. Use rallies toward EMA(20) as short entry opportunities.
-- Price between EMA(20) and EMA(60): transitional zone; wait for a decisive break in either direction.
+- Price above all EMAs: bullish structure. Price below all EMAs: bearish structure.
+- Price between EMA(20) and EMA(60): transitional zone.
 
 ## Key Combinations
 
-- EMA + ADX: When ADX > 25 and price is above EMA(60), a trend-following long has structural confirmation.
-- EMA + MACD: EMA(20) alignment with MACD crossover direction provides a powerful two-indicator confirmation.
-- EMA + RSI: Use EMA as trend direction filter; RSI confirms whether momentum is aligned.
+- EMA + ADX/DMI: ADX ≥ 25 with +DI leading and price above EMA(60) means strength, direction and structure agree.
+- EMA + RSI: EMA gives the trend side; RSI adds momentum context.
 
 ## Caveats
 
 - EMA is a lagging indicator. It reflects what has already happened and should not be used to predict exact tops or bottoms.
-- In choppy, low-volatility markets, EMA crossovers generate noise. Always filter by ADX or price structure before acting on crossovers.
+- In choppy, low-volatility markets, EMA crossovers generate noise.
 - Longer-period EMAs (60) move slowly and require more bars before a meaningful signal emerges — premature signals occur when price whipsaws around the EMA.
 
 <!-- PROMPT_DIGEST:START -->
-### EMA (Exponential Moving Average) — periods 9, 20, 21, 60
+### EMA (Exponential Moving Average): periods 9, 20, 21, 60
+Periods are bars, not days: EMA(60) = 60 bars: about one quarter on daily, over a year on weekly, about five hours on 5-minute.
+Printed: latest values, `- Price vs EMA` distances and the `- EMA stack` order.
 
 Dynamic support/resistance:
-- Uptrend: pullback to EMA(20)/EMA(21) then bounce = long entry (more reliable the longer the trend). Downtrend: rally to EMA(20)/EMA(21) then reverse = short entry.
-- EMA(60) = medium-term structure; decisive close above/below = trend regime change.
-- EMA(9) = short-term momentum confirmation, not S/R.
+- Uptrend: EMA(20)/EMA(21) below price is where a pullback is often watched. Downtrend: the same averages above price act as resistance.
+- EMA(60) = medium-term structure: say which side of it the close is on.
+- EMA(9) = short-term momentum, not a support level.
 
-Slope: rising steeply = strong bullish; rising slowly/flattening = momentum fading (consolidation/reversal ahead); declining = bearish (strength ∝ angle).
+Slope: only EMA20's move is printed (`### Trend (computed)`); do not describe the slope of the others.
 
-Crossover:
-- EMA(9) > EMA(20/21) = short-term bullish shift (early long in uptrend); EMA(9) < EMA(20/21) = short-term bearish.
-- EMA(20/21) > EMA(60) = medium-term bullish crossover (structural shift); EMA(20/21) < EMA(60) = medium-term bearish.
+Order:
+- EMA9 above EMA20/21 = short-term side is up; below = down.
+- EMA20/21 above EMA60 = medium-term side is up; below = down.
+- This is a state; do not say a cross just happened.
+- Quote `- EMA stack`: bullish = shorter above longer throughout, bearish = the reverse, mixed = no aligned trend.
 
-Alignment: EMA9 > EMA20 > EMA60 = strongly bullish (favor longs); EMA9 < EMA20 < EMA60 = strongly bearish; intertwined/crossing = no trend, avoid trend-following.
+Price position: above all EMAs = bullish structure; below all = bearish structure; between EMA20 and EMA60 = transitional.
 
-Price position: above all EMAs = bullish (buy dips to EMA20); below all = bearish (short rallies to EMA20); between EMA20 and EMA60 = transitional, wait for decisive break.
+Combinations: ADX ≥ 25 with +DI leading and price above EMA(60) = trend strength, direction and structure agree. RSI adds momentum context.
 
-Confluence: ADX > 25 + price above EMA(60) = trend-long confirmed. EMA(20) alignment + MACD crossover direction = strong two-indicator confirmation. EMA = trend filter, RSI confirms momentum alignment.
-
-Caveats: lagging — don't predict exact tops/bottoms. In choppy/low-vol markets crossovers = noise; filter by ADX or price structure. EMA(60) needs more bars; premature signals on whipsaw.
+Caveats: lagging; do not predict exact tops or bottoms. In choppy markets the order changes often.
 <!-- PROMPT_DIGEST:END -->
 

@@ -9,9 +9,9 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [piercing_line, dark_cloud_cover]
-token_cost: 317
-digest_hash: "7ee6cdef"
-digest_text_hash: "a7dc75b7"
+token_cost: 416
+digest_hash: "eff3b162"
+digest_text_hash: "36c83cda"
 ---
 
 ## Overview
@@ -22,7 +22,7 @@ Two-candle reversals where the second candle closes deep into, but not beyond, t
 - **Dark Cloud Cover** (bearish): a tall bullish candle, then a bearish candle that opens above the prior close and closes below the midpoint of the prior body but above its open.
 
 The textbook version needs a gap beyond the prior candle's extreme; the core detector only requires an
-open beyond the prior close and does not check the prior trend. Verify the trend from the chart.
+open beyond the prior close. The core detector requires a prior move in the direction the pattern needs — at least 1 ATR over the 10 bars before its first bar — and the prompt's pattern line states that move. It is a short-term move only, so the larger trend must still be judged from the chart (MA/EMA stack, swing structure).
 
 ## Literature (Bulkowski, not measured by SIGLENS)
 
@@ -41,6 +41,7 @@ open beyond the prior close and does not check the prior trend. Verify the trend
 
 - Confirmation = a later close beyond the pattern's far extreme (above the high for Piercing, below the low for Dark Cloud). Until then it is a hint.
 - If the second candle closes beyond the first body entirely, it is an engulfing, not this pattern.
+- In gapless markets (crypto, most intraday bars) this shape rests on tiny open/close differences — treat a detection there as weak.
 - Never derive a price target from the candles; defer levels to Market Reference / support-resistance.
 
 ## AI Analysis Instructions
@@ -48,9 +49,10 @@ open beyond the prior close and does not check the prior trend. Verify the trend
 <!-- PROMPT_DIGEST:START -->
 Piercing Line / Dark Cloud Cover Guide
 - Interpret only if piercing_line or dark_cloud_cover is listed in the detected-pattern section.
-- Piercing (bullish): tall bearish candle → bullish candle opening below the prior close and closing above the prior body's midpoint but below its open. Dark Cloud (bearish): mirror after a tall bullish candle. The detector checks shape only — verify the prior trend yourself.
-- Bulkowski's study (literature, US stocks; not measured by SIGLENS, so describe it in words: never quote its percentages, call them a probability or restate them as a ratio such as 50% or 반반): Piercing and Dark Cloud reversed more often than not and ranked among his better performers. Turns only modestly more often than chance, but trends reasonably once it breaks. Weight 0.55.
+- Piercing (bullish): tall bearish candle → bullish candle opening below the prior close and closing above the prior body's midpoint but below its open. Dark Cloud (bearish): mirror after a tall bullish candle. The detector already requires the prior move (at least 1 ATR over the 10 bars before the pattern) and the pattern's line states it: quote that move. It is a short-term move only; judge the larger trend yourself (MA/EMA stack, swing structure). Bulkowski's version opens beyond the prior low/high; core accepts any open beyond the prior close.
+- Bulkowski's study (literature, US stocks; not measured by SIGLENS, so describe it in words: never quote its percentages, call them a probability or restate them as a ratio such as 50% or 반반): Piercing and Dark Cloud reversed more often than not and ranked among his better performers. Turns only modestly more often than chance, but trends reasonably once it breaks.
 - Stronger: clear prior trend; tall bodies; deep penetration past the midpoint; at support (Piercing) / resistance (Dark Cloud); above-average 2nd-candle volume. Weak: sideways range (ADX < 20); Piercing inside a strong primary downtrend (Bulkowski: avoid).
 - Confirmation = a later close beyond the pattern's far extreme (above its high / below its low). Call it a hint until then.
+- In gapless markets (crypto, most intraday bars) this shape rests on tiny open/close differences — treat a detection there as weak.
 - Never derive a target from the candles; cite levels only from Market Reference / S/R.
 <!-- PROMPT_DIGEST:END -->
