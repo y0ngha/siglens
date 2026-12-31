@@ -54,7 +54,13 @@ export const GUIDE_EXCLUDED_SKILL_DIRS = [
  * 가이드 항목이 아직 없는 스킬 파일 basename. 스킬 추가 PR이 가이드 작성에 막히지
  * 않도록 임시로 올리는 목록이다 — 항목을 쓰면 여기서 뺀다.
  */
-export const GUIDE_PENDING_SKILLS: readonly string[] = [];
+export const GUIDE_PENDING_SKILLS: readonly string[] = [
+    'anchored-vwap',
+    'intraday-session',
+    'relative-volume',
+    'trend-pullback',
+    'volatility-squeeze',
+];
 
 export interface GuideSeedMeta {
     readonly slug: string;

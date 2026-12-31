@@ -40,7 +40,7 @@ faq:
 - 放量并以收盘价突破R1或S1，视为会沿该方向延续。
 - R1与S1之间是当天交投最活跃的区间。
 - 第一次触及最重要，同一条线被触及的次数越多，力量越弱。
-- 与均线、[布林带](/guide/indicators/bollinger-bands)、[斐波那契](/guide/strategies/fibonacci)线重合时，视为更牢固的位置。
+- 与均线、[布林带](/guide/indicators/bollinger-bands)、[斐波那契](/guide/strategies/fibonacci)线重合时，也有解读视为更牢固的位置，但 SIGLENS 用日线检验后发现，重合的位置并没有更常守住。
 - 跳空开盘时，前一日基准线的意义会减弱。
 
 ## SIGLENS 如何识别

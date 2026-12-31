@@ -11,7 +11,7 @@ faq:
   - q: Is 50% a Fibonacci ratio?
     a: No. 50% is the midpoint and does not come from the Fibonacci sequence. Many traders watch it anyway, so it is drawn alongside the others.
   - q: Do Fibonacci levels actually work?
-    a: Evidence that the ratios themselves have predictive power is weak. Part of the reaction comes from many people watching the same price. That is why levels that overlap prior highs and lows or moving averages are given more weight.
+    a: Evidence that the ratios themselves have predictive power is weak. Part of the reaction comes from many people watching the same price. So SIGLENS treats them only as reference prices, and notes it when one overlaps a prior high or low or a moving average.
 ---
 
 ## What it is
@@ -35,22 +35,22 @@ The depth of the retracement gives a read on the state of the trend.
 - 61.8 to 78.6%: a zone where it becomes questionable whether the trend holds.
 - A close beyond 78.6%: the trend has probably broken.
 
-A Fibonacci line is not a place where price must stop. It is a place many market participants are watching together. In Batchelor and Ramyar's 2006 study, ratios between Dow Jones swings did not cluster near Fibonacci values more often than chance. So lines that overlap prior swings, moving averages or high-volume price zones are given more weight. Extension lines do not tell you when to buy or sell; they are reference lines for gauging where the next move could reach.
+A Fibonacci line is not a place where price must stop. It is a place many market participants are watching together. In Batchelor and Ramyar's 2006 study, ratios between Dow Jones swings did not cluster near Fibonacci values more often than chance. Many readings give more weight to lines that overlap prior swings, moving averages or high-volume price zones, but SIGLENS does not treat an overlap as a stronger level. Extension lines do not tell you when to buy or sell; they are reference lines for gauging where the next move could reach.
 
 ## How SIGLENS detects it
 
 SIGLENS picks swings by a fixed rule instead of by hand, so anyone looking gets the same lines.
 
 - A swing high is the bar with the highest high among the 5 bars on each side, and a swing low is the bar with the lowest low among the 5 bars on each side.
-- For each of the short, medium and long ranges (the last 20, 60 and 200 bars on a daily chart), it takes the most recent swing high and swing low. If the low comes first, it is an upswing; if the high comes first, a downswing.
+- For each of the short, medium and long ranges (the last 20, 60 and 200 bars on a daily chart), it takes the highest swing high and the lowest swing low in that range. If the low comes first, it is an upswing; if the high comes first, a downswing.
 - For each range, it calculates prices for 5 retracements (23.6 to 78.6%) and 5 extensions (100 to 261.8%).
 - **A-B-C extension**: after a big rise (A to B) and a pullback (B to C), it assumes the same distance plays out once more from C, giving target zones such as 100%, 127.2% and 161.8%. It is calculated only when the last three swings alternate between high and low and C stopped between A and B. If the pullback is still in progress, none is made.
 
-A spot where lines from different ranges overlap, or where a line meets horizontal support or resistance or a major moving average, is treated as a stronger zone (a cluster). But when several lines are packed within 1% of each other, it is hard to decide which line to use as the reference. A close beyond the 78.6% retracement line is read as a likely trend break.
+A spot where lines from different ranges overlap, or where a line meets horizontal support or resistance or a major moving average, is pointed out as an overlap zone (a cluster). SIGLENS states the overlap and does not call it stronger. Also, when several lines are packed within 1% of each other, it is hard to decide which line to use as the reference. A close beyond the 78.6% retracement line is read as a likely trend break.
 
 ## Watch out for
 
-- One level alone is weak. It gains weight when other evidence overlaps, such as a reversal candle, an [RSI divergence](/guide/strategies/divergence) or falling volume.
+- Do not judge by one level alone. It is common to look for a reversal candle, an [RSI divergence](/guide/strategies/divergence) or falling volume as well, but that is a convention, not a condition whose effect was measured.
 - The lines change depending on which swing you use as the base. Lines drawn on a small swing mean little.
 - If the A-B distance is small or unclear, the extension targets are hard to trust.
 - Near 261.8%, the trend has run very far, and many readings watch for signs that it is running out of steam.

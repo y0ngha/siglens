@@ -9,11 +9,13 @@ import {
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+    CARDLESS_INDICATOR_GUIDES,
     DIGEST_DEFINITIONAL_PERCENT_PHRASES,
     findDigestEvidenceErrors,
+    findStaleCardlessGuides,
     parseSkillFile,
     validateSkillData,
 } from '../validate-skills';
@@ -640,8 +642,14 @@ describe('skills/ computed_card tags', () => {
             .filter(name => name.endsWith('.md'))
             .map(name => join(process.cwd(), 'skills', dir, name));
 
-    it('tags every indicator guide except the SMC full guide, one kind each', () => {
+    it('tags every indicator guide except the SMC full guide and the card-less ones, one kind each', () => {
         const kinds = skillFiles('indicators')
+            .filter(
+                file =>
+                    !CARDLESS_INDICATOR_GUIDES.includes(
+                        relative(process.cwd(), file)
+                    )
+            )
             .map(file => matter(readFileSync(file, 'utf-8')).data)
             .filter(data => data.smc_full_guide !== true)
             .map(data => data.computed_card);
@@ -663,6 +671,56 @@ describe('skills/ computed_card tags', () => {
             )
         );
         expect(data.computed_card).toBe(kind);
+    });
+
+    it('passes a listed card-less guide without the tag, and only that file', () => {
+        expect(CARDLESS_INDICATOR_GUIDES).toEqual([
+            'skills/indicators/relative-volume.md',
+        ]);
+        const listed = join(process.cwd(), CARDLESS_INDICATOR_GUIDES[0]);
+        const { data } = matter(readFileSync(listed, 'utf-8'));
+        expect(data.type).toBe('indicator_guide');
+        expect(data.computed_card).toBeUndefined();
+        expect(parseSkillFile(listed).errors).toEqual([]);
+    });
+
+    it('still fails an unlisted indicator guide without the tag', () => {
+        const dir = mkdtempSync(join(tmpdir(), 'cardless-guide-'));
+        try {
+            const file = join(dir, 'relative-volume.md');
+            writeFileSync(
+                file,
+                readFileSync(
+                    join(process.cwd(), CARDLESS_INDICATOR_GUIDES[0]),
+                    'utf-8'
+                )
+            );
+            expect(parseSkillFile(file).errors.map(e => e.message)).toEqual([
+                expect.stringContaining('`computed_card` is required'),
+            ]);
+        } finally {
+            rmSync(dir, { recursive: true });
+        }
+    });
+
+    it('reports a listed guide whose file is gone, and nothing when all exist', () => {
+        expect(
+            findStaleCardlessGuides(
+                ['skills/indicators/rsi.md'],
+                ['skills/indicators/rsi.md', 'skills/indicators/gone.md']
+            )
+        ).toEqual([
+            {
+                file: 'skills/indicators/gone.md',
+                message: expect.stringContaining('does not exist'),
+            },
+        ]);
+        expect(findStaleCardlessGuides([...CARDLESS_INDICATOR_GUIDES])).toEqual(
+            []
+        );
+        expect(findStaleCardlessGuides([])).toHaveLength(
+            CARDLESS_INDICATOR_GUIDES.length
+        );
     });
 
     it('lets the CLI path pass every real skill file', async () => {

@@ -205,7 +205,6 @@ export const GUIDE_PATH_BY_TRIGGER: Readonly<Record<string, string>> = {
     squeeze_momentum_bearish: '/guide/indicators/squeeze-momentum',
     supertrend_bullish_flip: '/guide/indicators/supertrend',
     supertrend_bearish_flip: '/guide/indicators/supertrend',
-    bollinger_upper_breakout: '/guide/strategies/breakout',
     keltner_upper_breakout: '/guide/strategies/breakout',
     keltner_lower_breakout: '/guide/strategies/breakout',
     short_ma_bullish_cross: '/guide/strategies/ma-cycle',
