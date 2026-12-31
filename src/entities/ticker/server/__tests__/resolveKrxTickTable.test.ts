@@ -29,12 +29,15 @@ vi.mock('@/shared/cache/getOrSetCache', () => ({
         store.set(key, value);
         return value;
     },
+    peekCacheValue: async (key: string) => store.get(key),
 }));
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+    peekKrxTickTable,
     resolveKrxTickTable,
     resolveKrxTickTableForDisplay,
+    resolveKrxTickTableStatic,
 } from '../resolveKrxTickTable';
 
 const getQuoteTypeOrThrow = vi.fn();
@@ -109,6 +112,24 @@ describe('resolveKrxTickTable', () => {
         getQuoteTypeOrThrow.mockResolvedValue(null);
         await expect(resolveKrxTickTable('999999.KS')).rejects.toThrow();
         expect(store.size).toBe(0);
+    });
+
+    it('the static variant throws instead of guessing share', async () => {
+        getQuoteTypeOrThrow.mockRejectedValue(new Error('network'));
+        await expect(resolveKrxTickTableStatic('360750.KS')).rejects.toThrow(
+            'network'
+        );
+    });
+
+    it('the peek returns a cached table only and never asks yahoo', async () => {
+        getQuoteTypeOrThrow.mockResolvedValue('ETF');
+        expect(await peekKrxTickTable('360750.KS')).toBeUndefined();
+        expect(getQuoteTypeOrThrow).not.toHaveBeenCalled();
+
+        await resolveKrxTickTable('360750.KS');
+        expect(await peekKrxTickTable('360750.KS')).toBe('etp');
+        expect(getQuoteTypeOrThrow).toHaveBeenCalledTimes(1);
+        expect(await peekKrxTickTable('AAPL')).toBe('share');
     });
 
     it('the display variant falls back to share on failure, then recovers', async () => {

@@ -11,12 +11,18 @@ import type {
     QuoteSnapshot,
     SiglensMarketProvider,
 } from '@/shared/api/market/marketProvider.types';
-import { MS_PER_SECOND, MS_PER_HOUR } from '@/shared/config/time';
+import {
+    MS_PER_HOUR,
+    MS_PER_SECOND,
+    SECONDS_PER_HOUR,
+    SECONDS_PER_MINUTE,
+} from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { kstDateKey } from '@/shared/lib/etTimeUtils';
 import { toUtcIsoDate } from '@/shared/lib/isoDate';
 import { getYahooClient } from './createYahooClient';
 import { pickYahooDisplayName } from './displayName';
+import { alignLiveTail } from './yahooLiveTail';
 
 const yahooFinance = getYahooClient();
 
@@ -36,6 +42,14 @@ const YAHOO_INTERVAL: Partial<
     '30Min': '30m',
     '1Hour': '1h',
     '1Day': '1d',
+};
+
+/** 실시간 꼬리 점을 맞출 봉 길이(초). 일봉은 09:00 KST 스탬프를 그대로 쓰므로 없다. */
+const INTRADAY_BAR_SECONDS: Partial<Record<ProviderTimeframe, number>> = {
+    '5Min': 5 * SECONDS_PER_MINUTE,
+    '15Min': 15 * SECONDS_PER_MINUTE,
+    '30Min': 30 * SECONDS_PER_MINUTE,
+    '1Hour': SECONDS_PER_HOUR,
 };
 
 interface YahooChartQuote {
@@ -200,7 +214,10 @@ export class YahooMarketProvider implements SiglensMarketProvider {
                 `[YahooMarketProvider] ohlc-normalized symbol=${options.symbol} timeframe=${options.timeframe} fixed=${fixed} total=${bars.length}`
             );
         }
-        return [...bars];
+        const barSeconds = INTRADAY_BAR_SECONDS[options.timeframe];
+        return barSeconds === undefined
+            ? [...bars]
+            : [...alignLiveTail(bars, barSeconds)];
     }
 
     /**

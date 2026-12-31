@@ -40,7 +40,10 @@ vi.mock('@/entities/news-article/lib/marketEventsLookback', () => {
     };
 });
 vi.mock('@/entities/news-article/marketEventsRepository', () => ({
-    findMarketEventsForPrompt: vi.fn().mockResolvedValue(['event']),
+    findPromptMarketEvents: vi.fn().mockResolvedValue({
+        marketEvents: ['event'],
+        freshMarketEvents: ['fresh'],
+    }),
 }));
 vi.mock('@/entities/ticker/lib/resolveMarketProfile', () => ({
     resolveMarketProfile: vi.fn().mockResolvedValue('us'),
@@ -131,6 +134,7 @@ describe('runOverallDispatch', () => {
                 priorAnalyses: ['overall-prior'],
                 technicalPriorAnalyses: ['technical-prior'],
                 marketEvents: ['event'],
+                freshMarketEvents: ['fresh'],
                 cacheOnly: false,
                 onPromptAssembled,
             },

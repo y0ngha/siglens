@@ -7,6 +7,8 @@ const m = vi.hoisted(() => ({
     consume: vi.fn(),
     findRecentForPrompt: vi.fn(async (): Promise<unknown[]> => []),
     findMarketEventsForPrompt: vi.fn(async (): Promise<unknown[]> => []),
+    freshEvents: [{ headline: 'fresh' }],
+    loadInstrument: vi.fn(async (): Promise<unknown> => undefined),
     listEarningsDates: vi.fn(
         async (): Promise<readonly string[] | undefined> => undefined
     ),
@@ -59,6 +61,8 @@ vi.mock('@y0ngha/siglens-core', async importOriginal => {
                 providerFallback?: unknown;
                 signal?: AbortSignal;
                 earningsDates?: readonly string[];
+                instrument?: unknown;
+                freshMarketEvents?: unknown;
                 benchmark?: { symbol: string };
                 marketContext?: unknown;
             }
@@ -81,6 +85,8 @@ vi.mock('@y0ngha/siglens-core', async importOriginal => {
                 userApiKey: options.userApiKey,
                 keyUsedForLlm: null,
                 earningsDates: options.earningsDates,
+                instrument: options.instrument,
+                freshMarketEvents: options.freshMarketEvents,
                 benchmark: options.benchmark,
                 marketContext: options.marketContext,
                 hasMarketContextKey: 'marketContext' in options,
@@ -196,11 +202,17 @@ vi.mock('@/entities/analysis/analysisHistoryRepository', () => ({
         return { findRecentForPrompt: m.findRecentForPrompt };
     }),
 }));
+vi.mock('@/entities/ticker/server/loadInstrumentProfile', () => ({
+    loadInstrumentProfile: m.loadInstrument,
+}));
 vi.mock('@/entities/earnings-report/api', () => ({
     listEarningsDates: m.listEarningsDates,
 }));
 vi.mock('@/entities/news-article/marketEventsRepository', () => ({
-    findMarketEventsForPrompt: m.findMarketEventsForPrompt,
+    findPromptMarketEvents: async () => ({
+        marketEvents: await m.findMarketEventsForPrompt(),
+        freshMarketEvents: m.freshEvents,
+    }),
 }));
 vi.mock('@/entities/news-article/lib/marketEventsLookback', () => {
     const marketEventsLookback = vi.fn(() => ({
@@ -244,6 +256,7 @@ import { isPublicToolStream } from '@/app/api/v1/publicToolOutcome';
 import { runByokFreshAnalysis } from '@/app/api/v1/runByokFreshAnalysis';
 import type { ApiKeyPrincipal } from '@/entities/siglens-api-key/model';
 import { RateLimiterUnavailableError } from '@/entities/siglens-api-key/server/rateLimit';
+import { resolveKrxTickTable } from '@/entities/ticker/server/resolveKrxTickTable';
 import {
     __resetFreshSemaphoreForTests,
     tryAcquireFreshSlot,
@@ -270,6 +283,10 @@ interface CoreCall {
     keyUsedForLlm: string | null;
     /** core `runAnalysis`가 받은 이 회사의 실적 발표일. */
     earningsDates: readonly string[] | undefined;
+    /** core `runAnalysis`가 받은 상품 종류. */
+    instrument: unknown;
+    /** core `runAnalysis`가 받은 최신 이벤트. */
+    freshMarketEvents: unknown;
     /** core `runAnalysis`가 받은 비교 지수. */
     benchmark: { symbol: string } | undefined;
     /** core `runAnalysis`가 받은 시장 기대 맥락. */
@@ -694,6 +711,24 @@ describe('캐시 미스', () => {
             expect(core.calls.length).toBeGreaterThan(0);
         });
 
+        it('상품 종류와 최신 이벤트를 캐시 확인과 생성에 똑같이 넘긴다', async () => {
+            const instrument = { kind: 'leveraged_etf', leverage: 3 };
+            m.loadInstrument.mockResolvedValueOnce(instrument);
+            vi.mocked(resolveKrxTickTable).mockResolvedValueOnce('etp');
+
+            await run({ symbol: '122630.KS', model: BYOK_MODEL });
+
+            expect(m.loadInstrument).toHaveBeenCalledWith('122630.KS', 'etp');
+            expect(core.calls.map(call => call.cacheOnly)).toEqual([
+                true,
+                false,
+            ]);
+            for (const call of core.calls) {
+                expect(call.instrument).toBe(instrument);
+                expect(call.freshMarketEvents).toBe(m.freshEvents);
+            }
+        });
+
         it('시장 프로필이 고른 비교 지수를 core 기술 분석에 넘긴다(공개 API 실행도 같은 core 캐시 키)', async () => {
             await run({ model: BYOK_MODEL });
 
@@ -1070,6 +1105,8 @@ describe('종류별 실행', () => {
         expect(generation.options.priorAnalyses).toBe(
             probe.options.priorAnalyses
         );
+        expect(probe.options.freshMarketEvents).toBe(m.freshEvents);
+        expect(generation.options.freshMarketEvents).toBe(m.freshEvents);
     });
 
     it('키가 없으면 확인 호출은 키 없이 byok 전용 호출자로 보내고 생성은 하지 않는다', async () => {

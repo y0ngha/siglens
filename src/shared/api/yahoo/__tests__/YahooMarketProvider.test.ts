@@ -265,6 +265,49 @@ describe('YahooMarketProvider', () => {
             });
         });
 
+        it.each([
+            ['5Min', '05:35:00', 1],
+            ['15Min', '05:30:00', 1],
+            ['30Min', '05:30:00', 1],
+            ['1Hour', '05:00:00', 1],
+            ['1Day', '00:00:00', 2],
+        ] as const)(
+            '%s: 봉 격자 밖의 실시간 꼬리 점을 분봉에서만 앞 봉에 합친다',
+            async (timeframe, start, count) => {
+                const gridStart = new Date(`2026-08-14T${start}Z`);
+                chart.mockResolvedValue({
+                    quotes: [
+                        bar({ date: gridStart }),
+                        bar({
+                            // 14:37:12 KST
+                            date: new Date('2026-08-14T05:37:12Z'),
+                            open: 276000,
+                            high: 276000,
+                            low: 276000,
+                            close: 276000,
+                            volume: 0,
+                        }),
+                    ],
+                });
+
+                const bars = await new YahooMarketProvider().getBars({
+                    symbol: '005930.KS',
+                    timeframe,
+                });
+
+                expect(bars).toHaveLength(count);
+                if (count === 1)
+                    expect(bars[0]).toEqual({
+                        time: gridStart.getTime() / 1000,
+                        open: 275000,
+                        high: 276000,
+                        low: 266000,
+                        close: 276000,
+                        volume: 21669476,
+                    });
+            }
+        );
+
         it('keeps bars whose only null is volume, coercing it to 0', async () => {
             chart.mockResolvedValue({ quotes: [bar({ volume: null })] });
 

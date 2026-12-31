@@ -34,7 +34,11 @@ function renderStrip(
     marketProfile: MarketProfileId = 'us-equity'
 ) {
     return render(
-        <ChartConclusionStrip symbol={symbol} marketProfile={marketProfile} />
+        <ChartConclusionStrip
+            symbol={symbol}
+            marketProfile={marketProfile}
+            instrumentKind="etf"
+        />
     );
 }
 
@@ -49,10 +53,10 @@ function strip(container: HTMLElement): HTMLElement {
 const BULLISH = koMessage('shared.enumLabel.trend.bullish');
 
 describe('ChartConclusionStrip', () => {
-    it('종목과 페이지가 푼 시장 프로필을 엿보기에 넘긴다', () => {
+    it('종목과 페이지가 푼 시장 프로필, 상품 종류를 엿보기에 넘긴다', () => {
         peekState.mockReturnValue({ status: 'pending' });
         renderStrip('005930.KS', 'kr-equity');
-        expect(peekArgs).toHaveBeenCalledWith('005930.KS', 'kr-equity');
+        expect(peekArgs).toHaveBeenCalledWith('005930.KS', 'kr-equity', 'etf');
     });
 
     /**

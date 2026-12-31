@@ -25,7 +25,10 @@ vi.mock('next/navigation', () => ({
     notFound: vi.fn(),
 }));
 
-vi.mock('@/entities/ticker/lib/assetClassification', () => ({
+vi.mock('@/entities/ticker/lib/assetClassification', async importOriginal => ({
+    ...(await importOriginal<
+        typeof import('@/entities/ticker/lib/assetClassification')
+    >()),
     buildAssetAboutNode: vi.fn().mockReturnValue(undefined),
 }));
 vi.mock('@/entities/ticker/lib/ticker', () => ({
@@ -133,6 +136,7 @@ import { findElementByType } from '@/__tests__/utils/findElementByType';
 import NewsPage, { generateMetadata } from '@/app/[locale]/[symbol]/news/page';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { NewsSnapshotProse } from '@/views/symbol/snapshot/renderers/NewsSnapshotProse';
+import { ChartConclusionStrip } from '@/widgets/analysis/ui/ChartConclusionStrip';
 import { NewsAiSummary } from '@/widgets/news/NewsAiSummary';
 import { NewsFactsSummary } from '@/widgets/news/NewsFactsSummary';
 
@@ -160,6 +164,22 @@ describe('NewsPage — SEO snapshot prose (Task 7b, dual-section with NewsFactsS
     beforeEach(() => {
         vi.clearAllMocks();
         mockGetAssetInfoResilient.mockResolvedValue(EQUITY_ASSET_INFO);
+    });
+
+    it('결론 띠에 자산 정보로 정한 상품 종류를 넘긴다(펀드)', async () => {
+        mockGetAssetInfoResilient.mockResolvedValue({
+            assetInfo: { symbol: 'SDS', name: 'ProShares UltraShort S&P500' },
+            degraded: false,
+        });
+        mockGetSeoSnapshotsStatic.mockResolvedValue([]);
+
+        const tree = await NewsPage({
+            params: Promise.resolve({ locale: 'ko', symbol: 'sds' }),
+        });
+
+        expect(
+            findElementByType(tree, ChartConclusionStrip)?.props
+        ).toMatchObject({ symbol: 'SDS', instrumentKind: 'inverse_etf' });
     });
 
     it('스냅샷 있으면 NewsSnapshotProse를 렌더하고, 결정론적 NewsFactsSummary는 공존하지만 중복되는 AI 위젯(NewsAiSummary)은 hideView로 UI만 끈다 (audit fix FIX 2)', async () => {

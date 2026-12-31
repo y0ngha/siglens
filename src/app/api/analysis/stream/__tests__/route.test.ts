@@ -114,6 +114,8 @@ const {
     mockGetQuote,
     mockFindRecentForPrompt,
     mockFindMarketEventsForPrompt,
+    mockLoadInstrumentProfile,
+    FRESH_EVENTS,
     mockListEarningsDates,
     mockSaveAnalysisHistory,
     mockAfter,
@@ -124,6 +126,16 @@ const {
     // core로의 전달을 단언하기 위해 호이스팅한다.
     mockFindRecentForPrompt: vi.fn(),
     mockFindMarketEventsForPrompt: vi.fn(),
+    mockLoadInstrumentProfile: vi.fn(),
+    FRESH_EVENTS: [
+        {
+            publishedAt: new Date('2026-08-02T14:30:00Z'),
+            category: 'macro',
+            sentiment: 'neutral',
+            impact: 'high',
+            headline: 'fresh',
+        },
+    ],
     mockListEarningsDates: vi.fn(),
     // Audit finding #3 — write-path coverage. `saveAnalysisHistory` and the
     // `after()` callback it runs inside are both hoisted so individual
@@ -164,12 +176,19 @@ vi.mock('@/entities/portfolio/api', () => ({
     }),
 }));
 
+vi.mock('@/entities/ticker/server/loadInstrumentProfile', () => ({
+    loadInstrumentProfile: mockLoadInstrumentProfile,
+}));
+
 vi.mock('@/entities/earnings-report/api', () => ({
     listEarningsDates: mockListEarningsDates,
 }));
 
 vi.mock('@/entities/news-article/marketEventsRepository', () => ({
-    findMarketEventsForPrompt: mockFindMarketEventsForPrompt,
+    findPromptMarketEvents: async (...args: unknown[]) => ({
+        marketEvents: await mockFindMarketEventsForPrompt(...args),
+        freshMarketEvents: FRESH_EVENTS,
+    }),
 }));
 
 // 조회 창 계산은 `marketEventsLookback.test.ts`가 실제 세션 스펙으로 검증한다. 여기서는
@@ -792,6 +811,7 @@ describe('POST /api/analysis/stream', () => {
                     priorAnalyses: [],
                     technicalPriorAnalyses: [],
                     marketEvents: undefined,
+                    freshMarketEvents: FRESH_EVENTS,
                     cacheOnly: false,
                     onPromptAssembled: expect.any(Function),
                 },
@@ -2083,7 +2103,7 @@ describe('POST /api/analysis/stream', () => {
     /**
      * Task S3 (prior-analysis-context) — both axes read history BEFORE the
      * core call (never lazily on a cache miss — see the long comment above
-     * each `findRecentForPrompt` call site in `_lib/technicalPromptInputs.ts` and
+     * each `findRecentForPrompt` call site in `entities/analysis/server/technicalPromptInputs.ts` and
      * `_lib/overallDispatch.ts`).
      *
      * 2026-09-27: 봇 요청도 더 이상 이 읽기를 건너뛰지 않는다 — core가
@@ -2160,6 +2180,36 @@ describe('POST /api/analysis/stream', () => {
                 unknown
             >;
             expect(opts?.marketEvents).toBe(events);
+        });
+
+        it('technical → 최신 이벤트와 상품 종류를 runAnalysis에 넘기고, 펀드에는 실적 발표일을 싣지 않는다', async () => {
+            const instrument = { kind: 'leveraged_etf', leverage: 3 };
+            mockLoadInstrumentProfile.mockResolvedValueOnce(instrument);
+            mockListEarningsDates.mockResolvedValue(['2026-07-30']);
+            vi.mocked(resolveKrxTickTable).mockResolvedValue('etp');
+            const body = JSON.stringify({
+                type: 'technical',
+                params: {
+                    symbol: '122630.KS',
+                    companyName: 'KODEX 레버리지',
+                    timeframe: '1Day',
+                },
+            });
+
+            await collectSseEvents(await POST(makeRequest(undefined, body)));
+
+            expect(mockLoadInstrumentProfile).toHaveBeenCalledWith(
+                '122630.KS',
+                'etp'
+            );
+            const opts = vi
+                .mocked(runAnalysis)
+                .mock.calls.find(
+                    ([symbol]) => symbol === '122630.KS'
+                )?.[5] as Record<string, unknown>;
+            expect(opts?.instrument).toBe(instrument);
+            expect(opts?.freshMarketEvents).toBe(FRESH_EVENTS);
+            expect(opts?.earningsDates).toBeUndefined();
         });
 
         it('technical → 이 회사의 실적 발표일을 조회해 runAnalysis.earningsDates로 전달한다', async () => {
@@ -2437,7 +2487,10 @@ describe('POST /api/analysis/stream', () => {
                 '1Day',
                 'gemini-3.5-flash-lite',
                 'ko',
-                expect.objectContaining({ marketEvents: events }),
+                expect.objectContaining({
+                    marketEvents: events,
+                    freshMarketEvents: FRESH_EVENTS,
+                }),
                 expect.any(AbortSignal)
             );
         });
@@ -2472,7 +2525,10 @@ describe('POST /api/analysis/stream', () => {
                 '1Day',
                 'gemini-3.5-flash-lite',
                 'ko',
-                expect.objectContaining({ marketEvents: events }),
+                expect.objectContaining({
+                    marketEvents: events,
+                    freshMarketEvents: FRESH_EVENTS,
+                }),
                 expect.any(AbortSignal)
             );
         });

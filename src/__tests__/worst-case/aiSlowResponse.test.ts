@@ -92,6 +92,9 @@ vi.mock('@/entities/news-article/lib/marketEventsLookback', () => {
         },
     };
 });
+vi.mock('@/entities/ticker/server/loadInstrumentProfile', () => ({
+    loadInstrumentProfile: vi.fn().mockResolvedValue(undefined),
+}));
 vi.mock('@/shared/db/client', () => ({
     getDatabaseClient: vi.fn().mockReturnValue({ db: {} }),
 }));

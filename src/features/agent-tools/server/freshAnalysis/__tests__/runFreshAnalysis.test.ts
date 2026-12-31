@@ -13,6 +13,8 @@ const m = vi.hoisted(() => ({
         async (_input: { axis?: string }): Promise<unknown[]> => []
     ),
     findMarketEventsForPrompt: vi.fn(async (): Promise<unknown[]> => []),
+    freshEvents: [{ headline: 'fresh' }],
+    loadInstrument: vi.fn(async (): Promise<unknown> => undefined),
     // 회원 실패 폴백이 읽는 공개 스냅샷(기본: 없음).
     findBySymbol: vi.fn(async (..._a: unknown[]): Promise<unknown[]> => []),
     listEarningsDates: vi.fn(
@@ -78,11 +80,17 @@ vi.mock('@/entities/seo-snapshot/api', () => ({
         return { findBySymbol: m.findBySymbol };
     }),
 }));
+vi.mock('@/entities/ticker/server/loadInstrumentProfile', () => ({
+    loadInstrumentProfile: m.loadInstrument,
+}));
 vi.mock('@/entities/earnings-report/api', () => ({
     listEarningsDates: m.listEarningsDates,
 }));
 vi.mock('@/entities/news-article/marketEventsRepository', () => ({
-    findMarketEventsForPrompt: m.findMarketEventsForPrompt,
+    findPromptMarketEvents: async () => ({
+        marketEvents: await m.findMarketEventsForPrompt(),
+        freshMarketEvents: m.freshEvents,
+    }),
 }));
 // 조회 창 계산은 `marketEventsLookback.test.ts`가 실제 세션 스펙으로 검증한다. 여기서는
 // 이 파일의 세션 목(태그 객체)이 실제 스펙이 아니므로 스텁으로 두고, 호출부가 core에
@@ -124,6 +132,7 @@ vi.mock('@/entities/portfolio/server/resolveHoldingPositionBucket', () => ({
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { marketEventsLookback } from '@/entities/news-article/lib/marketEventsLookback';
+import { resolveKrxTickTable } from '@/entities/ticker/server/resolveKrxTickTable';
 import type { ChartAnalysisSource } from '@/features/agent-tools/lib/chartBlock';
 import {
     CACHED_ANALYSIS_MAX_CHARS,
@@ -385,6 +394,39 @@ describe('runFreshAnalysisTool', () => {
         );
     });
 
+    it('technical: 펀드는 runAnalysis에 넘긴 종류와 같은 종류로 작도를 다시 꺼낸다', async () => {
+        const loaded = captureLoad();
+        const instrument = { kind: 'leveraged_etf', leverage: 3 };
+        m.loadInstrument.mockResolvedValueOnce(instrument);
+        vi.mocked(resolveKrxTickTable).mockResolvedValueOnce('etp');
+        m.runAnalysis.mockResolvedValue({
+            status: 'cached',
+            result: { summary: 's', chartOverlays: [] },
+        });
+        await runFreshAnalysisTool(
+            { symbol: '122630.KS', kind: 'technical' },
+            ctx,
+            {
+                ...rt,
+                emitChart: vi.fn(),
+            }
+        );
+        await loaded.input?.loadAnalysis();
+
+        expect(m.loadInstrument).toHaveBeenCalledWith('122630.KS', 'etp');
+        const options = m.runAnalysis.mock.calls.find(
+            ([symbol]) => symbol === '122630.KS'
+        )?.[5];
+        expect(options.instrument).toBe(instrument);
+        expect(chart.peekDrawings).toHaveBeenCalledWith(
+            expect.objectContaining({
+                symbol: '122630.KS',
+                instrumentKind: options.instrument.kind,
+            }),
+            expect.anything()
+        );
+    });
+
     it('technical: 실패한 분석은 차트 블록을 내지 않는다', async () => {
         m.runAnalysis.mockResolvedValue({ status: 'error', error: 'x' });
         const emitChart = vi.fn();
@@ -467,6 +509,7 @@ describe('runFreshAnalysisTool', () => {
         expect(options).toMatchObject({
             priorAnalyses: history,
             marketEvents: events,
+            freshMarketEvents: m.freshEvents,
             positionBucket: 'above_avg_10_25',
             // writer가 쓰는 비교 지수 — peek 쪽(`get_cached_analysis`)이 같은 심볼을 넘겨야 core 캐시 키가 맞는다.
             benchmark: { symbol: 'SPY', label: 'S&P 500 (SPY)' },

@@ -125,6 +125,12 @@ vi.mock('@/entities/ticker/server/searchTicker', importOriginal =>
 vi.mock('@/entities/ticker/api', importOriginal =>
     mockedModule('@/entities/ticker/api', importOriginal)
 );
+vi.mock('@/entities/ticker/server/loadInstrumentProfile', importOriginal =>
+    mockedModule(
+        '@/entities/ticker/server/loadInstrumentProfile',
+        importOriginal
+    )
+);
 vi.mock('@/entities/ticker/server/resolveKrxTickTable', importOriginal =>
     mockedModule('@/entities/ticker/server/resolveKrxTickTable', importOriginal)
 );

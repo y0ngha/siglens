@@ -12,7 +12,10 @@ const { mockGetAssetInfoResilient, mockGetNewsList } = vi.hoisted(() => ({
     mockGetNewsList: vi.fn(),
 }));
 
-vi.mock('@/entities/ticker/lib/assetClassification', () => ({
+vi.mock('@/entities/ticker/lib/assetClassification', async importOriginal => ({
+    ...(await importOriginal<
+        typeof import('@/entities/ticker/lib/assetClassification')
+    >()),
     buildAssetAboutNode: vi.fn().mockReturnValue(undefined),
 }));
 vi.mock('@/entities/ticker/lib/ticker', () => ({
