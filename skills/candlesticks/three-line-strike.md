@@ -9,9 +9,9 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [bullish_three_line_strike, bearish_three_line_strike]
-token_cost: 291
-digest_hash: "e13a1d2c"
-digest_text_hash: "853e8301"
+token_cost: 405
+digest_hash: "7cb41c26"
+digest_text_hash: "717dc52d"
 ---
 
 ## Overview
@@ -21,7 +21,7 @@ Four candles: three same-color candles with consecutively extending closes, then
 - **Bullish Three-Line Strike**: three bullish candles with rising closes → a bearish candle opening at/above the third close and closing below the first open.
 - **Bearish Three-Line Strike**: three bearish candles with falling closes → a bullish candle opening at/below the third close and closing above the first open.
 
-The core detector checks the four-candle shape only, not the preceding trend.
+The core detector requires a prior move in the direction the pattern needs — at least 1 ATR over the 10 bars before its first bar — and the prompt's pattern line states that move. It is a short-term move only, so the larger trend must still be judged from the chart (MA/EMA stack, swing structure). The move follows the traditional name: an advance before the bullish strike, a decline before the bearish one.
 
 ## Name vs Reversal Direction
 
@@ -34,12 +34,13 @@ The traditional names call these **continuation** patterns (the "bullish" one co
 - Bullish Three-Line Strike — Bulkowski (thepatternsite.com/ThreeLineStrikeBull.html): acts as a **bearish reversal 65%**; overall performance rank **2 of 103**; frequency rank **95 of 103** (rare).
 - Bearish Three-Line Strike — (thepatternsite.com/ThreeLineStrikeBear.html): acts as a **bullish reversal 84%**; overall performance rank **1 of 103**; frequency rank **94 of 103** (rare).
 - Bulkowski tidbits (same pages): the bearish version performs best within a third of the yearly low and in a downward retracement of a rising primary trend; the bullish version performs best when tall and in a bear market.
+- The ranks mix both breakout directions: the largest average move after the bullish-named version was a rise of 16.91% from only two patterns, and after the bearish-named one a drop of 8.81% — in both cases the breakout against the reversal. They are not evidence of strong follow-through in the reversal direction.
 - Weight 0.65 (weakest label: Bullish Three-Line Strike 65%, 65–74% band). The bearish-named version measures far stronger.
 
 ## Signal Interpretation
 
 - Read the fourth candle as the signal: a bullish strike bar (bearish_three_line_strike) → bullish reading; a bearish strike bar (bullish_three_line_strike) → bearish reading.
-- **Stronger**: bearish_three_line_strike ending a pullback inside an uptrend or near the yearly low; a tall fourth candle; at support/resistance.
+- **Stronger**: bearish_three_line_strike ending a pullback inside an uptrend or near the 52-week low (judge this only from the `52-week high` / low line of ## Loaded Window, when it is printed); a tall fourth candle; at support/resistance.
 - **Weak**: sideways range (ADX < 20); very small candles.
 - Rare pattern — few samples behind any single chart; describe Bulkowski's result in words, not as certainty or a probability.
 
@@ -53,9 +54,10 @@ The traditional names call these **continuation** patterns (the "bullish" one co
 <!-- PROMPT_DIGEST:START -->
 Three-Line Strike Guide
 - Interpret only if bullish_three_line_strike or bearish_three_line_strike is listed in the detected-pattern section.
-- Shape: three same-color candles with extending closes, then a 4th candle that opens beyond the 3rd close and closes beyond the 1st open. The detector checks shape only — not the prior trend.
-- Name vs Bulkowski's study (literature, US stocks; not measured by SIGLENS, so describe it in words: never quote its percentages, call them a probability or restate them as a ratio such as 50% or 반반): the names say continuation, but both usually reversed in the 4th candle's direction — bullish_three_line_strike as a BEARISH reversal, bearish_three_line_strike as a BULLISH reversal — and he ranked them his two best-performing candles. Both rare. Weight 0.65 (weakest label).
+- Shape: three same-color candles with extending closes, then a 4th candle that opens beyond the 3rd close and closes beyond the 1st open. The detector already requires the prior move (at least 1 ATR over the 10 bars before the pattern) and the pattern's line states it: quote that move. It is a short-term move only; judge the larger trend yourself (MA/EMA stack, swing structure).
+- Name vs Bulkowski's study (literature, US stocks; not measured by SIGLENS, so describe it in words: never quote its percentages, call them a probability or restate them as a ratio such as 50% or 반반): the names say continuation, but both usually reversed in the 4th candle's direction — bullish_three_line_strike as a BEARISH reversal, bearish_three_line_strike as a BULLISH reversal — and he ranked them his two best-performing candles. Both rare.
+- His performance rank mixes both breakout directions, and for both versions the largest average move followed the breakout AGAINST the reversal, often on few samples. Never present the rank as strong follow-through in the reversal direction.
 - The trend label shown with the pattern already follows that reversal direction — keep it; do not flip it to match the name.
-- Stronger: bearish_three_line_strike ending a pullback in an uptrend or near the yearly low; tall 4th candle; at S/R. Weak: ADX < 20.
+- Stronger: bearish_three_line_strike ending a pullback in an uptrend or near the 52-week low (only when ## Loaded Window prints the 52-week line); tall 4th candle; at S/R. Weak: ADX < 20.
 - Never derive a target from the candles; cite levels only from Market Reference / S/R.
 <!-- PROMPT_DIGEST:END -->

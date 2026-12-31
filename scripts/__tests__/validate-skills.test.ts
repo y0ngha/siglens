@@ -722,6 +722,95 @@ describe('findDigestEvidenceErrors — Bulkowski is literature, not a SIGLENS me
         expect(findDigestEvidenceErrors(withDigest(line))).toEqual([]);
     });
 
+    it.each([
+        'Only 14% of down breakouts reach the full target.',
+        'Seen in 60% of all upward breaks.',
+        '61% met their target.',
+        'Only 14% of them reach the full target.',
+        'Break-even failure rate 25%.',
+        'Target hit rate is 14%.',
+        'Success rate: 61%.',
+        'Breakouts are upward 60% of the time.',
+        'Meets its target 61% of the time.',
+        'Target is reached 61% of the time.',
+        'Down breakouts: only 14% of them reach it.',
+        'Percentage meeting price target: 61%.',
+        'Price reaches the target in 61% of cases.',
+        'Upward breakout in about 53.5% of all cases.',
+        'Upward breakout probability 60%.',
+        'Up breakout rate: 60%.',
+        'A 60% chance of an upward breakout.',
+    ])('rejects an outcome rate that does not name its source: %s', line => {
+        expect(findDigestEvidenceErrors(withDigest(line))).toEqual([
+            'digest line 1: a breakout or target outcome given as a percentage — state the result in words and name its source.',
+        ]);
+    });
+
+    it.each([
+        'Close above resistance on a breakout with volume 50%+ above average.',
+        'Breakout volume +50%, prior uptrend ≥30% (daily bars).',
+        'Handle low at most 50% of the depth below the right rim.',
+        'Lead with the conservative (50%) target; name the full measured target only as a distance.',
+        'Require a second close outside or 1–2% extension beyond the boundary.',
+        'Few down-breakouts reached the full target. Retrace ≤50% of the pole.',
+        'Retrace ≤50% of the pole. Few reached the full target.',
+        'Exit 50% of position when price reaches the first target.',
+        'Require 50% of the breakout candle to hold.',
+        'Target hit: 50% of the position comes off.',
+        'Target hit 50% of the position comes off.',
+        'Once the first target is reached, sell 30% of the shares.',
+        'A pullback of 38.2% of the pole before the breakouts is normal.',
+        'Wait for a 2% upward break beyond the boundary.',
+        'Given the low hit rate, exit 50% of the position early.',
+        'Require a 1–2% upward break beyond the boundary.',
+        'Wait for at least 2% upward breakout beyond the line.',
+        'Require 3% downward break of the line.',
+        'Breakout volume at 150% of the time-of-day average.',
+        'Breakout volume at least 150% of the time-adjusted average.',
+        'Breakout volume at 80% of the time-of-day average.',
+        'Stay beyond the breakout line at least 70% of the time.',
+        'Volume near 80% of all breakouts average is normal.',
+        'Volume at 80% of up breakouts volume is thin.',
+        'Exit 50% of the position at the first target.',
+        'When the target is reached 50% comes off.',
+        'After a failed break sell 50% of them at the open.',
+        'Down breakouts: keep 50% of them on the watch list.',
+        'Once 50% hit the target exit the rest.',
+        'Sell 50% of them at the first target.',
+        'Expect a pullback of up to 50% of the pole after the breakout.',
+        'Place the stop 1.5% below the breakout level.',
+        'Keep the stop 2-3% beyond the break of the line.',
+        'Height floor: 0.5 / 1 / 3 / 6% of price before a breakout counts.',
+        '50% target first, full target only as a distance.',
+        'Breakout volume 1.5x, or 50% above the 20-bar average.',
+        'The target sits 12.5% above the breakout and needs a 3% close beyond the line.',
+        'Set the target aside in 50% of the position.',
+        'Trim the target size in 25% of the holding.',
+        'Breakout rate: 5% per bar is a spike.',
+        'Breakout chance improves when volume rises 40% above average.',
+        'Never state a 60% chance of an upward breakout.',
+        'Never give odds (e.g. a 60% chance of a breakout).',
+        'Do not add figures, e.g. a failure rate of 14%.',
+        'Never quote a 1.5x volume ratio or a 60% chance of a breakout.',
+        'Never quote 61.8% retraces or a 60% chance of a breakout.',
+        "Don't call it a 60% chance of an upward breakout.",
+        'A 60% chance of rain does not move the chart.',
+        'Skip setups whose failure rate is above 50%.',
+        'The success rate is not printed, so state 0% nowhere.',
+        'Share meeting the target: not printed; volume 60% of average.',
+        'Percentage distance to the target: 6.5%.',
+    ])('accepts a percentage that is not an outcome rate: %s', line => {
+        expect(findDigestEvidenceErrors(withDigest(line))).toEqual([]);
+    });
+
+    it('reports a line that names Bulkowski and an outcome rate once', () => {
+        expect(
+            findDigestEvidenceErrors(
+                withDigest('Bulkowski: 14% of breakouts reach the target.')
+            )
+        ).toHaveLength(1);
+    });
+
     it('checks only the digest, not the body', () => {
         expect(
             findDigestEvidenceErrors(

@@ -9,17 +9,17 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [advance_block, ladder_bottom]
-token_cost: 330
-digest_hash: "e1395682"
-digest_text_hash: "be7bc367"
+token_cost: 379
+digest_hash: "367eb50b"
+digest_text_hash: "aed2825b"
 ---
 
 ## Overview
 
-- **Advance Block**: three bullish candles, each body smaller than the one before and each upper shadow taller — the advance is losing thrust. Textbook: bearish reversal of an uptrend.
+- **Advance Block**: three bullish candles, each closing higher, each body smaller than the one before and each upper shadow taller — the advance is losing thrust. Textbook: bearish reversal of an uptrend.
 - **Ladder Bottom** (core version, three candles): two bearish candles (the second tall, opening inside the first body), then a bullish candle that opens above the second open and closes above the first candle's open. Textbook: bullish reversal of a downtrend. Bulkowski's ladder bottom is a **five**-candle pattern, so the core's three-candle version only approximates it.
 
-The core detector checks shape only, not the prior trend.
+The core detector requires a prior move in the direction the pattern needs — at least 1 ATR over the 10 bars before its first bar — and the prompt's pattern line states that move. It is a short-term move only, so the larger trend must still be judged from the chart (MA/EMA stack, swing structure). For an advance block each close must also be higher than the one before; core does not check that each candle opens inside the prior body, as Bulkowski requires.
 
 ## Literature (Bulkowski, not measured by SIGLENS)
 
@@ -29,7 +29,7 @@ The core detector checks shape only, not the prior trend.
 
 ## Signal Interpretation
 
-- **Advance Block**: read as fading momentum inside an uptrend, not a top. A bearish read needs a close below the pattern's low, preferably at resistance or with a bearish momentum divergence.
+- **Advance Block**: read as fading momentum inside an uptrend, not a top. A bearish read needs a close below the pattern's low, preferably at resistance or with an RSI bearish divergence that the prompt lists under `### Divergences` (never one inferred by eye).
 - **Ladder Bottom**: a weak bounce hint; needs a follow-through close above the pattern's high.
 - **Ignore** both in sideways ranges (ADX < 20).
 
@@ -43,8 +43,8 @@ The core detector checks shape only, not the prior trend.
 <!-- PROMPT_DIGEST:START -->
 Advance Block / Ladder Bottom Guide
 - Interpret only if advance_block or ladder_bottom is listed in the detected-pattern section.
-- Advance Block: three bullish candles with shrinking bodies and growing upper shadows (fading thrust). Ladder Bottom (core 3-candle version): two bearish candles, then a bullish candle closing above the first candle's open; Bulkowski's version has five candles. Detector checks shape only — not the prior trend.
-- Bulkowski's study (literature, US stocks; not measured by SIGLENS, so describe it in words: never quote its percentages, call them a probability or restate them as a ratio such as 50% or 반반): Advance Block is textbook bearish but more often acted as a bullish continuation than as a reversal, a below-average performer. Ladder Bottom (his five-candle definition, indicative only here) showed no reliable direction in his study (no usable edge either way). Near random — needs confirmation. Weight 0.4.
+- Advance Block: three bullish candles with rising closes, shrinking bodies and growing upper shadows (fading thrust). Ladder Bottom (core 3-candle version): two bearish candles, then a bullish candle closing above the first candle's open; Bulkowski's version has five candles. The detector already requires the prior move (at least 1 ATR over the 10 bars before the pattern) and the pattern's line states it: quote that move. It is a short-term move only; judge the larger trend yourself (MA/EMA stack, swing structure).
+- Bulkowski's study (literature, US stocks; not measured by SIGLENS, so describe it in words: never quote its percentages, call them a probability or restate them as a ratio such as 50% or 반반): Advance Block is textbook bearish but more often acted as a bullish continuation than as a reversal, a below-average performer. Ladder Bottom (his five-candle definition, indicative only here) showed no reliable direction in his study (no usable edge either way). Near random — needs confirmation.
 - Advance Block = fading momentum in an uptrend, not a top; bearish only after a close below the pattern's low, ideally at resistance. Say when Bulkowski's study contradicts the textbook.
 - Ladder Bottom = weak bounce hint; needs a close above the pattern's high.
 - Ignore in sideways ranges (ADX < 20). Never derive a target; cite levels only from Market Reference / S/R.
