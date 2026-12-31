@@ -1,0 +1,28 @@
+{
+    "tool": "get_etf_profile",
+    "case": "company-not-etf",
+    "now": "2026-11-18T15:30:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "symbol": "GLDNX"
+    },
+    "agent": {
+        "result": {
+            "symbol": "GLDNX",
+            "available": false,
+            "reason": "not_etf"
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "symbol": "GLDNX",
+            "available": false,
+            "reason": "not_etf"
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

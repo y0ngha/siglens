@@ -6,8 +6,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     fetchDividendsCalendar,
     fetchEarningsCalendar,
+    fetchIposCalendar,
     normalizeDividendsCalendar,
     normalizeEarningsCalendar,
+    normalizeIposCalendar,
 } from '@/shared/api/fmp/marketCalendarClient';
 import dividendsFixture from './fixtures/dividendsCalendar.2026-12-10.json';
 import earningsFixture from './fixtures/earningsCalendar.2026-12-10.json';
@@ -124,7 +126,95 @@ describe('normalizeDividendsCalendar (실제 응답 픽스처)', () => {
     });
 });
 
-describe('fetchEarningsCalendar / fetchDividendsCalendar', () => {
+/** 실제 응답의 키 그대로다. 실제 행은 주식 수부터 시가총액까지가 비어 오는 일이 많아 여기서는 값을 채웠다. */
+const IPO_ROW = {
+    symbol: 'NWCO',
+    date: '2027-01-14',
+    daa: '2027-01-14T05:00:00.000Z',
+    company: 'Newco Robotics, Inc.',
+    exchange: 'NASDAQ Global',
+    actions: 'Expected',
+    shares: 12_500_000,
+    priceRange: '14.00 - 16.00',
+    dealSize: 187_500_000,
+    marketCap: 230_000_000,
+};
+
+describe('normalizeIposCalendar', () => {
+    it('실제 응답처럼 뒤쪽 값이 비어 온 행을 매핑한다', () => {
+        expect(
+            normalizeIposCalendar([
+                {
+                    symbol: 'LGCY',
+                    date: '2026-12-31',
+                    daa: '2026-12-31T05:00:00.000Z',
+                    company: 'Legacy Education Inc.',
+                    exchange: 'NASDAQ',
+                    actions: 'Priced',
+                    shares: null,
+                    priceRange: null,
+                    dealSize: null,
+                    marketCap: null,
+                },
+            ])
+        ).toEqual([
+            {
+                symbol: 'LGCY',
+                date: '2026-12-31',
+                company: 'Legacy Education Inc.',
+                exchange: 'NASDAQ',
+                status: 'Priced',
+                priceRange: null,
+                shares: null,
+            },
+        ]);
+    });
+
+    it('값이 모두 찬 행을 매핑한다', () => {
+        expect(normalizeIposCalendar([IPO_ROW])).toEqual([
+            {
+                symbol: 'NWCO',
+                date: '2027-01-14',
+                company: 'Newco Robotics, Inc.',
+                exchange: 'NASDAQ Global',
+                status: 'Expected',
+                priceRange: '14.00 - 16.00',
+                shares: 12_500_000,
+            },
+        ]);
+    });
+
+    it('심볼과 날짜 말고는 없어도 null로 남기고, 그 둘이 없으면 버린다', () => {
+        expect(
+            normalizeIposCalendar([
+                { symbol: 'ABC', date: '2027-01-15', priceRange: null },
+                { ...IPO_ROW, symbol: '' },
+                { ...IPO_ROW, date: 'TBD' },
+                null,
+            ])
+        ).toEqual([
+            {
+                symbol: 'ABC',
+                date: '2027-01-15',
+                company: null,
+                exchange: null,
+                status: null,
+                priceRange: null,
+                shares: null,
+            },
+        ]);
+    });
+
+    it('빈 배열은 일정 없음이고, 배열이 아니거나 전부 깨졌으면 던진다', () => {
+        expect(normalizeIposCalendar([])).toEqual([]);
+        expect(() => normalizeIposCalendar({})).toThrow('not an array');
+        expect(() => normalizeIposCalendar([{}])).toThrow(
+            'every row is malformed'
+        );
+    });
+});
+
+describe('fetchEarningsCalendar / fetchDividendsCalendar / fetchIposCalendar', () => {
     it('earnings-calendar에 from·to를 그대로 넘기고 매핑한 행을 돌려준다', async () => {
         fmpGet.mockResolvedValue(earningsFixture);
         const rows = await fetchEarningsCalendar('2026-12-10', '2026-12-11');
@@ -143,6 +233,16 @@ describe('fetchEarningsCalendar / fetchDividendsCalendar', () => {
             to: '2026-12-11',
         });
         expect(rows.map(row => row.exDate)).toContain('2026-12-10');
+    });
+
+    it('ipos-calendar에 from·to를 그대로 넘기고 매핑한 행을 돌려준다', async () => {
+        fmpGet.mockResolvedValue([IPO_ROW]);
+        const rows = await fetchIposCalendar('2027-01-11', '2027-01-17');
+        expect(fmpGet).toHaveBeenCalledWith('ipos-calendar', {
+            from: '2027-01-11',
+            to: '2027-01-17',
+        });
+        expect(rows.map(row => row.symbol)).toEqual(['NWCO']);
     });
 
     it('FMP 오류는 삼키지 않고 던진다(빈 일정으로 캐시되지 않게)', async () => {

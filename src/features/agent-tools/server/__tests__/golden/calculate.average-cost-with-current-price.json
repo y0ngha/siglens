@@ -1,0 +1,69 @@
+{
+    "tool": "calculate",
+    "case": "average-cost-with-current-price",
+    "now": "2026-11-18T15:30:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "kind": "average_cost",
+        "quantity": 10,
+        "averagePrice": 187.35,
+        "addQuantity": 5,
+        "addPrice": 160.1,
+        "currentPrice": 165.5
+    },
+    "agent": {
+        "result": {
+            "kind": "average_cost",
+            "inputs": {
+                "quantity": 10,
+                "averagePrice": 187.35,
+                "addQuantity": 5,
+                "addPrice": 160.1,
+                "currentPrice": 165.5
+            },
+            "result": {
+                "newAveragePrice": 178.2667,
+                "averageChangePct": -4.85,
+                "totalQuantity": 15,
+                "totalCost": 2674,
+                "marketValue": 2482.5,
+                "pnl": -191.5,
+                "pnlPct": -7.16
+            },
+            "formula": "newAveragePrice = (quantity × averagePrice + addQuantity × addPrice) ÷ (quantity + addQuantity)",
+            "notes": [
+                "Calculated exactly from the inputs and rounded only once at the end: amounts to 2 decimals (valueKrw to whole won), prices to 4, quantities to 8, percentages to 2; a value below 1 keeps significant digits instead. This is arithmetic on the numbers given, not a recommendation."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "kind": "average_cost",
+            "inputs": {
+                "quantity": 10,
+                "averagePrice": 187.35,
+                "addQuantity": 5,
+                "addPrice": 160.1,
+                "currentPrice": 165.5
+            },
+            "result": {
+                "newAveragePrice": 178.2667,
+                "averageChangePct": -4.85,
+                "totalQuantity": 15,
+                "totalCost": 2674,
+                "marketValue": 2482.5,
+                "pnl": -191.5,
+                "pnlPct": -7.16
+            },
+            "formula": "newAveragePrice = (quantity × averagePrice + addQuantity × addPrice) ÷ (quantity + addQuantity)",
+            "notes": [
+                "Calculated exactly from the inputs and rounded only once at the end: amounts to 2 decimals (valueKrw to whole won), prices to 4, quantities to 8, percentages to 2; a value below 1 keeps significant digits instead. This is arithmetic on the numbers given, not a recommendation."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

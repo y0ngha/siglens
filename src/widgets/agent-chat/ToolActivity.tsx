@@ -59,6 +59,11 @@ const ICON: Record<string, IconComponent> = {
     get_index_history_stats: HistoryIcon,
     get_swing_history: SwingIcon,
     get_price_stats: GaugeIcon,
+    get_etf_profile: LayersIcon,
+    get_market_movers: FlowsIcon,
+    get_market_calendar: HistoryIcon,
+    get_intraday_window_stats: CandlesIcon,
+    calculate: GridIcon,
 };
 
 /** What the call was about — the symbol(s) or the search query, never raw JSON. */
@@ -123,6 +128,11 @@ export function ToolActivity({
         get_index_history_stats: t('ToolActivity.toolIndexHistory'),
         get_swing_history: t('ToolActivity.toolSwingHistory'),
         get_price_stats: t('ToolActivity.toolPriceStats'),
+        get_etf_profile: t('ToolActivity.toolEtfProfile'),
+        get_market_movers: t('ToolActivity.toolMarketMovers'),
+        get_market_calendar: t('ToolActivity.toolMarketCalendar'),
+        get_intraday_window_stats: t('ToolActivity.toolIntradayWindow'),
+        calculate: t('ToolActivity.toolCalculate'),
     };
     // Daily bars also carry the symbol's own fear & greed reading, so the
     // step says so; other timeframes get the plain chart label.

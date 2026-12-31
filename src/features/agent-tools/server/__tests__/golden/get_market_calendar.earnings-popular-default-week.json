@@ -1,0 +1,99 @@
+{
+    "tool": "get_market_calendar",
+    "case": "earnings-popular-default-week",
+    "now": "2026-11-18T15:30:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "kind": "earnings"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-11-18T15:30:00.000Z",
+            "source": "market data provider calendar",
+            "kind": "earnings",
+            "scope": "popular",
+            "from": "2026-11-18",
+            "to": "2026-11-24",
+            "total": 2,
+            "trimmed": 0,
+            "days": [
+                {
+                    "date": "2026-11-18",
+                    "count": 1,
+                    "items": [
+                        {
+                            "symbol": "NVDA",
+                            "name": "엔비디아",
+                            "timing": "after_market",
+                            "epsEstimated": 1.2345,
+                            "revenueEstimated": 54897050000
+                        }
+                    ]
+                },
+                {
+                    "date": "2026-11-19",
+                    "count": 1,
+                    "items": [
+                        {
+                            "symbol": "WMT",
+                            "epsEstimated": 0.6,
+                            "revenueEstimated": 177430000000,
+                            "epsActual": 0.61,
+                            "revenueActual": 178100000000
+                        }
+                    ]
+                }
+            ],
+            "notes": [
+                "The provider listed nothing for 2026-11-23 to 2026-11-24. That can mean the dates are not published yet, so say nothing was found there, never that nothing is scheduled."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-11-18T15:30:00.000Z",
+            "source": "market data provider calendar",
+            "kind": "earnings",
+            "scope": "popular",
+            "from": "2026-11-18",
+            "to": "2026-11-24",
+            "total": 2,
+            "trimmed": 0,
+            "days": [
+                {
+                    "date": "2026-11-18",
+                    "count": 1,
+                    "items": [
+                        {
+                            "symbol": "NVDA",
+                            "name": "엔비디아",
+                            "epsEstimated": 1.2345,
+                            "revenueEstimated": 54897050000
+                        }
+                    ]
+                },
+                {
+                    "date": "2026-11-19",
+                    "count": 1,
+                    "items": [
+                        {
+                            "symbol": "WMT",
+                            "epsEstimated": 0.6,
+                            "revenueEstimated": 177430000000,
+                            "epsActual": 0.61,
+                            "revenueActual": 178100000000
+                        }
+                    ]
+                }
+            ],
+            "notes": [
+                "The provider listed nothing for 2026-11-23 to 2026-11-24. That can mean the dates are not published yet, so say nothing was found there, never that nothing is scheduled."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

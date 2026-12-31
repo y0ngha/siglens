@@ -262,9 +262,21 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   error these fields remove. The clauses they replace (a negative `netDebt`, the partial week's
  *   volume) are gone and repeated wording was trimmed; the rest of the text is rules. Tool specs
  *   budget 88,000 -> 90,500, description limit 7,100 -> 7,700.
+ * - 2027-01-01 (toolset 2026-12-31.8): five new tools: `get_etf_profile`,
+ *   `get_market_movers`, `get_market_calendar`, `get_intraday_window_stats` and
+ *   `calculate`, with one routing row each, one rule line each for the last two and
+ *   their names in the guest line. Measured: ko guest 66,488 -> 68,455, en guest
+ *   68,834; tool specs 90,358 -> 100,147 chars of JSON (the five descriptions are
+ *   769 to 1,189 chars, the rest is their argument schemas); longest description
+ *   `get_bars_indicators` 7,692 (unchanged). Why raise rather than cut: the user
+ *   asked for these tools, no existing text covers what they answer (fund holdings
+ *   and fees, market movers, dates across companies, part-of-day volume, exact
+ *   arithmetic), and dropping other instructions to pay for them would change how
+ *   existing questions are answered. System prompt budget 66,500 -> 68,500, tool
+ *   specs budget 90,500 -> 100,500; the description limit is unchanged.
  */
-const SYSTEM_PROMPT_CHAR_BUDGET = 66_500;
-const TOOL_SPECS_JSON_CHAR_BUDGET = 90_500;
+const SYSTEM_PROMPT_CHAR_BUDGET = 68_500;
+const TOOL_SPECS_JSON_CHAR_BUDGET = 100_500;
 const TOOL_DESCRIPTION_MAX_CHARS = 7_700;
 const FLOOR_SLACK = 2_000;
 

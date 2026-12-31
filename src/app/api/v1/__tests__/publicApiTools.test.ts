@@ -122,7 +122,7 @@ describe('publicApiToolNames', () => {
         expect(misplaced).toEqual([]);
     });
 
-    it('제외 목록은 web_search, Yahoo 전용 도구 둘, X 글 도구, 테마·지수 통계·스윙 이력·가격 통계 도구, 표시 전용 show_chart뿐이다(run_fresh_analysis는 BYOK 전용 구현으로 노출한다)', () => {
+    it('제외 목록은 web_search, Yahoo 전용 도구 둘, X 글 도구, 테마·지수 통계·스윙 이력·가격 통계 도구, 표시 전용 show_chart, siglens가 소유한 도구뿐이다(run_fresh_analysis는 BYOK 전용 구현으로 노출한다)', () => {
         expect([...PUBLIC_API_EXCLUDED_TOOLS]).toEqual([
             'web_search',
             'get_analyst_views',
@@ -139,6 +139,11 @@ describe('publicApiToolNames', () => {
             'get_market_expectations',
             'get_market_report',
             'get_market_issue',
+            'get_etf_profile',
+            'get_market_movers',
+            'get_market_calendar',
+            'get_intraday_window_stats',
+            'calculate',
         ]);
     });
 
@@ -160,6 +165,21 @@ describe('publicApiToolNames', () => {
             );
         }
     );
+
+    it.each([
+        'get_etf_profile',
+        'get_market_movers',
+        'get_market_calendar',
+        'get_intraday_window_stats',
+        'calculate',
+    ])('새 도구 %s는 실행기에는 있어도 기본으로 노출하지 않는다', name => {
+        expect(availableToolNames().has(name)).toBe(true);
+        expect(PUBLIC_API_EXCLUDED_TOOLS.has(name)).toBe(true);
+        expect(Object.hasOwn(PUBLIC_TOOL_TEXTS, name)).toBe(false);
+        expect(publicApiToolNames().has(name)).toBe(false);
+        expect(findPublicApiToolSpec(name)).toBeUndefined();
+        expect(publicApiToolSpecs().map(spec => spec.name)).not.toContain(name);
+    });
 
     it.each(['get_analyst_views', 'get_macro_quotes'])(
         '%s는 실행기에는 있어도 API 목록·스펙에서 빠진다',

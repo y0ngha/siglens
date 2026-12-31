@@ -92,7 +92,10 @@ vi.mock('@/shared/api/market/getCachedMarketDataProvider', () => ({
 vi.mock('@/shared/api/market/sessionSpecFor', () => ({
     sessionSpecFor: vi.fn(),
 }));
-vi.mock('@/shared/config/marketProfile/registry', () => ({
+vi.mock('@/shared/config/marketProfile/registry', async importOriginal => ({
+    ...(await importOriginal<
+        typeof import('@/shared/config/marketProfile/registry')
+    >()),
     getDescriptor: () => ({ priceFormat: { currency: 'USD' } }),
 }));
 vi.mock('@/shared/db/client', () => ({

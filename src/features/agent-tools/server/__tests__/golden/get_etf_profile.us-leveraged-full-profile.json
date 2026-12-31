@@ -1,0 +1,126 @@
+{
+    "tool": "get_etf_profile",
+    "case": "us-leveraged-full-profile",
+    "now": "2026-11-18T15:30:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "symbol": "GLDL"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-11-18T15:30:00.000Z",
+            "source": "market data provider and Yahoo Finance fund data",
+            "symbol": "GLDL",
+            "name": "Direxion Daily Goldenrod Bull 3X Shares",
+            "kind": "leveraged_etf",
+            "issuer": "Direxion",
+            "expenseRatioPct": 0.7512,
+            "aum": 12841663210,
+            "nav": 41.27816,
+            "navCurrency": "USD",
+            "inceptionDate": "2010-03-11",
+            "assetClass": "Equity",
+            "holdingsCount": 42,
+            "leverage": 3,
+            "inverse": false,
+            "tracks": null,
+            "description": "The fund seeks daily investment results, before fees and expenses, of 300% of the performance of the Goldenrod Index.",
+            "assetMix": {
+                "stockPct": 54.09,
+                "bondPct": 3.44,
+                "cashPct": 42.47,
+                "otherPct": 0
+            },
+            "sectorWeights": [
+                {
+                    "name": "Technology",
+                    "weightPct": 99.12
+                },
+                {
+                    "name": "Cash & Others",
+                    "weightPct": 0.88
+                }
+            ],
+            "countryWeights": [
+                {
+                    "name": "United States",
+                    "weightPct": 88.41
+                },
+                {
+                    "name": "Taiwan",
+                    "weightPct": 11.59
+                }
+            ],
+            "topHoldings": [
+                {
+                    "symbol": null,
+                    "name": "Government Cash Fund",
+                    "weightPct": 11.02
+                },
+                {
+                    "symbol": "GLDNX",
+                    "name": "Goldenrod Systems Inc.",
+                    "weightPct": 7.21
+                }
+            ],
+            "profileUpdatedAt": "2026-11-18T03:12:48.873Z",
+            "notes": [
+                "This fund resets its exposure every day, so over more than one day its return is not the multiple of what the index did: when the index swings up and down, the fund loses value even if the index ends where it started. Say so when the question is about holding it.",
+                "The weights are what this fund holds directly; the rest of its exposure usually comes from swaps or futures. Never describe a weight as the index weight times the multiple."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-11-18T15:30:00.000Z",
+            "source": "market data provider and Yahoo Finance fund data",
+            "symbol": "GLDL",
+            "name": "Direxion Daily Goldenrod Bull 3X Shares",
+            "kind": "leveraged_etf",
+            "issuer": "Direxion",
+            "expenseRatioPct": 0.7512,
+            "aum": 12841663210,
+            "nav": 41.27816,
+            "navCurrency": "USD",
+            "inceptionDate": "2010-03-11",
+            "assetClass": "Equity",
+            "holdingsCount": 42,
+            "leverage": 3,
+            "inverse": false,
+            "tracks": null,
+            "description": "The fund seeks daily investment results, before fees and expenses, of 300% of the performance of the Goldenrod Index.",
+            "assetMix": null,
+            "sectorWeights": [
+                {
+                    "name": "Technology",
+                    "weightPct": 99.12
+                },
+                {
+                    "name": "Cash & Others",
+                    "weightPct": 0.88
+                }
+            ],
+            "countryWeights": [
+                {
+                    "name": "United States",
+                    "weightPct": 88.41
+                },
+                {
+                    "name": "Taiwan",
+                    "weightPct": 11.59
+                }
+            ],
+            "topHoldings": null,
+            "profileUpdatedAt": "2026-11-18T03:12:48.873Z",
+            "notes": [
+                "This fund resets its exposure every day, so over more than one day its return is not the multiple of what the index did: when the index swings up and down, the fund loses value even if the index ends where it started. Say so when the question is about holding it.",
+                "topHoldings and assetMix are null: they are not available from the provider here. Say so; never list holdings from memory."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

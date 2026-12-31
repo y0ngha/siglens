@@ -1,0 +1,30 @@
+{
+    "tool": "calculate",
+    "case": "invalid-args-missing-field",
+    "now": "2026-11-18T15:30:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "kind": "dividend_income",
+        "quantity": 100,
+        "payments": 4
+    },
+    "agent": {
+        "result": {
+            "error": "invalid_args",
+            "argument": "dividendPerShare",
+            "reason": "dividendPerShare is required for kind dividend_income"
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "error": "invalid_args",
+            "argument": "dividendPerShare",
+            "reason": "dividendPerShare is required for kind dividend_income"
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

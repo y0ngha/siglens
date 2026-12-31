@@ -27,6 +27,13 @@ import {
     marketIssueCases,
     marketReportCases,
 } from './cases/marketContentCases';
+import {
+    calculateCases,
+    etfProfileCases,
+    intradayWindowCases,
+    marketCalendarCases,
+    marketMoversCases,
+} from './cases/referenceCases';
 import { scanSymbolsCases } from './cases/scanCases';
 import { webSearchCases } from './cases/searchCases';
 import {
@@ -74,4 +81,9 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
     ...marketExpectationsCases,
     ...marketReportCases,
     ...marketIssueCases,
+    ...etfProfileCases,
+    ...marketMoversCases,
+    ...marketCalendarCases,
+    ...intradayWindowCases,
+    ...calculateCases,
 ];

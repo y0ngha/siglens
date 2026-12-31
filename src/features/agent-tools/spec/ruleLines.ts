@@ -1,4 +1,9 @@
 import { PULLBACK_MEASURED_RATE_MEANING } from '@y0ngha/siglens-core';
+import { CALCULATE_RULE_LINE, CALCULATE_TOOL } from './calculate';
+import {
+    GET_INTRADAY_WINDOW_STATS_TOOL,
+    INTRADAY_WINDOW_RULE_LINE,
+} from './getIntradayWindowStats';
 import { SCAN_SYMBOLS_RULE_LINE, SCAN_SYMBOLS_TOOL } from './scanSymbols';
 import { watchlistAlertRuleLines } from './watchlistAlertTools';
 
@@ -61,6 +66,9 @@ export function agentToolRuleLines(
         available.has('get_market_overview') &&
             '- Market summaries: describe what happened and what is scheduled with its expected outcome; never predict the next open or price move.',
         available.has(SCAN_SYMBOLS_TOOL) && SCAN_SYMBOLS_RULE_LINE,
+        available.has(GET_INTRADAY_WINDOW_STATS_TOOL) &&
+            INTRADAY_WINDOW_RULE_LINE,
+        available.has(CALCULATE_TOOL) && CALCULATE_RULE_LINE,
         (available.has('get_options_summary') ||
             available.has('get_investor_flows')) &&
             '- Never offer as a follow-up question data that came back empty this turn (an empty option chain, no investor flows).',

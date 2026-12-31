@@ -50,6 +50,11 @@ export interface ToolRuntime {
      */
     barsResultMaxChars?: number;
     /**
+     * 브라우저가 보낸 사용자의 IANA 시간대. 믿을 수 없는 값이라 읽는 쪽이 `resolveUserTimeZone`으로 검증한다. 생략하면
+     * 로케일의 기본 시간대를 쓴다(공개 API·시간대 헤더가 없는 요청).
+     */
+    userTimeZone?: string;
+    /**
      * 이 대화의 **이전 턴**에 회원이 본 일봉 기술적 분석(종목마다 가장 나중 것, 최근에 본 순).
      * `get_cached_analysis`·`run_fresh_analysis`의 technical 1Day 결과가 이것과 비교해 `sinceEarlier` 블록을 싣는다.
      * 8턴 창이 오래된 도구 결과를 `omitted`로 보내므로 모델이 직접 볼 수 없는 숫자를 코드가 대신
@@ -70,9 +75,9 @@ export interface ToolResultCaps {
     standard: number;
     /** `get_bars_indicators` (the tool fits its bar count to this cap minus `BARS_ANNOTATE_HEADROOM_CHARS`, via `ToolRuntime.barsResultMaxChars`). */
     bars: number;
-    /** `get_market_overview`. */
+    /** `get_market_overview` and the other tools whose fixed-size lists outgrow `standard` (see `ceilingFor`). */
     aggregate: number;
-    /** `get_economy` (indicators + an up-to-80-event calendar). */
+    /** `get_economy` (indicators + an up-to-80-event calendar) and `get_market_calendar` (up to 40 entries). */
     economy: number;
     /** `get_investor_flows` (scorecard + capped holder, insider, Form 144 and offering lists). */
     investorFlows: number;
