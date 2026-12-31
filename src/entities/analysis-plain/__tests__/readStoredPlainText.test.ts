@@ -1,9 +1,13 @@
-const { mockCallModel, mockIsE2E, stored } = vi.hoisted(() => ({
-    mockCallModel: vi.fn(),
-    mockIsE2E: vi.fn(() => false),
-    /** 저장소 대역 — (프롬프트 버전, 로케일, 다이제스트)로 찾는 실제 표와 같은 키를 쓴다. */
-    stored: new Map<string, string>(),
-}));
+const { mockCallModel, mockIsE2E, mockResolveMarketProfile, lookedUp, stored } =
+    vi.hoisted(() => ({
+        mockResolveMarketProfile: vi.fn(async () => 'us-equity'),
+        /** 저장소에서 찾은 키(찾은 순서대로). */
+        lookedUp: [] as string[],
+        mockCallModel: vi.fn(),
+        mockIsE2E: vi.fn(() => false),
+        /** 저장소 대역 — (프롬프트 버전, 로케일, 다이제스트)로 찾는 실제 표와 같은 키를 쓴다. */
+        stored: new Map<string, string>(),
+    }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/shared/api/e2eEnv', async importOriginal => ({
@@ -15,7 +19,10 @@ vi.mock('@/shared/db/client', () => ({
 }));
 vi.mock('../plainTextRepository', () => ({
     DrizzlePlainTextRepository: class {
-        find = async (...key: string[]) => stored.get(key.join('|')) ?? null;
+        find = async (...key: string[]) => {
+            lookedUp.push(key.join('|'));
+            return stored.get(key.join('|')) ?? null;
+        };
         insert = async (...args: string[]) => {
             stored.set(args.slice(0, 3).join('|'), args[3]);
         };
@@ -42,7 +49,7 @@ vi.mock('@/entities/llm-provider/api/router', () => ({
     callAiProviderRouter: mockCallModel,
 }));
 vi.mock('@/entities/ticker/lib/resolveMarketProfile', () => ({
-    resolveMarketProfile: async () => 'us-equity',
+    resolveMarketProfile: mockResolveMarketProfile,
 }));
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -76,6 +83,8 @@ describe('readStoredPlainText', () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date(MADE_AT));
         stored.clear();
+        lookedUp.length = 0;
+        mockResolveMarketProfile.mockClear();
         __resetPlainFlightsForTests();
         mockIsE2E.mockReturnValue(false);
         mockCallModel.mockReset();
@@ -151,6 +160,43 @@ describe('readStoredPlainText', () => {
             await expect(
                 readStoredPlainText(analysis, 'AAPL', locale)
             ).resolves.toBeNull();
+        }
+    );
+
+    it.each([
+        ['봉 시각이 없는', ANALYSIS, 0],
+        [
+            '봉 시각이 있는',
+            // 2026-12-21(월) 일봉. 분석 시각에는 그날 장이 이미 마감됐다.
+            {
+                ...ANALYSIS,
+                dataAsOf: { barTime: Date.UTC(2026, 11, 21) / 1000 },
+            },
+            1,
+        ],
+    ])(
+        '%s 분석도 글을 만든 쪽과 같은 키로 찾고, 시장 프로필은 그 문구를 쓸 때만 조회한다(%#)',
+        async (_label, analysis, profileLookups) => {
+            await rewriteToPlainLanguage(
+                analysis,
+                'AAPL',
+                'ko',
+                'USD',
+                342.01,
+                await resolvePriceAsOf('AAPL', 'ko', analysis)
+            );
+            const writtenKeys = [...stored.keys()];
+            expect(writtenKeys).toHaveLength(1);
+            lookedUp.length = 0;
+            mockResolveMarketProfile.mockClear();
+
+            await expect(
+                readStoredPlainText(analysis, 'AAPL', 'ko')
+            ).resolves.toBe(PLAIN);
+            expect(lookedUp).toEqual(writtenKeys);
+            expect(mockResolveMarketProfile).toHaveBeenCalledTimes(
+                profileLookups
+            );
         }
     );
 

@@ -3,6 +3,7 @@ import { isE2E } from '@/shared/api/e2eEnv';
 import { currencyForSymbol } from '@/shared/config/marketProfile/registry';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { Locale } from '@/shared/i18n/locales';
+import { isAsOfFixedByAnalysis } from '../lib/analysisAsOf';
 import { resolvePriceAsOf } from './currentPrice';
 import { plainInputDigest, readPlainEntries } from './plainInput';
 import { findStored, tryCreateRepository } from './plainStore';
@@ -39,7 +40,10 @@ export async function readStoredPlainText(
                 symbol,
                 locale,
                 currency: currencyForSymbol(symbol),
-                asOf: await resolvePriceAsOf(symbol, locale, analysis),
+                // 분석이 정한 문구가 아니면 키에 들어가지 않는다 — 시장 프로필 조회(I/O)를 하지 않는다.
+                asOf: isAsOfFixedByAnalysis(analysis)
+                    ? await resolvePriceAsOf(symbol, locale, analysis)
+                    : undefined,
             })
         );
         return stored !== null && stored.length > 0 ? stored : null;

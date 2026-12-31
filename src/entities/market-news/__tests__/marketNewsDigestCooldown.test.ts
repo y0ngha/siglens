@@ -9,6 +9,7 @@ vi.mock('@/shared/cache/hubSsrSeed', () => ({
 
 import type { NewsAnalysisResponse } from '@y0ngha/siglens-core';
 import {
+    keepsMarketNewsDigestSlot,
     readLatestMarketNewsDigest,
     writeLatestMarketNewsDigest,
 } from '../api/marketNewsDigestCooldown';
@@ -19,6 +20,17 @@ const DIGEST: NewsAnalysisResponse = {
     upcomingEventsKo: [],
     overallSentiment: 'neutral',
 };
+
+describe('keepsMarketNewsDigestSlot', () => {
+    it.each([
+        ['done', true],
+        ['cached', true],
+        ['miss_no_trigger', false],
+        ['no_news', false],
+    ] as const)('%s → %s', (status, keeps) => {
+        expect(keepsMarketNewsDigestSlot(status)).toBe(keeps);
+    });
+});
 
 describe('마지막 생성본', () => {
     beforeEach(() => {

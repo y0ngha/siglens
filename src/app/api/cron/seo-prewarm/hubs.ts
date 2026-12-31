@@ -27,6 +27,7 @@ import type { CalendarCountry } from '@/entities/economy/model';
 import { resolveBriefingMarketContext } from '@/entities/market-expectations/api/resolveBriefingMarketContext';
 import { ingestMarketNewsCategory } from '@/entities/market-news/api/ingestMarketNewsCategory';
 import {
+    keepsMarketNewsDigestSlot,
     readLatestMarketNewsDigest,
     releaseMarketNewsDigestSlot,
     tryAcquireMarketNewsDigestSlot,
@@ -693,7 +694,7 @@ function newsDigestTargets(now: () => number): HubTarget[] {
                     );
                 }
                 // 생성 슬롯은 방문자 경로(`submitMarketNewsDigestAction`)와 공유한다. 근거와 순서(생성 전에
-                // 잡고, 생성이 실패할 때만 돌려준다)는 위 시장 브리핑과 같다.
+                // 잡고, 생성이 실패하거나 일어나지 않았을 때만 돌려준다)는 위 시장 브리핑과 같다.
                 if (
                     !(await tryAcquireMarketNewsDigestSlot(
                         category,
@@ -713,6 +714,9 @@ function newsDigestTargets(now: () => number): HubTarget[] {
                     await releaseMarketNewsDigestSlot(category, DEFAULT_LOCALE);
                     throw error;
                 });
+                if (!keepsMarketNewsDigestSlot(generated.status)) {
+                    await releaseMarketNewsDigestSlot(category, DEFAULT_LOCALE);
+                }
                 // 방문자 생성 슬롯(`marketNewsDigestCooldown`)에 막힌 방문자가 받을
                 // 마지막 생성본. 되읽기와 무관하게 손에 있는 값이다.
                 if (generated.status === 'done') {

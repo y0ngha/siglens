@@ -10,6 +10,7 @@ import { getTranslations } from 'next-intl/server';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { Locale } from '@/shared/i18n/locales';
 import {
+    keepsMarketNewsDigestSlot,
     readLatestMarketNewsDigest,
     releaseMarketNewsDigestSlot,
     tryAcquireMarketNewsDigestSlot,
@@ -35,11 +36,7 @@ import type { SubmitMarketNewsDigestActionResult } from './submitMarketNewsDiges
  * 다음 방문자가 다시 시도하게 한다 — 남이 잡은 슬롯은 건드리지 않는다. 예외는 그대로
  * 올려 액션의 catch가 `error` 상태로 바꾸게 한다.
  *
- * 예외 없이 끝나도 LLM을 부르지 않은 결과면 슬롯을 돌려준다. core
- * `RunMarketNewsDigestResult`는 `done`·`cached` 말고도 `miss_no_trigger`·`no_news`를
- * 던지지 않고 돌려준다 — 그때 슬롯을 쥐고 있으면 비용 없이 1시간 동안 생성이 막힌다.
- * `cached`도 생성이 아니지만(peek 직후 다른 호출이 채운 경우) 그 본문이 곧 최신이라
- * 슬롯을 그대로 둔다 — 돌려주면 다음 키 miss가 곧바로 또 생성한다.
+ * 예외 없이 끝나도 LLM을 부르지 않은 결과면 슬롯을 돌려준다(`keepsMarketNewsDigestSlot`).
  */
 async function runAndRecordDigest(
     options: SubmitMarketNewsDigestOptions,
@@ -52,7 +49,8 @@ async function runAndRecordDigest(
         assertDigestBody(result);
         if (result.status === 'done') {
             await writeLatestMarketNewsDigest(category, locale, result.result);
-        } else if (ownsSlot && result.status !== 'cached') {
+        }
+        if (ownsSlot && !keepsMarketNewsDigestSlot(result.status)) {
             await releaseMarketNewsDigestSlot(category, locale);
         }
         return result;

@@ -112,12 +112,19 @@ vi.mock('@/entities/market-summary/api/marketBriefingCooldown', () => ({
     tryAcquireMarketBriefingSlot: mocks.slotAcquire,
     releaseMarketBriefingSlot: mocks.slotRelease,
 }));
-vi.mock('@/entities/market-news/api/marketNewsDigestCooldown', () => ({
-    writeLatestMarketNewsDigest: mocks.writeLatestMarketNewsDigest,
-    readLatestMarketNewsDigest: mocks.readLatestDigest,
-    tryAcquireMarketNewsDigestSlot: mocks.digestSlotAcquire,
-    releaseMarketNewsDigestSlot: mocks.digestSlotRelease,
-}));
+vi.mock(
+    '@/entities/market-news/api/marketNewsDigestCooldown',
+    async importOriginal => ({
+        // 슬롯을 쥘지 정하는 규칙(`keepsMarketNewsDigestSlot`)은 실물을 쓴다.
+        ...(await importOriginal<
+            typeof import('@/entities/market-news/api/marketNewsDigestCooldown')
+        >()),
+        writeLatestMarketNewsDigest: mocks.writeLatestMarketNewsDigest,
+        readLatestMarketNewsDigest: mocks.readLatestDigest,
+        tryAcquireMarketNewsDigestSlot: mocks.digestSlotAcquire,
+        releaseMarketNewsDigestSlot: mocks.digestSlotRelease,
+    })
+);
 vi.mock('@/entities/market-summary/api/latestMarketBriefing', () => ({
     writeLatestMarketBriefing: mocks.writeLatestMarketBriefing,
 }));
@@ -257,7 +264,10 @@ function allSucceed(): void {
     mocks.resolveBriefingMarketContext.mockResolvedValue({});
     mocks.runBriefing.mockResolvedValue({ briefing: 'x' });
     mocks.runMacroBriefing.mockResolvedValue({ briefing: 'y' });
-    mocks.runMarketNewsDigest.mockResolvedValue({ currentDriverKo: 'z' });
+    mocks.runMarketNewsDigest.mockResolvedValue({
+        status: 'done',
+        result: { currentDriverKo: 'z', keyEventsKo: [] },
+    });
     mocks.peekBriefingCache.mockImplementation(
         fillsAfterRun(mocks.runBriefing, { briefing: 'x' })
     );
@@ -1396,6 +1406,37 @@ describe('runHubPrewarm — 뉴스 다이제스트 쿨다운', () => {
         ).toBeLessThan(defined(firstRun));
         expect(mocks.digestSlotRelease).not.toHaveBeenCalled();
     });
+
+    it.each([
+        ['miss_no_trigger', 1],
+        ['no_news', 1],
+        ['cached', 0],
+        ['done', 0],
+    ])(
+        '되읽기가 비어도, 결과가 %s면 카테고리마다 슬롯을 %i번 돌려준다',
+        async (status, releases) => {
+            vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            mocks.peekMarketNewsDigestCache.mockResolvedValue(null);
+            mocks.runMarketNewsDigest.mockResolvedValue({
+                status,
+                result: { currentDriverKo: 'z', keyEventsKo: [] },
+            });
+
+            // 되읽기 재시도의 대기를 실제로 기다리지 않는다(유닛 상한 45초보다는 짧게 감는다).
+            vi.useFakeTimers();
+            const running = runHubPrewarm();
+            await vi.advanceTimersByTimeAsync(10_000);
+            vi.useRealTimers();
+            const result = await running;
+
+            expect(result.keyMismatch).toBe(CATEGORIES.length);
+            expect(mocks.digestSlotRelease.mock.calls).toEqual(
+                releases === 1
+                    ? CATEGORIES.map(category => [category, 'ko'])
+                    : []
+            );
+        }
+    );
 
     it('쿨다운 중이고 저장된 글도 없으면 SSR miss 표시도 태그도 건드리지 않는다', async () => {
         mocks.digestSlotAcquire.mockResolvedValue(false);

@@ -12,12 +12,19 @@ vi.mock('@y0ngha/siglens-core', async orig => ({
 
 // 생성 쿨다운 — 기본은 "캐시 miss + 슬롯 획득"(아래 beforeEach). 쿨다운 분기는
 // '생성 쿨다운' describe에서 바꾼다.
-vi.mock('@/entities/market-news/api/marketNewsDigestCooldown', () => ({
-    tryAcquireMarketNewsDigestSlot: vi.fn(),
-    releaseMarketNewsDigestSlot: vi.fn(),
-    readLatestMarketNewsDigest: vi.fn(),
-    writeLatestMarketNewsDigest: vi.fn(),
-}));
+vi.mock(
+    '@/entities/market-news/api/marketNewsDigestCooldown',
+    async importOriginal => ({
+        // 슬롯을 쥘지 정하는 규칙(`keepsMarketNewsDigestSlot`)은 실물을 쓴다.
+        ...(await importOriginal<
+            typeof import('@/entities/market-news/api/marketNewsDigestCooldown')
+        >()),
+        tryAcquireMarketNewsDigestSlot: vi.fn(),
+        releaseMarketNewsDigestSlot: vi.fn(),
+        readLatestMarketNewsDigest: vi.fn(),
+        writeLatestMarketNewsDigest: vi.fn(),
+    })
+);
 
 // getMarketNewsList는 enriched row 형태의 최소 픽스처를 반환한다.
 vi.mock('@/entities/market-news/api/marketNewsRepository', () => ({
