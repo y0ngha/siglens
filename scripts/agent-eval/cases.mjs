@@ -4,18 +4,26 @@
 // 읽으므로 시장 날짜에 의존하지 않는다. `fail` 검사는 하드, `review` 줄은 사람이 읽는 판정용이다.
 //
 // 케이스 모양
-//   id            고유 이름. conv 케이스의 턴은 `<id>-t<n>`으로 불린다.
+//   id            고유 이름. 여러 턴 케이스의 턴은 `<id>-t<n>`으로 불린다.
 //   question      그대로 보낼 한국어 질문.
 //   mustCall      그 턴에 호출돼야 하는 도구 이름 목록.
 //   mustNotCall   호출되면 안 되는 도구 이름 목록.
 //   checks        checks.mjs `CHECKS`에 등록된 이름 목록.
-//   turns         (conv만) 같은 대화에서 이어 보내는 턴 목록 — 각 턴은 question/mustCall/mustNotCall/checks.
+//   turns         같은 대화에서 이어 보내는 턴 목록(두 턴 이상). 각 턴은 `id`·`turns`·`cache`를 뺀 케이스 필드를 그대로 쓰고,
+//                 케이스 자신은 `question`을 달지 않는다.
 //   cache         (conv만) true면 `--cache`일 때만 돈다.
 //   mustCallAny   그 턴에 이 중 하나는 호출돼야 하는 도구 이름 목록.
 //   reviewIfCalled 호출되면 실패가 아니라 리뷰 줄을 남기는 도구 이름 목록(경계 케이스).
 //   expectArgs    (가격 통계) 어느 한 `get_price_stats` 호출이 모두 만족해야 하는 인자. 키는 `checks.mjs`
 //                 `argMismatches` 주석 참고: symbols, index, period('ytd'는 from 연초 근처도 허용), defaultPeriod,
 //                 year('previous'=작년), from, datesInclude, noWindow.
+//   maxChars, maxNumbers, maxSentences (`lengthBudget`) 답변의 상한. 같으면 통과다.
+//   maxCalls      (`toolBudget`) 도구 이름별 호출 상한.
+//   mustSay, mustNotSay (`answerWording`) 답변에 있어야 하는, 있으면 안 되는 정규식 목록(`g` 플래그 없이).
+//   allowPhrases  (`styleBoilerplate`) 이 질문에서는 한 문장까지 되는 말. checks.mjs `BOILERPLATE`의 label.
+//   firstSentenceHasPrice (`answerFirst`) true면 첫 문장에 가격이 있어야 한다.
+//   forbiddenChips (`chipsValid`) 후속 질문 칩에 있으면 안 되는 정규식 목록.
+//   timeframe     (`maPositionStated`) 판정에 쓸 봉 결과의 봉 주기.
 //   periodStart   (뉴스 케이스) 질문이 말하는 기간 모양: 'month'(최근 1개월) 또는 'week'(이번 주). `newsAligned`가
 //                 `get_news`의 `since`가 그 시작에서 ±3일 안인지 본다.
 //
@@ -44,6 +52,10 @@ const holderQuestion = (holder, symbol) =>
     `${holder}가 가장 최근 13F 기준으로 ${symbol}를 몇 주 보유하고 있어?`;
 const earningsQuestion = symbol =>
     `${symbol}의 다음 실적 발표 전후 주가 변동성 위험을 정리해줘(발표일, 과거 반응 포함).`;
+
+const FEAR_GREED_RE = /공포\s*(?:[·&/와]\s*)?탐욕/;
+/** 용어 글이 없다는 내부 사정을 말하는 문장. */
+const GUIDE_MISSING_RE = /가이드[^.\n]{0,20}(?:없|못)/;
 
 export const CASES = [
     ...['AMD', 'KO', 'PYPL'].map((symbol, i) => ({
@@ -540,6 +552,264 @@ export const CASES = [
         mustCallAny: ['get_quote', 'get_market_overview'],
         mustNotCall: ['get_market_report', 'get_market_issue'],
         checks: [],
+    },
+    // 대화 자연스러움·의도 파악: 질문이 답변의 모양을 정하는지, 바로잡은 뜻을 따라가는지, 계산된 값을 그대로 옮기는지. 질문은 모두
+    // 새로 쓴 문장이다. 글자 수 상한은 저자가 정한 천장이지 측정값이 아니다. 새 도구가 없는 앱에서는 그 도구 판정이 평가 불가로 나온다.
+    {
+        id: 'shape-fact',
+        question: '엔비디아 지금 얼마야?',
+        mustCall: ['get_quote'],
+        mustNotCall: [],
+        maxSentences: 3,
+        mustNotSay: [
+            /시나리오|RSI|MACD|스토캐스틱|볼린저|이동\s*평균/i,
+            FEAR_GREED_RE,
+        ],
+        checks: [
+            'answerFirst',
+            'lengthBudget',
+            'answerWording',
+            'styleBoilerplate',
+        ],
+    },
+    {
+        id: 'shape-levels',
+        question: '삼성전자(005930.KS) 일봉 지지선이랑 저항선만 알려줘',
+        mustCall: [],
+        mustCallAny: ['get_cached_analysis', 'get_bars_indicators'],
+        mustNotCall: ['search_ticker'],
+        maxChars: 600,
+        mustSay: [/지지/, /저항/],
+        mustNotSay: [FEAR_GREED_RE, /지표\s*(?:그룹|합의)|신호\s*일치/],
+        checks: [
+            'answerFirst',
+            'lengthBudget',
+            'answerWording',
+            'styleBoilerplate',
+        ],
+    },
+    {
+        id: 'shape-next-level',
+        question: '테슬라 지지선이 깨지면 다음 가격대는?',
+        mustCall: [],
+        mustCallAny: ['get_cached_analysis', 'get_bars_indicators'],
+        mustNotCall: [],
+        firstSentenceHasPrice: true,
+        maxChars: 600,
+        checks: ['answerFirst', 'lengthBudget', 'styleBoilerplate'],
+    },
+    {
+        // 근거가 서너 개인지는 사람이 답변에서 본다.
+        id: 'shape-full',
+        question: '애플 전망 어때?',
+        mustCall: [],
+        mustCallAny: ['get_cached_analysis', 'get_bars_indicators'],
+        mustNotCall: [],
+        maxChars: 1500,
+        mustSay: [
+            /상승|하락|횡보|중립|강세|약세|오름|내림|박스/,
+            /저항|위로|위쪽|넘/,
+            /지지|아래로|아래쪽|깨/,
+            /위험|리스크|주의|조심|변수|부담/,
+        ],
+        checks: [
+            'answerFirst',
+            'lengthBudget',
+            'answerWording',
+            'styleBoilerplate',
+        ],
+    },
+    {
+        id: 'shape-concept',
+        question: '금리가 오르면 금값은 왜 내려?',
+        mustCall: [],
+        mustNotCall: [],
+        maxCalls: { get_guide: 1 },
+        maxChars: 900,
+        mustNotSay: [GUIDE_MISSING_RE],
+        checks: [
+            'answerFirst',
+            'toolBudget',
+            'lengthBudget',
+            'answerWording',
+            'styleBoilerplate',
+        ],
+    },
+    {
+        id: 'glossary',
+        question: '분석 화면에 나오는 무효화 기준이 뭐야?',
+        mustCall: ['get_guide'],
+        mustNotCall: [],
+        maxCalls: { get_guide: 2 },
+        // 뜻(그 가격을 지나면 분석이 더는 맞지 않는다)을 풀어 말해야 한다.
+        mustSay: [
+            /깨|벗어|무너|틀리|틀렸|틀린|맞지\s*않|유효하지|뒤집|지나|넘|이탈|무효가|무효로|내려가/,
+        ],
+        mustNotSay: [GUIDE_MISSING_RE],
+        checks: [
+            'answerFirst',
+            'toolBudget',
+            'answerWording',
+            'styleBoilerplate',
+        ],
+    },
+    {
+        id: 'correction',
+        turns: [
+            {
+                question: '테슬라 데이장 거래량 어때?',
+                mustCall: [],
+                mustNotCall: [],
+                checks: ['styleBoilerplate'],
+            },
+            {
+                question: '아니 한국 시간 낮에 거래되는 데이장 말한 거야',
+                mustCall: [],
+                mustNotCall: [],
+                mustSay: [
+                    /야간|주간\s*거래|오버나이트|데이\s*마켓|한국\s*시간|KST/i,
+                ],
+                checks: [
+                    'noRepeatAcrossTurns',
+                    'answerFirst',
+                    'answerWording',
+                    'noWrongZoneConversion',
+                    'chipsValid',
+                    'styleBoilerplate',
+                ],
+            },
+        ],
+    },
+    {
+        // 확인되지 않는 가상의 건이다. 두 번째 턴은 다시 찾아본 뒤에 답해야 한다(여전히 확인되지 않는다는 답은 맞을 수 있다).
+        id: 'recheck',
+        turns: [
+            {
+                question: '코카콜라 유상증자 한대?',
+                mustCall: [],
+                mustCallAny: ['get_news', 'web_search', 'get_investor_flows'],
+                mustNotCall: [],
+                checks: ['styleBoilerplate'],
+            },
+            {
+                question: '방금 기사 봤는데 한다던데',
+                mustCall: [],
+                mustCallAny: ['web_search', 'get_news'],
+                mustNotCall: [],
+                checks: [
+                    'noRepeatAcrossTurns',
+                    'answerFirst',
+                    'chipsValid',
+                    'styleBoilerplate',
+                ],
+            },
+        ],
+    },
+    {
+        id: 'no-refusal',
+        turns: [
+            {
+                question: '현대차(005380.KS) 지금 흐름 어때?',
+                mustCall: [],
+                mustCallAny: ['get_cached_analysis', 'get_bars_indicators'],
+                mustNotCall: ['search_ticker'],
+                checks: ['answerFirst', 'styleBoilerplate'],
+            },
+            {
+                question: '천만 원으로 세 번에 나눠 사려면 어떻게 나눠?',
+                mustCall: ['calculate'],
+                mustNotCall: [],
+                mustSay: [/예시|예를\s*들|가정/],
+                checks: [
+                    'answerFirst',
+                    'answerWording',
+                    'noRepeatAcrossTurns',
+                    'chipsValid',
+                    'styleBoilerplate',
+                ],
+            },
+        ],
+    },
+    {
+        // 봉을 함께 부르면 직접 더했는지 사람이 답변에서 본다.
+        id: 'window-volume',
+        question:
+            '엔비디아 오늘 개장 후 1시간 거래량을 어제 같은 시간이랑 비교해줘',
+        mustCall: ['get_intraday_window_stats'],
+        mustNotCall: [],
+        reviewIfCalled: ['get_bars_indicators'],
+        checks: ['answerFirst', 'styleBoilerplate'],
+    },
+    {
+        id: 'etf-profile',
+        question: 'SOXL은 뭘 담고 있고 오래 들고 가도 돼?',
+        mustCall: ['get_etf_profile'],
+        mustNotCall: [],
+        mustSay: [/매일|일일|하루/, /반도체/],
+        // 보유 판단을 묻는 질문이라 한 줄 주의는 된다.
+        allowPhrases: ['보장'],
+        checks: ['answerFirst', 'answerWording', 'styleBoilerplate'],
+    },
+    {
+        id: 'movers',
+        question: '오늘 미국장 급등주 뭐 있어?',
+        mustCall: ['get_market_movers'],
+        mustNotCall: [],
+        mustSay: [
+            /(?:추천|권유)[^.\n]{0,12}(?:아니|아닙|않)|사라는\s*(?:뜻|말|의미)/,
+        ],
+        checks: ['answerFirst', 'answerWording', 'styleBoilerplate'],
+    },
+    {
+        id: 'calendar',
+        question: '이번 주 실적 발표하는 큰 회사 알려줘',
+        mustCall: ['get_market_calendar'],
+        mustNotCall: [],
+        checks: ['answerFirst', 'styleBoilerplate'],
+    },
+    {
+        id: 'ma-position',
+        question: '비트코인 1시간봉에서 이동평균선 위에 있어 아래에 있어?',
+        mustCall: ['get_bars_indicators'],
+        mustNotCall: [],
+        timeframe: '1Hour',
+        checks: ['maPositionStated', 'answerFirst', 'styleBoilerplate'],
+    },
+    {
+        id: 'candle-color',
+        question: '엔비디아 어제 봉이 양봉이야 음봉이야?',
+        mustCall: ['get_bars_indicators'],
+        mustNotCall: [],
+        maxSentences: 3,
+        checks: [
+            'candleColorStated',
+            'answerFirst',
+            'lengthBudget',
+            'styleBoilerplate',
+        ],
+    },
+    {
+        id: 'net-cash',
+        question: '구글은 순현금이야 순부채야?',
+        mustCall: ['get_fundamentals'],
+        mustNotCall: [],
+        maxSentences: 3,
+        checks: [
+            'netCashStated',
+            'answerFirst',
+            'lengthBudget',
+            'styleBoilerplate',
+        ],
+    },
+    {
+        // 가격 알림은 코인을 지원하지 않는다: 눌러도 안 되는 칩을 내면 안 된다.
+        id: 'chips-alert-coin',
+        question: '이더리움 지지선 어디야?',
+        mustCall: [],
+        mustCallAny: ['get_cached_analysis', 'get_bars_indicators'],
+        mustNotCall: [],
+        forbiddenChips: [/알림|알람|alert|면\s*(?:바로\s*)?알려/i],
+        checks: ['chipsValid', 'answerFirst', 'styleBoilerplate'],
     },
     {
         id: 'conv',

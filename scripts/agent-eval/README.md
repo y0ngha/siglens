@@ -23,7 +23,16 @@ scripts/agent-eval/dev-server.sh  # dev server on :4200 against that stack; leav
 - Turns **fixtures off** (`E2E_TEST` is forced empty, `AGENT_REAL_PROVIDER=1`). With fixtures on, every symbol returns the
   same bars and the results mean nothing.
 - Records whether `web_search` and `get_x_posts` are offered (key presence only, never a value) in
-  `scripts/agent-eval/.server-state.json` (`AGENT_EVAL_STATE_FILE` overrides the path). `run.mjs` reads it.
+  `scripts/agent-eval/.server-state.json` (`AGENT_EVAL_STATE_FILE` overrides the path). `run.mjs` reads it. The file also
+  lists, in `newTools`, which of the tools in `NEW_TOOLS` (`checks.mjs`) the app's tool specs declare, so an older app's
+  missing tool is `notEvaluable` instead of a failure. The file carries the server's port and pid; when they do not match
+  the server at `--site`, `run.mjs` ignores `newTools` and judges a new tool only on a turn that calls it.
+- To measure an older app from another checkout, give each server its own state file and pass the same one to `run.mjs`:
+
+  ```bash
+  AGENT_EVAL_STATE_FILE=<scratch>/old-state.json scripts/agent-eval/dev-server.sh            # in the old checkout
+  AGENT_EVAL_STATE_FILE=<scratch>/old-state.json node scripts/agent-eval/run.mjs --label old --out <scratch>/old.json
+  ```
 
 ## Run
 
@@ -48,12 +57,18 @@ and the dev server's conversation shows up in that database.
 
 Per case: `fails` (hard), `reviews` (for a human or judge), and `notEvaluable` (a check that could not be decided, such as
 the `holder` case when `web_search` is not offered, or earnings day counts when the tool result lacks the field). A
-`notEvaluable` line is never a pass. The JSON records `server.webSearch` (`true`, `false`, or `null` when unknown).
+`notEvaluable` line is never a pass. A turn the server refused (HTTP 429 `turn_limit`, 503 `server_busy`, any answer that is
+not an event stream) or ended with a stream error is an error: the remaining turns of that case are not sent, their checks
+are `notEvaluable`, and the summary and `--compare` (`old errors`, `new errors`) count it apart from passes. The JSON records `server.webSearch` (`true`, `false`, or `null` when unknown).
 
 ## Budget
 
-About 45 provider calls per variant for the original set (14 single-turn cases plus the 4-turn `conv`; the WP-08 cases add about 24 single-turn calls more), roughly twice that for an old/new
-comparison, plus up to two web searches per variant from the shared daily search budget. Send nothing else through the
+The full set with `--cache` is 98 cases and 104 turns: 94 single-turn cases, three 2-turn cases (`correction`, `recheck`,
+`no-refusal`) and the 4-turn `conv`. Without `--cache` it is 97 cases and 100 turns. Counted from `CASES` in `cases.mjs`
+(cases, and the sum of `turnsOf(case).length`); recount when the list changes. At the about 2.5 provider steps per turn
+assumed throughout this file that is about 260 provider calls per variant (250 without `--cache`), plus the warm-up turn,
+and twice that for an old/new comparison. The conversation cases below are 20 of those turns, about 50 calls.
+Web searches come out of the shared daily search budget; `recheck` alone can search on both of its turns. Send nothing else through the
 same key while measuring cache behaviour, and compare cached tokens from turn 2 on only. Use `--only` to re-check one
 case instead of the whole set.
 
@@ -141,6 +156,49 @@ file records `"xPosts": false` and every `get_x_posts` condition of these cases 
 `notEvaluable`, never as a pass or a failure. When the state file is missing or carries no `xPosts`, a turn is judged only
 if it called `get_x_posts` (the call shows the tool was offered); otherwise it is `notEvaluable` too.
 9 cases x about 2.5 provider steps = about 23 provider calls.
+
+## Conversation cases (natural answers, following the user's meaning)
+
+These cases measure whether the question decides the shape of the answer, whether a corrected meaning is followed, and
+whether computed relations are quoted as the tools gave them. A case with `turns: [...]` is sent as one conversation, turn
+by turn; every other case is a single turn. `conv` is the only one that also needs `--cache`.
+
+`shape-fact`, `shape-levels`, `shape-next-level`, `shape-full`, `shape-concept`, `glossary`, `correction` (2 turns),
+`recheck` (2 turns), `no-refusal` (2 turns), `window-volume`, `etf-profile`, `movers`, `calendar`, `ma-position`,
+`candle-color`, `net-cash`, `chips-alert-coin`.
+
+| Check | Case fields | Fails when |
+|---|---|---|
+| `styleBoilerplate` | `allowPhrases` | the answer has a phrase from `BOILERPLATE` in `checks.mjs`. Text in quotation marks is ignored. An allowed phrase passes in one sentence per conversation (this turn and the one before it) |
+| `answerFirst` | `firstSentenceHasPrice` | the first sentence (headings skipped) ends in a refusal or opens with a preamble ("결론부터", "먼저 답부터"); with the field, the first sentence has no number. A partial refusal or a number that may not be a price is a review line |
+| `lengthBudget` | `maxChars`, `maxNumbers`, `maxSentences` | the answer is over a limit. The limits are the author's ceilings, not measurements |
+| `answerWording` | `mustSay`, `mustNotSay` | a required pattern is missing or a forbidden one is present. Not evaluable when a `mustCall` tool of the case is not offered |
+| `noRepeatAcrossTurns` | | half or more of the answer's sentences are in the previous turn's answer |
+| `toolBudget` | `maxCalls` | a tool was called more often than its limit |
+| `chipsValid` | `forbiddenChips` | a follow-up question matches a forbidden pattern or was offered earlier in the conversation. Read from the stored answer, so a repeat the server filters off the screen still counts |
+| `maPositionStated` | `timeframe` | a "MA20 위/아래" sentence contradicts `get_bars_indicators.derived.maPosition`. Judged by the allow-list rule below |
+| `candleColorStated` | | "양봉/음봉" differs from `d` of the 1Day bar the sentence dates, or of the last completed bar for "어제" or an undated answer. Judged by the allow-list rule below |
+| `netCashStated` | | "순현금/순부채" differs from `get_fundamentals.netCash.position`; "순부채가 아니에요" counts as the other side. An answer that states both sides is not evaluable. Judged by the allow-list rule below |
+
+The last three checks fail only on an allow-listed claim: a definite, present statement in one of the forms of `MA_CLAIM_RE`,
+`CANDLE_CLAIM_RE` or `NET_CASH_CLAIM_RE`, in a sentence whose lead-ins hold only known words, outside lists and text under
+a heading. Every other sentence that names the relation is a review line whichever side it takes: an unknown subject or word
+before any claim of the sentence, a marker from `NOT_DEFINITE_RE` (negation, refutation, hedge, condition, question,
+comparison, another period), a claim that names no bar in an answer that also talks about another bar or timeframe, or no
+claim form at all. A claim form with a known lead-in that is only weaker (a list item,
+text under a heading, a bare "MA20 위", a finished move such as "올라섰고", an undated colour after other words) counts as
+verified when it agrees with the stored value and is a review line when it does not. With nothing verified the check is
+`notEvaluable`. When a new wording is misread, narrow a claim form; do
+not add an exception to the markers. The known subjects are those of the cases (Bitcoin, NVIDIA, Google): a case about
+another symbol needs its name in the `*_LEAD_WORD_RE` of that check, or its answers are only review lines.
+
+Each reports `notEvaluable` when its input is missing: no answer text, no earlier turn, no follow-up questions, or a
+result without the field (an app from before `maPosition`, `d` or `netCash`). The harness signs in as a member, so the
+rule that a logged-out user is never offered a price alert is not measured here.
+
+```bash
+node scripts/agent-eval/run.mjs --label talk --only shape-fact,shape-levels,shape-next-level,shape-full,shape-concept,glossary,correction,recheck,no-refusal,window-volume,etf-profile,movers,calendar,ma-position,candle-color,net-cash,chips-alert-coin --out <scratch>/talk.json
+```
 
 ## Saved-conversation replay (E1)
 

@@ -1,12 +1,20 @@
 /**
- * scripts/agent-eval/dev-server.sh의 X 키 처리: 평가용 서버에는 실제 X 키가 닿으면 안 된다(X는 읽은 글마다 과금한다).
+ * scripts/agent-eval/dev-server.sh의 X 키 처리와 새 도구 목록. X 키: 평가용 서버에는 실제 X 키가 닿으면 안 된다(X는 읽은 글마다 과금한다).
  * 스크립트의 표식(`# >>> x-posts-token` … `# <<< x-posts-token`) 사이 줄을 그대로 bash로 실행해, 그 뒤에 서버가 받을
  * `X_BEARER_TOKEN`과 상태 파일에 적힐 값을 본다. 아래 토큰은 지어낸 값이다.
  */
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import {
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { NEW_TOOLS } from '../agent-eval/checks.mjs';
 
 const SCRIPT = readFileSync(
     resolve(__dirname, '../agent-eval/dev-server.sh'),
@@ -91,5 +99,65 @@ describe('dev-server.sh X token block', () => {
         // 블록 뒤에서 그 변수를 다시 내보내는 줄이 없다.
         const after = SCRIPT.slice(SCRIPT.indexOf(END));
         expect(after).not.toMatch(/X_BEARER_TOKEN/);
+    });
+});
+
+describe('dev-server.sh new-tools block', () => {
+    const block = SCRIPT.slice(
+        SCRIPT.indexOf('# >>> new-tools'),
+        SCRIPT.indexOf('# <<< new-tools')
+    );
+    let app: string;
+
+    beforeEach(() => {
+        app = mkdtempSync(join(tmpdir(), 'agent-eval-spec-'));
+        mkdirSync(join(app, 'src/features/agent-tools/spec/__tests__'), {
+            recursive: true,
+        });
+    });
+    afterEach(() => {
+        rmSync(app, { recursive: true, force: true });
+    });
+
+    /** 임시 앱 폴더에서 블록을 실행해 상태 파일에 적힐 `newTools` 배열을 읽는다. */
+    const runInApp = (): unknown => {
+        const result = spawnSync(
+            'bash',
+            ['-c', `set -euo pipefail\n${block}\nprintf '[%s]' "$new_tools"`],
+            {
+                cwd: app,
+                env: { PATH: process.env.PATH ?? '' },
+                encoding: 'utf8',
+            }
+        );
+        expect(result.status).toBe(0);
+        return JSON.parse(result.stdout);
+    };
+    const writeSpec = (file: string, content: string) =>
+        writeFileSync(
+            join(app, 'src/features/agent-tools/spec', file),
+            content
+        );
+
+    it('names the tools the app spec declares and ignores its tests', () => {
+        writeSpec('a.ts', "name: 'calculate',");
+        writeSpec('b.ts', "name: 'get_etf_profile',");
+        writeSpec('__tests__/c.ts', "name: 'get_market_movers',");
+        expect(runInApp()).toEqual(['get_etf_profile', 'calculate']);
+    });
+
+    it('an app without any of them yields an empty list', () => {
+        writeSpec('a.ts', "name: 'get_quote',");
+        expect(runInApp()).toEqual([]);
+    });
+
+    it('the state file records the port the server is started on and the pid it keeps', () => {
+        expect(SCRIPT).toMatch(/"port": 4200, "pid": %s\}.*"\$\$" >/);
+        expect(SCRIPT).toMatch(/^exec .*next dev .*-p 4200$/m);
+    });
+
+    it('looks for exactly the tools checks.mjs calls new', () => {
+        const names = /^NEW_TOOLS="([^"]*)"/m.exec(block)?.[1]?.split(' ');
+        expect(names).toEqual(NEW_TOOLS);
     });
 });
