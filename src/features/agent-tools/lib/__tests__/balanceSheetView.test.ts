@@ -135,6 +135,20 @@ describe('netCashView', () => {
         });
     });
 
+    it('공급자의 netDebt가 이미 단기 투자를 뺀 값이면 두 번째 읽기를 싣지 않는다', () => {
+        // 한국 종목의 공급자는 netDebt를 총부채 - (현금 + 단기 투자)로 준다. 두 읽기가 같은 값이다.
+        expect(
+            viewOf({
+                totalDebt: 100_000_000_000,
+                netDebt: 100_000_000_000 - 65_171_000_000,
+            })
+        ).toEqual({
+            amount: 34_829_000_000,
+            position: 'net debt',
+            ...basis,
+        });
+    });
+
     it('현금이나 총부채를 모르면 netDebt만으로 말한다', () => {
         const own = {
             amount: 47_476_000_000,

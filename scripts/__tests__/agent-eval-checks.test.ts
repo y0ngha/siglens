@@ -4,9 +4,9 @@
  * builds from the SSE frames and the stored rows.
  */
 import { buildAgentTurnContext } from '@y0ngha/siglens-core';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import barsGolden from '../../src/features/agent-tools/server/__tests__/golden/get_bars_indicators.us-open-1day-forming-default-30.json';
+import fundamentalsGolden from '../../src/features/agent-tools/server/__tests__/golden/get_fundamentals.us-every-section-full-size.json';
 import { CASES } from '../agent-eval/cases.mjs';
 import {
     BOILERPLATE,
@@ -4927,20 +4927,12 @@ describe('케이스 목록의 모양', () => {
  * 이름이 바뀌면 검사는 "평가 불가"로 조용히 비켜 가므로, 여기서 판정이 나오는지로 확인한다.
  */
 describe('관계 검사와 실제 도구 결과', () => {
-    const golden = (name: string) => {
-        const file = JSON.parse(
-            readFileSync(
-                resolve(
-                    __dirname,
-                    `../../src/features/agent-tools/server/__tests__/golden/${name}.json`
-                ),
-                'utf8'
-            )
-        ) as { tool: string; agent: { result: Record<string, unknown> } };
-        return { toolName: file.tool, result: file.agent.result };
-    };
-    const bars = golden('get_bars_indicators.us-open-1day-forming-default-30');
-    const cash = golden('get_fundamentals.us-every-section-full-size');
+    const golden = (file: {
+        tool: string;
+        agent: { result: Record<string, unknown> };
+    }) => ({ toolName: file.tool, result: file.agent.result });
+    const bars = golden(barsGolden);
+    const cash = golden(fundamentalsGolden);
     const judge = (
         check: 'maPositionStated' | 'candleColorStated' | 'netCashStated',
         { toolName, result }: ReturnType<typeof golden>,
