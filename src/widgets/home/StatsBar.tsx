@@ -6,7 +6,7 @@ import type { SkillCounts, SkillType } from '@y0ngha/siglens-core';
 import { useTranslations } from 'next-intl';
 import { buildSkillStats } from '@/shared/lib/skillStats';
 
-/** 규모를 말하는 줄에서 뺀다 — 도구가 하나뿐이라 "1개"가 규모를 말하지 않는다. 총수에는 그대로 센다. */
+/** 규모를 말하는 줄에서 뺀다 — 도구가 한두 개뿐이라 개수가 규모를 말하지 않는다. 총수에는 그대로 센다. */
 const OMITTED_STAT: SkillType = 'support_resistance';
 
 interface StatsBarProps {

@@ -17,6 +17,7 @@ import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { getProfileResilient } from '@/entities/ticker/server/getProfileResilient';
+import { loadPageInstrumentProfile } from '@/entities/ticker/server/loadPageInstrumentProfile';
 import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
 import { type SymbolRouteParams } from '@/shared/config/market';
 import { isKrEquitySymbol } from '@/shared/config/marketProfile/registry';
@@ -208,6 +209,8 @@ export default async function FlowsPage({ params }: Props) {
         ? t('flows.krHeading', { v0: displayName })
         : t('flows.heading', { v0: displayName });
 
+    const instrument = await loadPageInstrumentProfile(upper, assetInfo);
+
     return (
         <>
             <JsonLd data={jsonLd} />
@@ -233,6 +236,7 @@ export default async function FlowsPage({ params }: Props) {
                 <ChartConclusionStrip
                     symbol={upper}
                     marketProfile={krListing ? 'kr-equity' : 'us-equity'}
+                    instrumentKind={instrument?.kind}
                 />
                 <FlowsTabBody
                     flows={flows}

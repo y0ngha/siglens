@@ -935,6 +935,7 @@ IN_NECK_RATIO = 0.05        — 인넥 허용 비율
 | `indicators/donchian-channel.md` | Donchian Channel(20) | 브레이크아웃, Turtle Trading | 0.8 |
 | `indicators/buy-sell-volume.md` | Buy/Sell Volume | 캔들 내 매수/매도 압력 분해 | 0.75 |
 | `indicators/squeeze-momentum.md` | Squeeze Momentum(BB:20,KC:20,mult:1.5) | BB/KC 스퀴즈 감지, 모멘텀 방향 | 0.8 |
+| `indicators/relative-volume.md` | 상대 거래량 | 완성 봉 기준 배수, 같은 시각 대비 누적 배수 | 0.5 |
 | `indicators/smart-money-concepts.md` | 스마트 머니 컨셉 (SMC) | BOS/CHoCH 구조, 오더 블록, FVG, 프리미엄·디스카운트 존 해석 | 0.85 |
 
 > **SMC**는 `smc` 필드(`IndicatorResult.smc`)를 참조한다.
@@ -952,16 +953,42 @@ IN_NECK_RATIO = 0.05        — 인넥 허용 비율
 
 | skill 파일 | 전략 | 신뢰도 |
 |---|---|---|
-| `strategies/ma-cycle.md` | 이동평균선 대순환 분석 | 0.8 |
-| `strategies/macd-cycle.md` | MACD 대순환 분석 | 0.75 |
-| `strategies/multi-timeframe.md` | 다중 시간대 분석 | 0.75 |
-| `strategies/breakout.md` | 브레이크아웃 전략 | 0.7 |
-| `strategies/divergence.md` | 다이버전스 전략 | 0.7 |
+| `strategies/ma-cycle.md` | 이동평균선 대순환 분석 (카드를 코드가 만들고 다이제스트는 주입되지 않는다) | 0.55 |
+| `strategies/macd-cycle.md` | MACD 대순환 분석 (위와 같음) | 0.55 |
+| `strategies/multi-timeframe.md` | 다중 시간대 분석 | 0.6 |
+| `strategies/breakout.md` | 브레이크아웃 전략 | 0.5 |
+| `strategies/divergence.md` | 다이버전스 전략 (계산된 RSI 다이버전스 목록만) | 0.55 |
 | `strategies/mean-reversion.md` | 평균 회귀 전략 (종가 > MA200 ∧ Williams %R(14) ≤ -90, 일봉 — 근거: `docs/superpowers/specs/2026-09-25-mean-reversion-evidence-design.md`) | 0.8 |
-| `strategies/elliott-wave.md` | 엘리어트 파동 | 0.7 |
-| `strategies/52-week-high-momentum.md` | 52주 신고가 모멘텀 (new_52w_high, new_52w_low) | 0.65 |
-| `strategies/gap-analysis.md` | 갭 분석 (gap_up, gap_down) | 0.45 |
-| `strategies/fibonacci.md` | 피보나치 전략 | 0.65 |
+| `strategies/elliott-wave.md` | 엘리어트 파동 | 0.4 |
+| `strategies/52-week-high-momentum.md` | 52주 신고가 모멘텀 (new_52w_high, new_52w_low, 일봉과 주봉) | 0.65 |
+| `strategies/gap-analysis.md` | 갭 분석 (gap_up, gap_down, 일봉) | 0.45 |
+| `strategies/fibonacci.md` | 피보나치 전략 | 0.5 |
+| `strategies/volatility-squeeze.md` | 변동성 수축 전략 (서술용, 방향 판단 없음) | 0.5 |
+| `strategies/trend-pullback.md` | 추세 눌림목 전략 (support_proximity_bullish, 서술용) | 0.5 |
+| `strategies/intraday-session.md` | 장중 세션 분석 (5분~1시간봉, 서술용) | 0.5 |
+
+### 현재 등록된 지지/저항 Skills
+
+| skill 파일 | 도구 | 신뢰도 |
+|---|---|---|
+| `support-resistance/pivot-points.md` | 피봇 포인트 | 0.75 |
+| `support-resistance/anchored-vwap.md` | 앵커드 VWAP (스윙 고점, 저점 기준 평균 체결가) | 0.5 |
+
+### 현재 등록된 펀더멘털, 뉴스 Skills
+
+`type` 없이 `category`만 갖고 각 프롬프트에 항상 주입된다(`always_on`).
+
+| skill 파일 | 프레임 | 신뢰도 |
+|---|---|---|
+| `fundamental/value-investing.md` | 가치 투자 | 0.7 |
+| `fundamental/quality-investing.md` | 퀄리티 투자 | 0.7 |
+| `fundamental/growth-investing.md` | 성장 투자 | 0.7 |
+| `fundamental/sector-fit.md` | 업종별 지표 선별 | 0.7 |
+| `news/earnings-reaction.md` | 어닝 반응 분석 | 0.8 |
+| `news/event-driven.md` | 이벤트 드리븐 | 0.82 |
+| `news/macro-impact.md` | 매크로 영향 분석 | 0.78 |
+| `news/corporate-actions.md` | 기업 행위 분석 | 0.7 |
+| `news/geopolitics-trade.md` | 지정학과 무역 분석 | 0.6 |
 
 ---
 
@@ -998,6 +1025,24 @@ function buildAnalysisPrompt(
 10. 분석 가이드라인 (지지/저항 판단 기준, 가격 목표 산출 기준)
 11. 분석 요청 및 JSON 응답 형식 지시
 ```
+
+### siglens가 넘기는 맥락 입력
+
+기술적 분석을 만드는 경로(차트 탭 스트림, AI 에이전트, 공개 API, 프리웜)는 `loadTechnicalPromptInputs`(`src/entities/analysis/server/technicalPromptInputs.ts`)로 같은 입력을 읽는다. 종합 분석의 기술 축도 같은 이벤트 조회와 같은 상품 종류 로더를 쓴다. 읽지 못한 입력은 넘기지 않고, 분석은 계속한다.
+
+| core 옵션 | 내용 | 캐시 키 |
+|---|---|---|
+| `priorAnalyses` | 지난 기술적 분석 | 들어간다 |
+| `marketEvents` | 지금 캐시 창이 시작되기 전에 발행되고 분류된 high·medium 영향 기사(분류와 원제목 한 줄) | 들어간다(제목은 제외) |
+| `freshMarketEvents` | 그 뒤에 발행됐거나 분류된 기사. 장중 기사와 주말, 휴장일 기사가 여기 든다 | 들어가지 않는다 |
+| `earningsDates` | 회사의 지난 실적 발표일과 예정일. 펀드와 코인에는 넘기지 않는다 | 들어가지 않는다 |
+| `instrument` | 상품 종류와 배수, 추종 대상. 미국 상장은 영문 이름으로 판별한다. 국내 상장은 펀드인지를 상장 유형(`resolveKrxTickTable`)으로 정하고, 이름에서는 ETN 여부, 방향, 배수, 추종 대상만 읽는다(`resolveInstrumentProfile`). 그래서 이 중 하나가 영문명이나 한글명 한쪽에만 적힌 국내 상품은 그 이름이 저장될 때 값이 바뀔 수 있다. ETN 여부, 방향, 배수는 종류까지 바꾸고 추종 대상은 바꾸지 않는다. 모르면 넘기지 않는다 | 종류(`kind`)만 들어간다 |
+
+`freshMarketEvents`는 분석을 실제로 만드는 요청에만 실린다. 같은 창의 다른 요청은 만들어진 분석을 그대로 받는다. 이 기사들을 `marketEvents`로 옮기면 새 기사마다 분석을 다시 만들게 된다.
+
+분석 캐시를 읽는 쪽(`peekAnalysisCache`)은 만든 쪽과 같은 `instrument.kind`를 `instrumentKind`로 넘겨야 ETF와 코인의 분석을 찾는다.
+
+결과의 `instrumentNotice`가 ETF, 레버리지, 인버스이면 차트 탭의 결론 카드 위에 읽는 법을 한 줄로 알린다.
 
 ### 응답 형식 (JSON)
 

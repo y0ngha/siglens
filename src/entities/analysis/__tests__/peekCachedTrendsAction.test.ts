@@ -14,6 +14,11 @@ vi.mock('@/entities/auth/server/resolveCallerTier', () => ({
     resolveCallerTier,
 }));
 
+const readName = vi.hoisted(() => vi.fn());
+vi.mock('@/entities/ticker/server/assetInfoPersistence', () => ({
+    readFromDatabase: readName,
+}));
+
 const cryptoMembership = vi.hoisted(() => vi.fn());
 vi.mock('@/entities/ticker/server/fmpCryptoMembership', () => ({
     fmpCryptoMembership: cryptoMembership,
@@ -107,6 +112,7 @@ beforeEach(() => {
     peek.mockReset();
     resolveCallerTier.mockReset().mockResolvedValue('free');
     cryptoMembership.mockReset().mockResolvedValue(null);
+    readName.mockReset().mockResolvedValue(null);
     generation.runAnalysis.mockReset();
     for (const reader of Object.values(cachedReaders)) reader.mockReset();
     warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -168,6 +174,33 @@ describe('peekCachedTrendsAction', () => {
         expect(optionsOf('BTCUSD')?.assetClass).toBe(
             getDescriptor('crypto').assetClass
         );
+    });
+
+    it('저장된 이름으로 정한 상품 종류를 캐시 키 입력으로 넘긴다', async () => {
+        peekReturns({});
+        cryptoMembership.mockImplementation(async (symbol: string) =>
+            symbol === 'BTCUSD' ? { symbol } : null
+        );
+        readName.mockImplementation(async (symbol: string) =>
+            symbol === 'SOXL'
+                ? {
+                      symbol,
+                      name: 'Direxion Daily Semiconductor Bull 3X Shares',
+                  }
+                : null
+        );
+
+        await peekCachedTrendsAction(['SOXL', 'BTCUSD', 'ZZZT'], 'ko');
+
+        const kinds = peek.mock.calls.map(call => [
+            call[0],
+            call[9].instrumentKind,
+        ]);
+        expect(Object.fromEntries(kinds)).toEqual({
+            SOXL: 'leveraged_etf',
+            BTCUSD: 'crypto',
+            ZZZT: undefined,
+        });
     });
 
     it('심볼마다 Next 캐시 항목을 만드는 읽기(unstable_cache와 그 래퍼)를 부르지 않는다', async () => {

@@ -53,9 +53,13 @@ vi.mock(
     () => ({
         loadTechnicalAnalysisInputs: async () => ({
             session: undefined,
-            priorAnalyses: [],
-            marketEvents: [],
-            earningsDates: undefined,
+            promptInputs: {
+                priorAnalyses: [],
+                marketEvents: [],
+                freshMarketEvents: [],
+                earningsDates: undefined,
+                instrument: undefined,
+            },
             positionBucket: undefined,
             marketContext: undefined,
         }),

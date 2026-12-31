@@ -244,6 +244,7 @@ describe('peekChartDrawings', () => {
         positionBucket: 'profit' as const,
         locale: 'ko' as const,
         benchmarkSymbol: 'SPY',
+        instrumentKind: 'etf' as const,
     };
     const received = { analyzedAt: 'a1', chartOverlays: [] };
 
@@ -266,7 +267,7 @@ describe('peekChartDrawings', () => {
             },
             'profit',
             'ko',
-            { benchmarkSymbol: 'SPY' }
+            { benchmarkSymbol: 'SPY', instrumentKind: 'etf' }
         );
     });
 
@@ -287,7 +288,11 @@ describe('peekChartDrawings', () => {
             expect.anything(),
             'profit',
             'ko',
-            { benchmarkSymbol: 'SPY', ...PEEK_OPTIONS }
+            {
+                benchmarkSymbol: 'SPY',
+                instrumentKind: 'etf',
+                ...PEEK_OPTIONS,
+            }
         );
     });
 

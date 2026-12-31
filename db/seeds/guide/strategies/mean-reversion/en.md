@@ -41,16 +41,16 @@ With at least 200 daily bars, SIGLENS checks whether the last close is above the
 - **Sharp drop below the 200-day line**: described as a higher-risk bounce candidate, not this setup
 - **Not applicable**: everything else
 
-SIGLENS checked this rule on daily bars of large US stocks from 2000 to 2026. When the period was split into five segments, the average return over the 5 trading days after a setup was higher than for "any day above the 200-day line" in every segment, including the financial crisis segment.
+SIGLENS checked this rule on daily bars of large US stocks from 2000 to 2026. When the period was split into five segments, the average return over the 5 trading days after a setup was higher than for "any day above the 200-day line" in every segment, including the financial crisis segment. Korean stocks and funds were not part of this check, so any figure quoted for them is labeled as coming from large US stocks. For coins and for leveraged or inverse products, these figures are not used.
 
 Some conditions were checked on the same data but did not improve results: requiring ADX below 25, combining the lower Bollinger Band with RSI(14) below 30, using the day Williams %R comes back above -80 as the reference, bullish confirmation such as a reversal candle, and placing the stop close. So these are not used as requirements for the setup. Likewise, the overbought side (-20 or above) is not treated as a bearish signal.
 
-If there was major news about earnings, guidance or regulation within the last 3 trading days, SIGLENS does not treat it as this setup.
+If there was adverse news about earnings, guidance or regulation within the last 3 trading days or after the last bar, SIGLENS does not apply this past record.
 
 ## Watch out for
 
 - The edge is relative. In the financial crisis segment the 5-day average after a setup beat other days, but over 10 trading days even the setup was negative. It just lost less than other days.
 - The past record of this rule does not cover stocks that fell on bad news, such as weak earnings or a regulatory shock. Most of the large failures of this setup fall here.
 - A sharp drop below the 200-day line more often fell another 10% or more within 10 days.
-- The rule was not checked on minute or hourly bars.
+- The rule was not checked on minute, hourly or weekly bars, so this analysis is added to daily charts only.
 - On days when the setup appears, most other indicators are leaning bearish about two times out of three. That does not invalidate the setup.

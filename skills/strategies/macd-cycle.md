@@ -10,21 +10,23 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [macd_bullish_cross, macd_bearish_cross]
-token_cost: 1331
-digest_hash: "583bfde1"
-digest_text_hash: "7e784594"
+token_cost: 94
+digest_hash: "fb436680"
+digest_text_hash: "12e77344"
 ---
 
 ## Overview
+
+**How this file is used.** This digest is not sent to the model. Code builds the card from the `- MACD cycle (EMA9/21/60):` line of `## Indicator State`, so the text below is for people. The gate opens on MACD(12,26,9) signal crosses, not on a stage change.
 
 MACD 대순환 분석은 세 쌍의 EMA 차이로 구성된 3개의 MACD 값과 그 시그널 크로스를 이용해 현재 스테이지를 식별하고 스테이지 전환을 예측하는 전략이다.
 
 The system is composed of four elements:
 
 1. **Chart EMAs**: Short = EMA(9), Mid = EMA(21), Long = EMA(60)
-2. **MACD(상)**: EMA(9) − EMA(21) → 시그널 데드크로스 = Stage 2 진입, 골든크로스 = Stage 5 진입
-3. **MACD(중)**: EMA(9) − EMA(60) → 시그널 데드크로스 = Stage 3 진입, 골든크로스 = Stage 6 진입
-4. **MACD(하)**: EMA(21) − EMA(60) → 시그널 데드크로스 = Stage 4 진입, 골든크로스 = Stage 1 진입
+2. **MACD(상)**: EMA(9) − EMA(21) → 시그널선 하향 교차 = Stage 2 진입, 상향 교차 = Stage 5 진입
+3. **MACD(중)**: EMA(9) − EMA(60) → 시그널선 하향 교차 = Stage 3 진입, 상향 교차 = Stage 6 진입
+4. **MACD(하)**: EMA(21) − EMA(60) → 시그널선 하향 교차 = Stage 4 진입, 상향 교차 = Stage 1 진입
 
 **Data Source Rule (mandatory)**:
 
@@ -62,12 +64,14 @@ The market cycles through six stages in a defined forward progression. Each stag
 
 | Transition | Trigger |
 |---|---|
-| Stage 1 → 2 | MACD(상) dead-crosses its signal (then crosses zero) |
-| Stage 2 → 3 | MACD(중) dead-crosses its signal (then crosses zero) |
-| Stage 3 → 4 | MACD(하) dead-crosses its signal (then crosses zero) |
-| Stage 4 → 5 | MACD(상) golden-crosses its signal (then crosses zero) |
-| Stage 5 → 6 | MACD(중) golden-crosses its signal (then crosses zero) |
-| Stage 6 → 1 | MACD(하) golden-crosses its signal (then crosses zero) |
+| Stage 1 → 2 | MACD(상) crosses below its signal (then crosses zero) |
+| Stage 2 → 3 | MACD(중) crosses below its signal (then crosses zero) |
+| Stage 3 → 4 | MACD(하) crosses below its signal (then crosses zero) |
+| Stage 4 → 5 | MACD(상) crosses above its signal (then crosses zero) |
+| Stage 5 → 6 | MACD(중) crosses above its signal (then crosses zero) |
+| Stage 6 → 1 | MACD(하) crosses above its signal (then crosses zero) |
+
+**Card direction** (`CYCLE_STAGE_TREND` in core): bullish for stages 1 and 6, bearish for 3 and 4, neutral for 2 and 5.
 
 Forward cycle: 1 → 2 → 3 → 4 → 5 → 6 → 1
 
@@ -94,25 +98,25 @@ Using the CITED `upper`/`middle`/`lower` values, note which one is approaching z
 **Step 4 — Confirm with MACD(12,26,9)**:
 
 The provided MACD(12,26,9) serves as a proxy for MACD(중) momentum:
-- Histogram > 0 and growing: MACD(중) momentum is rising — bullish for current stage
-- Histogram > 0 and shrinking: MACD(중) momentum is weakening — Stage 6→1 transition or Stage 2→3 risk
-- Histogram < 0 and growing (more negative): bearish momentum building
-- Histogram < 0 and shrinking (approaching zero): potential Stage 4→5 or Stage 3→4 imminent
+- Histogram > 0 and growing: upward momentum is building
+- Histogram > 0 and shrinking: upward momentum is fading (1→2 or 2→3 risk)
+- Histogram < 0 and growing (more negative): downward momentum is building
+- Histogram < 0 and shrinking (approaching zero): downward momentum is fading (possible 4→5 or 5→6)
 
 ---
 
 ## Signal Interpretation
 
-**Long Entry Timing (3 levels)**:
+**Three degrees of a turn upward**:
 
-- **Normal (본매매)**: Stage 6: MACD(상) > 0, MACD(중) > 0, MACD(하) < 0, all three trending upward (toward their respective zero crossings), MACD(12,26,9) histogram positive and expanding
+- **Established (본매매)**: Stage 6: MACD(상) > 0, MACD(중) > 0, MACD(하) < 0, all three trending upward (toward their respective zero crossings), MACD(12,26,9) histogram positive and expanding
 - **Early (조기)**: Stage 5: MACD(상) just turned positive, MACD(중) approaching zero from below
-- **Advance (선발대)**: Late Stage 4: MACD(하) approaching zero from below (shrinking negative value), MACD(12,26,9) histogram bottoming; small position only
+- **Advance (선발대)**: Late Stage 4: MACD(상) approaching zero from below (shrinking negative value), MACD(12,26,9) histogram bottoming. The next crossing out of Stage 4 is MACD(상)
 
 **Reverse Cycle Interpretation**:
 
-- Uptrend reverse (Stage 1 → 2 → 1): MACD(상) dips briefly negative then recovers — buying opportunity if MACD(중) and MACD(하) remain clearly positive
-- Downtrend reverse (Stage 4 → 5 → 4): MACD(상) briefly turns positive then drops — selling opportunity if MACD(중) and MACD(하) remain clearly negative
+- Uptrend reverse (Stage 1 → 2 → 1): MACD(상) dips briefly negative then recovers — a pullback as long as MACD(중) and MACD(하) remain clearly positive
+- Downtrend reverse (Stage 4 → 5 → 4): MACD(상) briefly turns positive then drops — a temporary bounce as long as MACD(중) and MACD(하) remain clearly negative
 
 ---
 
@@ -146,70 +150,9 @@ Factors that decrease confidence:
 
 ## AI Analysis Instructions
 
-**Data source check**: Confirm you are citing `upper`/`middle`/`lower`/`stage` from the `MACD cycle (EMA9/21/60): …` line in `## Indicator State (computed)` — never computing MACD(상/중/하) from `- EMA:` yourself, and never using `- MA:` (SMA) values.
-
-Add an entry to skillResults with the following fields:
-
-- **skillName**: Must be exactly `"MACD 대순환 분석"`
-- **trend**: Set to `"bullish"` for Stages 1/5/6, `"bearish"` for Stages 2/3/4, `"neutral"` for transition zones where a cited value is near zero with mixed signs
-- **summary**: A comprehensive Korean-language summary that must include:
-  1. **MACD values**: Report MACD(상)/MACD(중)/MACD(하) using the `upper`/`middle`/`lower` values cited from the `MACD cycle` line — never a self-computed EMA difference
-  2. **Current stage**: The `stage N` cited directly from the `MACD cycle` line, with its description
-  3. **Stage confirmation**: Whether EMA ordering matches the expected pattern for the cited stage
-  4. **Transition risk**: Which MACD (if any) is closest to zero, and what stage transition this signals
-  5. **MACD(12,26,9) momentum proxy**: Histogram value and direction as confirmation of MACD(중) behavior
-  6. **EMA(60) slope**: Rising, flat, or declining — determines forward vs. reverse cycle
-  7. **Entry timing**: Whether a Normal/Early/Advance long entry condition is met, or explicitly state none is present. Do not include short entry signals.
-
-Add an entry to skillSignals with skillName: `"MACD 대순환 분석"`. The signals array should include:
-
-- If a stage transition has recently occurred or is imminent (any MACD near zero): type `"skill"`, strength `"moderate"`, description in Korean describing which MACD is crossing zero and what stage transition this implies (e.g. "MACD(상)가 제로선에 다가가고 있어요. Stage 1→2 전환 위험이 있어요")
-- If an entry timing condition is met: type `"skill"`, strength `"strong"` for Normal / `"moderate"` for Early / `"weak"` for Advance, description in Korean describing the signal
+None: the model does not write this card. Code copies `upper`, `middle`, `lower` and `stage` from the `- MACD cycle (EMA9/21/60):` line (EMA differences, not the SMA-based `- MA:` line) and sets the direction from the stage.
 
 <!-- PROMPT_DIGEST:START -->
-MACD 대순환 분석 (confidence_weight 0.55)
-Identify 6-stage cycle by CITING (not computing) `## Indicator State (computed)`'s `MACD cycle (EMA9/21/60): upper …, middle …, lower …; stage N` line, plus signal crosses.
-Simple MA-crossover edges vanished out of sample after 1986 (Sullivan, Timmermann & White 1999) — use as a regime description, not a timing edge.
-
-### DATA SOURCE RULE (mandatory)
-Cite `upper`/`middle`/`lower`/`stage` from the `MACD cycle` line in `## Indicator State (computed)` — never compute MACD(상/중/하) from `- EMA:` yourself, and never use `- MA:` (that's for 이동평균선 대순환 only). Short=EMA(9), Mid=EMA(21), Long=EMA(60) — the periods the cited line is built from. (Definitions for reference only: 상=EMA9−EMA21, 중=EMA9−EMA60, 하=EMA21−EMA60, do not apply these formulas yourself.)
-System also provides MACD(12,26,9) as supplementary; its histogram (MACD line − Signal line) = momentum proxy for MACD(중) direction (uses EMA12/EMA26, not exact match).
-Signal-line entry mapping: MACD(상) dead-cross=Stage2 entry / golden=Stage5; MACD(중) dead=Stage3 / golden=Stage6; MACD(하) dead=Stage4 / golden=Stage1.
-
-### Stage table (Stage | 상 | 중 | 하 | EMA order)
-1 Stable Uptrend | + | + | + | Short>Mid>Long
-2 Decline Transition 1 | − | + | + | Mid>Short>Long
-3 Decline Transition 2 | − | − | + | Mid>Long>Short
-4 Stable Downtrend | − | − | − | Long>Mid>Short
-5 Rise Transition 1 | + | − | − | Long>Short>Mid
-6 Rise Transition 2 | + | + | − | Short>Long>Mid
-Sign derivation: 상>0 when EMA9>EMA21; 중>0 when EMA9>EMA60; 하>0 when EMA21>EMA60.
-Transitions occur when a MACD crosses zero (its two EMAs cross); each MACD's signal-line cross precedes the zero cross (early warning): S1→2 상 dead-crosses signal; S2→3 중 dead; S3→4 하 dead; S4→5 상 golden; S5→6 중 golden; S6→1 하 golden.
-Forward cycle 1→2→3→4→5→6→1. Reverse: uptrend reverse (S1→2→1, Long EMA still rising = pullback); downtrend reverse (S4→5→4, Long EMA still declining = temp bounce).
-
-### Stage identification steps
-1. Read upper/middle/lower/stage from the cited `MACD cycle` line — never compute from `- EMA:` values.
-2. Confirm cited stage against sign pattern (+/−) of the cited values; if two adjacent values have opposite signs and one is very close to zero → transition in progress.
-3. Transition imminence: among the CITED values, note which is approaching zero from its current side = imminent EMA crossover; closer to zero relative to recent range = transition nearer.
-4. Confirm with MACD(12,26,9) as MACD(중) momentum proxy: hist>0 growing = 중 momentum rising (bullish for stage); hist>0 shrinking = weakening (S6→1 or S2→3 risk); hist<0 growing (more negative) = bearish building; hist<0 shrinking (toward zero) = potential S4→5 or S3→4 imminent.
-
-### Signal interpretation — Long Entry Timing (3 levels; LONG only, no short entries)
-Normal (본매매): Stage 6: 상>0, 중>0, 하<0, all three trending up toward their zero crossings, MACD(12,26,9) histogram positive and expanding.
-Early (조기): Stage 5: 상 just turned positive, 중 approaching zero from below.
-Advance (선발대): late Stage 4: 하 approaching zero from below (shrinking negative), MACD(12,26,9) histogram bottoming; small position only.
-Reverse cycle: uptrend reverse (S1→2→1): 상 dips briefly negative then recovers → buy opportunity if 중 and 하 remain clearly positive. Downtrend reverse (S4→5→4): 상 briefly positive then drops → sell opportunity if 중 and 하 remain clearly negative.
-
-### Confidence
-Increase: EMA(60) slope aligns with stage direction; MACDs clearly +/− (not near zero); MACD(12,26,9) histogram confirms momentum; volume expands during transitions.
-Decrease: any MACD near zero (stage-switching noise); rapid consecutive reversals; sharp gaps distorting EMAs; single-timeframe without multi-TF confirmation.
-Caveats: the three signal lines (9-EMA of each MACD) can't be individually computed — imminence inferred from MACD proximity to zero, not direct signal cross. In sideways markets all three converge near zero — extra skepticism when any MACD magnitude small vs recent price range. Gaps (earnings/news) distort EMA order. EMA periods (9,21,60) are system defaults, may differ from original cycle theory.
-
-### AI instructions
-Data source check: confirm citing upper/middle/lower/stage from the `MACD cycle` line, NOT computing from `- EMA:`, NOT using `- MA:`. Add skillResults entry:
-- skillName: exactly "MACD 대순환 분석"
-- trend: "bullish" for Stages 1/5/6, "bearish" for 2/3/4, "neutral" for transition zones (a cited value near zero, mixed signs)
-- summary (Korean) must include: (1) cited 상/중/하 (upper/middle/lower) values with signs — never self-computed; (2) cited Stage N + description; (3) stage confirmation — EMA ordering matches expected; (4) transition risk — which cited value closest to zero + what transition; (5) MACD(12,26,9) histogram value+direction; (6) EMA(60) slope (rising/flat/declining → forward vs reverse cycle); (7) entry timing — Normal/Early/Advance met or none (no short signals).
-Add skillSignals entry, skillName "MACD 대순환 분석":
-- stage transition recent/imminent (any MACD near zero): type "skill", strength "moderate", Korean description of which MACD crossing zero + implied transition (e.g. "MACD(상)가 제로선에 다가가고 있어요. Stage 1→2 전환 위험이 있어요").
-- entry timing met: type "skill", strength "strong" Normal / "moderate" Early / "weak" Advance, Korean description.
+MACD 대순환 분석: this card is built by code from the `- MACD cycle (EMA9/21/60): upper …, middle …, lower …; stage N` line of ## Indicator State. This digest is not sent to the model.
+upper = EMA9−EMA21, middle = EMA9−EMA60, lower = EMA21−EMA60. Signs (upper, middle, lower): 1 +++, 2 −++, 3 −−+, 4 −−−, 5 +−−, 6 ++−. Direction: 1 and 6 bullish, 3 and 4 bearish, 2 and 5 neutral.
 <!-- PROMPT_DIGEST:END -->

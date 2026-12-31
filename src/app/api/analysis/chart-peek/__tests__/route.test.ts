@@ -18,7 +18,7 @@ describe('GET /api/analysis/chart-peek', () => {
 
         const response = await GET(
             new Request(
-                'http://localhost/api/analysis/chart-peek?symbol=AAPL&locale=en&profile=us-equity'
+                'http://localhost/api/analysis/chart-peek?symbol=AAPL&locale=en&profile=us-equity&kind=etf'
             )
         );
 
@@ -26,6 +26,7 @@ describe('GET /api/analysis/chart-peek', () => {
             symbol: 'AAPL',
             locale: 'en',
             marketProfile: 'us-equity',
+            instrumentKind: 'etf',
         });
         await expect(response.json()).resolves.toEqual({ result: peek });
         // tier마다 가격이 가려지거나 보여 공유 캐시에 두지 않는다.
@@ -43,6 +44,7 @@ describe('GET /api/analysis/chart-peek', () => {
             symbol: 'AAPL',
             locale: null,
             marketProfile: null,
+            instrumentKind: null,
         });
         await expect(response.json()).resolves.toEqual({ result: null });
     });

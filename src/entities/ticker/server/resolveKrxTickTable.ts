@@ -7,9 +7,10 @@ import type { KrxTickTable } from '@y0ngha/siglens-core';
  * app 레이어에서만 import할 수 있어 거기 둘 수 없다.
  */
 import { unstable_cache } from 'next/cache';
+import { cache } from 'react';
 import { isE2E } from '@/shared/api/e2eEnv';
 import { loadYahooProvider } from '@/shared/api/yahoo/lazyYahooProvider';
-import { getOrSetCache } from '@/shared/cache/getOrSetCache';
+import { getOrSetCache, peekCacheValue } from '@/shared/cache/getOrSetCache';
 import { isKrEquitySymbol } from '@/shared/config/marketProfile/registry';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { isDynamicServerError } from '@/shared/lib/isDynamicServerError';
@@ -18,6 +19,10 @@ import {
     buildKrxTickTableCacheKey,
     KRX_TICK_TABLE_CACHE_TTL,
 } from '../lib/cacheKeys';
+
+/** {@link resolveKrxTickTableStatic} 엔트리의 수명. Redis TTL과 같다. */
+export const KRX_TICK_TABLE_STATIC_REVALIDATE_SECONDS =
+    KRX_TICK_TABLE_CACHE_TTL;
 
 /** yahoo가 ETF/ETN을 어떤 `quoteType`으로 부르든 상장지수상품 호가표('etp')를 쓴다. */
 const ETP_QUOTE_TYPES: ReadonlySet<string> = new Set(['ETF', 'ETN']);
@@ -90,15 +95,36 @@ export async function resolveKrxTickTable(
  *
  * `unstable_cache`는 콜백 소스(`fn.toString()`)도 키에 섞는다. 이 키는 콜백이 이 한 곳이라는
  * 전제로 성립하므로, 다른 모양의 콜백으로 같은 키를 쓰는 호출부를 추가하지 않는다(엔트리가 갈라진다).
+ *
+ * 판정하지 못하면 던진다. 차트 탭은 가격 표시와 상품 종류(`loadPageInstrumentProfile`)가 함께 부르므로 요청 안에서
+ * 한 번으로 접는다(`cache`).
  */
-function resolveKrxTickTableStatic(symbol: string): Promise<KrxTickTable> {
-    if (!isKrEquitySymbol(symbol) || isE2E()) return Promise.resolve('share');
-    const upper = symbol.toUpperCase();
-    return unstable_cache(
-        () => resolveKrxTickTable(upper),
-        ['krx-tick-table-static-v1', upper],
-        { revalidate: KRX_TICK_TABLE_CACHE_TTL, tags: [`symbol:${upper}`] }
-    )();
+export const resolveKrxTickTableStatic = cache(
+    async function resolveKrxTickTableStatic(
+        symbol: string
+    ): Promise<KrxTickTable> {
+        if (!isKrEquitySymbol(symbol) || isE2E()) return 'share';
+        const upper = symbol.toUpperCase();
+        return unstable_cache(
+            () => resolveKrxTickTable(upper),
+            ['krx-tick-table-static-v1', upper],
+            {
+                revalidate: KRX_TICK_TABLE_STATIC_REVALIDATE_SECONDS,
+                tags: [`symbol:${upper}`],
+            }
+        )();
+    }
+);
+
+/**
+ * 이미 캐시에 있는 표만 읽는다. 분석 캐시를 읽기만 하는 경로(`loadStoredInstrumentProfile`,
+ * `loadInstrumentProfileForPeek`)용이다: yahoo를 부르지 않고 데이터 캐시 항목도 만들지 않는다. 캐시에 없거나 읽지 못하면 `undefined`다.
+ */
+export async function peekKrxTickTable(
+    symbol: string
+): Promise<KrxTickTable | undefined> {
+    if (!isKrEquitySymbol(symbol) || isE2E()) return 'share';
+    return peekCacheValue<KrxTickTable>(buildKrxTickTableCacheKey(symbol));
 }
 
 /**

@@ -8,7 +8,8 @@
  * 읽기(`peekAnalysisStatic`, `isCryptoSymbolStatic`, `getAssetInfoStatic`)를 거치면 보낸 심볼마다 캐시 핸들러(Upstash)에
  * 새 항목이 생겨 저장소가 끝없이 늘 수 있다. 그래서 분석은 core `peekAnalysisCache`(Redis 읽기만)로 직접 읽고, 시장 판정은
  * 형상과 이미 캐시된 FMP 크립토 전체 목록(인스턴스 메모리와 Redis 한 키, `fmpCryptoMembership`)으로 하고, 시장 기대
- * 맥락은 시장을 넘겨 전역 사본 하나만 읽게 한다(`resolvePeekMarketOptions`).
+ * 맥락은 시장을 넘겨 전역 사본 하나만 읽게 한다(`resolvePeekMarketOptions`). 상품 종류도 저장된 이름과 캐시된
+ * 상장 유형만 읽는 `loadStoredInstrumentProfile`로 정한다.
  */
 
 import {
@@ -19,6 +20,7 @@ import {
 import { resolveCallerTier } from '@/entities/auth/server/resolveCallerTier';
 import { resolvePeekMarketOptions } from '@/entities/market-expectations/api/resolvePeekMarketOptions';
 import { fmpCryptoMembership } from '@/entities/ticker/server/fmpCryptoMembership';
+import { loadStoredInstrumentProfile } from '@/entities/ticker/server/loadInstrumentProfile';
 import { DEFAULT_TIMEFRAME } from '@/shared/config/market';
 import { benchmarkFor } from '@/shared/config/marketProfile/benchmark';
 import { isKrEquitySymbol } from '@/shared/config/marketProfile/registry';
@@ -78,9 +80,12 @@ async function peekOutlook(
 ): Promise<ChartConclusionPeek | null> {
     const profile = await profileFor(symbol);
     // 시장을 넘기면 프로필 캐시(`getAssetInfoStatic`)를 읽지 않는다. 스위치가 꺼져 있거나 맥락을 못 만들면 빈 옵션이다.
-    const marketOptions = await resolvePeekMarketOptions(symbol, profile);
+    const [marketOptions, instrument] = await Promise.all([
+        resolvePeekMarketOptions(symbol, profile),
+        loadStoredInstrumentProfile(symbol, profile),
+    ]);
     // 차트 탭(`peekAnalysisStatic`)과 같은 키 입력(기본 시간대·기본 모델·추론 끔·호출자 등급·
-    // 보유 구간 없음·요청 로케일·같은 비교 지수와 시장 맥락)다. 읽기 전용이라 캐시가 없어도 새 분석을 만들지 않는다.
+    // 보유 구간 없음·요청 로케일·같은 비교 지수, 시장 맥락, 상품 종류)다. 읽기 전용이라 캐시가 없어도 새 분석을 만들지 않는다.
     const read = (keyTier: Tier) =>
         peekAnalysisCache(
             symbol,
@@ -94,6 +99,7 @@ async function peekOutlook(
             locale,
             {
                 benchmarkSymbol: benchmarkFor(profile, symbol)?.symbol,
+                instrumentKind: instrument?.kind,
                 ...marketOptions,
             }
         );

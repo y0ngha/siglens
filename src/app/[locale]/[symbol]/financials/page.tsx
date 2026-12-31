@@ -23,6 +23,7 @@ import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { getProfileResilient } from '@/entities/ticker/server/getProfileResilient';
+import { loadPageInstrumentProfile } from '@/entities/ticker/server/loadPageInstrumentProfile';
 import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import {
     flagNoindexDegradedRender,
@@ -282,6 +283,8 @@ export default async function FinancialsPage({ params }: Props) {
         locale,
     });
 
+    const instrument = await loadPageInstrumentProfile(upper, assetInfo);
+
     return (
         <>
             <JsonLd data={jsonLd} />
@@ -304,6 +307,7 @@ export default async function FinancialsPage({ params }: Props) {
                 <ChartConclusionStrip
                     symbol={upper}
                     marketProfile={marketProfile}
+                    instrumentKind={instrument?.kind}
                 />
                 <FinancialsScorecard
                     scorecard={scorecard}

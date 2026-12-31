@@ -71,7 +71,8 @@ describe('peekAnalysisStatic', () => {
             'AAPL',
             'gemini-3.5-flash-lite',
             'ko',
-            'SPY'
+            'SPY',
+            undefined
         );
 
         expect(result).toBe(cached);
@@ -98,6 +99,7 @@ describe('peekAnalysisStatic', () => {
             undefined,
             'gemini-3.5-flash-lite',
             'ko',
+            undefined,
             undefined
         );
 
@@ -126,7 +128,8 @@ describe('peekAnalysisStatic', () => {
             undefined,
             'deepseek-v4.1-flash',
             'ko',
-            'SPY'
+            'SPY',
+            undefined
         );
 
         expect(mockPeekOptions).toHaveBeenCalledWith('AAPL');
@@ -154,7 +157,8 @@ describe('peekAnalysisStatic', () => {
                 undefined,
                 'deepseek-v4.1-flash',
                 'ko',
-                'SPY'
+                'SPY',
+                undefined
             );
             return mockCacheKeys.mock.lastCall?.[0] as string[];
         };
@@ -190,6 +194,7 @@ describe('peekAnalysisStatic', () => {
             undefined,
             'deepseek-v4.1-flash',
             'ko',
+            undefined,
             undefined
         );
 
@@ -216,6 +221,7 @@ describe('peekAnalysisStatic', () => {
             undefined,
             'gemini-3.5-flash-lite',
             'ja',
+            undefined,
             undefined
         );
 
@@ -242,7 +248,8 @@ describe('peekAnalysisStatic', () => {
             undefined,
             'deepseek-v4.1-flash',
             'ko',
-            'KS11'
+            'KS11',
+            undefined
         );
 
         expect(mockPeek).toHaveBeenCalledWith(
@@ -257,5 +264,32 @@ describe('peekAnalysisStatic', () => {
             'ko',
             { benchmarkSymbol: 'KS11' }
         );
+    });
+
+    it('상품 종류를 peek 옵션과 캐시 키에 넣고, 모르면 다른 키다(writer의 :inst= 키와 맞추기 위해)', async () => {
+        mockPeek.mockResolvedValue(null);
+        const peekWith = (kind: 'leveraged_etf' | undefined) =>
+            peekAnalysisStatic(
+                'SOXL',
+                '1Day',
+                undefined,
+                'deepseek-v4.1-flash',
+                'ko',
+                'SPY',
+                kind
+            );
+
+        await peekWith('leveraged_etf');
+        await peekWith(undefined);
+
+        expect(mockPeek.mock.calls.map(call => call[9])).toEqual([
+            { benchmarkSymbol: 'SPY', instrumentKind: 'leveraged_etf' },
+            { benchmarkSymbol: 'SPY', instrumentKind: undefined },
+        ]);
+        const [fund, unknown] = mockCacheKeys.mock.calls
+            .map(([keys]) => keys as string[])
+            .filter(keys => keys[0] === 'peek-analysis-static');
+        expect(fund).toContain('leveraged_etf');
+        expect(unknown).not.toEqual(fund);
     });
 });

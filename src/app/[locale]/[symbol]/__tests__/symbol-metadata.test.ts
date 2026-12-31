@@ -147,7 +147,10 @@ vi.mock('@/entities/ticker/lib/ticker', () => ({
         ticker: string
     ) => info?.koreanName ?? info?.name ?? ticker,
 }));
-vi.mock('@/entities/ticker/lib/assetClassification', () => ({
+vi.mock('@/entities/ticker/lib/assetClassification', async importOriginal => ({
+    ...(await importOriginal<
+        typeof import('@/entities/ticker/lib/assetClassification')
+    >()),
     // page.tsx 본문이 import(generateMetadata 경로에선 미사용)하므로 stub만 제공.
     buildAssetAboutNode: vi.fn(() => undefined),
     classifyAsset: vi.fn(() => 'stock'),

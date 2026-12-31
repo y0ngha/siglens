@@ -17,7 +17,10 @@ const { mockGetAssetInfoResilient, mockGetQuantizedBarsStatic } = vi.hoisted(
     })
 );
 
-vi.mock('@/entities/ticker/lib/assetClassification', () => ({
+vi.mock('@/entities/ticker/lib/assetClassification', async importOriginal => ({
+    ...(await importOriginal<
+        typeof import('@/entities/ticker/lib/assetClassification')
+    >()),
     buildAssetAboutNode: vi.fn().mockReturnValue(undefined),
     classifyAsset: vi.fn(() => 'stock'),
 }));

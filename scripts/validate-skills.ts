@@ -45,6 +45,8 @@ import matter from 'gray-matter';
  *     present on any other type,
  *   - a `display.chart.color` that is not a 6-digit hex,
  *   - an `overlay_kind` on a non-strategy skill or with an unknown value,
+ *   - an `indicator_guide` without `computed_card` that is neither a reference doc nor listed in
+ *     `CARDLESS_INDICATOR_GUIDES`, or an entry of that list whose file is gone,
  *   - a digest that quotes Bulkowski as a SIGLENS measurement or as a
  *     percentage, gives a breakout or target outcome rate as a percentage, or
  *     calls a direction a coin flip (`findDigestEvidenceErrors`).
@@ -52,7 +54,7 @@ import matter from 'gray-matter';
  * Run via `yarn validate:skills`; wired into CI.
  */
 import { readFileSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
     SKILL_STATE_FEATURES,
@@ -681,6 +683,31 @@ export function findDigestEvidenceErrors(content: string): string[] {
 const isReferenceDoc = (rel: string, data: Record<string, unknown>): boolean =>
     rel.split('/').includes('_core') || data.smc_full_guide === true;
 
+/**
+ * Indicator guides that explain a printed line core builds no card for. Each entry names that line,
+ * because reading it is the only reason the guide is useful without a card. A guide for a line that
+ * has a card kind is tagged with `computed_card` instead of being listed here.
+ */
+export const CARDLESS_INDICATOR_GUIDES: readonly string[] = [
+    // `- Volume: last finished bar (…) x× 20-bar average` in ## Indicator State.
+    'skills/indicators/relative-volume.md',
+];
+
+/** Listed guides with no file behind them, so a rename or removal cannot leave a stale exemption. */
+export function findStaleCardlessGuides(
+    files: readonly string[],
+    listed: readonly string[] = CARDLESS_INDICATOR_GUIDES
+): SkillError[] {
+    const existing = new Set(files);
+    return listed
+        .filter(file => !existing.has(file))
+        .map(file => ({
+            file,
+            message:
+                'listed in `CARDLESS_INDICATOR_GUIDES` but the file does not exist — remove or rename the entry.',
+        }));
+}
+
 interface FileResult {
     hasGating: boolean;
     errors: SkillError[];
@@ -719,7 +746,11 @@ export const parseSkillFile = (file: string): FileResult => {
         hasGating: 'gating' in data,
         errors: [
             ...validateSkillData(data, {
-                requireOnIndicatorGuide: !isReferenceDoc(rel, data),
+                requireOnIndicatorGuide:
+                    !isReferenceDoc(rel, data) &&
+                    !CARDLESS_INDICATOR_GUIDES.includes(
+                        rel.split(sep).join('/')
+                    ),
             }),
             ...findDigestEvidenceErrors(content),
         ].map(withFile),
@@ -741,7 +772,12 @@ const main = async (): Promise<void> => {
 
     const parsed = files.map(file => parseSkillFile(file));
     const withGating = parsed.filter(p => p.hasGating).length;
-    const errors: SkillError[] = parsed.flatMap(p => p.errors);
+    const errors: SkillError[] = [
+        ...parsed.flatMap(p => p.errors),
+        ...findStaleCardlessGuides(
+            files.map(file => relative(REPO_ROOT, file).split(sep).join('/'))
+        ),
+    ];
 
     if (errors.length > 0) {
         console.error(

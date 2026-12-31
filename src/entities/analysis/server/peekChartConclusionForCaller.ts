@@ -3,6 +3,7 @@ import {
     DEEPSEEK_V4_1_FLASH_MODEL,
     peekAnalysisCache,
     type AnalysisLocale,
+    type InstrumentKind,
     type Tier,
 } from '@y0ngha/siglens-core';
 import { resolveCallerTier } from '@/entities/auth/server/resolveCallerTier';
@@ -34,6 +35,8 @@ export interface PeekChartConclusionInput {
     locale: unknown;
     /** 띠를 그린 서버 페이지가 이미 푼 시장 프로필. 비교 지수(`benchmarkFor`)와 시장 기대 맥락을 정한다. */
     marketProfile: unknown;
+    /** 같은 페이지가 푼 상품 종류(캐시 키 `:inst=`). 페이지가 모르면 `null`이다. */
+    instrumentKind: unknown;
 }
 
 const MARKET_PROFILES: ReadonlySet<string> = new Set<MarketProfileId>([
@@ -41,6 +44,19 @@ const MARKET_PROFILES: ReadonlySet<string> = new Set<MarketProfileId>([
     'kr-equity',
     'crypto',
 ]);
+
+/** `Record`라 core에 종류가 늘면 타입 오류가 난다(빠뜨리면 그 종류의 요청이 조용히 거절된다). */
+const INSTRUMENT_KINDS: Readonly<Record<InstrumentKind, true>> = {
+    stock: true,
+    etf: true,
+    leveraged_etf: true,
+    inverse_etf: true,
+    etn: true,
+    crypto: true,
+};
+
+const isInstrumentKind = (value: unknown): value is InstrumentKind =>
+    typeof value === 'string' && Object.hasOwn(INSTRUMENT_KINDS, value);
 
 /**
  * 클라이언트가 보낸 시장 프로필이 알려진 값이고 심볼 형식과 맞는가. 한국 종목 형식(`005930.KS`)은 `kr-equity`만,
@@ -59,12 +75,14 @@ function profileMatchesSymbol(
 async function peekForCaller(
     upper: string,
     locale: AnalysisLocale,
-    profile: MarketProfileId
+    profile: MarketProfileId,
+    instrumentKind: InstrumentKind | undefined
 ): Promise<ChartConclusionPeek | null> {
     const tier = await resolveCallerTier('peekChartConclusionForCaller');
     // 프로필을 넘겨 맥락 해석이 프로필을 다시 찾지 않게 한다(`resolveMarketProfileStatic`은 심볼별 데이터 캐시 항목을 만든다).
     const options = {
         benchmarkSymbol: benchmarkFor(profile, upper)?.symbol,
+        instrumentKind,
         ...(await resolvePeekMarketOptions(upper, profile)),
     };
     const read = (keyTier: Tier) =>
@@ -94,12 +112,12 @@ async function peekForCaller(
  * 해도 비회원의 무료 공개를 그 종목에 쓰고 차트 분석의 동시 상한 자리를 차지했다.
  *
  * 키는 차트 탭 SSR 시드(`[symbol]/page.tsx`의 `peekAnalysisStatic`)와 같다: 기본 봉 주기, 기본 모델(DeepSeek flash), 깊은
- * 생각 끔, 요청 로케일, 시장의 비교 지수(`benchmarkFor`), 시장 기대 맥락(`resolvePeekMarketOptions`), 버킷 없음. tier만
+ * 생각 끔, 요청 로케일, 시장의 비교 지수(`benchmarkFor`), 시장 기대 맥락(`resolvePeekMarketOptions`), 상품 종류, 버킷 없음. tier만
  * 세션으로 푼다(비회원 `free`, 회원은 자기 등급 → 미스면 `free`). 회원이 고른 다른 모델·깊은 생각의 결과는 보지 않는다.
  *
  * 인증 없는 공개 경로라 아무 심볼이나 들어온다. 그래서 심볼을 키로 하는 Next 데이터 캐시(`unstable_cache`로 감싼
  * `peekAnalysisStatic`·`getAssetInfoStatic`·`resolveMarketProfileStatic` 등)를 읽지 않는다 — 입력마다 캐시 항목이 쌓인다.
- * 시장 프로필은 띠를 그린 서버 페이지가 이미 아는 값을 받아 형식만 검증하고, 분석 캐시는 core `peekAnalysisCache`로
+ * 시장 프로필과 상품 종류는 띠를 그린 서버 페이지가 이미 아는 값을 받아 형식만 검증하고(틀린 종류는 미스일 뿐이다), 분석 캐시는 core `peekAnalysisCache`로
  * Redis를 바로 읽는다. 시장 기대 맥락은 심볼과 무관한 한 키의 Redis 사본이다.
  *
  * Server Action이 아니라 GET 라우트로 노출한다 — 종합 탭 엿보기(`peekOverallForCaller`)와 같은 이유다. Next는 한 클라이언트의
@@ -111,6 +129,7 @@ export async function peekChartConclusionForCaller({
     symbol,
     locale,
     marketProfile,
+    instrumentKind,
 }: PeekChartConclusionInput): Promise<ChartConclusionPeek | null> {
     if (typeof symbol !== 'string' || symbol.length > SYMBOL_MAX_LENGTH)
         return null;
@@ -118,19 +137,24 @@ export async function peekChartConclusionForCaller({
     if (!isAdmissibleSymbolShape(upper)) return null;
     if (typeof locale !== 'string' || !isLocale(locale)) return null;
     if (!profileMatchesSymbol(marketProfile, upper)) return null;
+    if (instrumentKind !== null && !isInstrumentKind(instrumentKind))
+        return null;
     // E2E는 캐시 저장소가 없다(종합 탭 엿보기와 같다).
     if (isE2E()) return null;
 
     // 거절은 여기서 흡수한다 — 시간 초과로 먼저 끝난 뒤 늦게 거절돼도 처리되지 않은 거절이 남지 않는다.
-    const work = peekForCaller(upper, locale, marketProfile).catch(
-        (error: unknown) => {
-            logActionError(
-                '[peekChartConclusionForCaller] degraded to null',
-                error
-            );
-            return null;
-        }
-    );
+    const work = peekForCaller(
+        upper,
+        locale,
+        marketProfile,
+        instrumentKind ?? undefined
+    ).catch((error: unknown) => {
+        logActionError(
+            '[peekChartConclusionForCaller] degraded to null',
+            error
+        );
+        return null;
+    });
     const outcome = await withTimeout<
         ChartConclusionPeek | null | typeof TIMED_OUT
     >(work, CHART_CONCLUSION_PEEK_TIMEOUT_MS, TIMED_OUT);

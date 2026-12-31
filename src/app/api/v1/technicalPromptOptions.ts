@@ -24,19 +24,21 @@ export async function loadTechnicalPromptOptions(
 ): Promise<AnalysisHandoffOptions> {
     const { symbol, timeframe, locale, principal, profile, fmpSymbol } =
         request;
-    const { session, marketContext, ...history } =
+    const { session, promptInputs, positionBucket, marketContext } =
         await loadTechnicalAnalysisInputs({
             symbol,
             timeframe,
             profile,
             fmpSymbol,
+            krxTickTable: request.krxTickTable,
             userId: principal.userId,
             tier: principal.tier,
             positionBucketLogTag: `${request.logTag} position bucket resolution failed, degrading to no-bucket:`,
         });
     const { assetClass, priceFormat } = getDescriptor(profile);
     return {
-        ...history,
+        ...promptInputs,
+        positionBucket,
         ...(marketContext === undefined ? {} : { marketContext }),
         marketDataProvider: getCachedMarketDataProvider(session),
         session,

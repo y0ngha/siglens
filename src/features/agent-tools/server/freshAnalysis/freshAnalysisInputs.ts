@@ -1,16 +1,22 @@
 import 'server-only';
 import type {
     AnalysisMarketContext,
-    MarketEvent,
+    KrxTickTable,
     PriorAnalysis,
     MarketSessionSpec,
     Timeframe,
 } from '@y0ngha/siglens-core';
 import { DrizzleAnalysisHistoryRepository } from '@/entities/analysis/analysisHistoryRepository';
-import { listEarningsDates } from '@/entities/earnings-report/api';
+import {
+    loadTechnicalPromptInputs,
+    type TechnicalPromptInputs,
+} from '@/entities/analysis/server/technicalPromptInputs';
 import { resolveAnalysisMarketContext } from '@/entities/market-expectations/api/resolveAnalysisMarketContext';
 import { cacheKeyedMarketEventsInput } from '@/entities/news-article/lib/marketEventsLookback';
-import { findMarketEventsForPrompt } from '@/entities/news-article/marketEventsRepository';
+import {
+    findPromptMarketEvents,
+    type PromptMarketEvents,
+} from '@/entities/news-article/marketEventsRepository';
 import { resolveHoldingPositionBucket } from '@/entities/portfolio/server/resolveHoldingPositionBucket';
 import type { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
@@ -55,10 +61,8 @@ async function freshRunPositionBucket(
 
 export interface TechnicalAnalysisInputs {
     readonly session: MarketSessionSpec;
-    readonly priorAnalyses: readonly PriorAnalysis[];
-    readonly marketEvents: readonly MarketEvent[];
-    /** 이 회사의 실적 발표일. `undefined` = 캘린더 모름(안전 쪽) — 조회 실패 포함. */
-    readonly earningsDates: readonly string[] | undefined;
+    /** 스트림 경로와 같은 로더가 읽은 core 프롬프트 입력. 그대로 펼쳐 넘긴다. */
+    readonly promptInputs: TechnicalPromptInputs;
     readonly positionBucket: Awaited<
         ReturnType<typeof resolveHoldingPositionBucket>
     >;
@@ -67,7 +71,7 @@ export interface TechnicalAnalysisInputs {
 }
 
 /**
- * Task S5 (prior-analysis-context) — same history/events/positionBucket wiring
+ * Same prompt inputs (`loadTechnicalPromptInputs`) and positionBucket wiring
  * as the SSE route's technical branch and `get_cached_analysis`, so a fresh
  * analysis triggered from chat (or the public API) writes the SAME cache key
  * the site reads/writes.
@@ -81,32 +85,21 @@ export async function loadTechnicalAnalysisInputs(input: {
     readonly timeframe: Timeframe;
     readonly profile: MarketProfile;
     readonly fmpSymbol: string | undefined;
+    readonly krxTickTable: KrxTickTable | undefined;
     readonly userId: string;
     readonly tier: Tier;
     readonly positionBucketLogTag: string;
 }): Promise<TechnicalAnalysisInputs> {
     const { symbol, timeframe, profile } = input;
-    const historyDb = getDatabaseClient().db;
     const session = sessionSpecFor(profile);
-    const [
-        priorAnalyses,
-        marketEvents,
-        earningsDates,
-        positionBucket,
-        marketContext,
-    ] = await Promise.all([
-        new DrizzleAnalysisHistoryRepository(historyDb).findRecentForPrompt({
+    const [promptInputs, positionBucket, marketContext] = await Promise.all([
+        // 사용자 대면 경로라 실적일은 DB만 읽는다(FMP 갱신 없음) — 실적 테이블은 종합·프리웜 경로가 갱신한다.
+        loadTechnicalPromptInputs({
             symbol,
             timeframe,
-            tab: 'technical',
             session,
+            krxTickTable: input.krxTickTable,
         }),
-        findMarketEventsForPrompt(
-            historyDb,
-            cacheKeyedMarketEventsInput(symbol, timeframe, session)
-        ),
-        // 사용자 대면 경로라 DB만 읽는다(FMP 갱신 없음) — 실적 테이블은 종합·프리웜 경로가 갱신한다.
-        listEarningsDates(symbol, historyDb),
         freshRunPositionBucket(
             input.userId,
             input.tier,
@@ -120,20 +113,12 @@ export async function loadTechnicalAnalysisInputs(input: {
             symbol,
         }),
     ]);
-    return {
-        session,
-        priorAnalyses,
-        marketEvents,
-        earningsDates,
-        positionBucket,
-        marketContext,
-    };
+    return { session, promptInputs, positionBucket, marketContext };
 }
 
-export interface OverallHistoryInputs {
+export interface OverallHistoryInputs extends Readonly<PromptMarketEvents> {
     readonly technicalPriorAnalyses: readonly PriorAnalysis[];
     readonly overallPriorAnalyses: readonly PriorAnalysis[];
-    readonly marketEvents: readonly MarketEvent[];
 }
 
 /**
@@ -152,7 +137,8 @@ export async function loadOverallHistoryInputs(input: {
     // Same spec `executeOverallAnalysis` hands core as `technical.session`
     // (both derive it from this profile).
     const session = sessionSpecFor(profile);
-    const [technicalPriorAnalyses, overallPriorAnalyses, marketEvents] =
+    const now = new Date();
+    const [technicalPriorAnalyses, overallPriorAnalyses, events] =
         await Promise.all([
             overallHistoryRepo.findRecentForPrompt({
                 symbol,
@@ -167,10 +153,11 @@ export async function loadOverallHistoryInputs(input: {
                 axis: 'overall',
                 session,
             }),
-            findMarketEventsForPrompt(
+            findPromptMarketEvents(
                 overallDb,
-                cacheKeyedMarketEventsInput(symbol, timeframe, session)
+                cacheKeyedMarketEventsInput(symbol, timeframe, session, now),
+                now
             ),
         ]);
-    return { technicalPriorAnalyses, overallPriorAnalyses, marketEvents };
+    return { technicalPriorAnalyses, overallPriorAnalyses, ...events };
 }

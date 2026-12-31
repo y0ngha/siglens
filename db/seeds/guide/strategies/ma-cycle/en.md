@@ -9,7 +9,7 @@ faq:
   - q: What are the six stages of the grand cycle?
     a: With the short, medium and long lines in that order from the top, it is stage 1 (stable uptrend). Medium, short, long is stage 2. Medium, long, short is stage 3. Long, medium, short is stage 4 (stable downtrend). Long, short, medium is stage 5. Short, long, medium is stage 6. Each time two lines cross, the market usually moves to the next stage.
   - q: Does a golden cross mean price will rise?
-    a: If the long line is still falling, it may be a false signal. What matters most is whether the direction of the long line has changed, more than the cross itself. One study also found that the effect of simple moving average crossovers disappeared when tested on new data from after 1986.
+    a: If the long line is still falling, it may be a false signal. In the traditional reading, whether the direction of the long line has changed matters more than the cross itself. One study also found that the effect of simple moving average crossovers disappeared when tested on new data from after 1986.
   - q: Which moving averages does it use?
     a: SIGLENS uses simple moving averages of 5 days (short), 20 days (medium) and 60 days (long).
 ---
@@ -31,7 +31,7 @@ Usually stages 1 and 4 are long and the others are short. If stages 1 and 4 beco
 
 ## What it tells you
 
-What follows is the traditional way to read this analysis. SIGLENS uses it as context for describing what state the market is in.
+What follows is the traditional way to read this analysis. SIGLENS itself shows only the stage and the values listed under "How SIGLENS detects it".
 
 You look at three things. The order shows the current situation, the gaps between lines show how likely the next stage is, and the slope helps screen out false signals.
 
@@ -41,7 +41,7 @@ You look at three things. The order shows the current situation, the gaps betwee
 
 If the medium and long lines are still rising in stage 2, the trend may not be over and this may be a pullback. The traditional reading treats a return to stage 1 after such a pullback as a sign that the rise is continuing. A temporary bounce in a downtrend is read by the same logic in reverse.
 
-Granville's law lists four bullish and four bearish signals, based on the relationship between the short line and a base line (the medium or long line). Examples are a golden cross, a recross of a rising line, a bounce after a pullback, and a large gap from the moving average (roughly 10% or more as a reference).
+Granville's law lists four bullish and four bearish signals, based on the relationship between the short line and a base line (the medium or long line). Examples are the short line crossing above the base line, a recross of a rising line, a bounce after a pullback, and a large gap from the moving average. SIGLENS does not use these signals in its own reading.
 
 ## How SIGLENS detects it
 
@@ -50,12 +50,13 @@ SIGLENS looks at the order of the three moving averages on the last bar and sets
 - It sorts the 5-, 20- and 60-day simple moving average (SMA) values by size.
 - If two lines have exactly the same value, it does not set a stage. It does not use exponential moving averages (EMA). The [MACD grand cycle analysis](/guide/strategies/macd-cycle) uses EMA 9, 21 and 60, so its results differ.
 
-SIGLENS brings in this analysis when a common moving average cross, separate from the six stages, appears within the last 3 bars: the 50-day line crossing above the 200-day line (golden cross) or below it (death cross), or the 20-day line crossing the 50-day line (short-term moving average cross). It then also checks:
+SIGLENS brings in this analysis when a common moving average cross, separate from the six stages, appears within the last 3 bars: the 50-day line crossing above the 200-day line (golden cross) or below it (death cross), or the 20-day line crossing the 50-day line (short-term moving average cross). It then also shows:
 
 - Whether the market arrived from the previous stage in forward order or came back in reverse
-- The order, gaps and slope
-- Whether a Granville signal applies
-- Whether it is a sideways pattern where stages 1 and 4 are short and stages 2, 3, 5 and 6 repeat
+- The order of the three lines and the slope of each
+- How many bars the current stage has lasted and how often the stage changed recently
+
+Stages 1 and 6 are treated as leaning upward and stages 3 and 4 as leaning downward. Stages 2 and 5 are transitions that lean neither way.
 
 SIGLENS does not use a crossover as grounds for when to buy or sell. A study found that the edge simple moving average crossovers once had disappeared when tested on new data from after 1986 (Sullivan, Timmermann & White, 1999).
 

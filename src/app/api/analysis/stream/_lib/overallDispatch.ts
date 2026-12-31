@@ -3,7 +3,10 @@ import { runOverallAnalysisAction } from '@/entities/analysis/actions/runOverall
 import { tryAcquireReanalyzeCooldown } from '@/entities/analysis/actions/tryAcquireReanalyzeCooldown';
 import { DrizzleAnalysisHistoryRepository } from '@/entities/analysis/analysisHistoryRepository';
 import { cacheKeyedMarketEventsInput } from '@/entities/news-article/lib/marketEventsLookback';
-import { findMarketEventsForPrompt } from '@/entities/news-article/marketEventsRepository';
+import {
+    findPromptMarketEvents,
+    type PromptMarketEvents,
+} from '@/entities/news-article/marketEventsRepository';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
 import { getDatabaseClient } from '@/shared/db/client';
@@ -12,14 +15,13 @@ import { shouldAttemptReanalyze } from '../generationQuota';
 import { releaseCooldownQuietly } from './releaseCooldown';
 import type { DispatchParams, DispatchQuotaContext } from './types';
 
-interface OverallPromptInputs {
+interface OverallPromptInputs extends PromptMarketEvents {
     technicalPriorAnalyses: Awaited<
         ReturnType<DrizzleAnalysisHistoryRepository['findRecentForPrompt']>
     >;
     overallPriorAnalyses: Awaited<
         ReturnType<DrizzleAnalysisHistoryRepository['findRecentForPrompt']>
     >;
-    marketEvents: Awaited<ReturnType<typeof findMarketEventsForPrompt>>;
 }
 
 /**
@@ -43,7 +45,8 @@ async function loadOverallPromptInputs(
     // 이벤트 창의 세션 — `runOverallAnalysisAction`이 technical 축에 넘기는 것과 같은 프로필에서 만든다.
     // 이벤트는 technical 탭과 공유하는 캐시 키에 접히므로 다른 세션을 쓰면 overall이 technical을 한 번 더 생성한다.
     const session = sessionSpecFor(await resolveMarketProfile(symbol));
-    const [technicalPriorAnalyses, overallPriorAnalyses, marketEvents] =
+    const now = new Date();
+    const [technicalPriorAnalyses, overallPriorAnalyses, events] =
         await Promise.all([
             // overall의 **technical 축**이 참고할 이력. technical 탭과 캐시 키(`:hist=`)를 공유하려면
             // 그 탭과 같은 axis(기본값 'technical')로 읽어야 한다. overall 결과는 `PriorAnalysis`가
@@ -63,12 +66,13 @@ async function loadOverallPromptInputs(
                 axis: 'overall',
                 session,
             }),
-            findMarketEventsForPrompt(
+            findPromptMarketEvents(
                 db,
-                cacheKeyedMarketEventsInput(symbol, timeframe, session)
+                cacheKeyedMarketEventsInput(symbol, timeframe, session, now),
+                now
             ),
         ]);
-    return { technicalPriorAnalyses, overallPriorAnalyses, marketEvents };
+    return { technicalPriorAnalyses, overallPriorAnalyses, ...events };
 }
 
 /**
@@ -113,6 +117,7 @@ export async function runOverallDispatch(
             priorAnalyses: inputs.overallPriorAnalyses,
             technicalPriorAnalyses: inputs.technicalPriorAnalyses,
             marketEvents: inputs.marketEvents,
+            freshMarketEvents: inputs.freshMarketEvents,
             cacheOnly: quota.cacheOnly,
             onPromptAssembled: quota.onPromptAssembled,
         },

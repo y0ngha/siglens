@@ -416,21 +416,30 @@ describe('QUERY_KEYS — 나머지 키 팩토리', () => {
 });
 
 describe('QUERY_KEYS.chartConclusionPeek', () => {
-    it('종목을 대문자로 맞추고 로케일·보는 사람의 tier를 담는다', () => {
-        expect(QUERY_KEYS.chartConclusionPeek('aapl', 'ko', 'free')).toEqual([
+    const { chartConclusionPeek } = QUERY_KEYS;
+
+    it('종목을 대문자로 맞추고 로케일·보는 사람의 tier·상품 종류를 담는다', () => {
+        expect(chartConclusionPeek('soxl', 'ko', 'free', 'etf')).toEqual([
             'chart-conclusion-peek',
-            'AAPL',
+            'SOXL',
             'ko',
             'free',
+            'etf',
         ]);
         expect(
-            QUERY_KEYS.chartConclusionPeek('AAPL', 'ja', 'free')
-        ).not.toEqual(QUERY_KEYS.chartConclusionPeek('AAPL', 'ko', 'free'));
+            chartConclusionPeek('AAPL', 'ja', 'free', undefined)
+        ).not.toEqual(chartConclusionPeek('AAPL', 'ko', 'free', undefined));
     });
 
     it('회원 때 받은 가격이 비회원 화면에 남지 않게 tier마다 키가 다르다', () => {
         expect(
-            QUERY_KEYS.chartConclusionPeek('AAPL', 'ko', 'member')
-        ).not.toEqual(QUERY_KEYS.chartConclusionPeek('AAPL', 'ko', 'free'));
+            chartConclusionPeek('AAPL', 'ko', 'member', undefined)
+        ).not.toEqual(chartConclusionPeek('AAPL', 'ko', 'free', undefined));
+    });
+
+    it('상품 종류가 요청을 바꾸므로 종류마다 키가 다르다', () => {
+        expect(chartConclusionPeek('SOXL', 'ko', 'free', 'etf')).not.toEqual(
+            chartConclusionPeek('SOXL', 'ko', 'free', undefined)
+        );
     });
 });

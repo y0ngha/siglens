@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createSqlCaptureDb } from '@/__tests__/utils/drizzleSqlCapture';
-import { findMarketEventsForPrompt } from '@/entities/news-article/marketEventsRepository';
+import {
+    findMarketEventsForPrompt,
+    findPromptMarketEvents,
+} from '@/entities/news-article/marketEventsRepository';
 import type { SiglensDatabase } from '@/shared/db/types';
 
 interface Row {
@@ -8,6 +11,8 @@ interface Row {
     category: unknown;
     sentiment: unknown;
     impact: unknown;
+    headline: string;
+    analyzedAt: Date | null;
 }
 
 /**
@@ -42,6 +47,8 @@ function row(overrides: Partial<Row> = {}): Row {
         category: 'earnings',
         sentiment: 'bullish',
         impact: 'high',
+        headline: ' Nvidia beats estimates ',
+        analyzedAt: null,
         ...overrides,
     };
 }
@@ -58,60 +65,45 @@ describe('findMarketEventsForPrompt', () => {
                 category: 'earnings',
                 sentiment: 'bullish',
                 impact: 'high',
+                headline: 'Nvidia beats estimates',
             },
         ]);
     });
 
-    it('본문 컬럼을 읽지 않는다 — 분류만 select 한다', async () => {
+    it('제목이 공백뿐이면 headline을 싣지 않는다', async () => {
+        const { db } = makeDb([row({ headline: '  ' })]);
+
+        const [event] = await findMarketEventsForPrompt(db, INPUT);
+
+        expect(event).not.toHaveProperty('headline');
+    });
+
+    it('본문과 요약 컬럼을 읽지 않는다 — 분류와 원제목만 select 한다', async () => {
         // `SELECT *` 였다면 body_en / summary_ko 가 딸려 와 요청마다 수십 KB를
-        // 낭비한다. 프롬프트에 실리는 것은 분류뿐이다.
+        // 낭비한다. 프롬프트에 실리는 것은 분류와 원제목 한 줄이다.
         const { db, select } = makeDb([row()]);
 
         await findMarketEventsForPrompt(db, INPUT);
 
         const projection = select.mock.calls[0]?.[0] as Record<string, unknown>;
         expect(Object.keys(projection).toSorted()).toEqual([
+            'analyzedAt',
             'category',
+            'headline',
             'impact',
             'publishedAt',
             'sentiment',
         ]);
     });
 
-    it('classifiedBy를 주면 분류 시각도 자르고, 분류 시각이 빈 행은 포함한다', async () => {
-        // 캐시 키에 이벤트를 접는 분석 경로용. 자르지 않으면 창 안에서 늦게 분류된 과거 기사가
-        // 들어올 때마다 core 캐시 키가 바뀌어 같은 창에서 차트 분석을 다시 만든다. `analyzed_at IS NULL`
-        // 행은 오래전에 분류된 것으로 보고 넣는다 — 이 조건으로 빠지는 기사가 없다.
-        const { db, captured } = createSqlCaptureDb([]);
-
-        await findMarketEventsForPrompt(db, {
-            ...INPUT,
-            classifiedBy: INPUT.to,
-        });
-
-        expect(captured).toEqual([
-            {
-                sql: 'select "published_at", "category", "sentiment", "price_impact" from "news" where ("news"."symbol" = $1 and "news"."published_at" >= $2 and "news"."published_at" <= $3 and ("news"."analyzed_at" is null or "news"."analyzed_at" <= $4) and "news"."price_impact" in ($5, $6)) order by "news"."published_at" desc',
-                params: [
-                    'NVDA',
-                    INPUT.from.toISOString(),
-                    INPUT.to.toISOString(),
-                    INPUT.to.toISOString(),
-                    'high',
-                    'medium',
-                ],
-            },
-        ]);
-    });
-
-    it('classifiedBy가 없으면(에이전트 도구 경로) 분류 시각으로 자르지 않는다', async () => {
+    it('영향도와 발행 구간으로만 거르고 최신순으로 읽는다', async () => {
         const { db, captured } = createSqlCaptureDb([]);
 
         await findMarketEventsForPrompt(db, INPUT);
 
         expect(captured).toEqual([
             {
-                sql: 'select "published_at", "category", "sentiment", "price_impact" from "news" where ("news"."symbol" = $1 and "news"."published_at" >= $2 and "news"."published_at" <= $3 and "news"."price_impact" in ($4, $5)) order by "news"."published_at" desc',
+                sql: 'select "published_at", "category", "sentiment", "price_impact", "title_en", "analyzed_at" from "news" where ("news"."symbol" = $1 and "news"."published_at" >= $2 and "news"."published_at" <= $3 and "news"."price_impact" in ($4, $5)) order by "news"."published_at" desc',
                 params: [
                     'NVDA',
                     INPUT.from.toISOString(),
@@ -162,6 +154,115 @@ describe('findMarketEventsForPrompt', () => {
             '[marketEventsRepository] read failed:',
             expect.any(Error)
         );
+
+        consoleError.mockRestore();
+    });
+});
+
+describe('findPromptMarketEvents', () => {
+    const FROM = new Date('2026-07-01T00:00:00Z');
+    const TO = new Date('2026-09-04T20:30:00Z');
+    const NOW = new Date('2026-09-06T15:00:00Z');
+    const KEYED_INPUT = {
+        symbol: 'NVDA',
+        from: FROM,
+        to: TO,
+        classifiedBy: TO,
+    };
+    const after = new Date(TO.getTime() + 1);
+    const before = new Date(TO.getTime() - 1);
+    /** 두 컷의 양쪽에 놓인 행. DB가 주는 순서(발행 최신순)다. */
+    const ROWS = [
+        row({
+            publishedAt: new Date('2026-09-06T14:00:00Z'),
+            analyzedAt: new Date('2026-09-06T14:05:00Z'),
+            headline: 'weekend',
+        }),
+        row({ publishedAt: after, analyzedAt: null, headline: 'just after' }),
+        row({ publishedAt: TO, analyzedAt: TO, headline: 'at both cuts' }),
+        row({
+            publishedAt: before,
+            analyzedAt: after,
+            headline: 'late classified',
+        }),
+        row({
+            publishedAt: before,
+            analyzedAt: null,
+            headline: 'no classified time',
+        }),
+        row({ publishedAt: before, category: 'sideways', headline: 'bad row' }),
+        row({ publishedAt: FROM, analyzedAt: before, headline: 'oldest' }),
+    ];
+    const headlines = (
+        events: readonly { headline?: string }[]
+    ): (string | undefined)[] => events.map(event => event.headline);
+
+    it('키 묶음은 발행과 분류를 창 시작에서 자른 조회 결과와 행·순서가 같다', async () => {
+        // SQL `published_at <= to and (analyzed_at is null or analyzed_at <= classifiedBy)`를 그대로 옮긴 기준.
+        const reference = ROWS.filter(
+            ({ publishedAt, analyzedAt }) =>
+                publishedAt <= TO && (analyzedAt === null || analyzedAt <= TO)
+        );
+        const expected = await findMarketEventsForPrompt(
+            makeDb(reference).db,
+            KEYED_INPUT
+        );
+
+        const { marketEvents } = await findPromptMarketEvents(
+            makeDb(ROWS).db,
+            KEYED_INPUT,
+            NOW
+        );
+
+        expect(marketEvents).toEqual(expected);
+        expect(headlines(marketEvents)).toEqual([
+            'at both cuts',
+            'no classified time',
+            'oldest',
+        ]);
+    });
+
+    it('나머지는 전부 최신 묶음이다 — 창 뒤 발행(주말 포함)과 창 뒤 분류', async () => {
+        const { freshMarketEvents } = await findPromptMarketEvents(
+            makeDb(ROWS).db,
+            KEYED_INPUT,
+            NOW
+        );
+
+        expect(headlines(freshMarketEvents)).toEqual([
+            'weekend',
+            'just after',
+            'late classified',
+        ]);
+    });
+
+    it('조회 하한부터 지금까지 한 번만 읽는다', async () => {
+        const { db, captured } = createSqlCaptureDb([]);
+
+        await findPromptMarketEvents(db, KEYED_INPUT, NOW);
+
+        expect(captured).toHaveLength(1);
+        expect(captured[0]?.params).toEqual([
+            'NVDA',
+            FROM.toISOString(),
+            NOW.toISOString(),
+            'high',
+            'medium',
+        ]);
+    });
+
+    it('조회가 실패하면 두 묶음 모두 비어 있다', async () => {
+        const consoleError = vi
+            .spyOn(console, 'error')
+            .mockImplementation(() => {});
+
+        await expect(
+            findPromptMarketEvents(
+                makeDb({ reject: new Error('db down') }).db,
+                KEYED_INPUT,
+                NOW
+            )
+        ).resolves.toEqual({ marketEvents: [], freshMarketEvents: [] });
 
         consoleError.mockRestore();
     });

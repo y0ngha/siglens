@@ -2,7 +2,10 @@
 vi.mock('@/entities/ticker/api', () => ({
     isTabAllowedForSymbol: vi.fn(),
 }));
-vi.mock('@/entities/ticker/lib/assetClassification', () => ({
+vi.mock('@/entities/ticker/lib/assetClassification', async importOriginal => ({
+    ...(await importOriginal<
+        typeof import('@/entities/ticker/lib/assetClassification')
+    >()),
     // 탭 목록(`symbolTabKeys`)이 자산 종류를 묻는다. 이 테스트의 종목은 주식이다.
     classifyAssetStrict: vi.fn(() => 'stock'),
     buildAssetAboutNode: vi.fn().mockReturnValue(undefined),
@@ -121,14 +124,17 @@ vi.mock('@/widgets/analysis/ui/ChartConclusionStrip', () => ({
     ChartConclusionStrip: ({
         symbol,
         marketProfile,
+        instrumentKind,
     }: {
         symbol: string;
         marketProfile: string;
+        instrumentKind: string | undefined;
     }) => (
         <div
             data-testid="strip"
             data-symbol={symbol}
             data-profile={marketProfile}
+            data-kind={instrumentKind}
         />
     ),
 }));
@@ -300,10 +306,24 @@ describe('flows page 본문', () => {
         expect(heading.nextElementSibling).toBe(chips);
         expect(chips.nextElementSibling).toBe(strip);
         expect(strip).toHaveAttribute('data-profile', 'us-equity');
+        expect(strip).toHaveAttribute('data-kind', 'stock');
         expect(
             strip.compareDocumentPosition(screen.getByTestId('summary')) &
                 Node.DOCUMENT_POSITION_FOLLOWING
         ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('결론 띠에 자산 정보로 정한 상품 종류를 넘긴다(펀드)', async () => {
+        arrange({});
+        vi.mocked(getAssetInfoResilient).mockResolvedValue({
+            assetInfo: { symbol: 'SDS', name: 'ProShares UltraShort S&P500' },
+            degraded: false,
+        });
+        render(await FlowsPage({ params: params('SDS') }));
+        expect(screen.getByTestId('strip')).toHaveAttribute(
+            'data-kind',
+            'inverse_etf'
+        );
     });
 
     it('데이터 없음(정상)은 빈 상태 + 크로스링크이고 AI를 부르지 않는다', async () => {

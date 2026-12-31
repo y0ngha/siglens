@@ -40,7 +40,7 @@ What follows is the traditional reading. SIGLENS uses pivots only as reference l
 - A close through R1 or S1 with volume is read as the move continuing in that direction.
 - The band between R1 and S1 is where most of the day's activity happens.
 - The first touch matters most; the more times price tests the same line, the weaker it gets.
-- Where a pivot overlaps a moving average, [Bollinger Bands](/guide/indicators/bollinger-bands) or a [Fibonacci](/guide/strategies/fibonacci) line, it is read as a firmer level.
+- Where a pivot overlaps a moving average, [Bollinger Bands](/guide/indicators/bollinger-bands) or a [Fibonacci](/guide/strategies/fibonacci) line, some readings treat it as a firmer level, but when SIGLENS checked daily bars, overlapping levels did not hold any more often.
 - A gap open makes the prior session's lines less relevant.
 
 ## How SIGLENS detects it

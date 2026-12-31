@@ -60,6 +60,12 @@ vi.mock('@/entities/ticker/lib/resolveMarketProfile', () => ({
 vi.mock('@/entities/ticker/server/getAssetInfo', () => ({
     getAssetInfo: assetInfo,
 }));
+const { loadInstrument } = vi.hoisted(() => ({
+    loadInstrument: vi.fn(async (): Promise<unknown> => undefined),
+}));
+vi.mock('@/entities/ticker/server/loadInstrumentProfile', () => ({
+    loadInstrumentProfileForPeek: loadInstrument,
+}));
 vi.mock('@/shared/api/market/getCachedMarketDataProvider', () => ({
     getCachedMarketDataProvider: () => ({ getQuote }),
 }));
@@ -404,6 +410,32 @@ describe('getCachedAnalysisTool', () => {
             ctx.locale,
             { benchmarkSymbol: 'SPY' }
         );
+    });
+
+    it('technical: 공용 로더의 상품 종류로 읽고, 작도도 같은 종류로 다시 꺼낸다', async () => {
+        loadInstrument.mockResolvedValueOnce({
+            kind: 'leveraged_etf',
+            leverage: 3,
+        });
+        peekAnalysis.mockResolvedValue(technicalCachedResult);
+        const charts: unknown[] = [];
+
+        await getCachedAnalysisTool(
+            { symbol: 'SOXL', tab: 'technical' },
+            freeCtx,
+            {
+                ...rt,
+                emitChart: (block: unknown) => {
+                    charts.push(block);
+                },
+            }
+        );
+        await Promise.all(charts);
+
+        expect(loadInstrument).toHaveBeenCalledWith('SOXL');
+        expect(peekAnalysis.mock.calls.length).toBeGreaterThanOrEqual(2);
+        for (const call of peekAnalysis.mock.calls)
+            expect(call[9]).toMatchObject({ instrumentKind: 'leveraged_etf' });
     });
 
     it('technical: 맥락이 있으면 이미 푼 프로필로 만든 맥락·자산 종류를 peek 옵션에 싣는다', async () => {

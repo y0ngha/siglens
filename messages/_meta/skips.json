@@ -541,13 +541,13 @@
     },
     {
         "file": "src/entities/analysis/actions/peekCachedTrendsAction.ts",
-        "line": 148,
+        "line": 154,
         "reason": "developer-diagnostic",
         "text": "`[peekCachedTrends] ${symbol} 읽기 실패 — 흐름을 비운다`"
     },
     {
         "file": "src/entities/analysis/actions/peekCachedTrendsAction.ts",
-        "line": 158,
+        "line": 164,
         "reason": "developer-diagnostic",
         "text": "[peekCachedTrends] 흐름 조회 실패:"
     },

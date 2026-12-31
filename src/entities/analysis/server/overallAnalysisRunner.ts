@@ -27,6 +27,7 @@ import { NEWS_ANALYSIS_LOOKBACK_MS } from '@/entities/news-article/lib/newsLookb
 import { resolveHoldingPositionBucket } from '@/entities/portfolio/server/resolveHoldingPositionBucket';
 import { newsInstrumentKindFor } from '@/entities/ticker/lib/assetClassification';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
+import { loadInstrumentProfile } from '@/entities/ticker/server/loadInstrumentProfile';
 import { resolveKrxTickTable } from '@/entities/ticker/server/resolveKrxTickTable';
 import { getFundamentalDataProvider } from '@/shared/api/fmp/getFundamentalDataProvider';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
@@ -39,6 +40,7 @@ import {
     resolveCallerKeyOptions,
     type AnalysisCaller,
 } from '@/shared/lib/byokOnly';
+import { companyEarningsDates } from '../lib/companyEarningsDates';
 import {
     isOptionsOiStale,
     loadFinancialsScorecardOrUndefined,
@@ -93,6 +95,11 @@ export interface SubmitOverallAnalysisActionOptions {
      * 분석이 한 번 더 생성된다. 가공하지 않고 그대로 넘긴다.
      */
     marketEvents?: readonly MarketEvent[];
+    /**
+     * `marketEvents`의 캐시 키 컷 뒤에 발행되거나 분류된 이벤트(`findPromptMarketEvents`). 프롬프트에만 실리고 캐시 키에
+     * 접히지 않는다. 빠지면 이 파이프라인이 만드는 technical 분석이 당일 뉴스 없이 쓰인다.
+     */
+    freshMarketEvents?: readonly MarketEvent[];
     /**
      * 캐시만 조회하고 미스면 생성하지 않는다(`miss_no_trigger`). SSE 라우트가
      * 생성 한도를 넘긴 요청을 강등할 때 켠다. 생략·`false`면 기존 동작 그대로다.
@@ -214,7 +221,8 @@ export async function executeOverallAnalysis({
         financialsScorecard,
         investorFlowsScorecard,
         macroCalendar,
-        earningsDates,
+        allEarningsDates,
+        instrument,
     ] = await Promise.all([
         newsRepo.listBySymbol(symbol, NEWS_ANALYSIS_LOOKBACK_MS),
         nextEarningsPromise,
@@ -223,7 +231,12 @@ export async function executeOverallAnalysis({
         investorFlowsScorecardPromise,
         loadNewsMacroCalendar(),
         earningsDatesPromise,
+        // technical 탭과 같은 로더 — `kind`가 technical 축의 캐시 키(`:inst=`)에 접힌다.
+        krxTickTablePromise.then(krxTickTable =>
+            loadInstrumentProfile(symbol, krxTickTable)
+        ),
     ]);
+    const earningsDates = companyEarningsDates(instrument, allEarningsDates);
 
     // 종합의 뉴스 축은 core 안에서 동일한 `runNewsAnalysis`를 호출한다
     // (dependencyResolver → runNewsAnalysis). `/news` 페이지의 호출과 같은 뉴스 입력을
@@ -300,6 +313,10 @@ export async function executeOverallAnalysis({
             ...(options.marketEvents !== undefined
                 ? { marketEvents: options.marketEvents }
                 : {}),
+            ...(options.freshMarketEvents !== undefined
+                ? { freshMarketEvents: options.freshMarketEvents }
+                : {}),
+            ...(instrument !== undefined ? { instrument } : {}),
             // 이 회사의 실적 발표일 — 캐시 키에 접히지 않고 프롬프트의 이벤트 라벨만 바꾼다.
             // `undefined`는 "캘린더 모름"(안전 쪽)이라 생략과 같다.
             ...(earningsDates !== undefined ? { earningsDates } : {}),
