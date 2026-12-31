@@ -1633,6 +1633,17 @@ describe('scan_symbols 명세', () => {
         expect(definition?.perTurn?.counts).toBeUndefined();
         expect(definition?.costClass).toBe('cached');
     });
+
+    it('종목을 턴의 종목 상한에 세지 않는다는 선언은 공급자용 명세에 들어가지 않는다', () => {
+        const definition = defined(
+            SIGLENS_AGENT_TOOL_SET.tools.find(
+                tool => tool.name === 'scan_symbols'
+            )
+        );
+        expect(definition.distinctSymbols).toBe('uncounted');
+        expect(spec.name).toBe('scan_symbols');
+        expect(spec).not.toHaveProperty('distinctSymbols');
+    });
 });
 
 describe('get_market_expectations 명세', () => {

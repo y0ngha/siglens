@@ -3233,6 +3233,36 @@ export const CHECKS = {
     netCashStated,
 };
 
+/**
+ * 부르지 않은 것으로 보이는 `mustCall` 도구의 실패 줄. core 루프는 한도로 거부한 호출에 `tool_start`를 보내지 않아
+ * `toolCalls`에는 없고, 거부 결과(`{"error":"quota","scope":…}`)만 tool 행으로 남는다. 그 행이 있으면 모델은 도구를 맞게
+ * 고른 것이므로 거부된 한도를 적는다.
+ */
+function missingCallLine(transcript, name) {
+    const scope = refusedScope(transcript, name);
+    return scope === undefined
+        ? `tool: ${name} was not called`
+        : `tool: ${name} was called but refused (quota ${scope})`;
+}
+
+/** 한도로 거부된 호출의 한도 이름. 그 도구의 거부 행이 없으면 `undefined`다. */
+function refusedScope(transcript, name) {
+    return parsedRows(transcript, name).find(row => row.error === 'quota')
+        ?.scope;
+}
+
+/** `mustCallAny`의 실패 줄. 목록의 도구 가운데 한도로 거부된 것이 있으면 무엇이 어느 한도에 걸렸는지 덧붙인다. */
+function noneCalledLine(transcript, names) {
+    const refused = names
+        .map(name => [name, refusedScope(transcript, name)])
+        .filter(([, scope]) => scope !== undefined)
+        .map(
+            ([name, scope]) => `${name} was called but refused (quota ${scope})`
+        );
+    const line = `tool: none of ${names.join(', ')} was called`;
+    return refused.length === 0 ? line : `${line}; ${refused.join(', ')}`;
+}
+
 /** 돌지 못한 턴의 검사와 도구 조건을 하나씩 평가 불가 줄로. */
 function unjudgedLines(turn, reason) {
     const hasToolRule = ['mustCall', 'mustCallAny', 'mustNotCall'].some(
@@ -3295,9 +3325,9 @@ export function runChecks(
                 : [`turn: the stream ended with error ${transcript.error}`]),
             ...(testCase.mustCall ?? [])
                 .filter(name => !called.has(name) && !unoffered.has(name))
-                .map(name => `tool: ${name} was not called`),
+                .map(name => missingCallLine(transcript, name)),
             ...(anyList.length > 0 && !anyList.some(name => called.has(name))
-                ? [`tool: none of ${anyList.join(', ')} was called`]
+                ? [noneCalledLine(transcript, anyList)]
                 : []),
             ...(testCase.mustNotCall ?? [])
                 .filter(name => called.has(name))

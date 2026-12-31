@@ -10,9 +10,9 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [bollinger_percentb_oversold, bollinger_percentb_overbought]
-token_cost: 451
-digest_hash: "b2f04846"
-digest_text_hash: "b25652c8"
+token_cost: 462
+digest_hash: "3075f175"
+digest_text_hash: "458509a2"
 ---
 
 ## Overview
@@ -48,7 +48,7 @@ On daily bars (65 US and Korean symbols pooled, 2018–2026) neither %B cross be
 
 ## Caveats
 
-- **Bollinger's own Rule 6**: touching a band is not a signal. A %B extreme is context, never a standalone trigger. When the %B line prints an upper-band or lower-band note, describe it as the price touching or riding that band.
+- **Bollinger's own Rule 6**: touching a band is not a signal. A %B extreme is context, never a standalone trigger. When the %B line prints a band note (`price near or below the lower band`, `price near or above the upper band`), describe it in those terms, not as a touch.
 - BandWidth describes width, not direction.
 - Only RSI divergence is computed by the engine; %B divergences (W-bottoms, M-tops) cannot be checked from the printed values.
 
@@ -70,5 +70,5 @@ Combinations:
 - + regime: against a printed `### Trend (computed)` direction, a cross is a pause until price structure says otherwise; in a range it is a move back toward the middle band.
 - + volume or a reversal candle: name them when printed. RSI, CCI and other oscillators largely re-measure the same stretch, so do not present them as extra proof.
 
-Caveats: Bollinger's Rule 6: touching a band is not a signal. When the %B line prints an upper-band or lower-band note, describe it as the price touching or riding that band. Only RSI divergence is computed (`### Divergences`); do not claim one for %B.
+Caveats: Bollinger's Rule 6: touching a band is not a signal. When the %B line prints a band note (`price near or below the lower band`, `price near or above the upper band`), describe it in those terms, not as a touch. Only RSI divergence is computed (`### Divergences`); do not claim one for %B.
 <!-- PROMPT_DIGEST:END -->

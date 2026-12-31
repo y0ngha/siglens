@@ -13,8 +13,8 @@ gating:
     feature: stochRsi
     predicate: level
 token_cost: 262
-digest_hash: "beb1d848"
-digest_text_hash: "2fd2d856"
+digest_hash: "4fb9f6aa"
+digest_text_hash: "fbf5da68"
 ---
 
 ## Overview
@@ -40,7 +40,7 @@ Stochastic RSI applies the Stochastic formula to RSI values rather than price, w
 
 ## Key Combinations
 
-- RSI, StochRSI and Connors RSI transform the same closes: one family, one vote.
+- RSI, StochRSI and Connors RSI transform the same closes: one group, one vote.
 - StochRSI + VWAP + Volume Profile: Note short-term inflection points that occur near the VWAP or the Volume Profile POC price, as an observation with no strength claim.
 
 ## Caveats
@@ -61,7 +61,7 @@ Where RSI(14) sits inside its own 14-bar range, 0–1; %K smoothed 3, %D = 3-bar
 
 **Regime rule:** range → read an extreme as a stretch back toward the middle; trend → only readings in the trend's direction matter (oversold in an uptrend = a pullback; overbought in an uptrend = strength).
 
-**Combos:** RSI, StochRSI and Connors RSI are one family (same closes): one vote. +VWAP or POC nearby: mention it as an observation, no strength claim.
+**Combos:** RSI, StochRSI and Connors RSI are one group (same closes): one vote. +VWAP or POC nearby: mention it as an observation, no strength claim.
 
 **Caveats:** very sensitive, whipsaws are common; never a sole trigger.
 <!-- PROMPT_DIGEST:END -->

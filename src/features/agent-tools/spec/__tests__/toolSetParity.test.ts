@@ -326,6 +326,14 @@ describe('SIGLENS_AGENT_TOOL_SET 루프 필드', () => {
         ]);
     });
 
+    it('종목을 턴의 종목 상한에 세지 않는 도구는 scan_symbols뿐이다', () => {
+        expect(
+            SIGLENS_AGENT_TOOL_SET.tools
+                .filter(tool => tool.distinctSymbols !== undefined)
+                .map(tool => [tool.name, tool.distinctSymbols])
+        ).toEqual([['scan_symbols', 'uncounted']]);
+    });
+
     it('새 분석 일일 한도는 run_fresh_analysis만 dailyQuota로 선언한다', () => {
         expect(
             SIGLENS_AGENT_TOOL_SET.tools

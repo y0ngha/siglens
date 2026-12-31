@@ -14,8 +14,8 @@ gating:
     feature: connorsRsi
     predicate: level
 token_cost: 322
-digest_hash: "16f7232a"
-digest_text_hash: "5f6db5ed"
+digest_hash: "fd5841fe"
+digest_text_hash: "295ee9f2"
 ---
 
 ## Overview
@@ -45,7 +45,7 @@ Confidence weight **0.4** — advisory only. No standalone forward edge was meas
 ## Recommended Combinations
 
 - **CRSI + ADX and +DI/-DI**: oversold with ADX > 30 and +DI above -DI is a pullback inside a strong up-move, Connors' context. With -DI above +DI it is selling inside a downtrend.
-- **CRSI + RSI / StochRSI**: one family, all transforms of the same closes. Never count them as separate confirmations.
+- **CRSI + RSI / StochRSI**: one group, all transforms of the same closes. Never count them as separate confirmations.
 - **CRSI + Williams %R**: the mean-reversion strategy skill uses CRSI as corroboration only.
 
 ## Caveats
@@ -69,7 +69,7 @@ Reliability: advisory only; no standalone forward edge was measured. Connors app
 
 Combinations:
 - + ADX and +DI/-DI: ≤10 with ADX>30 and +DI above -DI = a pullback inside a strong up-move (Connors' context). With -DI above +DI = selling inside a downtrend.
-- + RSI / StochRSI: one family (all transform the same closes); never count them as separate confirmations.
+- + RSI / StochRSI: one group (all transform the same closes); never count them as separate confirmations.
 - + Williams %R: when the 평균 회귀 전략 skill is present, use CRSI only as corroboration there.
 
 Caveats: do not treat ≤10 or ≥90 as a buy or sell trigger on its own.

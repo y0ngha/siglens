@@ -117,8 +117,8 @@ import {
     CONFLUENCE_MIN_BARS,
     CONFLUENCE_TREND_MA_PERIOD,
     CRYPTO_SESSION,
+    DIVERGENCE_LOOKBACK_BARS,
     evaluateConfluence,
-    findRsiDivergences,
     LONG_TERM_MA_CROSS,
     PULLBACK_BASE_RATES,
     RSI_DEFAULT_PERIOD,
@@ -3614,42 +3614,12 @@ describe('getBarsIndicatorsTool', () => {
                 );
             });
 
-            it('마지막 20봉의 첫 봉에 RSI가 없으면 없다고 하지 않고 null이다', async () => {
-                // RSI(14)는 열다섯 번째 봉부터 있다: 34봉이면 마지막 20봉이 모두 RSI를 갖는다.
-                expect((await load(rising(34))).divergences).toEqual([]);
-                expect((await load(rising(33))).divergences).toBeNull();
+            it('탐색 구간의 첫 봉에 RSI가 없으면 없다고 하지 않고 null이다', async () => {
+                // RSI는 앞 `RSI_DEFAULT_PERIOD`봉에 값이 없다: 거기에 탐색 구간을 더한 봉 수면 구간의 모든 봉이 RSI를 갖는다.
+                const enough = RSI_DEFAULT_PERIOD + DIVERGENCE_LOOKBACK_BARS;
+                expect((await load(rising(enough))).divergences).toEqual([]);
+                expect((await load(rising(enough - 1))).divergences).toBeNull();
                 expect((await load(rising(10))).divergences).toBeNull();
-            });
-
-            it('없음과 못 정함을 가르는 구간은 core가 스윙을 찾는 구간과 같다', async () => {
-                /** 끝에서 `firstBack`번째와 네 번째 봉이 저점인 상승 다이버전스. */
-                const found = (firstBack: number) => {
-                    const swings: Record<number, [low: number, rsi: number]> = {
-                        [firstBack]: [90, 30],
-                        4: [85, 40],
-                    };
-                    const backs = Array.from({ length: 60 }, (_, i) => 60 - i);
-                    return findRsiDivergences(
-                        backs.map(back => ({
-                            ...bar(60 - back, 100),
-                            low: swings[back]?.[0] ?? 95,
-                        })),
-                        backs.map(back => swings[back]?.[1] ?? 50)
-                    ).map(({ kind, first }) => [kind, first.price]);
-                };
-                // 도구가 null 대신 []를 주는 가장 적은 봉 수.
-                let enough = 1;
-                while (
-                    enough < 60 &&
-                    (await load(rising(enough))).divergences === null
-                )
-                    enough += 1;
-                // RSI(14)는 앞 14봉에 값이 없고, 도구는 구간의 첫 봉부터 RSI가 있어야 []를 준다: 봉 수 = 14 + 구간.
-                const windowBars = enough - RSI_DEFAULT_PERIOD;
-                // 스윙은 양옆 두 봉이 구간 안에 있어야 하므로, 구간의 세 번째 봉이 가장 먼 첫 저점이다.
-                const farthest = windowBars - 2;
-                expect(found(farthest)).toEqual([['bullish', 90]]);
-                expect(found(farthest + 1)).toEqual([]);
             });
 
             it('짧은 역사라도 찾은 다이버전스는 싣는다', async () => {

@@ -14,6 +14,7 @@ import {
     CONFLUENCE_TREND_MA_PERIOD,
     detectCandlePatternEntries,
     detectSignals,
+    DIVERGENCE_LOOKBACK_BARS,
     evaluateConfluence,
     evaluatePullback,
     findRsiDivergences,
@@ -427,19 +428,11 @@ interface DivergenceView {
 }
 
 /**
- * core `findRsiDivergences`가 두 스윙을 찾는 마지막 봉 수. {@link divergencesView}가 "없음"과 "못 정함"을 가르는 데만 쓴다.
- *
- * core의 다이버전스 탐색 구간 `DIVERGENCE_LOOKBACK_BARS`의 사본이라 core가 바꾸면 같이 바꾼다(어긋나면
- * `getBarsIndicators.test.ts`의 대조 테스트가 실패한다). core가 그 상수를 공개 export하면 이 사본을 지우고 그것을 쓴다.
- */
-const DIVERGENCE_WINDOW_BARS = 20;
-
-/**
  * core가 찾은 RSI 정규 다이버전스와 그 두 스윙. `signals`의 `rsi_*_divergence`와 같은 규칙이라, 같은 봉과 RSI를 주면 둘이
  * 어긋나지 않는다. 표시할 봉만 남기기 전의 전체 봉으로 부른다.
  *
- * 없으면 `[]`이다. 하나도 못 찾았는데 그 구간의 첫 봉에 RSI가 아직 없으면(봉이 모자란 새 종목) 없다고 말할 수 없으므로
- * `null`이다.
+ * 없으면 `[]`이다. 하나도 못 찾았는데 탐색 구간(마지막 `DIVERGENCE_LOOKBACK_BARS`봉)의 첫 봉에 RSI가 아직 없으면(봉이 모자란
+ * 새 종목) 없다고 말할 수 없으므로 `null`이다.
  */
 function divergencesView(
     bars: readonly Bar[],
@@ -463,7 +456,7 @@ function divergencesView(
         })
     );
     const isWindowReadable =
-        typeof rsi[bars.length - DIVERGENCE_WINDOW_BARS] === 'number';
+        typeof rsi[bars.length - DIVERGENCE_LOOKBACK_BARS] === 'number';
     return found.length > 0 || isWindowReadable ? found : null;
 }
 
