@@ -109,7 +109,7 @@ export interface AgentTurnStreamParams {
     guestConversationKey?: string | null;
     tier: Tier;
     locale: Locale;
-    /** 클라이언트가 보낸 시간대 헤더 값. 신뢰하지 않는다 — core가 검증한다. */
+    /** 클라이언트가 보낸 시간대 헤더 값. 신뢰하지 않는다 — core와 도구(`resolveUserTimeZone`)가 각자 검증한다. */
     timeZone: string | undefined;
     /** 턴이 끝나면(성공·실패·중단) 정확히 한 번 불리는 슬롯·락 반납. */
     release: () => Promise<void>;
@@ -234,7 +234,7 @@ export function agentTurnStream({
     };
     const charts = createTurnCharts();
     const executeTool = createToolExecutor(
-        { analysisModel: AGENT_MODEL, earlierAnalyses },
+        { analysisModel: AGENT_MODEL, earlierAnalyses, userTimeZone: timeZone },
         { onChart: charts.register }
     );
     // 도구 호출 id별 주차 해제 함수 — 새 분석을 기다리는 동안만 슬롯을 "일하는 턴"에서 뺀다.

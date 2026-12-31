@@ -1,0 +1,68 @@
+{
+    "tool": "get_market_calendar",
+    "case": "dividends-explicit-range",
+    "now": "2026-11-18T15:30:00.000Z",
+    "caller": "member",
+    "locale": "en",
+    "args": {
+        "kind": "dividends",
+        "from": "2026-11-23",
+        "to": "2026-11-27"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-11-18T15:30:00.000Z",
+            "source": "market data provider calendar",
+            "kind": "dividends",
+            "scope": "popular",
+            "from": "2026-11-23",
+            "to": "2026-11-27",
+            "total": 1,
+            "trimmed": 0,
+            "days": [
+                {
+                    "date": "2026-11-27",
+                    "count": 1,
+                    "items": [
+                        {
+                            "symbol": "KO",
+                            "amount": 0.51,
+                            "paymentDate": "2026-12-15"
+                        }
+                    ]
+                }
+            ],
+            "notes": []
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-11-18T15:30:00.000Z",
+            "source": "market data provider calendar",
+            "kind": "dividends",
+            "scope": "popular",
+            "from": "2026-11-23",
+            "to": "2026-11-27",
+            "total": 1,
+            "trimmed": 0,
+            "days": [
+                {
+                    "date": "2026-11-27",
+                    "count": 1,
+                    "items": [
+                        {
+                            "symbol": "KO",
+                            "amount": 0.51,
+                            "paymentDate": "2026-12-15"
+                        }
+                    ]
+                }
+            ],
+            "notes": []
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

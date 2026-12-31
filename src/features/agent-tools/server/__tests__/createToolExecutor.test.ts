@@ -100,6 +100,24 @@ const getMarketIssue = vi.hoisted(() => vi.fn());
 vi.mock('@/features/agent-tools/server/tools/getMarketIssue', () => ({
     getMarketIssueTool: getMarketIssue,
 }));
+const reference = vi.hoisted(() => ({
+    etfProfile: vi.fn(),
+    movers: vi.fn(),
+    calendar: vi.fn(),
+    windowStats: vi.fn(),
+}));
+vi.mock('@/features/agent-tools/server/tools/getEtfProfile', () => ({
+    getEtfProfileTool: reference.etfProfile,
+}));
+vi.mock('@/features/agent-tools/server/tools/getMarketMovers', () => ({
+    getMarketMoversTool: reference.movers,
+}));
+vi.mock('@/features/agent-tools/server/tools/getMarketCalendar', () => ({
+    getMarketCalendarTool: reference.calendar,
+}));
+vi.mock('@/features/agent-tools/server/tools/getIntradayWindowStats', () => ({
+    getIntradayWindowStatsTool: reference.windowStats,
+}));
 const e2eState = vi.hoisted(() => ({ on: false }));
 const naverState = vi.hoisted(() => ({ creds: false }));
 vi.mock('@/shared/api/naver/naverSearch', () => ({
@@ -162,21 +180,26 @@ describe('tool registry', () => {
         vi.unstubAllEnvs();
     });
 
-    it('가용 툴 28종(web_search·get_x_posts는 키 있을 때만, propose_price_alert는 공개돼 있을 때만)', () => {
+    it('가용 툴 33종(web_search·get_x_posts는 키 있을 때만, propose_price_alert는 공개돼 있을 때만)', () => {
         expect([...availableToolNames()].sort()).toEqual([
+            'calculate',
             'get_analyst_views',
             'get_bars_indicators',
             'get_cached_analysis',
             'get_company_filings',
             'get_congress_trades',
             'get_economy',
+            'get_etf_profile',
             'get_fundamentals',
             'get_guide',
             'get_index_history_stats',
+            'get_intraday_window_stats',
             'get_investor_flows',
             'get_macro_quotes',
+            'get_market_calendar',
             'get_market_expectations',
             'get_market_issue',
+            'get_market_movers',
             'get_market_overview',
             'get_market_report',
             'get_my_portfolio',
@@ -243,6 +266,51 @@ describe('tool registry', () => {
         } finally {
             e2eState.on = false;
         }
+    });
+
+    it.each([
+        'get_etf_profile',
+        'get_market_movers',
+        'get_market_calendar',
+        'get_intraday_window_stats',
+    ])('E2E fake 모드에서는 %s를 내놓지 않는다(fake 공급자가 없다)', name => {
+        expect(availableToolNames().has(name)).toBe(true);
+        e2eState.on = true;
+        try {
+            expect(availableToolNames().has(name)).toBe(false);
+            // 입출력이 없는 계산기는 그대로 남는다.
+            expect(availableToolNames().has('calculate')).toBe(true);
+        } finally {
+            e2eState.on = false;
+        }
+    });
+
+    it('사용자의 시간대를 도구 런타임으로 넘긴다', async () => {
+        reference.windowStats.mockResolvedValue({});
+        await createToolExecutor({
+            analysisModel: 'deepseek-v4.1-flash',
+            userTimeZone: 'Europe/London',
+        })(
+            'get_intraday_window_stats',
+            { symbol: 'NVDA', from: '09:30', to: '10:00' },
+            makeCtx()
+        );
+        expect(reference.windowStats).toHaveBeenCalledWith(
+            { symbol: 'NVDA', from: '09:30', to: '10:00' },
+            expect.anything(),
+            expect.objectContaining({ userTimeZone: 'Europe/London' })
+        );
+    });
+
+    it('게스트도 시장 일정은 실행한다. 관심종목 묶음만 도구가 막는다', async () => {
+        reference.calendar.mockResolvedValue({ days: [] });
+        await expect(
+            createToolExecutor({ analysisModel: 'm' as never })(
+                'get_market_calendar',
+                { kind: 'earnings' },
+                { ...makeCtx(), userId: guestSubject('guest-1') }
+            )
+        ).resolves.toEqual({ days: [] });
     });
 
     it('E2E fake 모드에서도 show_chart는 가용 목록에 남는다(fake 공급자 데이터로 그린다)', () => {
@@ -1188,6 +1256,39 @@ describe('결과 상한 옵션(resultCaps)', () => {
         );
         const result = await exec('get_economy', {}, makeCtx());
         expect(result).toEqual(big(12_000));
+    });
+
+    it.each([
+        ['get_etf_profile', reference.etfProfile],
+        ['get_intraday_window_stats', reference.windowStats],
+    ])('%s는 standard가 아니라 aggregate 상한을 쓴다', async (name, tool) => {
+        const exec = createToolExecutor(
+            { analysisModel: 'm' as never },
+            { resultCaps: { ...caps, standard: 4_000, aggregate: 6_000 } }
+        );
+        tool.mockResolvedValue(big(5_500));
+        expect(await exec(name, { symbol: 'SOXL' }, makeCtx())).toEqual(
+            big(5_500)
+        );
+        tool.mockResolvedValue(big(6_500));
+        expect(await exec(name, { symbol: 'SOXL' }, makeCtx())).toMatchObject({
+            truncated: true,
+        });
+    });
+
+    it('get_market_calendar는 economy 상한을, get_market_movers는 standard 상한을 쓴다', async () => {
+        const exec = createToolExecutor(
+            { analysisModel: 'm' as never },
+            { resultCaps: { ...caps, standard: 4_000, economy: 15_000 } }
+        );
+        reference.calendar.mockResolvedValue(big(12_000));
+        expect(
+            await exec('get_market_calendar', { kind: 'earnings' }, makeCtx())
+        ).toEqual(big(12_000));
+        reference.movers.mockResolvedValue(big(4_500));
+        expect(
+            await exec('get_market_movers', { kind: 'gainers' }, makeCtx())
+        ).toMatchObject({ truncated: true });
     });
 
     it('get_news는 standard가 아니라 news 상한을 쓴다', async () => {

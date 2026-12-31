@@ -1,0 +1,30 @@
+{
+    "tool": "get_market_movers",
+    "case": "provider-failed",
+    "now": "2026-11-18T15:30:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "kind": "losers"
+    },
+    "agent": {
+        "result": {
+            "market": "us",
+            "kind": "losers",
+            "available": false,
+            "reason": "provider_failed"
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "market": "us",
+            "kind": "losers",
+            "available": false,
+            "reason": "provider_failed"
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

@@ -1,0 +1,89 @@
+{
+    "tool": "get_market_calendar",
+    "case": "ipos-partly-filled-rows",
+    "now": "2026-11-18T15:30:00.000Z",
+    "caller": "guest",
+    "locale": "ko",
+    "args": {
+        "kind": "ipos",
+        "to": "2026-11-22"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-11-18T15:30:00.000Z",
+            "source": "market data provider calendar",
+            "kind": "ipos",
+            "scope": "all",
+            "from": "2026-11-18",
+            "to": "2026-11-22",
+            "total": 2,
+            "trimmed": 0,
+            "days": [
+                {
+                    "date": "2026-11-19",
+                    "count": 1,
+                    "items": [
+                        {
+                            "symbol": "BARE"
+                        }
+                    ]
+                },
+                {
+                    "date": "2026-11-20",
+                    "count": 1,
+                    "items": [
+                        {
+                            "symbol": "NWCO",
+                            "company": "Newco Robotics, Inc.",
+                            "exchange": "NASDAQ",
+                            "priceRange": "14.00 - 16.00",
+                            "status": "Expected"
+                        }
+                    ]
+                }
+            ],
+            "notes": []
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-11-18T15:30:00.000Z",
+            "source": "market data provider calendar",
+            "kind": "ipos",
+            "scope": "all",
+            "from": "2026-11-18",
+            "to": "2026-11-22",
+            "total": 2,
+            "trimmed": 0,
+            "days": [
+                {
+                    "date": "2026-11-19",
+                    "count": 1,
+                    "items": [
+                        {
+                            "symbol": "BARE"
+                        }
+                    ]
+                },
+                {
+                    "date": "2026-11-20",
+                    "count": 1,
+                    "items": [
+                        {
+                            "symbol": "NWCO",
+                            "company": "Newco Robotics, Inc.",
+                            "exchange": "NASDAQ",
+                            "priceRange": "14.00 - 16.00",
+                            "status": "Expected"
+                        }
+                    ]
+                }
+            ],
+            "notes": []
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

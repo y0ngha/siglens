@@ -1,5 +1,6 @@
 import type {
     AgentHistoryIndex,
+    KrxTickTable,
     MarketDailyClose,
     MarketSessionSpec,
 } from '@y0ngha/siglens-core';
@@ -12,6 +13,7 @@ import type {
 } from '@/entities/market-expectations/lib/displayModel';
 import type { ExpectationFamily } from '@/entities/market-expectations/model';
 import { resolveInstrumentProfile } from '@/entities/ticker/lib/instrumentProfile';
+import type { TickerDisplayName } from '@/entities/ticker/lib/koreanNameSearch';
 import { lastClosedSessionDate } from '@/shared/lib/marketSessionDate';
 import type { AssetInfo } from '@/shared/lib/types';
 import {
@@ -174,6 +176,16 @@ type GetYahooMacroQuotes =
     typeof import('@/shared/api/yahoo/yahooMacroSource').getYahooMacroQuotes;
 type GetYahooMacroDailyCloses =
     typeof import('@/shared/api/yahoo/yahooMacroSource').getYahooMacroDailyCloses;
+type GetYahooTopHoldings =
+    typeof import('@/shared/api/yahoo/yahooTopHoldingsSource').getYahooTopHoldings;
+type GetFmpEtfProfile =
+    typeof import('@/shared/api/fmp/etfProfileClient').getFmpEtfProfile;
+type GetFmpMarketMovers =
+    typeof import('@/shared/api/fmp/marketMoversClient').getFmpMarketMovers;
+type MarketCalendarClient =
+    typeof import('@/shared/api/fmp/marketCalendarClient');
+type LoadEarningsHintBounded =
+    typeof import('@/entities/analyst-views/server/loadEarningsHint').loadEarningsHintBounded;
 type FetchAlotMatter =
     typeof import('@/shared/api/dart/dartClient').fetchAlotMatter;
 type FetchCompanyConceptJson =
@@ -198,6 +210,10 @@ export const fakes = {
         async (symbol: string) =>
             world.krSuffix[symbol.toUpperCase()] ?? symbol.toUpperCase()
     ),
+    getTickerDisplayNames: vi.fn(
+        async (_symbols: readonly string[]) =>
+            ({}) as Record<string, TickerDisplayName>
+    ),
     searchTicker: vi.fn(async (_query: string) => [] as unknown[]),
     findKrListedShares: vi.fn(async () => null as number | null),
     resolveKrxTickTable: vi.fn(async () => undefined as unknown),
@@ -219,6 +235,21 @@ export const fakes = {
     getYahooOwnershipShares: vi.fn(async () => null as unknown),
     getYahooDividendData: vi.fn(async () => null as unknown),
     getFmpDividendHistory: vi.fn(async () => [] as unknown[]),
+    getYahooTopHoldings: vi.fn<GetYahooTopHoldings>(async () => null),
+    getFmpEtfProfile: vi.fn<GetFmpEtfProfile>(async () => null),
+    getFmpMarketMovers: vi.fn<GetFmpMarketMovers>(async () => {
+        throw new Error('golden: getFmpMarketMovers is not arranged');
+    }),
+    fetchEarningsCalendar: vi.fn<MarketCalendarClient['fetchEarningsCalendar']>(
+        async () => []
+    ),
+    fetchDividendsCalendar: vi.fn<
+        MarketCalendarClient['fetchDividendsCalendar']
+    >(async () => []),
+    fetchIposCalendar: vi.fn<MarketCalendarClient['fetchIposCalendar']>(
+        async () => []
+    ),
+    loadEarningsHintBounded: vi.fn<LoadEarningsHintBounded>(async () => null),
     getFundamentalDataProvider: vi.fn((_symbol: string) => ({}) as unknown),
     getFinancialStatementsProvider: vi.fn((_symbol: string) => ({
         getIncomeStatements: async () => [] as unknown[],
@@ -389,12 +420,15 @@ export const fakes = {
     },
 };
 
-/** 상품 종류. 합성 시장의 국내 종목은 모두 주식이다. */
-const fakeInstrument = async (symbol: string) =>
+/** 상품 종류. 합성 시장의 국내 종목은 사례가 상장 유형을 따로 넘기지 않으면 모두 주식이다. */
+const fakeInstrument = async (
+    symbol: string,
+    krxTickTable: KrxTickTable = 'share'
+) =>
     resolveInstrumentProfile(
         symbol,
         await fakes.getAssetInfo(symbol).catch(() => null),
-        'share'
+        krxTickTable
     );
 
 /**
@@ -438,6 +472,23 @@ export const MOCKED_MODULES: Readonly<Record<string, Record<string, unknown>>> =
         '@/shared/api/fmp/dividendsClient': {
             getFmpDividendHistory: fakes.getFmpDividendHistory,
         },
+        '@/shared/api/yahoo/yahooTopHoldingsSource': {
+            getYahooTopHoldings: fakes.getYahooTopHoldings,
+        },
+        '@/shared/api/fmp/etfProfileClient': {
+            getFmpEtfProfile: fakes.getFmpEtfProfile,
+        },
+        '@/shared/api/fmp/marketMoversClient': {
+            getFmpMarketMovers: fakes.getFmpMarketMovers,
+        },
+        '@/shared/api/fmp/marketCalendarClient': {
+            fetchEarningsCalendar: fakes.fetchEarningsCalendar,
+            fetchDividendsCalendar: fakes.fetchDividendsCalendar,
+            fetchIposCalendar: fakes.fetchIposCalendar,
+        },
+        '@/entities/analyst-views/server/loadEarningsHint': {
+            loadEarningsHintBounded: fakes.loadEarningsHintBounded,
+        },
         '@/shared/api/fmp/getFundamentalDataProvider': {
             getFundamentalDataProvider: fakes.getFundamentalDataProvider,
         },
@@ -479,6 +530,7 @@ export const MOCKED_MODULES: Readonly<Record<string, Record<string, unknown>>> =
         },
         '@/entities/ticker/server/koreanNameStore': {
             correctKrSymbolSuffix: fakes.correctKrSymbolSuffix,
+            getTickerDisplayNames: fakes.getTickerDisplayNames,
         },
         '@/entities/ticker/server/searchTicker': {
             searchTicker: fakes.searchTicker,

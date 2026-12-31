@@ -1,0 +1,109 @@
+{
+    "tool": "calculate",
+    "case": "split-plan-won-into-dollar-prices",
+    "now": "2026-11-18T15:30:00.000Z",
+    "caller": "guest",
+    "locale": "ko",
+    "args": {
+        "kind": "split_plan",
+        "amount": 10000000,
+        "prices": [180, 172.5, 165],
+        "fxRate": 1432.5
+    },
+    "agent": {
+        "result": {
+            "kind": "split_plan",
+            "inputs": {
+                "amount": 10000000,
+                "prices": [180, 172.5, 165],
+                "fxRate": 1432.5
+            },
+            "result": {
+                "steps": [
+                    {
+                        "price": 180,
+                        "amount": 2326.93,
+                        "quantity": 12.92741258,
+                        "wholeShares": 12
+                    },
+                    {
+                        "price": 172.5,
+                        "amount": 2326.93,
+                        "quantity": 13.48947399,
+                        "wholeShares": 13
+                    },
+                    {
+                        "price": 165,
+                        "amount": 2326.93,
+                        "quantity": 14.1026319,
+                        "wholeShares": 14
+                    }
+                ],
+                "totalQuantity": 40.51951848,
+                "averagePrice": 172.2825,
+                "inWholeShares": {
+                    "quantity": 39,
+                    "cost": 6712.5,
+                    "averagePrice": 172.1154,
+                    "left": 268.3
+                }
+            },
+            "formula": "amount per price = amount ÷ number of prices; quantity = amount per price ÷ price; averagePrice = amount ÷ total quantity",
+            "notes": [
+                "Calculated exactly from the inputs and rounded only once at the end: amounts to 2 decimals (valueKrw to whole won), prices to 4, quantities to 8, percentages to 2; a value below 1 keeps significant digits instead. This is arithmetic on the numbers given, not a recommendation.",
+                "An example calculation: it splits the amount equally over the prices given, which is not advice to buy at them. `quantity` allows fractional shares; `wholeShares` and `inWholeShares` are what fits in whole shares.",
+                "The amount was read in won and divided by fxRate; every amount in the result is in the currency of the prices."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "kind": "split_plan",
+            "inputs": {
+                "amount": 10000000,
+                "prices": [180, 172.5, 165],
+                "fxRate": 1432.5
+            },
+            "result": {
+                "steps": [
+                    {
+                        "price": 180,
+                        "amount": 2326.93,
+                        "quantity": 12.92741258,
+                        "wholeShares": 12
+                    },
+                    {
+                        "price": 172.5,
+                        "amount": 2326.93,
+                        "quantity": 13.48947399,
+                        "wholeShares": 13
+                    },
+                    {
+                        "price": 165,
+                        "amount": 2326.93,
+                        "quantity": 14.1026319,
+                        "wholeShares": 14
+                    }
+                ],
+                "totalQuantity": 40.51951848,
+                "averagePrice": 172.2825,
+                "inWholeShares": {
+                    "quantity": 39,
+                    "cost": 6712.5,
+                    "averagePrice": 172.1154,
+                    "left": 268.3
+                }
+            },
+            "formula": "amount per price = amount ÷ number of prices; quantity = amount per price ÷ price; averagePrice = amount ÷ total quantity",
+            "notes": [
+                "Calculated exactly from the inputs and rounded only once at the end: amounts to 2 decimals (valueKrw to whole won), prices to 4, quantities to 8, percentages to 2; a value below 1 keeps significant digits instead. This is arithmetic on the numbers given, not a recommendation.",
+                "An example calculation: it splits the amount equally over the prices given, which is not advice to buy at them. `quantity` allows fractional shares; `wholeShares` and `inWholeShares` are what fits in whole shares.",
+                "The amount was read in won and divided by fxRate; every amount in the result is in the currency of the prices."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

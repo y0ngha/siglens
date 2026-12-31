@@ -1,0 +1,155 @@
+{
+    "tool": "get_intraday_window_stats",
+    "case": "kr-session-delayed",
+    "now": "2026-11-19T02:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "symbol": "900110.KS",
+        "from": "10:00",
+        "to": "10:30",
+        "sessions": 3
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-11-19T02:00:00.000Z",
+            "source": "market data provider intraday bars",
+            "symbol": "900110.KS",
+            "resolvedName": "Hanbit Precision",
+            "currency": "KRW",
+            "timeframe": "5Min",
+            "window": {
+                "from": "10:00",
+                "to": "10:30",
+                "timeZone": "Asia/Seoul"
+            },
+            "latestSessionDate": "2026-11-19",
+            "dataThrough": "2026-11-19T01:39:00.000Z",
+            "sessions": [
+                {
+                    "date": "2026-11-17",
+                    "volume": 135702,
+                    "open": 120833,
+                    "high": 121689,
+                    "highAt": "2026-11-17T01:25:00.000Z",
+                    "low": 119749,
+                    "lowAt": "2026-11-17T01:10:00.000Z",
+                    "close": 120986,
+                    "bars": 6,
+                    "expectedBars": 6,
+                    "complete": true
+                },
+                {
+                    "date": "2026-11-18",
+                    "volume": 129516,
+                    "open": 119570,
+                    "high": 120175,
+                    "highAt": "2026-11-18T01:10:00.000Z",
+                    "low": 119039,
+                    "lowAt": "2026-11-18T01:25:00.000Z",
+                    "close": 119185,
+                    "bars": 6,
+                    "expectedBars": 6,
+                    "complete": true
+                },
+                {
+                    "date": "2026-11-19",
+                    "volume": 94248,
+                    "open": 120356,
+                    "high": 120710,
+                    "highAt": "2026-11-19T01:20:00.000Z",
+                    "low": 120315,
+                    "lowAt": "2026-11-19T01:25:00.000Z",
+                    "close": 120319,
+                    "bars": 6,
+                    "expectedBars": 6,
+                    "complete": true
+                }
+            ],
+            "comparison": {
+                "volumeVsAverage": null,
+                "volumeVsPrevious": null,
+                "sessionsCompared": 0,
+                "previousDate": null
+            },
+            "notes": [
+                "Only regular-session bars are counted: day-market, pre-market and after-hours trading is not included.",
+                "Prices and volume are delayed by about 20 minutes; the figures run to dataThrough.",
+                "comparison has no ratio (sessionsCompared 0): no earlier window covers the same part of the session with data. Give the figures of each date without saying how many times more or less."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-11-19T02:00:00.000Z",
+            "source": "market data provider intraday bars",
+            "symbol": "900110.KS",
+            "resolvedName": "Hanbit Precision",
+            "currency": "KRW",
+            "timeframe": "5Min",
+            "window": {
+                "from": "10:00",
+                "to": "10:30",
+                "timeZone": "Asia/Seoul"
+            },
+            "latestSessionDate": "2026-11-19",
+            "dataThrough": "2026-11-19T01:39:00.000Z",
+            "sessions": [
+                {
+                    "date": "2026-11-17",
+                    "volume": 135702,
+                    "open": 120833,
+                    "high": 121689,
+                    "highAt": "2026-11-17T01:25:00.000Z",
+                    "low": 119749,
+                    "lowAt": "2026-11-17T01:10:00.000Z",
+                    "close": 120986,
+                    "bars": 6,
+                    "expectedBars": 6,
+                    "complete": true
+                },
+                {
+                    "date": "2026-11-18",
+                    "volume": 129516,
+                    "open": 119570,
+                    "high": 120175,
+                    "highAt": "2026-11-18T01:10:00.000Z",
+                    "low": 119039,
+                    "lowAt": "2026-11-18T01:25:00.000Z",
+                    "close": 119185,
+                    "bars": 6,
+                    "expectedBars": 6,
+                    "complete": true
+                },
+                {
+                    "date": "2026-11-19",
+                    "volume": 94248,
+                    "open": 120356,
+                    "high": 120710,
+                    "highAt": "2026-11-19T01:20:00.000Z",
+                    "low": 120315,
+                    "lowAt": "2026-11-19T01:25:00.000Z",
+                    "close": 120319,
+                    "bars": 6,
+                    "expectedBars": 6,
+                    "complete": true
+                }
+            ],
+            "comparison": {
+                "volumeVsAverage": null,
+                "volumeVsPrevious": null,
+                "sessionsCompared": 0,
+                "previousDate": null
+            },
+            "notes": [
+                "Only regular-session bars are counted: day-market, pre-market and after-hours trading is not included.",
+                "Prices and volume are delayed by about 20 minutes; the figures run to dataThrough.",
+                "comparison has no ratio (sessionsCompared 0): no earlier window covers the same part of the session with data. Give the figures of each date without saying how many times more or less."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

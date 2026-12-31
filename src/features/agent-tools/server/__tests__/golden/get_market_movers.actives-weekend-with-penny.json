@@ -1,0 +1,107 @@
+{
+    "tool": "get_market_movers",
+    "case": "actives-weekend-with-penny",
+    "now": "2026-11-21T16:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "kind": "actives",
+        "includePenny": true
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-11-21T15:41:00.000Z",
+            "source": "market data provider ranking",
+            "market": "us",
+            "kind": "actives",
+            "marketOpen": false,
+            "lastSessionDate": "2026-11-20",
+            "items": [
+                {
+                    "symbol": "QRTZ",
+                    "name": "Quartzline Holdings",
+                    "price": 48.217,
+                    "changePct": 31.46,
+                    "exchange": "NASDAQ"
+                },
+                {
+                    "symbol": "DIMEX",
+                    "name": "Dime Exploration",
+                    "price": 0.4231,
+                    "changePct": 88.3,
+                    "exchange": "AMEX"
+                },
+                {
+                    "symbol": "OVRC",
+                    "name": "Over Counter Corp",
+                    "price": 7.1,
+                    "changePct": 25.01,
+                    "exchange": "OTC"
+                },
+                {
+                    "symbol": "VLMR",
+                    "name": "Velmora Therapeutics",
+                    "price": 18.4,
+                    "changePct": 22.22,
+                    "exchange": "NYSE"
+                }
+            ],
+            "excluded": 0,
+            "notes": [
+                "A list of symbols by price change or volume at asOf, not a recommendation. It is not filtered by company size: the top rows are usually very small companies whose prices jump easily, so say that when presenting them.",
+                "The US regular session is closed, so these are the moves of a finished session (the last one was 2026-11-20), not of trading now. Name that session instead of calling them today's live moves.",
+                "The list is shorter than the limit: the provider ranks only so many rows, and `excluded` of them were left out."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-11-21T15:41:00.000Z",
+            "source": "market data provider ranking",
+            "market": "us",
+            "kind": "actives",
+            "marketOpen": false,
+            "lastSessionDate": "2026-11-20",
+            "items": [
+                {
+                    "symbol": "QRTZ",
+                    "name": "Quartzline Holdings",
+                    "price": 48.217,
+                    "changePct": 31.46,
+                    "exchange": "NASDAQ"
+                },
+                {
+                    "symbol": "DIMEX",
+                    "name": "Dime Exploration",
+                    "price": 0.4231,
+                    "changePct": 88.3,
+                    "exchange": "AMEX"
+                },
+                {
+                    "symbol": "OVRC",
+                    "name": "Over Counter Corp",
+                    "price": 7.1,
+                    "changePct": 25.01,
+                    "exchange": "OTC"
+                },
+                {
+                    "symbol": "VLMR",
+                    "name": "Velmora Therapeutics",
+                    "price": 18.4,
+                    "changePct": 22.22,
+                    "exchange": "NYSE"
+                }
+            ],
+            "excluded": 0,
+            "notes": [
+                "A list of symbols by price change or volume at asOf, not a recommendation. It is not filtered by company size: the top rows are usually very small companies whose prices jump easily, so say that when presenting them.",
+                "The US regular session is closed, so these are the moves of a finished session (the last one was 2026-11-20), not of trading now. Name that session instead of calling them today's live moves.",
+                "The list is shorter than the limit: the provider ranks only so many rows, and `excluded` of them were left out."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

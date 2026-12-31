@@ -1,6 +1,11 @@
 import type { AgentRoutingRow } from '@y0ngha/siglens-core';
+import { CALCULATE_ROUTING_ROW } from './calculate';
+import { GET_ETF_PROFILE_ROUTING_ROW } from './getEtfProfile';
+import { GET_INTRADAY_WINDOW_STATS_ROUTING_ROW } from './getIntradayWindowStats';
+import { GET_MARKET_CALENDAR_ROUTING_ROW } from './getMarketCalendar';
 import { GET_MARKET_EXPECTATIONS_ROUTING_ROW } from './getMarketExpectations';
 import { GET_MARKET_ISSUE_ROUTING_ROW } from './getMarketIssue';
+import { GET_MARKET_MOVERS_ROUTING_ROW } from './getMarketMovers';
 import { GET_MARKET_REPORT_ROUTING_ROW } from './getMarketReport';
 import {
     SWING_THRESHOLD_GUIDE,
@@ -397,5 +402,10 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
     GET_MARKET_EXPECTATIONS_ROUTING_ROW,
     GET_MARKET_REPORT_ROUTING_ROW,
     GET_MARKET_ISSUE_ROUTING_ROW,
+    GET_ETF_PROFILE_ROUTING_ROW,
+    GET_MARKET_MOVERS_ROUTING_ROW,
+    GET_MARKET_CALENDAR_ROUTING_ROW,
+    GET_INTRADAY_WINDOW_STATS_ROUTING_ROW,
+    CALCULATE_ROUTING_ROW,
     OUT_OF_SCOPE_ROW,
 ];

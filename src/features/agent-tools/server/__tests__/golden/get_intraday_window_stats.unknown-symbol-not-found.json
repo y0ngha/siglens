@@ -1,0 +1,28 @@
+{
+    "tool": "get_intraday_window_stats",
+    "case": "unknown-symbol-not-found",
+    "now": "2026-11-18T15:30:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "symbol": "NOPEQ",
+        "from": "22:30",
+        "to": "23:00"
+    },
+    "agent": {
+        "result": {
+            "symbol": "NOPEQ",
+            "found": false
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "symbol": "NOPEQ",
+            "found": false
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

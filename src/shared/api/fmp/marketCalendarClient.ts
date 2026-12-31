@@ -5,7 +5,7 @@ import { fromFmpSymbol } from '@/shared/lib/fmpSymbol';
 import { isPlainRecord } from '@/shared/lib/isPlainRecord';
 
 /**
- * FMP 시장 전체 캘린더(`earnings-calendar`, `dividends-calendar`) 클라이언트.
+ * FMP 시장 전체 캘린더(`earnings-calendar`, `dividends-calendar`, `ipos-calendar`) 클라이언트.
  *
  * 종목별 캘린더(`earnings`, `dividends`)와 달리 **날짜 범위 하나로 시장 전체**를 받는다. 하루 60~230행이라
  * (2026-12-10 실측: 실적 84행, 배당락 235행) 어느 종목이 주요한지는 호출부(`entities/market-calendar`)가 고른다.
@@ -43,6 +43,24 @@ export interface FmpDividendsCalendarRow {
     yieldPct: number | null;
     /** `Quarterly`, `Semi-Annual`, `Irregular` 등 FMP가 적은 주기. */
     frequency: string | null;
+}
+
+/**
+ * 상장 캘린더 한 행. 실제 응답은 주식 수와 공모가 범위가 비어 오는 일이 많아, 심볼과 날짜 말고는 없어도 버리지 않고 `null`로
+ * 둔다. 회사의 상장뿐 아니라 새 펀드와 ETF의 출시도 섞여 온다.
+ */
+export interface FmpIposCalendarRow {
+    /** 앱 정식 표기. */
+    symbol: string;
+    /** 상장 예정일(`YYYY-MM-DD`). */
+    date: string;
+    company: string | null;
+    exchange: string | null;
+    /** `Expected`, `Priced`, `Filed` 같은 진행 상태(`actions`). */
+    status: string | null;
+    /** 공모가 범위. FMP가 준 문자열 그대로다(`14.00 - 16.00`). */
+    priceRange: string | null;
+    shares: number | null;
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -89,6 +107,22 @@ function toDividendsRow(item: unknown): FmpDividendsCalendarRow | null {
     };
 }
 
+function toIpoRow(item: unknown): FmpIposCalendarRow | null {
+    if (!isPlainRecord(item)) return null;
+    const symbol = nonEmptyStringOrNull(item.symbol);
+    const date = isoDateOrNull(item.date);
+    if (symbol === null || date === null) return null;
+    return {
+        symbol: fromFmpSymbol(symbol),
+        date,
+        company: nonEmptyStringOrNull(item.company),
+        exchange: nonEmptyStringOrNull(item.exchange),
+        status: nonEmptyStringOrNull(item.actions),
+        priceRange: nonEmptyStringOrNull(item.priceRange),
+        shares: toFiniteNumber(item.shares),
+    };
+}
+
 /**
  * 배열이어야 하고, 행이 있는데 전부 깨졌으면 throw한다. 일부만 깨졌으면 깨진 행만 버린다.
  * 200으로 오는 `{"Error Message": …}` 본문을 "일정 없음"으로 읽지 않게 하는 가드다.
@@ -125,6 +159,11 @@ export function normalizeDividendsCalendar(
     return mapRows(raw, 'dividends-calendar', toDividendsRow);
 }
 
+/** 와이어 응답 → 상장 예정 행. 테스트가 직접 부른다. */
+export function normalizeIposCalendar(raw: unknown): FmpIposCalendarRow[] {
+    return mapRows(raw, 'ipos-calendar', toIpoRow);
+}
+
 /** `from`~`to`(둘 다 포함, `YYYY-MM-DD`) 사이 시장 전체 실적 발표 일정. */
 export async function fetchEarningsCalendar(
     from: string,
@@ -142,5 +181,15 @@ export async function fetchDividendsCalendar(
 ): Promise<FmpDividendsCalendarRow[]> {
     return normalizeDividendsCalendar(
         await fmpGet<unknown>('dividends-calendar', { from, to })
+    );
+}
+
+/** `from`~`to`(둘 다 포함, `YYYY-MM-DD`) 사이 미국 상장 예정 일정. */
+export async function fetchIposCalendar(
+    from: string,
+    to: string
+): Promise<FmpIposCalendarRow[]> {
+    return normalizeIposCalendar(
+        await fmpGet<unknown>('ipos-calendar', { from, to })
     );
 }

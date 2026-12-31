@@ -7,8 +7,13 @@ import {
 import { API_KNOWN_MODELS } from '@/entities/siglens-api-key/lib/apiModels';
 import { availableToolNames } from '@/features/agent-tools/server/createToolExecutor';
 import { SIGLENS_AGENT_TOOL_SET } from '@/features/agent-tools/spec/agentToolSet';
+import { CALCULATE_TOOL } from '@/features/agent-tools/spec/calculate';
+import { GET_ETF_PROFILE_TOOL } from '@/features/agent-tools/spec/getEtfProfile';
+import { GET_INTRADAY_WINDOW_STATS_TOOL } from '@/features/agent-tools/spec/getIntradayWindowStats';
+import { GET_MARKET_CALENDAR_TOOL } from '@/features/agent-tools/spec/getMarketCalendar';
 import { GET_MARKET_EXPECTATIONS_TOOL } from '@/features/agent-tools/spec/getMarketExpectations';
 import { GET_MARKET_ISSUE_TOOL } from '@/features/agent-tools/spec/getMarketIssue';
+import { GET_MARKET_MOVERS_TOOL } from '@/features/agent-tools/spec/getMarketMovers';
 import { GET_MARKET_REPORT_TOOL } from '@/features/agent-tools/spec/getMarketReport';
 import { SCAN_SYMBOLS_TOOL } from '@/features/agent-tools/spec/scanSymbols';
 import {
@@ -103,6 +108,11 @@ import { PUBLIC_TOOL_TEXTS, type PublicToolText } from './publicToolTexts';
  *   읽기만 하고 LLM·외부 호출이 없지만(정적 캐시 로더), 글의 표 스냅샷은 FMP·Yahoo 시세와 네이버 증권 매매동향을 담고 있어 그대로
  *   제3자에게 내보내면 재배포가 된다. 이슈 결과는 외부 매체 기사 링크와 AI가 쓴 해설을 함께 싣는다.
  *
+ * `get_etf_profile`·`get_market_movers`·`get_market_calendar`·`get_intraday_window_stats`·`calculate`(2026-12): **공개 API에서
+ *   제외**하고 지정 회원 전용 MCP에도 열지 않는다. 새 도구는 기본이 비노출이고, 여는 것은 따로 정한다. LLM은 부르지 않는다.
+ *   앞의 넷은 ETF 보유 종목, 장전·장후 구분, 한국 종목 분봉을 Yahoo Finance 비공식 엔드포인트에서, 나머지를 FMP에서 읽는다.
+ *   `calculate`는 데이터 출처가 없는 계산기라 재배포 문제는 없고, API 계약으로 열지를 아직 정하지 않았을 뿐이다.
+ *
  * 나머지 도구의 감사: LLM 호출이 없다.
  * - `get_cached_analysis`·`get_market_overview`·`get_economy`의 AI 산출물은 `peek*`(읽기 전용 캐시/DB)만
  *   읽고 생성하지 않는다.
@@ -137,6 +147,11 @@ export const PUBLIC_API_EXCLUDED_TOOLS: ReadonlySet<string> = new Set([
     GET_MARKET_EXPECTATIONS_TOOL,
     GET_MARKET_REPORT_TOOL,
     GET_MARKET_ISSUE_TOOL,
+    GET_ETF_PROFILE_TOOL,
+    GET_MARKET_MOVERS_TOOL,
+    GET_MARKET_CALENDAR_TOOL,
+    GET_INTRADAY_WINDOW_STATS_TOOL,
+    CALCULATE_TOOL,
 ]);
 
 /** BYOK 분석 생성 도구. 에이전트 스펙에 `model` 인자를 더해 내보낸다. */

@@ -1,0 +1,68 @@
+{
+    "tool": "calculate",
+    "case": "leverage-short-past-liquidation",
+    "now": "2026-11-18T15:30:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "kind": "leverage",
+        "entryPrice": 50000,
+        "leverage": 20,
+        "direction": "short",
+        "currentPrice": 53000
+    },
+    "agent": {
+        "result": {
+            "kind": "leverage",
+            "inputs": {
+                "entryPrice": 50000,
+                "leverage": 20,
+                "direction": "short",
+                "currentPrice": 53000
+            },
+            "result": {
+                "pnlOnMarginPctPerOnePctMove": 20,
+                "liquidationDistancePct": 5,
+                "liquidationPrice": 52500,
+                "priceMovePct": 6,
+                "pnlOnMarginPct": -100,
+                "pastLiquidation": true
+            },
+            "formula": "pnlOnMarginPct = price move × leverage (sign reversed for short); liquidationDistancePct = 100 ÷ leverage",
+            "notes": [
+                "Calculated exactly from the inputs and rounded only once at the end: amounts to 2 decimals (valueKrw to whole won), prices to 4, quantities to 8, percentages to 2; a value below 1 keeps significant digits instead. This is arithmetic on the numbers given, not a recommendation.",
+                "Trading fees, funding or interest and the maintenance margin are not included, so the exchange liquidates earlier than this. It covers one isolated margin position, not a leveraged ETF, which resets its multiple every day.",
+                "At this currentPrice the margin would already have been lost, so the loss is shown as -100% of the margin."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "kind": "leverage",
+            "inputs": {
+                "entryPrice": 50000,
+                "leverage": 20,
+                "direction": "short",
+                "currentPrice": 53000
+            },
+            "result": {
+                "pnlOnMarginPctPerOnePctMove": 20,
+                "liquidationDistancePct": 5,
+                "liquidationPrice": 52500,
+                "priceMovePct": 6,
+                "pnlOnMarginPct": -100,
+                "pastLiquidation": true
+            },
+            "formula": "pnlOnMarginPct = price move × leverage (sign reversed for short); liquidationDistancePct = 100 ÷ leverage",
+            "notes": [
+                "Calculated exactly from the inputs and rounded only once at the end: amounts to 2 decimals (valueKrw to whole won), prices to 4, quantities to 8, percentages to 2; a value below 1 keeps significant digits instead. This is arithmetic on the numbers given, not a recommendation.",
+                "Trading fees, funding or interest and the maintenance margin are not included, so the exchange liquidates earlier than this. It covers one isolated margin position, not a leveraged ETF, which resets its multiple every day.",
+                "At this currentPrice the margin would already have been lost, so the loss is shown as -100% of the margin."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

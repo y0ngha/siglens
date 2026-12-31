@@ -71,6 +71,24 @@ vi.mock('@/shared/api/yahoo/yahooDividendSource', importOriginal =>
 vi.mock('@/shared/api/fmp/dividendsClient', importOriginal =>
     mockedModule('@/shared/api/fmp/dividendsClient', importOriginal)
 );
+vi.mock('@/shared/api/yahoo/yahooTopHoldingsSource', importOriginal =>
+    mockedModule('@/shared/api/yahoo/yahooTopHoldingsSource', importOriginal)
+);
+vi.mock('@/shared/api/fmp/etfProfileClient', importOriginal =>
+    mockedModule('@/shared/api/fmp/etfProfileClient', importOriginal)
+);
+vi.mock('@/shared/api/fmp/marketMoversClient', importOriginal =>
+    mockedModule('@/shared/api/fmp/marketMoversClient', importOriginal)
+);
+vi.mock('@/shared/api/fmp/marketCalendarClient', importOriginal =>
+    mockedModule('@/shared/api/fmp/marketCalendarClient', importOriginal)
+);
+vi.mock('@/entities/analyst-views/server/loadEarningsHint', importOriginal =>
+    mockedModule(
+        '@/entities/analyst-views/server/loadEarningsHint',
+        importOriginal
+    )
+);
 vi.mock('@/shared/api/fmp/getFundamentalDataProvider', importOriginal =>
     mockedModule('@/shared/api/fmp/getFundamentalDataProvider', importOriginal)
 );

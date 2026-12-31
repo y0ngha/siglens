@@ -190,6 +190,18 @@ describe('agentTurnStream', () => {
         runTurn.mockResolvedValue(OK_TURN);
     });
 
+    it('사용자의 시간대를 core와 도구 실행기에 같은 값으로 넘긴다', async () => {
+        const { stream } = start({ timeZone: 'Europe/London' });
+        await readAll(stream);
+        expect(executorOptions.runtime).toMatchObject({
+            userTimeZone: 'Europe/London',
+        });
+        expect(runTurn).toHaveBeenCalledWith(
+            expect.objectContaining({ timeZone: 'Europe/London' }),
+            expect.anything()
+        );
+    });
+
     it('성공: done 프레임을 보내고 release를 정확히 한 번 부른다', async () => {
         const { stream, release } = start();
         const text = await readAll(stream);
