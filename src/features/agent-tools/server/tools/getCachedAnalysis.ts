@@ -11,6 +11,7 @@ import {
     type Bar,
     type FilteredAnalysisResponse,
     type IndicatorResult,
+    type InstrumentKind,
     type KeyLevel,
     type LevelLadder,
     type KeyLevels,
@@ -31,6 +32,7 @@ import { DrizzleSeoSnapshotRepository } from '@/entities/seo-snapshot/api';
 import { filterWithinMaxAge } from '@/entities/seo-snapshot/lib/snapshotRows';
 import type { SeoAnalysisSnapshot } from '@/entities/seo-snapshot/model';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
+import { loadInstrumentProfile } from '@/entities/ticker/server/loadInstrumentProfile';
 import { resolveAssetInfoOrNull } from '@/entities/ticker/server/resolveAssetInfo';
 import type { ChartAnalysisSource } from '@/features/agent-tools/lib/chartBlock';
 import {
@@ -656,6 +658,8 @@ export interface TechnicalCacheHit {
     positionBucket: Awaited<ReturnType<typeof positionBucketFor>>;
     /** 캐시 키의 `:bm=`. 같은 분석의 차트 작도를 읽을 때 같은 값을 넘긴다. */
     benchmarkSymbol: string | undefined;
+    /** 캐시 키의 `:inst=`. `benchmarkSymbol`처럼 작도를 읽을 때 같은 값을 넘긴다. */
+    instrumentKind: InstrumentKind | undefined;
     /** peek이 이미 정한 종목의 시장 — 같은 결과의 `sinceEarlier`가 다시 묻지 않고 쓴다. */
     marketProfile: MarketProfileId;
 }
@@ -676,17 +680,20 @@ export async function peekTechnicalCacheHit(
     const memberCaller = isMemberCaller(ctx);
     // A guest holds nothing, and its subject is not a user id the holdings
     // table could even compare against (uuid column).
-    const [positionBucket, marketProfile] = await Promise.all([
+    const [positionBucket, marketProfile, instrument] = await Promise.all([
         isGuestSubject(ctx.userId)
             ? undefined
             : positionBucketFor(ctx.userId, ctx.tier, symbol, fmpSymbol),
         resolveMarketProfileOrUndefined(symbol),
+        loadInstrumentProfile(symbol),
     ]);
     // Without the profile the benchmark (hence the `:bm=` cache key) is unknown: any peek would read the wrong key,
     // so this is a miss, not a throw. The caller then reports "not found" and may run a fresh analysis.
     if (marketProfile === undefined) return null;
     // The writer (`runAnalysis`) folds `benchmark.symbol` into the cache key (`:bm=`): the peek must pass the same one.
     const benchmarkSymbol = benchmarkFor(marketProfile, symbol)?.symbol;
+    // Same loader as the writer: `instrument.kind` is a key segment (`:inst=`).
+    const instrumentKind = instrument?.kind;
     // The writer folds its market context into the key (`:mctx=`); flag off or build failure → `{}`.
     const marketOptions = await resolvePeekMarketOptions(symbol, marketProfile);
     const peekTechnical = (reasoning: boolean) =>
@@ -700,13 +707,20 @@ export async function peekTechnicalCacheHit(
             TIER_CONFIG,
             positionBucket,
             ctx.locale,
-            { benchmarkSymbol, ...marketOptions }
+            { benchmarkSymbol, instrumentKind, ...marketOptions }
         );
     const { hit: cached, reasoning } = memberCaller
         ? await peekMemberLatest(peekTechnical, c => c.result.analyzedAt)
         : { hit: await peekTechnical(false), reasoning: false };
     return cached
-        ? { cached, reasoning, positionBucket, benchmarkSymbol, marketProfile }
+        ? {
+              cached,
+              reasoning,
+              positionBucket,
+              benchmarkSymbol,
+              instrumentKind,
+              marketProfile,
+          }
         : null;
 }
 
@@ -738,6 +752,7 @@ async function peekTechnicalResult(
     const reasoning = hit?.reasoning ?? false;
     const positionBucket = hit?.positionBucket;
     const benchmarkSymbol = hit?.benchmarkSymbol;
+    const instrumentKind = hit?.instrumentKind;
     if (hit && cached) {
         const a = cached.result;
         const generatedAt = a.analyzedAt ? new Date(a.analyzedAt) : new Date();
@@ -804,6 +819,7 @@ async function peekTechnicalResult(
                         positionBucket,
                         locale: ctx.locale,
                         benchmarkSymbol,
+                        instrumentKind,
                     },
                     a
                 ),

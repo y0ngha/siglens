@@ -1,6 +1,6 @@
 'use client';
 
-import type { Trend } from '@y0ngha/siglens-core';
+import type { InstrumentKind, Trend } from '@y0ngha/siglens-core';
 import { useTranslations } from 'next-intl';
 import type { ChartConclusionPeek } from '@/entities/analysis/lib/chartConclusionPeek';
 import type { MarketProfileId } from '@/shared/config/marketProfile/types';
@@ -24,6 +24,8 @@ interface ChartConclusionStripProps {
      * 서버가 공개 입력으로 프로필을 다시 찾지 않게 페이지가 넘긴다(`peekChartConclusionForCaller`).
      */
     marketProfile: MarketProfileId;
+    /** 페이지가 자산 정보로 정한 상품 종류(`resolveInstrumentProfile`). 캐시 키(`:inst=`)를 맞춘다. 모르면 `undefined`. */
+    instrumentKind: InstrumentKind | undefined;
 }
 
 const SKELETON = cn(
@@ -84,12 +86,13 @@ function headlineModel(trend: Trend | null): ConclusionModel {
 export function ChartConclusionStrip({
     symbol,
     marketProfile,
+    instrumentKind,
 }: ChartConclusionStripProps) {
     const t = useTranslations('widgets.analysis.conclusionStrip');
     const tConclusion = useTranslations('widgets.analysis.conclusion');
     const tLabel = useTranslations('shared.enumLabel');
     const locale = useResolvedLocale();
-    const state = useChartConclusionPeek(symbol, marketProfile);
+    const state = useChartConclusionPeek(symbol, marketProfile, instrumentKind);
 
     const levelLabel: Record<LevelKind, string> = {
         support: tConclusion('support'),

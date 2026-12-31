@@ -17,6 +17,7 @@ import { hasFundamentalProse } from '@/entities/seo-snapshot/lib/fundamentalCont
 import { getSeoSnapshotsStatic } from '@/entities/seo-snapshot/server/getSnapshotStatic';
 import { isTabAllowedForSymbol } from '@/entities/ticker/api';
 import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
+import { resolveInstrumentProfile } from '@/entities/ticker/lib/instrumentProfile';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { getProfileResilient } from '@/entities/ticker/server/getProfileResilient';
@@ -269,6 +270,9 @@ export default async function FundamentalPage({ params }: Props) {
                 <ChartConclusionStrip
                     symbol={upper}
                     marketProfile={marketProfile}
+                    instrumentKind={
+                        resolveInstrumentProfile(upper, assetInfo)?.kind
+                    }
                 />
                 {/* 종목 고유 문장이라 프로필(FMP 회사 소개 — 웹 전체에 같은 글)보다 앞에 둔다. */}
                 <FundamentalFactsCard

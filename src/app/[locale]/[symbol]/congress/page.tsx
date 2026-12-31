@@ -17,6 +17,7 @@ import { findSnapshotForLocale } from '@/entities/seo-snapshot/lib/findSnapshotF
 import { getSeoSnapshotsStatic } from '@/entities/seo-snapshot/server/getSnapshotStatic';
 import { isTabAllowedForSymbol } from '@/entities/ticker/api';
 import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
+import { resolveInstrumentProfile } from '@/entities/ticker/lib/instrumentProfile';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { getProfileResilient } from '@/entities/ticker/server/getProfileResilient';
@@ -243,6 +244,9 @@ export default async function CongressPage({ params }: Props) {
                     symbol={upper}
                     // 의회 거래 탭은 미국 주식 전용이다(`CrossLinkCards`·칩 줄과 같은 프로필).
                     marketProfile="us-equity"
+                    instrumentKind={
+                        resolveInstrumentProfile(upper, assetInfo)?.kind
+                    }
                 />
                 {/* AI 위젯은 클라 훅으로 데이터를 받아 ISR HTML에 골격만 남긴다 — 크롤러가 읽는 AI
                     문장은 이 스냅샷 산문뿐이다. */}

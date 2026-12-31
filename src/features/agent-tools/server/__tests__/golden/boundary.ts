@@ -11,6 +11,7 @@ import type {
     ZqRawInput,
 } from '@/entities/market-expectations/lib/displayModel';
 import type { ExpectationFamily } from '@/entities/market-expectations/model';
+import { resolveInstrumentProfile } from '@/entities/ticker/lib/instrumentProfile';
 import { lastClosedSessionDate } from '@/shared/lib/marketSessionDate';
 import type { AssetInfo } from '@/shared/lib/types';
 import {
@@ -484,6 +485,18 @@ export const MOCKED_MODULES: Readonly<Record<string, Record<string, unknown>>> =
         },
         '@/entities/news-article/marketEventsRepository': {
             findMarketEventsForPrompt: fakes.findMarketEventsForPrompt,
+            findPromptMarketEvents: async () => ({
+                marketEvents: await fakes.findMarketEventsForPrompt(),
+                freshMarketEvents: [],
+            }),
+        },
+        // 실제 로더는 Next 데이터 캐시를 거친다. 같은 가짜 자산 정보로 같은 판별 함수를 부른다.
+        '@/entities/ticker/server/loadInstrumentProfile': {
+            loadInstrumentProfile: async (symbol: string) =>
+                resolveInstrumentProfile(
+                    symbol,
+                    await fakes.getAssetInfo(symbol).catch(() => null)
+                ),
         },
         '@/entities/news-article/actions/submitNewsAnalysisAction': {
             submitNewsAnalysisAction: fakes.submitNewsAnalysisAction,

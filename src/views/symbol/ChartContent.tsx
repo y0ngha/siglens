@@ -2,6 +2,7 @@
 
 import {
     type AnalysisResponse,
+    type InstrumentNotice,
     type KrxTickTable,
     type TierInfoDepth,
     type Timeframe,
@@ -58,6 +59,7 @@ import {
     ConclusionStrip,
     type ConclusionStripStatus,
 } from '@/widgets/analysis/sections/ConclusionStrip';
+import { InstrumentNoticeLine } from '@/widgets/analysis/ui/InstrumentNoticeLine';
 import { buildConclusionModel } from '@/widgets/analysis/utils/conclusionModel';
 import { resolveLockedSections } from '@/widgets/analysis/utils/lockedSections';
 import { ChartSkeleton } from '@/widgets/chart/ChartSkeleton';
@@ -164,6 +166,11 @@ interface ChartContentProps {
     hasCachedSeed?: boolean;
     /** seed가 지금 창의 분석이 아니라 지난 분석인가. 참이면 새 분석이 실패했을 때 알린다. 생략하면 `false`. */
     isPastSeed?: boolean;
+    /**
+     * 분석 결과에 `instrumentNotice`가 없을 때(첫 분석을 기다리는 동안, 필드가 생기기 전에 만든 결과) 쓰는 상품 안내.
+     * 서버 페이지가 자산 정보로 정한다. 생략하면 안내가 없다.
+     */
+    fallbackInstrumentNotice?: InstrumentNotice | null;
     fmpSymbol?: string;
     /**
      * Market profile id (resolved from AssetInfo via marketProfileOf upstream).
@@ -208,6 +215,7 @@ export function ChartContent({
     initialAnalysisFailed,
     hasCachedSeed = false,
     isPastSeed = false,
+    fallbackInstrumentNotice = null,
     fmpSymbol,
     marketProfile = 'us-equity',
     krxTickTable,
@@ -620,6 +628,11 @@ export function ChartContent({
     );
 
     const currentPrice = bars.at(-1)?.close;
+    // `null`은 "안내 없음"이라는 결과의 판정이라 그대로 따른다. 필드가 아예 없을 때만 페이지 값을 쓴다.
+    const instrumentNotice =
+        analysis.instrumentNotice === undefined
+            ? fallbackInstrumentNotice
+            : analysis.instrumentNotice;
 
     const analysisContent = useMemo(() => {
         const hasNarrative = hasNarrativeForNotice;
@@ -640,6 +653,9 @@ export function ChartContent({
                 {/* 첫 분석이 도착하기 전에도 카드 자리를 먼저 잡는다(`pending`) — 결과가 오면 같은 높이
                     그대로 값만 채워져 아래 내용이 밀리지 않는다. 입력을 기다리는 중이거나 오류일 때는
                     보여 줄 결과도 곧 올 결과도 없으므로 카드를 두지 않는다. */}
+                {displayAnalyzing && (
+                    <InstrumentNoticeLine notice={instrumentNotice} />
+                )}
                 {displayAnalyzing && (
                     <AnalysisConclusionCard
                         status="pending"
@@ -683,6 +699,7 @@ export function ChartContent({
                     결과가 도착한 뒤 마무리 애니메이션이 도는 구간(결과 있음 + `displayAnalyzing`)은
                     실제 값을 그대로 보인다. 서버가 그린 캐시 seed는 마운트 재시도가 조용한 제출이라 결과를 비우지
                     않고 분석 중도 아니므로 바로 `ready`다 — 그동안 잠긴 줄만 자리표시다(`lockedPending`). */}
+                <InstrumentNoticeLine notice={instrumentNotice} />
                 <AnalysisConclusionCard
                     status={isConclusionPending ? 'pending' : 'ready'}
                     analysis={analysis}
@@ -802,6 +819,7 @@ export function ChartContent({
         modelId,
         reasoning,
         currentPrice,
+        instrumentNotice,
     ]);
 
     // 열어 볼 분석이 있거나 도는 중일 때만 액션 바를 둔다(입력 대기·오류에는 없다).

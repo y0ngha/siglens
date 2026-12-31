@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 const CACHE_CONTROL = 'private, no-store';
 
 /**
- * `GET /api/analysis/chart-peek?symbol=&locale=&profile=` — 탭 화면 결론 띠가 읽는 캐시된 차트 분석 요약. Redis 읽기뿐이고
+ * `GET /api/analysis/chart-peek?symbol=&locale=&profile=&kind=` — 탭 화면 결론 띠가 읽는 캐시된 차트 분석 요약. Redis 읽기뿐이고
  * 생성·미터·평이화는 없다. 검증 실패·미스·오류·시간 초과는 모두 `{ result: null }`이다(`peekChartConclusionForCaller`).
  */
 export async function GET(request: Request): Promise<Response> {
@@ -22,6 +22,7 @@ export async function GET(request: Request): Promise<Response> {
             symbol: params.get('symbol'),
             locale: params.get('locale'),
             marketProfile: params.get('profile'),
+            instrumentKind: params.get('kind'),
         }),
     };
     return NextResponse.json(body, {

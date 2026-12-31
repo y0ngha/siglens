@@ -2,7 +2,10 @@
 vi.mock('@/entities/ticker/api', () => ({
     isTabAllowedForSymbol: vi.fn(),
 }));
-vi.mock('@/entities/ticker/lib/assetClassification', () => ({
+vi.mock('@/entities/ticker/lib/assetClassification', async importOriginal => ({
+    ...(await importOriginal<
+        typeof import('@/entities/ticker/lib/assetClassification')
+    >()),
     // 탭 목록(`symbolTabKeys`)이 자산 종류를 묻는다. 이 테스트의 종목은 주식이다.
     classifyAssetStrict: vi.fn(() => 'stock'),
     buildAssetAboutNode: vi.fn().mockReturnValue(undefined),
@@ -121,14 +124,17 @@ vi.mock('@/widgets/analysis/ui/ChartConclusionStrip', () => ({
     ChartConclusionStrip: ({
         symbol,
         marketProfile,
+        instrumentKind,
     }: {
         symbol: string;
         marketProfile: string;
+        instrumentKind: string | undefined;
     }) => (
         <div
             data-testid="strip"
             data-symbol={symbol}
             data-profile={marketProfile}
+            data-kind={instrumentKind}
         />
     ),
 }));
@@ -300,6 +306,7 @@ describe('flows page 본문', () => {
         expect(heading.nextElementSibling).toBe(chips);
         expect(chips.nextElementSibling).toBe(strip);
         expect(strip).toHaveAttribute('data-profile', 'us-equity');
+        expect(strip).toHaveAttribute('data-kind', 'stock');
         expect(
             strip.compareDocumentPosition(screen.getByTestId('summary')) &
                 Node.DOCUMENT_POSITION_FOLLOWING

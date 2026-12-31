@@ -24,6 +24,7 @@ import { getSessionBarsStatic } from '@/entities/bars/server/sessionBarsStaticCa
 import { isMailAlertLaunched } from '@/entities/mail-alert/lib/mailAlertConstants';
 import { getMarketFearGreedReading } from '@/entities/market-fear-greed/api/marketFearGreedReading';
 import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
+import { resolveInstrumentProfile } from '@/entities/ticker/lib/instrumentProfile';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
 import { SuppressSymbolBottomAd } from '@/features/ad-slot/model/SymbolBottomAdContext';
 import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
@@ -291,6 +292,9 @@ export default async function SymbolFearGreedPage({ params }: Props) {
                 <ChartConclusionStrip
                     symbol={ticker}
                     marketProfile={marketProfile}
+                    instrumentKind={
+                        resolveInstrumentProfile(ticker, assetInfo)?.kind
+                    }
                 />
                 {/* 지표 일반 설명은 사이트 단위 `/fear-greed` 허브가 맡고, 이 문단이 종목이 속한 시장의
                     허브로 보낸다(종목명만 바뀌는 FAQ는 두지 않는다 — 공통 문장 비중을 끌어올린다). */}

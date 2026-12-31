@@ -70,6 +70,12 @@ vi.mock('@/entities/ticker/lib/resolveMarketProfile', () => ({
 vi.mock('@/entities/ticker/server/resolveKrxTickTable', () => ({
     resolveKrxTickTable: vi.fn().mockResolvedValue('share'),
 }));
+const { mockLoadInstrument } = vi.hoisted(() => ({
+    mockLoadInstrument: vi.fn(async (): Promise<unknown> => undefined),
+}));
+vi.mock('@/entities/ticker/server/loadInstrumentProfile', () => ({
+    loadInstrumentProfile: mockLoadInstrument,
+}));
 const { mockFlowsScorecard } = vi.hoisted(() => ({
     mockFlowsScorecard: vi.fn(async () => undefined as unknown),
 }));
@@ -205,6 +211,49 @@ describe('executeOverallAnalysis — 실적 발표일(earningsDates) 주입', ()
         expect(callFor(BYOK_MODEL)?.technical).not.toHaveProperty(
             'earningsDates'
         );
+    });
+});
+
+describe('executeOverallAnalysis — technical 축의 상품 종류와 최신 이벤트', () => {
+    it('공용 로더의 종류와 호출자가 읽은 최신 이벤트를 넘기고, 펀드에는 실적 발표일을 싣지 않는다', async () => {
+        const instrument = { kind: 'leveraged_etf', leverage: 3 };
+        const freshMarketEvents = [
+            {
+                publishedAt: new Date('2026-08-02T14:30:00Z'),
+                category: 'macro',
+                sentiment: 'neutral',
+                impact: 'high',
+            } as const,
+        ];
+        mockLoadInstrument.mockResolvedValueOnce(instrument);
+        vi.mocked(listEarningsDates).mockResolvedValue(['2026-07-30']);
+
+        await executeOverallAnalysis({
+            ...base,
+            symbol: 'SOXL',
+            caller: byokCaller,
+            modelId: BYOK_MODEL,
+            options: { freshMarketEvents },
+        });
+
+        expect(mockLoadInstrument).toHaveBeenCalledWith('SOXL');
+        const technical = callFor(BYOK_MODEL)?.technical;
+        expect(technical?.instrument).toBe(instrument);
+        expect(technical?.freshMarketEvents).toBe(freshMarketEvents);
+        expect(technical).not.toHaveProperty('earningsDates');
+    });
+
+    it('종류를 모르거나 최신 이벤트를 받지 않으면 옵션을 싣지 않는다', async () => {
+        await executeOverallAnalysis({
+            ...base,
+            caller: byokCaller,
+            modelId: BYOK_MODEL,
+        });
+
+        const technical = callFor(BYOK_MODEL)?.technical;
+        expect(technical).toBeDefined();
+        expect(technical).not.toHaveProperty('instrument');
+        expect(technical).not.toHaveProperty('freshMarketEvents');
     });
 });
 

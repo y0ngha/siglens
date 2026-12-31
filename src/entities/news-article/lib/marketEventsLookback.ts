@@ -141,7 +141,7 @@ function startOfUtcDay(date: Date): Date {
     );
 }
 
-/** `findMarketEventsForPrompt`에 넘길 조회 구간. */
+/** 고영향 뉴스 조회 구간. */
 export interface MarketEventsLookbackWindow {
     /** 조회 하한(포함). 항상 UTC 자정이다 — 같은 분석 캐시 창 안에서는 고정. */
     from: Date;
@@ -164,8 +164,9 @@ export interface MarketEventsLookbackWindow {
  *
  * - `to`가 `now`이던 때는(2026-10 확인) 창 안에서 새 고영향 기사가 들어올
  *   때마다 키가 바뀌어, 프리웜이 채운 분석을 방문자가 맞히지 못하고 같은 창 안에서
- *   몇 번이고 다시 생성했다. 지금 창이 시작된 뒤 발행된 기사는 **다음 창**부터
- *   실린다 — 캐시 hit이 어차피 창 끝까지 옛 분석을 주는 것과 같은 지연이다.
+ *   몇 번이고 다시 생성했다. 지금 창이 시작된 뒤 발행된 기사는 키 밖의 입력
+ *   (`freshMarketEvents`, `findPromptMarketEvents`)으로만 싣는다 — 그 분석을 만드는 요청의 프롬프트에는 들어가고
+ *   키는 그대로다.
  * - 1Day 창은 core 만료와 같은 **세션 경계**다(`cacheWindowStart`). 장중 기사는 그
  *   시장의 마감 + 30분에 실리기 시작하고, 그 경계는 core가 캐시를 어차피 버리는 순간이라
  *   키가 창 중간에 뒤집히지 않는다. 그래서 `session`은 core 호출에 넘기는 것과
@@ -194,7 +195,7 @@ export function marketEventsLookback(
     };
 }
 
-/** 캐시 키에 이벤트를 접는 분석 경로가 `findMarketEventsForPrompt`에 넘기는 입력. */
+/** 캐시 키에 이벤트를 접는 분석 경로가 `findPromptMarketEvents`에 넘기는 입력. */
 export interface CacheKeyedMarketEventsInput extends MarketEventsLookbackWindow {
     symbol: string;
     /** 분류 시각 상한 — 조회 상한(`to`, 지금 캐시 창의 시작)과 같은 값이다. */
@@ -205,7 +206,7 @@ export interface CacheKeyedMarketEventsInput extends MarketEventsLookbackWindow 
  * core 분석(technical·overall)의 프롬프트에 실려 **캐시 키에 접히는** 이벤트 조회 입력. 발행 시각과 함께
  * 분류 시각도 지금 캐시 창의 시작에서 자른다 — 창 안에서 늦게 분류된 기사(뉴스 탭의 온디맨드 적재,
  * 프리웜이 technical 뒤에 돌리는 news)가 같은 창의 키를 바꿔 분석을 다시 만들지 않게 한다. 그 기사는
- * 다음 창부터 실린다.
+ * `findPromptMarketEvents`가 키 밖의 묶음으로 따로 돌려준다.
  *
  * 스트림·프리웜·에이전트의 새 분석 경로가 모두 이 함수를 거쳐야 같은 키를 낸다. 키가 없는 읽기
  * (에이전트 `get_bars_indicators`의 눌림목 주석)는 `marketEventsLookback`만 쓴다.

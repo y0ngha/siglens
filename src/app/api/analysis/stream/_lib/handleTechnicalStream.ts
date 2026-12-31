@@ -1,5 +1,6 @@
 import type { AssembledPromptRecord } from '@y0ngha/siglens-core';
 import { tryAcquireReanalyzeCooldown } from '@/entities/analysis/actions/tryAcquireReanalyzeCooldown';
+import { loadTechnicalPromptInputs } from '@/entities/analysis/server/technicalPromptInputs';
 import { getCurrentUser } from '@/entities/auth/server/getCurrentUser';
 import { resolveAnalysisMarketContext } from '@/entities/market-expectations/api/resolveAnalysisMarketContext';
 import { resolveHoldingPositionBucket } from '@/entities/portfolio/server/resolveHoldingPositionBucket';
@@ -47,7 +48,6 @@ import {
     streamMessages,
     unexpectedErrorResponse,
 } from './streamResponses';
-import { loadTechnicalPromptInputs } from './technicalPromptInputs';
 import { toClientWork } from './toClientWork';
 import type { TechnicalParams } from './types';
 import { withDeadline } from './withDeadline';

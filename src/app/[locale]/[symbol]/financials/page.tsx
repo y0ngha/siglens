@@ -20,6 +20,7 @@ import { findSnapshotForLocale } from '@/entities/seo-snapshot/lib/findSnapshotF
 import { getSeoSnapshotsStatic } from '@/entities/seo-snapshot/server/getSnapshotStatic';
 import { isTabAllowedForSymbol } from '@/entities/ticker/api';
 import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
+import { resolveInstrumentProfile } from '@/entities/ticker/lib/instrumentProfile';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { getProfileResilient } from '@/entities/ticker/server/getProfileResilient';
@@ -304,6 +305,9 @@ export default async function FinancialsPage({ params }: Props) {
                 <ChartConclusionStrip
                     symbol={upper}
                     marketProfile={marketProfile}
+                    instrumentKind={
+                        resolveInstrumentProfile(upper, assetInfo)?.kind
+                    }
                 />
                 <FinancialsScorecard
                     scorecard={scorecard}

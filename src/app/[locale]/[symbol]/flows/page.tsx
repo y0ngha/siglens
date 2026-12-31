@@ -14,6 +14,7 @@ import { buildSymbolWebPageJsonLd } from '@/app/[locale]/[symbol]/symbolWebPageJ
 import { getInvestorFlowsScorecard } from '@/entities/investor-flows/server/getInvestorFlowsScorecard';
 import { isTabAllowedForSymbol } from '@/entities/ticker/api';
 import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
+import { resolveInstrumentProfile } from '@/entities/ticker/lib/instrumentProfile';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { getProfileResilient } from '@/entities/ticker/server/getProfileResilient';
@@ -233,6 +234,9 @@ export default async function FlowsPage({ params }: Props) {
                 <ChartConclusionStrip
                     symbol={upper}
                     marketProfile={krListing ? 'kr-equity' : 'us-equity'}
+                    instrumentKind={
+                        resolveInstrumentProfile(upper, assetInfo)?.kind
+                    }
                 />
                 <FlowsTabBody
                     flows={flows}

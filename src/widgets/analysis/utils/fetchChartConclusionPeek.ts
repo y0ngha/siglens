@@ -1,3 +1,4 @@
+import type { InstrumentKind } from '@y0ngha/siglens-core';
 import {
     CHART_CONCLUSION_PEEK_PATH,
     type ChartConclusionPeek,
@@ -6,11 +7,13 @@ import {
 import type { MarketProfileId } from '@/shared/config/marketProfile/types';
 import type { Locale } from '@/shared/i18n/locales';
 
-/** {@link fetchChartConclusionPeek} 입력. 시장 프로필은 띠를 그린 서버 페이지가 이미 푼 값이다. */
+/** {@link fetchChartConclusionPeek} 입력. 시장 프로필과 상품 종류는 띠를 그린 서버 페이지가 이미 푼 값이다. */
 export interface FetchChartConclusionPeekRequest {
     symbol: string;
     locale: Locale;
     marketProfile: MarketProfileId;
+    /** 모르면 `undefined`이고 보내지 않는다. */
+    instrumentKind: InstrumentKind | undefined;
 }
 
 /**
@@ -18,7 +21,12 @@ export interface FetchChartConclusionPeekRequest {
  * 던진다 — 호출부(`useChartConclusionPeek`)는 실패를 "없음"으로 그린다.
  */
 export async function fetchChartConclusionPeek(
-    { symbol, locale, marketProfile }: FetchChartConclusionPeekRequest,
+    {
+        symbol,
+        locale,
+        marketProfile,
+        instrumentKind,
+    }: FetchChartConclusionPeekRequest,
     signal?: AbortSignal
 ): Promise<ChartConclusionPeek | null> {
     const params = new URLSearchParams({
@@ -26,6 +34,7 @@ export async function fetchChartConclusionPeek(
         locale,
         profile: marketProfile,
     });
+    if (instrumentKind !== undefined) params.set('kind', instrumentKind);
     const response = await fetch(`${CHART_CONCLUSION_PEEK_PATH}?${params}`, {
         signal,
     });

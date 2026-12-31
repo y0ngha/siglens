@@ -2,6 +2,7 @@ import 'server-only';
 import {
     peekAnalysisCache,
     TIER_CONFIG,
+    type InstrumentKind,
     type TierConfig,
     type Timeframe,
 } from '@y0ngha/siglens-core';
@@ -49,6 +50,8 @@ interface ChartPeekKey {
     locale: PeekArgs[8];
     /** 쓴 쪽 `benchmark.symbol` — core 캐시 키(`:bm=`)에 접히므로 어긋나면 미스다. */
     benchmarkSymbol: string | undefined;
+    /** 쓴 쪽 `instrument.kind` — core 캐시 키(`:inst=`)에 접힌다. */
+    instrumentKind: InstrumentKind | undefined;
 }
 
 /**
@@ -72,6 +75,7 @@ export async function peekChartDrawings(
         key.locale,
         {
             benchmarkSymbol: key.benchmarkSymbol,
+            instrumentKind: key.instrumentKind,
             ...(await resolvePeekMarketOptions(key.symbol)),
         }
     );

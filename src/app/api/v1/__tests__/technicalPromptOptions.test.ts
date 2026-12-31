@@ -14,12 +14,14 @@ import { US_EQUITY_SESSION } from '@y0ngha/siglens-core';
 import { loadTechnicalPromptOptions } from '@/app/api/v1/technicalPromptOptions';
 import { benchmarkFor } from '@/shared/config/marketProfile/benchmark';
 
-const history = {
+const promptInputs = {
     priorAnalyses: [{ trend: 'bullish' }],
     marketEvents: [{ category: 'earnings' }],
+    freshMarketEvents: [{ category: 'macro' }],
     earningsDates: ['2026-10-30'],
-    positionBucket: 'profit',
+    instrument: { kind: 'etf' },
 };
+const inputs = { promptInputs, positionBucket: 'profit' };
 const provider = { getBars: vi.fn(), getQuote: vi.fn() };
 const request: Parameters<typeof loadTechnicalPromptOptions>[0] = {
     symbol: '005930.KS',
@@ -42,7 +44,7 @@ describe('loadTechnicalPromptOptions', () => {
     beforeEach(() => {
         mockProvider.mockReset().mockReturnValue(provider);
         mockLoadInputs.mockReset().mockResolvedValue({
-            ...history,
+            ...inputs,
             session: US_EQUITY_SESSION,
             marketContext: undefined,
         });
@@ -50,7 +52,8 @@ describe('loadTechnicalPromptOptions', () => {
 
     it('이력, 시장, 회원 입력을 빠짐없이 core 옵션으로 옮긴다', async () => {
         await expect(loadTechnicalPromptOptions(request)).resolves.toEqual({
-            ...history,
+            ...promptInputs,
+            positionBucket: 'profit',
             marketDataProvider: provider,
             session: US_EQUITY_SESSION,
             assetClass: 'equity',
@@ -69,7 +72,7 @@ describe('loadTechnicalPromptOptions', () => {
         );
         const marketContext = { events: [] };
         mockLoadInputs.mockResolvedValue({
-            ...history,
+            ...inputs,
             session: US_EQUITY_SESSION,
             marketContext,
         });

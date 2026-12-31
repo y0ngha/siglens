@@ -152,6 +152,20 @@ vi.mock(
     })
 );
 
+const { mockLoadInstrument, mockEvents } = vi.hoisted(() => ({
+    mockLoadInstrument: vi.fn(async (): Promise<unknown> => undefined),
+    mockEvents: vi.fn(async (): Promise<unknown> => ({
+        marketEvents: [],
+        freshMarketEvents: [],
+    })),
+}));
+vi.mock('@/entities/ticker/server/loadInstrumentProfile', () => ({
+    loadInstrumentProfile: mockLoadInstrument,
+}));
+vi.mock('@/entities/news-article/marketEventsRepository', () => ({
+    findPromptMarketEvents: mockEvents,
+}));
+
 vi.mock('@/entities/earnings-report/api', () => {
     const listEarningsDatesMock = vi.fn(
         async (..._args: unknown[]): Promise<readonly string[] | undefined> =>
@@ -407,13 +421,31 @@ describe('prewarmTechnical', () => {
                 // match so it computes the SAME core cache key (see the
                 // `priorAnalyses`/`onPromptAssembled` describe block below).
                 priorAnalyses: [],
-                // 이 테스트의 DB 스텁에는 select 가 없어 이벤트 조회가 실패하고,
-                // best-effort 계약대로 빈 배열이 내려온다 — 뉴스를 못 읽는다고
-                // 분석이 실패하지 않는다는 것 자체가 여기서 함께 고정된다.
                 marketEvents: [],
+                freshMarketEvents: [],
                 onPromptAssembled: expect.any(Function),
             }
         );
+    });
+
+    it('passes the shared instrument profile and both event sets to runAnalysis, without earnings dates for a fund', async () => {
+        const instrument = { kind: 'leveraged_etf', leverage: 3 };
+        const events = {
+            marketEvents: ['keyed'],
+            freshMarketEvents: ['fresh'],
+        };
+        mockLoadInstrument.mockResolvedValueOnce(instrument);
+        mockEvents.mockResolvedValueOnce(events);
+        vi.mocked(resolveEarningsDates).mockResolvedValueOnce(['2026-07-30']);
+
+        await prewarmTechnical('SOXL', 'Direxion', undefined, false);
+
+        expect(mockLoadInstrument).toHaveBeenCalledWith('SOXL');
+        const options = mockRunAnalysis.mock.calls.find(
+            ([symbol]) => symbol === 'SOXL'
+        )?.[5];
+        expect(options).toMatchObject({ ...events, instrument });
+        expect(options?.earningsDates).toBeUndefined();
     });
 
     it('passes the company earnings dates to runAnalysis as earningsDates', async () => {
@@ -998,6 +1030,26 @@ describe('prewarmOverall', () => {
         expect(call![0].instrumentKind).toBe('fund');
     });
 
+    it('technical 축에 공용 로더의 상품 종류와 두 이벤트 묶음을 넘기고, 펀드에는 실적 발표일을 싣지 않는다', async () => {
+        const instrument = { kind: 'leveraged_etf', leverage: 3 };
+        const events = {
+            marketEvents: ['keyed'],
+            freshMarketEvents: ['fresh'],
+        };
+        mockLoadInstrument.mockResolvedValueOnce(instrument);
+        mockEvents.mockResolvedValueOnce(events);
+        vi.mocked(listEarningsDates).mockResolvedValueOnce(['2026-07-30']);
+
+        await prewarmOverall('SOXL', 'Direxion', false);
+
+        expect(mockLoadInstrument).toHaveBeenCalledWith('SOXL');
+        const technical = mockRunOverallAnalysis.mock.calls.find(
+            ([input]) => input.symbol === 'SOXL'
+        )?.[0].technical;
+        expect(technical).toMatchObject({ ...events, instrument });
+        expect(technical?.earningsDates).toBeUndefined();
+    });
+
     it('실적 발표일을 못 구하면(undefined) 종합 분석은 그대로 진행되고 technical 축 earningsDates는 비어 있다', async () => {
         vi.mocked(listEarningsDates).mockResolvedValue(undefined);
 
@@ -1082,6 +1134,7 @@ describe('prewarmOverall', () => {
                     tierContext: { userId: null, tier: 'free' },
                     priorAnalyses: [],
                     marketEvents: [],
+                    freshMarketEvents: [],
                     session: MOCK_EQUITY_SESSION,
                 },
                 tier: 'free',

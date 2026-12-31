@@ -107,7 +107,7 @@ vi.mock('../pastAnalysisWhileWaiting', () => ({
     pastAnalysisWhileWaiting: vi.fn(async () => null),
 }));
 vi.mock('../releaseCooldown', () => ({ releaseCooldownQuietly: vi.fn() }));
-vi.mock('../technicalPromptInputs', () => ({
+vi.mock('@/entities/analysis/server/technicalPromptInputs', () => ({
     loadTechnicalPromptInputs: async () => ({
         priorAnalyses: ['prior'],
         marketEvents: ['event'],

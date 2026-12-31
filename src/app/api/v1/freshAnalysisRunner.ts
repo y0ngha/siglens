@@ -133,6 +133,7 @@ export async function prepareRunner(input: RunnerInput): Promise<Runner> {
                         priorAnalyses: history.overallPriorAnalyses,
                         technicalPriorAnalyses: history.technicalPriorAnalyses,
                         marketEvents: history.marketEvents,
+                        freshMarketEvents: history.freshMarketEvents,
                         cacheOnly,
                     },
                 })) as Outcome;

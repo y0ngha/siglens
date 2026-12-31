@@ -999,6 +999,24 @@ function buildAnalysisPrompt(
 11. 분석 요청 및 JSON 응답 형식 지시
 ```
 
+### siglens가 넘기는 맥락 입력
+
+기술적 분석을 만드는 경로(차트 탭 스트림, AI 에이전트, 공개 API, 프리웜)는 `loadTechnicalPromptInputs`(`src/entities/analysis/server/technicalPromptInputs.ts`)로 같은 입력을 읽는다. 종합 분석의 기술 축도 같은 이벤트 조회와 같은 상품 종류 로더를 쓴다. 읽지 못한 입력은 넘기지 않고, 분석은 계속한다.
+
+| core 옵션 | 내용 | 캐시 키 |
+|---|---|---|
+| `priorAnalyses` | 지난 기술적 분석 | 들어간다 |
+| `marketEvents` | 지금 캐시 창이 시작되기 전에 발행되고 분류된 high·medium 영향 기사(분류와 원제목 한 줄) | 들어간다(제목은 제외) |
+| `freshMarketEvents` | 그 뒤에 발행됐거나 분류된 기사. 장중 기사와 주말, 휴장일 기사가 여기 든다 | 들어가지 않는다 |
+| `earningsDates` | 회사의 지난 실적 발표일과 예정일. 펀드와 코인에는 넘기지 않는다 | 들어가지 않는다 |
+| `instrument` | 상품 종류와 배수, 추종 대상. 표시 이름으로 판별하고(`resolveInstrumentProfile`) 이름을 모르면 넘기지 않는다 | 종류(`kind`)만 들어간다 |
+
+`freshMarketEvents`는 분석을 실제로 만드는 요청에만 실린다. 같은 창의 다른 요청은 만들어진 분석을 그대로 받는다. 이 기사들을 `marketEvents`로 옮기면 새 기사마다 분석을 다시 만들게 된다.
+
+분석 캐시를 읽는 쪽(`peekAnalysisCache`)은 만든 쪽과 같은 `instrument.kind`를 `instrumentKind`로 넘겨야 ETF와 코인의 분석을 찾는다.
+
+결과의 `instrumentNotice`가 ETF, 레버리지, 인버스이면 차트 탭의 결론 카드 위에 읽는 법을 한 줄로 알린다.
+
 ### 응답 형식 (JSON)
 
 ```typescript

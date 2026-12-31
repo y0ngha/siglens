@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import type { AnalysisResponse } from '@y0ngha/siglens-core';
+import type { AnalysisResponse, InstrumentNotice } from '@y0ngha/siglens-core';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { buildFallbackAnalysis } from '@/entities/analysis/lib/fallbackAnalysis';
 import { catalogTranslator } from '@/shared/test-utils/catalogTranslator';
@@ -196,7 +196,8 @@ const CARD_NAME = '한눈에 보기';
 
 function renderChart(
     analysis: AnalysisResponse,
-    over: Partial<UseAnalysisResult> = {}
+    over: Partial<UseAnalysisResult> = {},
+    fallbackInstrumentNotice?: InstrumentNotice | null
 ) {
     baseAnalysis.mockReturnValue(analysisReturn(analysis, over));
     render(
@@ -205,6 +206,7 @@ function renderChart(
             initialAnalysis={analysis}
             initialAnalysisFailed={analysis === FALLBACK_ANALYSIS}
             panelEndSlot={SLOT}
+            fallbackInstrumentNotice={fallbackInstrumentNotice}
         />
     );
 }
@@ -222,6 +224,62 @@ describe('ChartContent 결론 카드 배치', () => {
         vi.clearAllMocks();
         displayState.displayAnalyzing = false;
         derivedState.hasLevels = true;
+    });
+
+    describe('상품 안내 줄', () => {
+        const ETF = koMessage('widgets.analysis.instrumentNotice.etf');
+        const LEVERAGED = koMessage(
+            'widgets.analysis.instrumentNotice.leveraged'
+        );
+
+        it('결과의 안내를 결론 카드 위에 보이고, 페이지 값보다 앞선다', () => {
+            renderChart(
+                { ...REAL, instrumentNotice: 'inverse_etf' },
+                {},
+                'etf'
+            );
+
+            const line = screen.getByText(LEVERAGED);
+            const card = screen.getByRole('region', { name: CARD_NAME });
+            expect(precedes(line, card)).toBe(true);
+            expect(card.contains(line)).toBe(false);
+            expect(screen.queryByText(ETF)).toBeNull();
+        });
+
+        it('필드가 없는 옛 결과는 페이지가 정한 안내를 보인다', () => {
+            renderChart(REAL, {}, 'etf');
+            expect(screen.getByText(ETF)).toBeInTheDocument();
+        });
+
+        it('결과가 안내 없음(null)이라고 하면 페이지 값이 있어도 보이지 않는다', () => {
+            renderChart({ ...REAL, instrumentNotice: null }, {}, 'etf');
+            expect(screen.queryByText(ETF)).toBeNull();
+        });
+
+        it('주식(안내 없음)에는 보이지 않는다', () => {
+            renderChart(REAL);
+            expect(
+                document.querySelector('[data-instrument-notice]')
+            ).toBeNull();
+        });
+
+        it('첫 분석을 기다리는 동안에도 카드 위에 보이고, 카드가 없는 화면에는 없다', () => {
+            renderChart(FALLBACK_ANALYSIS, {}, 'leveraged_etf');
+            expect(screen.queryByText(LEVERAGED)).toBeNull();
+
+            displayState.displayAnalyzing = true;
+            renderChart(
+                FALLBACK_ANALYSIS,
+                { isAnalyzing: true },
+                'leveraged_etf'
+            );
+            expect(
+                precedes(
+                    screen.getByText(LEVERAGED),
+                    screen.getByRole('region', { name: CARD_NAME })
+                )
+            ).toBe(true);
+        });
     });
 
     describe('서사가 있는 분기', () => {

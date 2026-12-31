@@ -81,7 +81,12 @@ function hit(
     };
 }
 
-const VALID = { symbol: 'aapl', locale: 'ko', marketProfile: 'us-equity' };
+const VALID = {
+    symbol: 'aapl',
+    locale: 'ko',
+    marketProfile: 'us-equity',
+    instrumentKind: 'stock',
+};
 
 /** 엿보기 호출에서 tier 인자(여섯째)만 뽑는다. */
 function peekedTiers(): unknown[] {
@@ -121,8 +126,36 @@ describe('peekChartConclusionForCaller', () => {
             undefined,
             undefined,
             'ja',
-            { benchmarkSymbol: benchmarkFor('us-equity', 'AAPL')?.symbol }
+            {
+                benchmarkSymbol: benchmarkFor('us-equity', 'AAPL')?.symbol,
+                instrumentKind: 'stock',
+            }
         );
+    });
+
+    it('페이지가 정한 상품 종류를 캐시 키 입력으로 넘기고, 페이지가 모르면(null) 넘기지 않는다', async () => {
+        mockPeek.mockResolvedValue(hit());
+
+        await peekChartConclusionForCaller({
+            ...VALID,
+            symbol: 'SOXL',
+            instrumentKind: 'leveraged_etf',
+        });
+        await peekChartConclusionForCaller({ ...VALID, instrumentKind: null });
+
+        expect(
+            mockPeek.mock.calls.map(call => [call[0], call[9].instrumentKind])
+        ).toEqual([
+            ['SOXL', 'leveraged_etf'],
+            ['AAPL', undefined],
+        ]);
+    });
+
+    it('모르는 상품 종류면 읽지 않고 null이다', async () => {
+        await expect(
+            peekChartConclusionForCaller({ ...VALID, instrumentKind: 'fund' })
+        ).resolves.toBeNull();
+        expect(mockPeek).not.toHaveBeenCalled();
     });
 
     it('한국 종목은 그 시장의 비교 지수, 코인은 비교 지수 없이 읽는다', async () => {
@@ -132,11 +165,13 @@ describe('peekChartConclusionForCaller', () => {
             symbol: '035720.KQ',
             locale: 'ko',
             marketProfile: 'kr-equity',
+            instrumentKind: null,
         });
         await peekChartConclusionForCaller({
             symbol: 'BTCUSD',
             locale: 'ko',
             marketProfile: 'crypto',
+            instrumentKind: null,
         });
 
         const options = mockPeek.mock.calls.map(call => call[9]);
@@ -161,6 +196,7 @@ describe('peekChartConclusionForCaller', () => {
         expect(mockPeek.mock.calls.map(call => call[9])).toEqual([
             {
                 benchmarkSymbol: 'SPY',
+                instrumentKind: 'stock',
                 marketContext: MARKET_CONTEXT,
                 assetClass: 'equity',
             },
@@ -293,7 +329,7 @@ describe('peekChartConclusionForCaller', () => {
         ['알 수 없는 프로필이다', { ...VALID, marketProfile: 'moon' }],
         [
             '한국 종목 형식인데 한국 프로필이 아니다',
-            { symbol: '005930.KS', locale: 'ko', marketProfile: 'us-equity' },
+            { ...VALID, symbol: '005930.KS' },
         ],
         [
             '한국 종목 형식이 아닌데 한국 프로필이다',

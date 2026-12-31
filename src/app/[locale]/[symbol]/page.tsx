@@ -18,6 +18,8 @@ import { hasFormingBar } from '@/entities/bars/lib/quantizeBars';
 import { getQuantizedBarsStatic } from '@/entities/bars/server/barsStaticCache';
 import { countSkillFiles } from '@/entities/skill/api';
 import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
+import { instrumentNoticeFor } from '@/entities/ticker/lib/instrumentNotice';
+import { resolveInstrumentProfile } from '@/entities/ticker/lib/instrumentProfile';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
 import { resolveKrxTickTableForDisplay } from '@/entities/ticker/server/resolveKrxTickTable';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
@@ -133,6 +135,8 @@ export default async function SymbolPage({ params }: Props) {
         ]);
     const marketProfile = marketProfileOf(assetInfo);
     const { assetClass } = getDescriptor(marketProfile);
+    // 이미 읽은 자산 정보로만 정한다(추가 I/O 없음). 분석을 쓰는 쪽(`loadInstrumentProfile`)과 같은 캐시 엔트리다.
+    const instrument = resolveInstrumentProfile(ticker, assetInfo);
 
     // 분석 peek·호가표·희석 배지는 봉과 독립이라 봉을 기다리기 전에 시작한다 — ISR 캐시가 빈 cold
     // render(배포마다 캐시 prefix가 바뀌어 롱테일은 사실상 매 크롤이 cold다)에서 TTFB에 직렬로 더해지지
@@ -147,7 +151,8 @@ export default async function SymbolPage({ params }: Props) {
         assetInfo.fmpSymbol,
         DEEPSEEK_V4_1_FLASH_MODEL,
         locale,
-        benchmarkFor(marketProfile, ticker)?.symbol
+        benchmarkFor(marketProfile, ticker)?.symbol,
+        instrument?.kind
     )
         .catch((error: unknown) => {
             console.error(
@@ -294,6 +299,9 @@ export default async function SymbolPage({ params }: Props) {
                                 // 위 재시도를 조용히 보낸다(`useAnalysis`의 `hasCachedSeed`). 폴백 seed는 거짓이다.
                                 hasCachedSeed={cachedAnalysis !== null}
                                 isPastSeed={cachedAnalysis !== null && isPast}
+                                fallbackInstrumentNotice={instrumentNoticeFor(
+                                    instrument
+                                )}
                                 indicatorCount={skillCounts.indicators}
                                 skillCount={chartSkillTotal(skillCounts)}
                                 marketProfile={marketProfile}

@@ -27,9 +27,12 @@ function setup() {
     const wrapper = ({ children }: { children: ReactNode }) => (
         <QueryClientProvider client={client}>{children}</QueryClientProvider>
     );
-    const hook = renderHook(() => useChartConclusionPeek('AAPL', 'us-equity'), {
-        wrapper,
-    });
+    const hook = renderHook(
+        () => useChartConclusionPeek('AAPL', 'us-equity', 'etf'),
+        {
+            wrapper,
+        }
+    );
     return { client, ...hook };
 }
 
@@ -59,7 +62,12 @@ describe('useChartConclusionPeek', () => {
             expect(result.current).toEqual({ status: 'ready', peek: PEEK })
         );
         expect(fetchPeek).toHaveBeenCalledWith(
-            { symbol: 'AAPL', locale: 'ko', marketProfile: 'us-equity' },
+            {
+                symbol: 'AAPL',
+                locale: 'ko',
+                marketProfile: 'us-equity',
+                instrumentKind: 'etf',
+            },
             expect.any(AbortSignal)
         );
     });
@@ -103,7 +111,7 @@ describe('useChartConclusionPeek', () => {
         first.unmount();
         fetchPeek.mockResolvedValue(PEEK);
         const { result, unmount } = renderHook(
-            () => useChartConclusionPeek('AAPL', 'us-equity'),
+            () => useChartConclusionPeek('AAPL', 'us-equity', 'etf'),
             {
                 wrapper: ({ children }: { children: ReactNode }) => (
                     <QueryClientProvider client={first.client}>
@@ -118,7 +126,7 @@ describe('useChartConclusionPeek', () => {
         expect(fetchPeek).toHaveBeenCalledTimes(2);
         unmount();
 
-        renderHook(() => useChartConclusionPeek('AAPL', 'us-equity'), {
+        renderHook(() => useChartConclusionPeek('AAPL', 'us-equity', 'etf'), {
             wrapper: ({ children }: { children: ReactNode }) => (
                 <QueryClientProvider client={first.client}>
                     {children}

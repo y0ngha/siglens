@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import type { InstrumentKind } from '@y0ngha/siglens-core';
 import type { ChartConclusionPeek } from '@/entities/analysis/lib/chartConclusionPeek';
 import { useUserTier } from '@/features/symbol-model/hooks/useUserTier';
 import type { MarketProfileId } from '@/shared/config/marketProfile/types';
@@ -29,14 +30,18 @@ const NONE: ChartConclusionPeekState = { status: 'none' };
  */
 export function useChartConclusionPeek(
     symbol: string,
-    marketProfile: MarketProfileId
+    marketProfile: MarketProfileId,
+    instrumentKind: InstrumentKind | undefined
 ): ChartConclusionPeekState {
     const locale = useCurrentLocale();
     const { tier, isLoading: isTierLoading } = useUserTier();
     const query = useQuery({
         queryKey: QUERY_KEYS.chartConclusionPeek(symbol, locale, tier),
         queryFn: ({ signal }) =>
-            fetchChartConclusionPeek({ symbol, locale, marketProfile }, signal),
+            fetchChartConclusionPeek(
+                { symbol, locale, marketProfile, instrumentKind },
+                signal
+            ),
         enabled: !isTierLoading,
         retry: false,
         refetchOnWindowFocus: false,
