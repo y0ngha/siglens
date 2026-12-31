@@ -26,7 +26,13 @@ import { shouldCacheEconomySnapshot } from '@/entities/economy/lib/economyComple
 import type { CalendarCountry } from '@/entities/economy/model';
 import { resolveBriefingMarketContext } from '@/entities/market-expectations/api/resolveBriefingMarketContext';
 import { ingestMarketNewsCategory } from '@/entities/market-news/api/ingestMarketNewsCategory';
-import { writeLatestMarketNewsDigest } from '@/entities/market-news/api/marketNewsDigestCooldown';
+import {
+    keepsMarketNewsDigestSlot,
+    readLatestMarketNewsDigest,
+    releaseMarketNewsDigestSlot,
+    tryAcquireMarketNewsDigestSlot,
+    writeLatestMarketNewsDigest,
+} from '@/entities/market-news/api/marketNewsDigestCooldown';
 import { marketNewsDigestCacheTag } from '@/entities/market-news/api/marketNewsDigestStaticCache';
 import {
     isCronIngestedRecently,
@@ -41,6 +47,7 @@ import {
     selectDigestNews,
     toCoreFeedCategory,
 } from '@/entities/market-news/lib/digestInput';
+import { hasDigestBody } from '@/entities/market-news/lib/hasDigestBody';
 import {
     DEFAULT_DIGEST_MODEL_ID,
     DIGEST_REASONING,
@@ -186,12 +193,18 @@ type HubOutcome =
     | 'noData'
     | 'keyMismatch'
     /**
-     * 쿨다운 중이라 굽지 않았다(시장 브리핑). `alreadyFresh`와 갈라 세는 이유: 그쪽은
+     * 쿨다운 중이라 굽지 않았다(시장 브리핑·뉴스 다이제스트). `alreadyFresh`와 갈라 세는 이유: 그쪽은
      * "값이 있음을 확인했다"는 뜻이라 SSR miss 표시를 소비하고 태그를 턴다. 쿨다운
      * 중에는 값이 있는지 **모른다** — 거기서 털면 페이지가 다시 `null`로 렌더되며
-     * 표시를 새로 세우고, 다음 tick이 또 터는 tick당 ISR 쓰기 루프가 된다.
+     * 표시를 새로 세우고, 다음 tick이 또 터는 tick당 ISR 쓰기 루프가 된다. 페이지가 물러날 저장된 본문이
+     * 있음을 확인한 경우(`hasSavedBody`)만 예외다.
      */
-    | 'cooldown';
+    | 'cooldown'
+    /**
+     * core 캐시에 본문이 빈 다이제스트(깨진 모델 응답)가 들어 있다. 기사 구성이 바뀌어 새 키가 될 때까지 다시
+     * 만들지 않는다 — 같은 입력을 tick마다 다시 태우지 않게. 쿨다운과 달리 고장 신호라 따로 센다.
+     */
+    | 'emptyBody';
 
 /**
  * `HubTarget.run`의 반환. `stampChanged`는 이번에 확인한 본문이 **이전 확인과 달라졌는가**
@@ -201,6 +214,11 @@ type HubOutcome =
 interface HubRunResult {
     readonly outcome: HubOutcome;
     readonly stampChanged: boolean;
+    /**
+     * 새로 만들지 않았지만(`cooldown`·`emptyBody`) 페이지가 물러날 저장된 본문이 있다. 러너는 `alreadyFresh`와 같이
+     * 다룬다: 처음 보는 본문이거나 비어 있는 채로 렌더된 페이지가 있으면 태그를 턴다.
+     */
+    readonly hasSavedBody?: boolean;
 }
 
 function runResult(outcome: HubOutcome, stampChanged = false): HubRunResult {
@@ -218,20 +236,22 @@ export interface HubPrewarmResult {
     readonly keyMismatch: number;
     readonly failed: number;
     readonly skippedByDeadline: number;
-    /** 쿨다운으로 굽지 않은 수(시장 브리핑). */
+    /** 쿨다운으로 굽지 않은 수(시장 브리핑·뉴스 다이제스트). */
     readonly skippedByCooldown: number;
+    /** core 캐시의 다이제스트 본문이 비어 있던 수 — 깨진 모델 응답 신호. */
+    readonly emptyBody: number;
     /**
      * 이번에 **새로 구운**(`generated`) 허브의 공개 URL(절대 URL).
      *
-     * IndexNow 제출용이다(`indexNowSubmission.ts`). `alreadyFresh`·`keyMismatch`·
-     * `cooldown`은 싣지 않는다 — 검색엔진에 "바뀌었다"고 알릴 근거가 없고, 같은 URL을
+     * IndexNow 제출용이다(`indexNowSubmission.ts`). 이 목록에는 `alreadyFresh`·`keyMismatch`·
+     * `cooldown`·`emptyBody`를 싣지 않는다(본문이 바뀐 허브는 아래 `changedUrls`) — 검색엔진에 "바뀌었다"고 알릴 근거가 없고, 같은 URL을
      * tick마다 다시 보내면 제출 한도만 쓴다. 이 목록은 정적 sitemap과 대조해 걸러진 뒤에
      * 제출되므로 여기서는 sitemap 판정을 반복하지 않는다.
      */
     readonly generatedUrls: readonly string[];
     /**
-     * 본문이 바뀐 것으로 확인됐지만 **새로 굽지는 않은**(`alreadyFresh` + 스탬프 변경) 허브의
-     * 공개 URL. `generatedUrls`와 겹치지 않는다. 크론이 태그를 털었으므로(스탬프 변경 시)
+     * 본문이 바뀐 것으로 확인됐지만 **새로 굽지는 않은** 허브의 공개 URL: `alreadyFresh` + 스탬프 변경, 그리고
+     * `cooldown`·`emptyBody`인데 저장된 다이제스트의 스탬프가 새로 찍힌 경우(`savedDigestResult`). `generatedUrls`와 겹치지 않는다. 크론이 태그를 털었으므로(스탬프 변경 시)
      * IndexNow 지연은 `generatedUrls`와 같다(`indexNowDelays`).
      */
     readonly changedUrls: readonly string[];
@@ -263,7 +283,8 @@ interface HubTarget {
  * `generated`·`alreadyFresh` 둘 다에서 부른다: 본문이 바뀐 순간만 시각이 갱신되므로
  * (같은 해시면 no-op) 확인할 때마다 불러도 비용은 Redis GET 한 번이다. 이미 캐시에 있던
  * 본문도 스탬프가 없으면 이 호출이 처음 시각을 찍는다 — 배포 직후 첫 tick에 항목이 생긴다.
- * `cooldown`·`noData`·`keyMismatch`에서는 확인된 본문이 없으므로 부르지 않는다.
+ * `noData`·`keyMismatch`에서는 확인된 본문이 없으므로 부르지 않는다. `cooldown`·`emptyBody`에서는 저장된 다이제스트를
+ * 읽은 경우에만 그 본문으로 부른다(`savedDigestResult`).
  */
 function stampBody(
     surface: string,
@@ -271,6 +292,28 @@ function stampBody(
     now: () => number
 ): Promise<boolean> {
     return recordHubContentStamp(surface, body, new Date(now()));
+}
+
+/**
+ * 지금 구성으로는 만들지 않는 다이제스트의 결과. 저장된 마지막 생성본이 있으면 그 본문도 스탬프를 남긴다 — 방문자가
+ * 만든 뒤 기사 구성이 바뀌면 크론은 그 글을 캐시에서 보지 못하는데, RSS는 스탬프가 있는 본문만 항목으로 싣는다.
+ */
+async function savedDigestResult(
+    outcome: 'cooldown' | 'emptyBody',
+    category: NewsFeedCategoryId,
+    now: () => number
+): Promise<HubRunResult> {
+    const latest = await readLatestMarketNewsDigest(category, DEFAULT_LOCALE);
+    if (latest === null) return runResult(outcome);
+    return {
+        outcome,
+        stampChanged: await stampBody(
+            rssNewsSurface(category),
+            latest.digest,
+            now
+        ),
+        hasSavedBody: true,
+    };
 }
 
 function marketBriefingTargets(now: () => number): HubTarget[] {
@@ -641,11 +684,24 @@ function newsDigestTargets(now: () => number): HubTarget[] {
                 const peek = () => peekMarketNewsDigestCache(options);
                 const stampSurface = rssNewsSurface(category);
                 const cached = await peek();
+                if (cached !== null && !hasDigestBody(cached)) {
+                    return savedDigestResult('emptyBody', category, now);
+                }
                 if (cached !== null) {
                     return runResult(
                         'alreadyFresh',
                         await stampBody(stampSurface, cached, now)
                     );
+                }
+                // 생성 슬롯은 방문자 경로(`submitMarketNewsDigestAction`)와 공유한다. 근거와 순서(생성 전에
+                // 잡고, 생성이 실패하거나 일어나지 않았을 때만 돌려준다)는 위 시장 브리핑과 같다.
+                if (
+                    !(await tryAcquireMarketNewsDigestSlot(
+                        category,
+                        DEFAULT_LOCALE
+                    ))
+                ) {
+                    return savedDigestResult('cooldown', category, now);
                 }
                 // 프로바이더 폴백은 **키 성분이 아니다.** 이 레포의 모든 프리웜·
                 // 백필 호출부가 켜 두는 값이고, core JSDoc도 "SEO prewarm"을 그
@@ -654,18 +710,32 @@ function newsDigestTargets(now: () => number): HubTarget[] {
                 const generated = await runMarketNewsDigest({
                     ...options,
                     providerFallback: PREWARM_PROVIDER_FALLBACK,
+                }).catch(async (error: unknown) => {
+                    await releaseMarketNewsDigestSlot(category, DEFAULT_LOCALE);
+                    throw error;
                 });
+                if (!keepsMarketNewsDigestSlot(generated.status)) {
+                    await releaseMarketNewsDigestSlot(category, DEFAULT_LOCALE);
+                }
                 // 방문자 생성 슬롯(`marketNewsDigestCooldown`)에 막힌 방문자가 받을
                 // 마지막 생성본. 되읽기와 무관하게 손에 있는 값이다.
                 if (generated.status === 'done') {
+                    if (!hasDigestBody(generated.result)) {
+                        // 생성 실패와 같이 다룬다 — 빈 글을 남기지 않고 슬롯을 돌려준다.
+                        await releaseMarketNewsDigestSlot(
+                            category,
+                            DEFAULT_LOCALE
+                        );
+                        throw new Error(`digest has no body: ${category}`);
+                    }
                     await writeLatestMarketNewsDigest(
                         category,
                         DEFAULT_LOCALE,
                         generated.result
                     );
                 }
-                // 다이제스트는 seed를 두지 않는다 — 입력이 DB 행 목록이라 분 단위로
-                // 안 움직이고, 정적 peek이 같은 쿼리로 입력을 다시 만들어 키가 맞는다.
+                // 다이제스트는 seed를 따로 두지 않는다 — 정적 peek이 같은 쿼리로 입력을 다시 만들어
+                // 키가 맞고, 그사이 기사 구성이 바뀌었으면 위의 마지막 생성본으로 물러난다.
                 const readBack = await readBackWithRetry(peek);
                 if (readBack === null) return runResult('keyMismatch');
                 return runResult(
@@ -708,6 +778,7 @@ export async function runHubPrewarm(
     let failed = 0;
     let skippedByDeadline = 0;
     let skippedByCooldown = 0;
+    let emptyBody = 0;
     let generatedUrls: readonly string[] = [];
     let changedUrls: readonly string[] = [];
 
@@ -741,7 +812,7 @@ export async function runHubPrewarm(
         try {
             // 개별 호출을 상한으로 감싼다 — 단계 마감은 대상 **사이**에서만 보므로
             // 한 건이 멎으면 아무것도 못 막는다(`HUB_UNIT_TIMEOUT_MS` 주석).
-            const { outcome, stampChanged } = await Promise.race([
+            const { outcome, stampChanged, hasSavedBody } = await Promise.race([
                 target.run(),
                 sleep(HUB_UNIT_TIMEOUT_MS).then<never>(() => {
                     throw new Error(
@@ -750,9 +821,22 @@ export async function runHubPrewarm(
                 }),
             ]);
 
-            if (outcome === 'cooldown') {
-                // 값이 있는지 확인하지 않았다 — 표시도 태그도 건드리지 않는다.
-                skippedByCooldown += 1;
+            if (outcome === 'cooldown') skippedByCooldown += 1;
+            if (outcome === 'emptyBody') {
+                emptyBody += 1;
+                console.error(
+                    `[hub-prewarm] cached digest has no body: ${target.label}`
+                );
+            }
+            if (outcome === 'cooldown' || outcome === 'emptyBody') {
+                // 저장된 본문이 없으면 값이 있는지 확인하지 않은 것이다 — 표시도 태그도 건드리지 않는다.
+                if (hasSavedBody !== true) continue;
+                // 있으면 `alreadyFresh`와 같다: 처음 보는 본문이거나 빈 채로 렌더된 적이 있을 때만 턴다.
+                const wasRenderedEmpty = await consumeSsrMiss(target.tag);
+                if (stampChanged) recordChanged(target);
+                if (stampChanged || wasRenderedEmpty) {
+                    revalidateTag(target.tag, 'max');
+                }
                 continue;
             }
             if (target.selfInvalidating === true) {
@@ -825,6 +909,7 @@ export async function runHubPrewarm(
         failed,
         skippedByDeadline,
         skippedByCooldown,
+        emptyBody,
         generatedUrls,
         // 같은 tick에 다른 대상이 같은 페이지를 새로 구웠다면 그쪽이 이긴다.
         changedUrls: changedUrls.filter(url => !generatedUrlSet.has(url)),

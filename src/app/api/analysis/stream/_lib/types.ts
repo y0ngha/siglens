@@ -44,6 +44,12 @@ export interface TechnicalParams {
      * 지금과 같은 동작이라 클라이언트가 이 값을 속여도 새 비용 경로가 생기지 않는다.
      */
     cacheOnly?: boolean;
+    /**
+     * 쉬운 글(평이화)도 저장된 것만 읽고 없으면 만들지 않는다. 봇 요청에 라우트가 켠다(`toCacheOnlyBody`).
+     * `cacheOnly`와 따로 두는 이유: 사람의 캐시 전용 요청(큐레이션 밖 종목의 첫 화면)은 캐시 적중이면 쉬운 글까지
+     * 만들어 준다. 클라이언트가 이 값을 켜도 생성이 줄기만 한다.
+     */
+    storedPlainOnly?: boolean;
 }
 
 /** `technical` 이외 종류의 `params`. 종류마다 모양이 달라 위임받은 액션이 검증한다. */

@@ -6,6 +6,7 @@ const {
     listUnanalyzedAnnounced,
     attachEventAnalysis,
     isE2E,
+    headers,
 } = vi.hoisted(() => ({
     revalidateTag: vi.fn(),
     isAnalysisRecentlyRun: vi.fn(),
@@ -14,9 +15,11 @@ const {
     listUnanalyzedAnnounced: vi.fn(),
     attachEventAnalysis: vi.fn(),
     isE2E: vi.fn(() => false),
+    headers: vi.fn(async () => new Headers()),
 }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('next/headers', () => ({ headers }));
 vi.mock('next/cache', () => ({ revalidateTag }));
 vi.mock('@/entities/economy/api/calendarAnalysisRefreshFlag', () => ({
     isAnalysisRecentlyRun,
@@ -103,6 +106,21 @@ describe('ensureEconomicEventsAnalyzedAction', () => {
         await ensureEconomicEventsAnalyzedAction();
         expect(runEconomicEventAnalysis).not.toHaveBeenCalled();
         expect(revalidateTag).not.toHaveBeenCalled();
+    });
+
+    it('봇 요청은 분석도 하지 않고, 사람 방문을 막는 실행 플래그도 세우지 않는다', async () => {
+        // `isBot`은 목하지 않는다 — 진짜 판정기에 Googlebot UA를 넘긴다.
+        headers.mockResolvedValueOnce(
+            new Headers({
+                'user-agent':
+                    'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+            })
+        );
+
+        await ensureEconomicEventsAnalyzedAction();
+
+        expect(runEconomicEventAnalysis).not.toHaveBeenCalled();
+        expect(markAnalysisRun).not.toHaveBeenCalled();
     });
 
     it('analyzes Medium+ announced unanalyzed events and revalidates on change (cached path)', async () => {

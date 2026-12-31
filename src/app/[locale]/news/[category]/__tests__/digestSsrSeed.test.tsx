@@ -108,28 +108,37 @@ describe('/news/[category] 페이지의 다이제스트 SSR 시드는', () => {
         mockPeekMarketNewsDigestStatic.mockReset();
     });
 
-    it('(Happy) peek 히트 시 prerender된 HTML에 다이제스트 본문이 그대로 실린다', async () => {
-        mockPeekMarketNewsDigestStatic.mockResolvedValue(DIGEST_FIXTURE);
+    it.each([false, true])(
+        '(Happy) peek이 값을 주면(fallback=%s) prerender된 HTML에 다이제스트 본문이 그대로 실린다',
+        async fallback => {
+            mockPeekMarketNewsDigestStatic.mockResolvedValue({
+                digest: DIGEST_FIXTURE,
+                fallback,
+            });
 
-        render(
-            await CategoryNewsPage({
-                params: Promise.resolve({ locale: 'ko', category: 'crypto' }),
-            }),
-            { wrapper: makeQueryWrapper() }
-        );
+            render(
+                await CategoryNewsPage({
+                    params: Promise.resolve({
+                        locale: 'ko',
+                        category: 'crypto',
+                    }),
+                }),
+                { wrapper: makeQueryWrapper() }
+            );
 
-        // 실제 위젯(mock 아님)이 SSR 시드를 즉시 렌더한다 — 스켈레톤이 아니다.
-        expect(
-            screen.getByText('SSR 시드로 노출되는 다이제스트 서술입니다.')
-        ).toBeInTheDocument();
-        expect(screen.getByText('시드 이벤트 하나')).toBeInTheDocument();
-        // 스켈레톤(로딩) 문구가 없어야 한다 — seed가 스켈레톤을 대체했다.
-        expect(
-            screen.queryByText(
-                koMessage('widgets.market-news.MarketNewsDigest.676ec8')
-            )
-        ).not.toBeInTheDocument();
-    });
+            // 실제 위젯(mock 아님)이 SSR 시드를 즉시 렌더한다 — 스켈레톤이 아니다.
+            expect(
+                screen.getByText('SSR 시드로 노출되는 다이제스트 서술입니다.')
+            ).toBeInTheDocument();
+            expect(screen.getByText('시드 이벤트 하나')).toBeInTheDocument();
+            // 스켈레톤(로딩) 문구가 없어야 한다 — seed가 스켈레톤을 대체했다.
+            expect(
+                screen.queryByText(
+                    koMessage('widgets.market-news.MarketNewsDigest.676ec8')
+                )
+            ).not.toBeInTheDocument();
+        }
+    );
 
     it('(Worst) peek 미스(null) 시 스켈레톤(로딩) 상태로 떨어진다', async () => {
         mockPeekMarketNewsDigestStatic.mockResolvedValue(null);

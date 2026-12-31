@@ -25,11 +25,8 @@ export async function fetchCategoryDigestLines(
     return Promise.all(
         categories.map(async category => {
             try {
-                const digest = await peekMarketNewsDigestStatic(
-                    category,
-                    locale
-                );
-                return firstSentence(digest?.currentDriverKo);
+                const seed = await peekMarketNewsDigestStatic(category, locale);
+                return firstSentence(seed?.digest.currentDriverKo);
             } catch (error) {
                 // 다이제스트는 부가 정보다 — 실패가 허브를 깨뜨리지 않는다. 지금은
                 // `peekMarketNewsDigestStatic`이 내부에서 에러를 `null`로 수렴시키지만, 경계가

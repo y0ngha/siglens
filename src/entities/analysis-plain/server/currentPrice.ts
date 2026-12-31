@@ -4,6 +4,7 @@ import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarket
 import { quoteWithTimeout } from '@/shared/api/market/quoteTimeout';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
 import { profileIdForSymbol } from '@/shared/config/marketProfile/registry';
+import { readAnalyzedAt, readBarTime } from '../lib/analysisAsOf';
 import { collectNumbers } from '../lib/collectFacts';
 import { buildDataAsOfLabel, buildPriceAsOf } from '../lib/priceAsOf';
 
@@ -54,23 +55,6 @@ export async function resolveCurrentPrice(
     } catch {
         return undefined;
     }
-}
-
-/**
- * 분석 payload가 스스로 밝힌 마지막 봉 시각(core `dataAsOf.barTime`, 초). 없거나 모양이 다르면 `undefined`.
- * 옛 캐시 항목에는 필드가 없다 — 선택 필드로 읽는다.
- */
-function readBarTime(analysis: unknown): unknown {
-    if (typeof analysis !== 'object' || analysis === null) return undefined;
-    const dataAsOf = (analysis as { dataAsOf?: unknown }).dataAsOf;
-    if (typeof dataAsOf !== 'object' || dataAsOf === null) return undefined;
-    return (dataAsOf as { barTime?: unknown }).barTime;
-}
-
-/** 분석을 만든 시각(core `analyzedAt`, ISO 문자열). 없으면 `undefined`. */
-export function readAnalyzedAt(analysis: unknown): unknown {
-    if (typeof analysis !== 'object' || analysis === null) return undefined;
-    return (analysis as { analyzedAt?: unknown }).analyzedAt;
 }
 
 /**

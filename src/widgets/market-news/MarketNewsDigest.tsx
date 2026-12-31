@@ -1,10 +1,10 @@
 'use client';
 
-import type { NewsAnalysisResponse } from '@y0ngha/siglens-core';
 /**
  * 카테고리 AI 다이제스트 — 훅이 돌려준 상태를 로딩·오류·결과 화면으로 나눠 그린다.
  */
 import type { NewsFeedCategoryId } from '@/entities/market-news/lib/categoryConfig';
+import type { MarketNewsDigestSeed } from '@/entities/market-news/model';
 import { AnalysisFeedback } from '@/features/ai-feedback/ui/AnalysisFeedback';
 import { useMarketNewsDigest } from './hooks/useMarketNewsDigest';
 import { DigestErrorView } from './ui/digest/DigestErrorView';
@@ -20,9 +20,9 @@ export interface MarketNewsDigestProps {
     hasEnrichedNews: boolean;
     /**
      * SSR이 읽은 캐시된 다이제스트(`peekMarketNewsDigestStatic`), 미스면 `null`. 있으면 스켈레톤
-     * 없이 SSR HTML에 바로 그려지고 쿼리의 초기 데이터가 되어 요청도 보내지 않는다.
+     * 없이 SSR HTML에 바로 그려진다. 정상 적중이면 요청도 보내지 않고, 마지막 생성본(`fallback`)이면 새 글을 요청한다.
      */
-    peekSeed?: NewsAnalysisResponse | null;
+    peekSeed?: MarketNewsDigestSeed | null;
 }
 
 /**

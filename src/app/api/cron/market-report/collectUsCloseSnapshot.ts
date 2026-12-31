@@ -28,6 +28,7 @@ import {
     outletOfArticle,
 } from '@/entities/market-issue/lib/normalizeOutlet';
 import type { MarketIssueRecord } from '@/entities/market-issue/model';
+import type { LatestMarketNewsDigest } from '@/entities/market-news/api/marketNewsDigestCooldown';
 import type { MarketNewsRow } from '@/entities/market-news/model';
 import type { LatestMarketBriefing } from '@/entities/market-summary/api/latestMarketBriefing';
 import {
@@ -101,7 +102,10 @@ export interface CollectDeps {
     ): Promise<Record<string, string>>;
     loadNextSessionCalendar(date: string): Promise<NextSessionCalendar>;
     readBriefing(): Promise<LatestMarketBriefing | null>;
-    readDigest(): Promise<NewsAnalysisResponse | null>;
+    /** 마지막으로 만든 일반 뉴스 다이제스트와 생성 시각. */
+    readDigest(): Promise<LatestMarketNewsDigest | null>;
+    /** 다이제스트를 한 시간 생성 슬롯과 무관하게 지금 한 번 새로 만든다. 만들 기사가 없거나 본문이 비면 `null`이다. */
+    regenerateDigest(): Promise<LatestMarketNewsDigest | null>;
     listGeneralNews(): Promise<MarketNewsRow[]>;
     /**
      * 한국어 네이버 뉴스(`__NEWS_KR__`). 발언 요지 후보에만 더한다 — 미국 연준 의장·대통령 발언도 한국 매체 기사로 나온다. 글의
@@ -229,6 +233,22 @@ export async function optional<T>(
         );
         return { value: fallback, missing: [label] };
     }
+}
+
+/**
+ * 마감 뒤에 만든 다이제스트. 마감 전 글은 그날 장을 설명하지 못하므로(브리핑과 같은 규칙) 쓰지 않고 한 번 새로 만든다 —
+ * 생성 슬롯이 한 시간이라 저장된 글이 마감 전 것일 수 있다. 새로 만든 글은 마지막 생성본으로 저장돼 다음 tick은 그것을 읽는다.
+ */
+async function readAfterCloseDigest(
+    deps: Pick<CollectDeps, 'readDigest' | 'regenerateDigest'>,
+    closeAtMs: number
+): Promise<NewsAnalysisResponse | null> {
+    const saved = await deps.readDigest();
+    if (saved !== null && Date.parse(saved.generatedAt) >= closeAtMs) {
+        return saved.digest;
+    }
+    const fresh = await deps.regenerateDigest();
+    return fresh?.digest ?? null;
 }
 
 /**
@@ -474,7 +494,7 @@ export async function collectUsCloseSnapshot(
             deps.readBriefing()
         ),
         optional<NewsAnalysisResponse | null>('digest', null, () =>
-            deps.readDigest()
+            readAfterCloseDigest(deps, input.closeAtMs)
         ),
         optional<MarketNewsRow[]>('news', [], () => deps.listGeneralNews()),
         optional<ExpectationsDisplay | null>('expectations', null, () =>

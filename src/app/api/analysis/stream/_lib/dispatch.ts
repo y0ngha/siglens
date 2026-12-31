@@ -74,11 +74,12 @@ const DISPATCH: Record<
             quota.cacheOnly
         ),
 
-    marketNewsDigest: (params, signal, locale) =>
+    marketNewsDigest: (params, signal, locale, quota) =>
         submitMarketNewsDigestAction(
             params.category as NewsFeedCategoryId,
             locale,
-            signal
+            signal,
+            quota.cacheOnly
         ),
 
     options: (params, signal, locale, quota) =>
@@ -116,13 +117,21 @@ const DISPATCH: Record<
     // scope는 클라이언트가 보낸 문자열이다. 여기서 좁히지 않고 그대로 넘기는 것은 의도된 설계다 —
     // 액션이 `isPageDashboardScopeId`(허브 페이지가 있는 시장만)로 검증하고 그 밖의 값이면 에러를
     // 돌려준다(라우트와 액션 양쪽에 검증을 두면 규칙이 갈린다).
-    briefing: (params, signal) =>
-        submitMarketBriefingAction(params.scope as string, signal),
+    briefing: (params, signal, _locale, quota) =>
+        submitMarketBriefingAction(
+            params.scope as string,
+            signal,
+            quota.cacheOnly
+        ),
 
     // 게이트를 쓰지 않아 사용자 문구를 만들지 않는다 — 로케일이 필요 없다.
     // 시장 기대 맥락은 쓰기(여기)와 읽기(`peekMacroBriefingStatic`)가 같은 값이어야 한다. economy 슬라이스가 직접 풀 수 없어 여기서 넘긴다.
-    macroBriefing: async (_params, signal) =>
-        generateMacroBriefing(signal, await resolveBriefingMarketContext()),
+    macroBriefing: async (_params, signal, _locale, quota) =>
+        generateMacroBriefing(
+            signal,
+            await resolveBriefingMarketContext(),
+            quota.cacheOnly
+        ),
 };
 
 /**
@@ -147,7 +156,8 @@ export function dispatchHandlerFor(
  *
  * 캐시 키가 클라이언트 입력으로 늘어나지 않는다(브리핑 scope·다이제스트 카테고리는 액션이 고정 목록으로
  * 검증하고, 매크로 브리핑은 입력이 없다). 그래서 이 경로로는 공격자가 생성 수를 키울 수 없고, 막으면
- * 정상 방문자의 허브 화면만 비게 된다. 방문자 재생성 빈도 자체는 각 액션의 쿨다운이 담당한다.
+ * 정상 방문자의 허브 화면만 비게 된다. 방문자 재생성 빈도 자체는 각 액션의 쿨다운이 담당한다. 봇 요청은
+ * `cacheOnly`라 저장된 것이 있으면 다시 만들지 않는다.
  */
 export const QUOTA_EXEMPT_TYPES: ReadonlySet<AnalysisType> = new Set([
     'briefing',

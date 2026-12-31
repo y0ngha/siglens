@@ -417,8 +417,13 @@ describe('createKrMarketReportDeps', () => {
     it('다이제스트는 kr 카테고리·한국어로 읽는다', async () => {
         const deps = closeCollectDeps();
 
-        await deps.readDigest();
+        const digest = { currentDriverKo: '반도체 업종 강세' };
+        mocks.readLatestMarketNewsDigest.mockResolvedValue({
+            digest,
+            generatedAt: '2026-12-10T07:00:00.000Z',
+        });
 
+        await expect(deps.readDigest()).resolves.toBe(digest);
         expect(mocks.readLatestMarketNewsDigest).toHaveBeenCalledWith(
             'kr',
             'ko'

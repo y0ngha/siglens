@@ -10,7 +10,7 @@ export type MarketNewsDigestState =
     | { status: 'error'; error: Error; retry: () => void };
 
 interface DigestStateInput {
-    /** 화면에 있는 다이제스트(쿼리 데이터). SSR seed도 쿼리 초기 데이터로 여기에 들어온다. */
+    /** 화면에 있는 다이제스트. 쿼리 데이터(정상 SSR seed는 그 초기 데이터다)이거나, 아직 없으면 마지막 생성본 seed다. */
     result: NewsAnalysisResponse | undefined;
     /** 카드 보강 대기가 실패했을 때의 사용자용 오류. */
     waitError: Error | null;

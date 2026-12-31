@@ -101,9 +101,13 @@ function newsSource(category: NewsFeedCategoryId): RssSource {
         path: newsHubPath(category),
         title: `${config.koLabel} 뉴스 요약`,
         read: async () => {
-            const body: NewsAnalysisResponse | null =
-                await peekMarketNewsDigestStatic(category, DEFAULT_LOCALE);
-            if (body === null) return null;
+            const seed = await peekMarketNewsDigestStatic(
+                category,
+                DEFAULT_LOCALE
+            );
+            if (seed === null) return null;
+            // 마지막 생성본(`fallback`)도 그대로 싣는다 — 이미 피드에 나간 글이라 비우면 항목이 사라졌다 돌아온다.
+            const body: NewsAnalysisResponse = seed.digest;
             // 다이제스트의 도입 문단. 이벤트 목록은 설명에 섞지 않는다.
             return { body, prose: body.currentDriverKo };
         },

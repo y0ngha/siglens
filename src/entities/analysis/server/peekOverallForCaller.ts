@@ -30,7 +30,7 @@ export interface PeekOverallInput {
 /**
  * 종합 탭이 마운트할 때 "저장된 종합 분석이 있는가"를 묻는 엿보기(`GET /api/analysis/overall-peek`가 부른다).
  * core `peekOverallAnalysisCache`로 저장된 분석을 찾고(Redis GET 한 번), 있으면 함께 저장된 쉬운 글을 읽는다
- * (`readStoredPlainText`, DB 읽기 한두 번). 입력 조회(뉴스·옵션·재무·실적)도 생성도 없다. 캐시만 보는 SSE 요청(`cacheOnly`)은 core가 입력
+ * (`readStoredPlainText`, DB 읽기 한 번). 입력 조회(뉴스·옵션·재무·실적)도 생성도 없다. 캐시만 보는 SSE 요청(`cacheOnly`)은 core가 입력
  * 해시를 만들려고 그 입력을 전부 읽으므로 마운트마다 부르기엔 무겁다. 그 경로는 사용자가 누른 뒤에만 쓴다.
  *
  * Server Action이 아니라 GET 라우트로 노출하는 이유: Next는 한 클라이언트의 액션을 한 줄로 처리하는데,

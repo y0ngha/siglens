@@ -569,11 +569,15 @@ export const newsCases: GoldenCase[] = [
                 newsRows(CLOCKS.weekend, 9, true)
             );
             fakes.peekMarketNewsDigestStatic.mockResolvedValue({
-                currentDriverKo:
-                    '금리 인하 기대가 기술주 매수를 이끌고 있습니다.',
-                keyEventsKo: ['반도체 실적 호조', '국채 금리 하락'],
-                upcomingEventsKo: ['다음 주 FOMC 의사록'],
-                overallSentiment: 'bullish',
+                digest: {
+                    currentDriverKo:
+                        '금리 인하 기대가 기술주 매수를 이끌고 있습니다.',
+                    keyEventsKo: ['반도체 실적 호조', '국채 금리 하락'],
+                    upcomingEventsKo: ['다음 주 FOMC 의사록'],
+                    overallSentiment: 'bullish',
+                },
+                fallback: true,
+                generatedAt: '2026-11-21T10:05:00.000Z',
             });
         },
     },

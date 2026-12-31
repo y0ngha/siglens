@@ -1,3 +1,4 @@
+import type { NewsAnalysisResponse } from '@y0ngha/siglens-core';
 import type {
     MarketIssueTopicValue,
     MarketNewsScopeValue,
@@ -31,4 +32,16 @@ export interface MarketNewsClassification {
     scope: MarketNewsScopeValue | null;
     topic: MarketIssueTopicValue | null;
     eventKey: string | null;
+}
+
+/** `/news/[category]`가 SSR로 읽은 다이제스트(`peekMarketNewsDigestStatic`). */
+export interface MarketNewsDigestSeed {
+    readonly digest: NewsAnalysisResponse;
+    /**
+     * 지금 기사 구성으로 만든 글이 아니라 마지막 생성본이면 참이다. 화면은 이 글을 먼저 보여 주되 새 글을 요청해야 한다
+     * (`useMarketNewsDigest`).
+     */
+    readonly fallback: boolean;
+    /** 이 글을 만든 시각(ISO). 모르면 `null` — 지어내지 않는다. */
+    readonly generatedAt: string | null;
 }

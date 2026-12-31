@@ -158,17 +158,26 @@ function twiceWeeklyAnchorFor(now: Date): Date {
  * 한 (심볼, 탭)의 갱신 주기.
  *
  * - `session`: 시장 세션 마감마다(기본).
- * - `twice-weekly`: 수/토 앵커마다 — 조회가 거의 없는 심볼의 차트·뉴스 탭용(`runPrewarmBatch`의
- *   `QUIET_CADENCE_TABS`). 슬로 탭과 같은 앵커를 쓰므로 행 나이가 `SNAPSHOT_MAX_AGE_MS`(7일)
- *   절벽에 닿지 않는다(위 (a)).
+ * - `weekly`: 주 1회({@link WEEKLY_REFRESH_AGE_MS}) — 조회가 거의 없는 심볼용(`runPrewarmBatch`의
+ *   `QUIET_CADENCE_TABS`).
  */
-export type PrewarmCadence = 'session' | 'twice-weekly';
+export type PrewarmCadence = 'session' | 'weekly';
 
 /**
- * 두 앵커(수/토 00:00 UTC) 사이의 가장 긴 간격 — 토 → 수. 이 주기로 도는 행의 나이는 정상
- * 운영에서 이 값에 그날 밤 처리 지연을 더한 정도까지 간다(기아 감시 문턱 계산에 쓴다).
+ * `weekly` 주기에서 행이 이 나이를 넘으면 다시 만든다 — 처리를 기다리는 시간까지 더해 대략 주 1회다.
+ *
+ * 왜 줄였나(주 2회 → 주 1회): 보는 사람이 거의 없는 종목의 뉴스 분석을 새로 쓰는 일이 프리웜 뉴스 생성의 대부분인데,
+ * 그 페이지가 색인되는 데 필요한 것은 저장된 본문이지 며칠 새 다시 쓴 본문이 아니다.
+ *
+ * 왜 7일이 아니라 5일인가: `SNAPSHOT_MAX_AGE_MS`(7일)를 넘긴 행은 페이지가 noindex가 되고 사이트맵에서도 빠진다
+ * (위 (a)). 갱신 차례가 된 행은 바로 처리되지 않는다 — 유니버스가 한꺼번에 밀리면 회전이 한 바퀴 도는 데 하루 가까이
+ * 걸리고, 빈 뉴스 결과는 core가 하루 동안 캐시해 그동안 다시 시도해도 같은 값이다. 이틀을 남겨 두면 그중 하나가
+ * 겹쳐도 옛 행이 새 행으로 덮일 때까지 두 게이트를 계속 통과한다.
+ *
+ * 고정 요일 앵커가 아니라 **행의 나이**로 재는 이유도 같다 — 앵커를 쓰면 앵커 직후에 만든 행이 다음 앵커에 이미
+ * 7일이 된다. 나이로 재면 종목마다 차례가 갈려 한 밤에 몰리지도 않는다.
  */
-export const TWICE_WEEKLY_MAX_GAP_MS = 4 * MS_PER_DAY;
+export const WEEKLY_REFRESH_AGE_MS = 5 * MS_PER_DAY;
 
 /**
  * 탭별 신선도 경계. `SLOW_REFRESH_TABS`(fundamental/financials/congress)는 주 2회
@@ -189,8 +198,8 @@ export const TWICE_WEEKLY_MAX_GAP_MS = 4 * MS_PER_DAY;
  * 종전 수준이고 나머지 닷새가 가벼워진다. 수·토에 처리량 경보가 뜬다면 그건 이
  * 변경이 만든 새 천장이 아니라 원래 있던 천장이다.
  *
- * `cadence: 'twice-weekly'`는 탭 종류와 무관하게 같은 앵커를 고른다 — 조회 없는 심볼의
- * technical/news를 슬로 탭처럼 다루는 용도다. 인자를 생략하면 종전 동작 그대로다.
+ * `cadence: 'weekly'`는 느린 탭이 아닌 탭의 경계를 `now - WEEKLY_REFRESH_AGE_MS`로 바꾼다 — 조회 없는 심볼용이다.
+ * 인자를 생략하면 시장 마감 경계다.
  */
 export function snapshotBoundaryFor(
     symbol: string,
@@ -198,8 +207,9 @@ export function snapshotBoundaryFor(
     now: Date,
     cadence: PrewarmCadence = 'session'
 ): Date {
-    return SLOW_REFRESH_TABS.has(tab) || cadence === 'twice-weekly'
-        ? twiceWeeklyAnchorFor(now)
+    if (SLOW_REFRESH_TABS.has(tab)) return twiceWeeklyAnchorFor(now);
+    return cadence === 'weekly'
+        ? new Date(now.getTime() - WEEKLY_REFRESH_AGE_MS)
         : snapshotCloseBoundaryFor(symbol, now);
 }
 

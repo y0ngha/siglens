@@ -22,6 +22,6 @@ export interface PrewarmBatchCounts extends IndexNowCounts {
     fmpBudgetUsed: number;
     /** 이번 실행의 활성 심볼 수(조회 집계 기준). 집계를 못 읽었으면 null = 전부 활성. */
     activeSymbols: number | null;
-    /** 조회가 적어 `QUIET_CADENCE_TABS`가 주 2회 주기로 도는 심볼 수. 집계를 모르면 0. */
+    /** 조회가 적어 `QUIET_CADENCE_TABS`가 주 1회 주기로 도는 심볼 수. 집계를 모르면 0. */
     quietSymbols: number;
 }

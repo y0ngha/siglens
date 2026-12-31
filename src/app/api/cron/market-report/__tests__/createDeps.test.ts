@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
     readFreshCalendar: vi.fn(),
     resolveIndicatorLabels: vi.fn(),
     readLatestMarketNewsDigest: vi.fn(),
+    regenerateMarketNewsDigest: vi.fn(),
     readLatestMarketBriefing: vi.fn(),
     getFreshTreasuryRates: vi.fn(),
     collectUsPreopenSnapshot: vi.fn(),
@@ -68,6 +69,9 @@ vi.mock('@/entities/market-calendar/api/loadNextSessionCalendar', () => ({
 }));
 vi.mock('@/entities/market-news/api/ingestMarketNewsCategory', () => ({
     ingestMarketNewsCategory: mocks.ingestMarketNewsCategory,
+}));
+vi.mock('@/entities/market-news/api/regenerateMarketNewsDigest', () => ({
+    regenerateMarketNewsDigest: mocks.regenerateMarketNewsDigest,
 }));
 vi.mock('@/entities/market-news/api/marketNewsDigestCooldown', () => ({
     readLatestMarketNewsDigest: mocks.readLatestMarketNewsDigest,
@@ -186,6 +190,23 @@ describe('createMarketReportDeps', () => {
         expect(mocks.collectUsCloseSnapshot).toHaveBeenCalledWith(
             COLLECT_INPUT,
             expect.any(Object)
+        );
+    });
+
+    it('다이제스트는 일반 뉴스의 마지막 생성본을 읽고, 새로 만들 때는 상한 신호를 건다', async () => {
+        const deps = collectDeps();
+
+        await deps.readDigest();
+        await deps.regenerateDigest();
+
+        expect(mocks.readLatestMarketNewsDigest).toHaveBeenCalledWith(
+            'general',
+            'ko'
+        );
+        expect(mocks.regenerateMarketNewsDigest).toHaveBeenCalledWith(
+            'general',
+            'ko',
+            expect.any(AbortSignal)
         );
     });
 

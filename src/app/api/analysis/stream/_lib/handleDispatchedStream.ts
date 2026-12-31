@@ -105,7 +105,13 @@ export async function handleDispatchedStream(
         );
         return sseResponse(
             attachModelFallback(
-                withReaderViews(work, locale, type, rawParams.symbol),
+                withReaderViews(
+                    work,
+                    locale,
+                    type,
+                    rawParams.symbol,
+                    rawParams.storedPlainOnly === true
+                ),
                 modelFallback
             ),
             t('generic')

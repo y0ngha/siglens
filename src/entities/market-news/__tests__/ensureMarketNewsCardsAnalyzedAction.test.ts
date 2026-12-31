@@ -66,6 +66,7 @@ vi.mock('../api/getMarketNewsClient', () => ({
 }));
 
 import * as core from '@y0ngha/siglens-core';
+import { headers } from 'next/headers';
 // 2. Static imports — grouped after all vi.mock() calls
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ensureMarketNewsCardsAnalyzedAction } from '../actions/ensureMarketNewsCardsAnalyzedAction';
@@ -268,6 +269,24 @@ describe('ensureMarketNewsCardsAnalyzedAction은', () => {
             'market-news:__NEWS_CRYPTO__',
             'max'
         );
+    });
+
+    it('봇 요청은 적재도 보강도 하지 않고, 사람 방문을 막는 새로고침 플래그도 세우지 않는다', async () => {
+        // `isBot`은 목하지 않는다 — 진짜 판정기에 Googlebot UA를 넘긴다.
+        vi.mocked(headers).mockResolvedValueOnce(
+            new Headers({
+                'user-agent':
+                    'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+            }) as never
+        );
+
+        await ensureMarketNewsCardsAnalyzedAction('crypto');
+
+        expect(
+            getMarketNewsClientModule.getMarketNewsClient
+        ).not.toHaveBeenCalled();
+        expect(core.runNewsCardAnalysis).not.toHaveBeenCalled();
+        expect(flags.markFetched).not.toHaveBeenCalled();
     });
 
     it('refresh 플래그가 세팅돼 있으면(isRecentlyFetched=true) FMP fetch를 건너뛴다', async () => {

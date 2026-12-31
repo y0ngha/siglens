@@ -25,7 +25,7 @@ import {
  *
  * 콜백 안의 호출: `peekBriefingStatic`의 `marketBriefingSeedSurface(scope)`·`peekBriefingCache(...)`,
  * `peekMarketNewsDigestStatic`의 `computeDigestPeek(...)`는 `cacheNonNull`에 넘기는 **콜백 안**에서만 불린다.
- * `return` 모양 핀의 `eagerCalls`가 콜백 밖에서 즉시 평가되는 호출만 따로 고정하므로(그 밖의 호출이 콜백 밖으로
+ * `return` 모양과 `peekMarketNewsDigestStatic`의 `plain` 모양 핀의 `eagerCalls`가 콜백 밖에서 즉시 평가되는 호출만 따로 고정하므로(그 밖의 호출이 콜백 밖으로
  * 나오면 실패한다) 이 호출들이 던져도 `cacheNonNull`의 try/catch가 삼킨다. 그래서 따로 핀을 걸지 않았다.
  *
  * **닫히지 않는 것(남은 목록, TE-63)**: 이 핀이 확인하는 것은 함수 안 호출 **이름 텍스트**의 집합, 멤버 접근
@@ -71,8 +71,15 @@ type PinShape =
           /** catch 안(매개변수 포함) 멤버 접근의 정확한 집합. */
           catchMembers: readonly string[];
       }
-    /** 문장 `statements`개짜리 평범한 본문. `throw`가 없다. */
-    | { kind: 'plain'; statements: number };
+    /**
+     * 문장 `statements`개짜리 평범한 본문. `throw`가 없다. `eagerCalls`를 주면 `return` 모양과 같이 콜백 **밖**에서
+     * 즉시 평가되는 호출 이름의 집합도 고정한다.
+     */
+    | {
+          kind: 'plain';
+          statements: number;
+          eagerCalls?: readonly string[];
+      };
 
 export interface FunctionPin {
     readonly async: boolean;
@@ -430,6 +437,15 @@ function checkShape(fn: AstNode, body: AstNode, pin: FunctionPin): string[] {
                 problems.push(`문장 수가 ${shape.statements}개가 아니다`);
             }
             if (contains(fn, 'ThrowStatement')) problems.push('`throw`가 있다');
+            if (
+                shape.eagerCalls !== undefined &&
+                eagerCallNamesIn(fn).join('\n') !==
+                    [...shape.eagerCalls].sort().join('\n')
+            ) {
+                problems.push(
+                    `즉시 평가되는 호출이 다르다: [${eagerCallNamesIn(fn).join(', ')}]`
+                );
+            }
             break;
         }
     }

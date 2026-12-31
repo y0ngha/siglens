@@ -106,10 +106,14 @@ describe('getNewsTool', () => {
         byCategory.mockResolvedValue([row(1)]);
         bySymbol.mockResolvedValue([row(1)]);
         peekDigest.mockResolvedValue({
-            currentDriverKo: '반도체 수요 회복 기대',
-            keyEventsKo: ['엔비디아 실적 서프라이즈'],
-            upcomingEventsKo: ['FOMC'],
-            overallSentiment: 'positive',
+            digest: {
+                currentDriverKo: '반도체 수요 회복 기대',
+                keyEventsKo: ['엔비디아 실적 서프라이즈'],
+                upcomingEventsKo: ['FOMC'],
+                overallSentiment: 'positive',
+            },
+            fallback: true,
+            generatedAt: '2026-09-20T21:05:00.000Z',
         });
 
         const byCat = (await getNewsTool({ category: 'crypto' }, ctx, rt)) as {
@@ -121,6 +125,8 @@ describe('getNewsTool', () => {
             keyEvents: ['엔비디아 실적 서프라이즈'],
             upcomingEvents: ['FOMC'],
             overallSentiment: 'positive',
+            // 조회 시각(`asOf`)이 아니라 글을 만든 시각이다.
+            generatedAt: '2026-09-20T21:05:00.000Z',
         });
 
         // 다이제스트는 카테고리 단위다 — 심볼 질의에 붙이면 다른 종목 이야기가 섞인다.
@@ -130,6 +136,27 @@ describe('getNewsTool', () => {
         };
         expect(peekDigest).not.toHaveBeenCalled();
         expect(bySym.digest).toBeNull();
+    });
+
+    it('다이제스트를 만든 시각을 모르면 generatedAt은 null이다(조회 시각으로 채우지 않는다)', async () => {
+        byCategory.mockResolvedValue([row(1)]);
+        peekDigest.mockResolvedValue({
+            digest: {
+                currentDriverKo: '흐름',
+                keyEventsKo: [],
+                upcomingEventsKo: [],
+                overallSentiment: 'neutral',
+            },
+            fallback: false,
+            generatedAt: null,
+        });
+
+        await expect(
+            getNewsTool({ category: 'crypto' }, ctx, rt)
+        ).resolves.toMatchObject({
+            asOf: expect.any(String),
+            digest: { driver: '흐름', generatedAt: null },
+        });
     });
 
     // peek 구현은 지금 자체 try/catch로 실패를 삼키지만, 그 계약이 바뀌면

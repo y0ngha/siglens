@@ -202,6 +202,65 @@ describe('submitMarketBriefingAction 함수는', () => {
         });
     });
 
+    /** 캐시 전용(봇 스트림 요청) — 라우트가 `cacheOnly`를 넘긴다. 저장된 것이 있으면 runBriefing을 부르지 않는다. */
+    describe('cacheOnly 요청 시', () => {
+        const readOnly = () =>
+            submitMarketBriefingAction('kr', undefined, true);
+
+        const expectNoGeneration = () => {
+            expect(mockRunBriefing).not.toHaveBeenCalled();
+            expect(mockTryAcquire).not.toHaveBeenCalled();
+        };
+
+        it('캐시 적중이면 그 본문을 시각 없이 돌려준다', async () => {
+            const briefing = { summary: 'cached' } as never;
+            mockPeekBriefingCache.mockResolvedValue(briefing);
+
+            await expect(readOnly()).resolves.toEqual({
+                briefing: { status: 'cached', briefing, generatedAt: '' },
+                scope: 'kr',
+            });
+            expect(mockReadLatest).not.toHaveBeenCalled();
+            expectNoGeneration();
+        });
+
+        it('미스면 마지막 생성본을 돌려준다', async () => {
+            const latest = {
+                briefing: { summary: 'latest' } as never,
+                generatedAt: '2026-10-06T14:00:00Z',
+            };
+            mockReadLatest.mockResolvedValue(latest);
+
+            await expect(readOnly()).resolves.toEqual({
+                briefing: { status: 'cached', ...latest },
+                scope: 'kr',
+            });
+            expectNoGeneration();
+        });
+
+        it('SSR seed만 있으면 그 본문을 돌려준다', async () => {
+            const briefing = { summary: 'seed' };
+            mockReadSeed.mockResolvedValue(briefing);
+
+            await expect(readOnly()).resolves.toEqual({
+                briefing: { status: 'cached', briefing, generatedAt: '' },
+                scope: 'kr',
+            });
+            expectNoGeneration();
+        });
+
+        it('저장된 것이 하나도 없으면 일반 경로로 슬롯을 잡고 한 번 만든다', async () => {
+            mockRunBriefing.mockResolvedValue(briefingResult);
+
+            await expect(readOnly()).resolves.toEqual({
+                briefing: briefingResult,
+                scope: 'kr',
+            });
+            expect(mockTryAcquire.mock.calls).toEqual([['kr']]);
+            expect(mockRunBriefing).toHaveBeenCalledTimes(1);
+        });
+    });
+
     // UA로 가르지 않는다 — Googlebot 렌더가 `/market`에서 브리핑 대신 차단
     // 안내문을 색인하던 회귀를 막는다(2026-09-17 운영 렌더 감사).
     describe('봇 요청 시', () => {

@@ -1,6 +1,8 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { isE2E } from '@/shared/api/e2eEnv';
+import { isBot } from '@/shared/api/isBot';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { isTranslatableCalendarIndicator } from '../api/isTranslatableCalendarIndicator';
 import { translateIndicator } from '../api/translateIndicators';
@@ -12,7 +14,7 @@ import { translateIndicator } from '../api/translateIndicators';
  *
  * 인증 없는 공개 액션이라 인자는 임의 값이다(타입 선언은 런타임 보장이 아니다).
  * 화면 캘린더 창에 실제로 있는 지표명만 번역한다 — 그 밖의 문자열은 LLM에 닿지 않는다
- * (`isTranslatableCalendarIndicator`).
+ * (`isTranslatableCalendarIndicator`). 봇 요청도 번역하지 않는다 — 미번역 이름은 프리웜 크론이 채운다.
  */
 export async function ensureIndicatorTranslatedAction(
     normalizedName: unknown
@@ -20,6 +22,7 @@ export async function ensureIndicatorTranslatedAction(
     try {
         if (isE2E()) return;
         if (typeof normalizedName !== 'string') return;
+        if (isBot(await headers())) return;
         if (!(await isTranslatableCalendarIndicator(normalizedName))) return;
         await translateIndicator(
             normalizedName,

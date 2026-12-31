@@ -42,8 +42,10 @@ import { parse } from '@babel/parser';
  *  - `cacheNonNull`·`cacheNonEmptyOrNull`: 본문 전체가 `try {} catch {}` 하나고 catch가 던지지 않는다.
  *    `cacheNonNull`의 catch 안 `markSsrMiss`는 자기 안에서 오류를 삼킨다.
  *  - `cacheNonEmpty`: `cacheNonEmptyOrNull`을 `?? []`로 감쌀 뿐이다.
- *  - `peekBriefingStatic`·`peekMacroBriefingStatic`·`peekMarketNewsDigestStatic`: 본문이 `return cacheNonNull(...)`이다.
+ *  - `peekBriefingStatic`·`peekMacroBriefingStatic`: 본문이 `return cacheNonNull(...)`이다.
  *    그 앞의 호출·인자 평가(`marketBriefingContextOf`, 캐시 태그 함수)는 던질 일이 없는 순수 함수다.
+ *  - `peekMarketNewsDigestStatic`: 콜백 밖에서 부르는 것은 `cacheNonNull`·`markSsrMiss`(둘 다 reject하지 않는다)와 캐시 태그
+ *    함수뿐이다.
  */
 export const NEVER_REJECTS: ReadonlySet<string> = new Set([
     'cacheNonNull',

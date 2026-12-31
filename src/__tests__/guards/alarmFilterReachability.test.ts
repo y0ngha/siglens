@@ -373,6 +373,29 @@ describe('알람 필터 문구가 가리키는 로그는 실제로 닿을 수 �
             }
         );
 
+        it('`plain` 핀의 `eagerCalls`는 콜백 안의 호출이 밖으로 나오면 거부한다', () => {
+            const pin: FunctionPin = {
+                async: true,
+                exported: true,
+                shape: {
+                    kind: 'plain',
+                    statements: 2,
+                    eagerCalls: ['await', 'wrap'],
+                },
+                calls: ['await', 'load', 'wrap'],
+                members: [],
+            };
+            const inside =
+                'export async function peek() { const v = await wrap(() => load()); return v; }';
+            const outside =
+                'export async function peek() { const v = await wrap(load()); return v; }';
+
+            expect(checkFunctionPin(inside, 'peek', pin)).toEqual([]);
+            expect(checkFunctionPin(outside, 'peek', pin)).toEqual([
+                '즉시 평가되는 호출이 다르다: [await, load, wrap]',
+            ]);
+        });
+
         it('`try` 모양 핀은 5개, 그중 `async`는 3개다(변형 개수 가정)', () => {
             const tries = ALL_PINS.filter(e => e.pin.shape.kind === 'try');
             expect(tries.map(e => e.name).sort()).toEqual([

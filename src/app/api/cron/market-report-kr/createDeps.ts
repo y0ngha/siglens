@@ -340,8 +340,9 @@ export function createKrMarketReportDeps(
                     resolveIndicatorLabels(events, DEFAULT_LOCALE),
                 readBriefing: () =>
                     readLatestMarketBriefing(KR_DASHBOARD_SCOPE),
-                readDigest: () =>
-                    readLatestMarketNewsDigest('kr', DEFAULT_LOCALE),
+                readDigest: async () =>
+                    (await readLatestMarketNewsDigest('kr', DEFAULT_LOCALE))
+                        ?.digest ?? null,
                 listKrNews: () =>
                     getMarketNewsList(CATEGORY_CONFIG.kr.sentinel),
                 readUsOvernight,

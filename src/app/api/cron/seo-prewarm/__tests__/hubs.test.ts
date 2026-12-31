@@ -8,6 +8,9 @@
 const mocks = vi.hoisted(() => ({
     slotAcquire: vi.fn(),
     slotRelease: vi.fn(),
+    readLatestDigest: vi.fn(),
+    digestSlotAcquire: vi.fn(),
+    digestSlotRelease: vi.fn(),
     writeLatestMarketBriefing: vi.fn(),
     writeLatestMarketNewsDigest: vi.fn(),
     runBriefing: vi.fn(),
@@ -109,9 +112,19 @@ vi.mock('@/entities/market-summary/api/marketBriefingCooldown', () => ({
     tryAcquireMarketBriefingSlot: mocks.slotAcquire,
     releaseMarketBriefingSlot: mocks.slotRelease,
 }));
-vi.mock('@/entities/market-news/api/marketNewsDigestCooldown', () => ({
-    writeLatestMarketNewsDigest: mocks.writeLatestMarketNewsDigest,
-}));
+vi.mock(
+    '@/entities/market-news/api/marketNewsDigestCooldown',
+    async importOriginal => ({
+        // 슬롯을 쥘지 정하는 규칙(`keepsMarketNewsDigestSlot`)은 실물을 쓴다.
+        ...(await importOriginal<
+            typeof import('@/entities/market-news/api/marketNewsDigestCooldown')
+        >()),
+        writeLatestMarketNewsDigest: mocks.writeLatestMarketNewsDigest,
+        readLatestMarketNewsDigest: mocks.readLatestDigest,
+        tryAcquireMarketNewsDigestSlot: mocks.digestSlotAcquire,
+        releaseMarketNewsDigestSlot: mocks.digestSlotRelease,
+    })
+);
 vi.mock('@/entities/market-summary/api/latestMarketBriefing', () => ({
     writeLatestMarketBriefing: mocks.writeLatestMarketBriefing,
 }));
@@ -164,6 +177,7 @@ import {
 } from '@/entities/rss-feed/model';
 import { DASHBOARD_SCOPES } from '@/shared/config/dashboardScope';
 import { SITE_URL } from '@/shared/lib/seo';
+import { defined } from '@/shared/test-utils/defined';
 
 const NEWS_ROW = { id: 'n1' };
 
@@ -214,6 +228,9 @@ const MACRO_ENTRY = {
 function allSucceed(): void {
     mocks.slotAcquire.mockResolvedValue(true);
     mocks.slotRelease.mockResolvedValue(undefined);
+    mocks.readLatestDigest.mockResolvedValue(null);
+    mocks.digestSlotAcquire.mockResolvedValue(true);
+    mocks.digestSlotRelease.mockResolvedValue(undefined);
     mocks.getCachedMarketSummary.mockResolvedValue({ summary: true });
     mocks.marketBriefingContextOf.mockReturnValue({ ctx: true });
     mocks.getEconomySnapshot.mockResolvedValue({ snapshot: true });
@@ -247,7 +264,10 @@ function allSucceed(): void {
     mocks.resolveBriefingMarketContext.mockResolvedValue({});
     mocks.runBriefing.mockResolvedValue({ briefing: 'x' });
     mocks.runMacroBriefing.mockResolvedValue({ briefing: 'y' });
-    mocks.runMarketNewsDigest.mockResolvedValue({ currentDriverKo: 'z' });
+    mocks.runMarketNewsDigest.mockResolvedValue({
+        status: 'done',
+        result: { currentDriverKo: 'z', keyEventsKo: [] },
+    });
     mocks.peekBriefingCache.mockImplementation(
         fillsAfterRun(mocks.runBriefing, { briefing: 'x' })
     );
@@ -1308,7 +1328,7 @@ describe('runHubPrewarm — 시장 브리핑 쿨다운', () => {
             expect(mocks.consumeSsrMiss).not.toHaveBeenCalledWith(tag);
             expect(mocks.revalidateTag).not.toHaveBeenCalledWith(tag, 'max');
         }
-        // 거시 브리핑·다이제스트는 쿨다운과 무관하게 그대로 굽는다.
+        // 거시 브리핑은 쿨다운과 무관하게 그대로 굽는다.
         expect(mocks.runMacroBriefing).toHaveBeenCalledTimes(1);
     });
 
@@ -1332,6 +1352,222 @@ describe('runHubPrewarm — 시장 브리핑 쿨다운', () => {
         expect(mocks.slotAcquire).toHaveBeenCalledTimes(PAGE_SCOPES.length);
         expect(mocks.slotRelease).not.toHaveBeenCalled();
         errorSpy.mockRestore();
+    });
+});
+
+/**
+ * 뉴스 다이제스트 쿨다운 — 방문자 경로와 같은 카테고리 × 로케일 슬롯.
+ *
+ * 다이제스트 캐시 키는 상위 기사 구성에서 파생돼, 5분 tick 사이에 기사가 바뀌면 새 키가 된다.
+ */
+describe('runHubPrewarm — 뉴스 다이제스트 쿨다운', () => {
+    const CATEGORIES = Object.keys(CATEGORY_CONFIG);
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        allSucceed();
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('같은 시간 안에 두 번 돌면 기사 구성이 바뀌어도 카테고리마다 한 번만 만든다', async () => {
+        const held = new Set<string>();
+        mocks.digestSlotAcquire.mockImplementation(
+            async (category: string, locale: string) => {
+                const key = `${category}:${locale}`;
+                if (held.has(key)) return false;
+                held.add(key);
+                return true;
+            }
+        );
+
+        await runHubPrewarm();
+        // 상위 기사가 바뀌어 두 번째 tick의 캐시 키는 모두 miss다(`fillsAfterRun`은 생성마다 한 번만 채운다).
+        mocks.selectAggregateNewsItems.mockReturnValue([{ id: 'n2' }]);
+        const second = await runHubPrewarm();
+
+        expect(mocks.runMarketNewsDigest).toHaveBeenCalledTimes(
+            CATEGORIES.length
+        );
+        expect(second.skippedByCooldown).toBe(CATEGORIES.length);
+        expect([...held].toSorted()).toEqual(
+            CATEGORIES.map(category => `${category}:ko`).toSorted()
+        );
+    });
+
+    it('슬롯은 생성 전에 잡고, 성공하면 돌려주지 않는다', async () => {
+        await runHubPrewarm();
+
+        const [firstRun] = mocks.runMarketNewsDigest.mock.invocationCallOrder;
+        expect(
+            mocks.digestSlotAcquire.mock.invocationCallOrder[0]
+        ).toBeLessThan(defined(firstRun));
+        expect(mocks.digestSlotRelease).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['miss_no_trigger', 1],
+        ['no_news', 1],
+        ['cached', 0],
+        ['done', 0],
+    ])(
+        '되읽기가 비어도, 결과가 %s면 카테고리마다 슬롯을 %i번 돌려준다',
+        async (status, releases) => {
+            vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            mocks.peekMarketNewsDigestCache.mockResolvedValue(null);
+            mocks.runMarketNewsDigest.mockResolvedValue({
+                status,
+                result: { currentDriverKo: 'z', keyEventsKo: [] },
+            });
+
+            // 되읽기 재시도의 대기를 실제로 기다리지 않는다(유닛 상한 45초보다는 짧게 감는다).
+            vi.useFakeTimers();
+            const running = runHubPrewarm();
+            await vi.advanceTimersByTimeAsync(10_000);
+            vi.useRealTimers();
+            const result = await running;
+
+            expect(result.keyMismatch).toBe(CATEGORIES.length);
+            expect(mocks.digestSlotRelease.mock.calls).toEqual(
+                releases === 1
+                    ? CATEGORIES.map(category => [category, 'ko'])
+                    : []
+            );
+        }
+    );
+
+    it('쿨다운 중이고 저장된 글도 없으면 SSR miss 표시도 태그도 건드리지 않는다', async () => {
+        mocks.digestSlotAcquire.mockResolvedValue(false);
+        mocks.consumeSsrMiss.mockResolvedValue(true);
+
+        await runHubPrewarm();
+
+        expect(mocks.runMarketNewsDigest).not.toHaveBeenCalled();
+        for (const category of Object.keys(CATEGORY_CONFIG)) {
+            const tag = `market-news:digest:${category}`;
+            expect(mocks.consumeSsrMiss).not.toHaveBeenCalledWith(tag);
+            expect(mocks.revalidateTag).not.toHaveBeenCalledWith(tag, 'max');
+        }
+    });
+
+    describe('쿨다운 중이고 저장된 글이 있으면', () => {
+        const SAVED = { currentDriverKo: '방문자가 만든 글', keyEventsKo: [] };
+        const purgedDigestTags = () =>
+            mocks.revalidateTag.mock.calls
+                .map(([tag]) => String(tag))
+                .filter(tag => tag.startsWith('market-news:digest:'));
+        const ALL_TAGS = CATEGORIES.map(
+            category => `market-news:digest:${category}`
+        );
+
+        beforeEach(() => {
+            mocks.digestSlotAcquire.mockResolvedValue(false);
+            mocks.readLatestDigest.mockResolvedValue({
+                digest: SAVED,
+                generatedAt: '2026-12-09T21:05:00.000Z',
+            });
+        });
+
+        it('그 본문으로 RSS 스탬프를 남기고, 처음 보는 본문이면 태그를 털고 바뀐 URL로 알린다', async () => {
+            mocks.recordHubContentStamp.mockResolvedValue(true);
+
+            const result = await runHubPrewarm();
+
+            expect(result.skippedByCooldown).toBe(CATEGORIES.length);
+            expect(mocks.recordHubContentStamp).toHaveBeenCalledWith(
+                rssNewsSurface('kr'),
+                SAVED,
+                expect.any(Date)
+            );
+            expect(purgedDigestTags()).toEqual(ALL_TAGS);
+            expect(result.changedUrls).toContain(`${SITE_URL}/news/kr`);
+        });
+
+        it.each([
+            ['있으면 태그를 턴다', true],
+            ['없으면 털지 않는다', false],
+        ])(
+            '이미 본 본문이면, 비어 있는 채로 렌더된 표시가 %s',
+            async (_label, marked) => {
+                mocks.recordHubContentStamp.mockResolvedValue(false);
+                mocks.consumeSsrMiss.mockResolvedValue(marked);
+
+                const result = await runHubPrewarm();
+
+                expect(purgedDigestTags()).toEqual(marked ? ALL_TAGS : []);
+                expect(result.changedUrls).not.toContain(`${SITE_URL}/news/kr`);
+            }
+        );
+    });
+
+    it('본문이 빈 결과는 실패로 세고, 마지막 생성본으로 남기지 않고 슬롯을 돌려준다', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        mocks.runMarketNewsDigest.mockResolvedValue({
+            status: 'done',
+            result: { currentDriverKo: '', keyEventsKo: [] },
+        });
+        mocks.peekMarketNewsDigestCache.mockResolvedValue(null);
+
+        const result = await runHubPrewarm();
+
+        expect(result.failed).toBe(CATEGORIES.length);
+        expect(mocks.writeLatestMarketNewsDigest).not.toHaveBeenCalled();
+        expect(mocks.digestSlotRelease).toHaveBeenCalledTimes(
+            CATEGORIES.length
+        );
+    });
+
+    it('캐시에 남은 빈 결과는 쿨다운과 따로 세고 로그를 남기며, tick마다 다시 만들지 않는다', async () => {
+        const errorSpy = vi
+            .spyOn(console, 'error')
+            .mockImplementation(() => undefined);
+        mocks.peekMarketNewsDigestCache.mockResolvedValue({
+            currentDriverKo: '',
+            keyEventsKo: [],
+        });
+
+        const result = await runHubPrewarm();
+
+        expect(result).toMatchObject({
+            emptyBody: CATEGORIES.length,
+            skippedByCooldown: 0,
+            failed: 0,
+        });
+        expect(errorSpy.mock.calls).toEqual(
+            CATEGORIES.map(category => [
+                `[hub-prewarm] cached digest has no body: news-digest:${category}`,
+            ])
+        );
+        expect(mocks.runMarketNewsDigest).not.toHaveBeenCalled();
+        expect(mocks.digestSlotAcquire).not.toHaveBeenCalled();
+    });
+
+    it('캐시 HIT이면 슬롯을 잡지 않는다', async () => {
+        mocks.peekMarketNewsDigestCache.mockResolvedValue({
+            currentDriverKo: 'z',
+        });
+
+        await runHubPrewarm();
+
+        expect(mocks.digestSlotAcquire).not.toHaveBeenCalled();
+    });
+
+    it('생성이 실패하면 슬롯을 돌려주고 실패로 센다', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        mocks.runMarketNewsDigest.mockRejectedValue(new Error('llm down'));
+        mocks.peekMarketNewsDigestCache.mockResolvedValue(null);
+
+        const result = await runHubPrewarm();
+
+        expect(result.failed).toBe(CATEGORIES.length);
+        for (const category of CATEGORIES) {
+            expect(mocks.digestSlotRelease).toHaveBeenCalledWith(
+                category,
+                'ko'
+            );
+        }
     });
 });
 

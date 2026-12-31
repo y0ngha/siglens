@@ -20,6 +20,7 @@ import type { MockedFunction } from 'vitest';
 import { ensureMarketNewsCardsAnalyzedAction } from '@/entities/market-news/actions/ensureMarketNewsCardsAnalyzedAction';
 import { getMarketNewsCardsAction } from '@/entities/market-news/actions/getMarketNewsCardsAction';
 import type { MarketNewsCardItem } from '@/entities/market-news/lib/toCardItem';
+import type { MarketNewsDigestSeed } from '@/entities/market-news/model';
 import { useMarketNewsDigest } from '@/widgets/market-news/hooks/useMarketNewsDigest';
 import { fetchMarketNewsDigest } from '@/widgets/market-news/utils/fetchMarketNewsDigest';
 
@@ -247,11 +248,84 @@ describe('useMarketNewsDigest', () => {
         upcomingEventsKo: [],
     };
 
+    const CURRENT_SEED: MarketNewsDigestSeed = {
+        digest: PEEK_SEED,
+        fallback: false,
+        generatedAt: null,
+    };
+
+    describe('시드가 마지막 생성본(fallback)일 때', () => {
+        const FALLBACK_SEED: MarketNewsDigestSeed = {
+            digest: PEEK_SEED,
+            fallback: true,
+            generatedAt: '2026-12-09T21:05:00.000Z',
+        };
+
+        it('첫 렌더부터 시드를 보여 주면서 요청을 보내고, 새 글이 오면 바꾼다', async () => {
+            let resolveFetch: (value: NewsAnalysisResponse) => void = () => {};
+            mockFetchMarketNewsDigest.mockImplementation(
+                () =>
+                    new Promise(resolve => {
+                        resolveFetch = resolve;
+                    })
+            );
+
+            const { result } = renderHook(
+                () => useMarketNewsDigest('articles', true, FALLBACK_SEED),
+                { wrapper: makeWrapper() }
+            );
+
+            expect(result.current).toMatchObject({
+                status: 'done',
+                result: PEEK_SEED,
+            });
+            await waitFor(() => {
+                expect(mockFetchMarketNewsDigest).toHaveBeenCalledTimes(1);
+            });
+            expect(result.current).toMatchObject({
+                status: 'done',
+                result: PEEK_SEED,
+            });
+
+            await act(async () => {
+                resolveFetch(DIGEST_RESULT);
+            });
+
+            await waitFor(() => {
+                expect(result.current).toMatchObject({
+                    status: 'done',
+                    result: DIGEST_RESULT,
+                });
+            });
+        });
+
+        it('요청이 실패해도 시드를 계속 보여 준다', async () => {
+            mockFetchMarketNewsDigest.mockRejectedValue(new Error('down'));
+            const wrapper = makeWrapper();
+
+            const { result } = renderHook(
+                () => useMarketNewsDigest('articles', true, FALLBACK_SEED),
+                { wrapper }
+            );
+            await waitFor(() => {
+                const statuses = queryClients
+                    .flatMap(client => client.getQueryCache().getAll())
+                    .map(query => query.state.status);
+                expect(statuses).toContain('error');
+            });
+
+            expect(result.current).toMatchObject({
+                status: 'done',
+                result: PEEK_SEED,
+            });
+        });
+    });
+
     it('(Happy) peekSeed 있음 → 첫 렌더부터 done이고 다이제스트 요청을 보내지 않는다', async () => {
         mockFetchMarketNewsDigest.mockResolvedValue(DIGEST_RESULT);
 
         const { result } = renderHook(
-            () => useMarketNewsDigest('articles', true, PEEK_SEED),
+            () => useMarketNewsDigest('articles', true, CURRENT_SEED),
             { wrapper: makeWrapper() }
         );
 
@@ -278,7 +352,7 @@ describe('useMarketNewsDigest', () => {
         vi.useFakeTimers();
 
         const { result } = renderHook(
-            () => useMarketNewsDigest('general', false, PEEK_SEED),
+            () => useMarketNewsDigest('general', false, CURRENT_SEED),
             { wrapper: makeWrapper() }
         );
 
@@ -328,7 +402,17 @@ describe('useMarketNewsDigest', () => {
         it('새 카테고리의 시드가 있으면 그 시드를 보여 준다(옛 시드가 아니다)', async () => {
             const { result, rerender } = renderHook(
                 ({ category, seed }: Props) =>
-                    useMarketNewsDigest(category, true, seed),
+                    useMarketNewsDigest(
+                        category,
+                        true,
+                        seed === null
+                            ? null
+                            : {
+                                  digest: seed,
+                                  fallback: false,
+                                  generatedAt: null,
+                              }
+                    ),
                 {
                     wrapper: makeWrapper(),
                     initialProps: {
@@ -352,7 +436,17 @@ describe('useMarketNewsDigest', () => {
             );
             const { result, rerender } = renderHook(
                 ({ category, seed }: Props) =>
-                    useMarketNewsDigest(category, true, seed),
+                    useMarketNewsDigest(
+                        category,
+                        true,
+                        seed === null
+                            ? null
+                            : {
+                                  digest: seed,
+                                  fallback: false,
+                                  generatedAt: null,
+                              }
+                    ),
                 {
                     wrapper: makeWrapper(),
                     initialProps: {
@@ -486,7 +580,7 @@ describe('useMarketNewsDigest', () => {
                 });
 
                 const { result } = renderHook(
-                    () => useMarketNewsDigest('general', false, PEEK_SEED),
+                    () => useMarketNewsDigest('general', false, CURRENT_SEED),
                     { wrapper: makeWrapper() }
                 );
                 await failWaitOnce();

@@ -288,6 +288,9 @@ vi.mock('@y0ngha/siglens-core', async () => ({
 vi.mock('@/entities/analysis-plain/api', () => ({
     rewriteToPlainLanguage: vi.fn(async () => '쉽게 쓴 분석문입니다.'),
 }));
+vi.mock('@/entities/analysis-plain/server/readStoredPlainText', () => ({
+    readStoredPlainText: vi.fn(async () => '쉽게 쓴 분석문입니다.'),
+}));
 vi.mock('@/entities/analysis-plain/server/currentPrice', () => ({
     /**
      * 현재가 조회는 이 라우트의 관심사가 아니다 — "payload에 숫자가 있으면
@@ -309,6 +312,7 @@ import { releaseReanalyzeCooldown } from '@y0ngha/siglens-core';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { rewriteToPlainLanguage } from '@/entities/analysis-plain/api';
 import { resolvePriceAsOf } from '@/entities/analysis-plain/server/currentPrice';
+import { readStoredPlainText } from '@/entities/analysis-plain/server/readStoredPlainText';
 import { runCongressTrendAction } from '@/entities/analysis/actions/runCongressTrendAction';
 import { runFinancialsAnalysisAction } from '@/entities/analysis/actions/runFinancialsAnalysisAction';
 import { runFundamentalAnalysisAction } from '@/entities/analysis/actions/runFundamentalAnalysisAction';
@@ -883,10 +887,15 @@ describe('POST /api/analysis/stream', () => {
             const response = await POST(makeRequest(undefined, body));
             await collectSseEvents(response);
 
-            // marketNewsDigest 핸들러 시그니처: (category, signal)
+            // marketNewsDigest 핸들러 시그니처: (category, locale, signal, cacheOnly)
             expect(
                 vi.mocked(submitMarketNewsDigestAction)
-            ).toHaveBeenCalledWith('general', 'ko', expect.any(AbortSignal));
+            ).toHaveBeenCalledWith(
+                'general',
+                'ko',
+                expect.any(AbortSignal),
+                false
+            );
         });
 
         it('options → submitOptionsAnalysisAction', async () => {
@@ -1197,13 +1206,14 @@ describe('POST /api/analysis/stream', () => {
             const response = await POST(makeRequest(undefined, body));
             await collectSseEvents(response);
 
-            // briefing 핸들러 시그니처: (scope, signal).
+            // briefing 핸들러 시그니처: (scope, signal, cacheOnly).
             // scope는 클라이언트가 보낸 문자열을 그대로 넘기고, 액션이
             // `isDashboardScopeId`로 검증한다 — 라우트와 액션 양쪽에 검증을 두면
             // 규칙이 갈린다.
             expect(vi.mocked(submitMarketBriefingAction)).toHaveBeenCalledWith(
                 undefined,
-                expect.any(AbortSignal)
+                expect.any(AbortSignal),
+                false
             );
         });
 
@@ -1228,7 +1238,8 @@ describe('POST /api/analysis/stream', () => {
 
             expect(vi.mocked(submitMarketBriefingAction)).toHaveBeenCalledWith(
                 'kr',
-                expect.any(AbortSignal)
+                expect.any(AbortSignal),
+                false
             );
         });
 
@@ -1241,10 +1252,42 @@ describe('POST /api/analysis/stream', () => {
             const response = await POST(makeRequest(undefined, body));
             await collectSseEvents(response);
 
-            // macroBriefing 핸들러 시그니처: (signal, 시장 기대 옵션) — params 미사용
+            // macroBriefing 핸들러 시그니처: (signal, 시장 기대 옵션, cacheOnly) — params 미사용
             expect(vi.mocked(generateMacroBriefing)).toHaveBeenCalledWith(
                 expect.any(AbortSignal),
-                {}
+                {},
+                false
+            );
+        });
+
+        it('봇의 허브 요청(다이제스트·시장 브리핑·거시 브리핑)은 cacheOnly로 위임한다', async () => {
+            vi.mocked(isBot).mockReturnValue(true);
+            for (const [type, params] of [
+                ['marketNewsDigest', { category: 'general' }],
+                ['briefing', { scope: 'kr' }],
+                ['macroBriefing', {}],
+            ] as const) {
+                const body = JSON.stringify({ type, params });
+                await collectSseEvents(
+                    await POST(makeRequest(undefined, body))
+                );
+            }
+
+            expect(submitMarketNewsDigestAction).toHaveBeenCalledWith(
+                'general',
+                'ko',
+                expect.any(AbortSignal),
+                true
+            );
+            expect(submitMarketBriefingAction).toHaveBeenCalledWith(
+                'kr',
+                expect.any(AbortSignal),
+                true
+            );
+            expect(generateMacroBriefing).toHaveBeenCalledWith(
+                expect.any(AbortSignal),
+                {},
+                true
             );
         });
     });
@@ -3614,10 +3657,9 @@ describe('POST /api/analysis/stream', () => {
          * PR-E(클로킹): 본문은 User-Agent에 의존하면 안 된다. 예전엔 봇만 평이화를
          * 건너뛰었는데, 기본값이 쉽게보기라 봇이 받는 DOM과 기본 사람이 받는 DOM이
          * 서로 다른 본문이 됐다 — Google의 클로킹 패턴과 구분되지 않는다.
-         * 비용 근거였던 "크롤마다 DeepSeek 왕복"은 만료 없이 `analysis_plain_texts`에
-         * 저장되는 평이화 결과가 이미 잡는다.
+         * 그래서 저장된 글은 봇도 받고, 없을 때 만드는 것만 하지 않는다.
          */
-        it('같은 캐시 분석이면 봇과 사람의 plain이 동일하다', async () => {
+        it('저장된 쉬운 글이 있으면 봇과 사람의 plain이 동일하다', async () => {
             vi.mocked(runAnalysis).mockResolvedValue({
                 status: 'cached',
                 result: { summary: 's' },
@@ -3637,51 +3679,71 @@ describe('POST /api/analysis/stream', () => {
             expect(doneOf(botEvents)).toBe(doneOf(humanEvents));
         });
 
-        /** `plainEnabled`는 UA가 아니라 symbol·type에만 의존한다. */
-        it.each([true, false])('isBot=%s 여도 평이화를 호출한다', async bot => {
-            vi.mocked(isBot).mockReturnValue(bot);
+        it.each([
+            [
+                'technical',
+                () =>
+                    vi.mocked(runAnalysis).mockResolvedValue({
+                        status: 'cached',
+                        result: { summary: 's' },
+                        lockedInfoDepth: [],
+                    } as never),
+            ],
+            [
+                'overall',
+                () =>
+                    vi.mocked(runOverallAnalysisAction).mockResolvedValue({
+                        status: 'cached',
+                        result: { overallConclusionKo: 'c' },
+                        lockedInfoDepth: [],
+                    } as never),
+            ],
+        ] as const)(
+            '%s: 봇 요청은 저장된 쉬운 글이 없으면 만들지 않고 원문만 보낸다',
+            async (type, arrange) => {
+                vi.mocked(isBot).mockReturnValue(true);
+                vi.mocked(readStoredPlainText).mockResolvedValueOnce(null);
+                arrange();
+                const body = JSON.stringify({
+                    type,
+                    params: {
+                        symbol: 'AAPL',
+                        companyName: 'Apple',
+                        timeframe: '1Day',
+                    },
+                });
+
+                const events = await collectSseEvents(
+                    await POST(makeRequest(undefined, body))
+                );
+
+                expect(rewriteToPlainLanguage).not.toHaveBeenCalled();
+                const done = events.find(e => e.includes('event: done'));
+                expect(done).toContain('"status":"cached"');
+                expect(done).toContain('"plain":null');
+            }
+        );
+
+        it('사람의 캐시 전용 요청은 저장된 글이 없으면 만들어 준다', async () => {
             vi.mocked(runAnalysis).mockResolvedValue({
                 status: 'cached',
                 result: { summary: 's' },
                 lockedInfoDepth: [],
             } as never);
-
-            await collectSseEvents(await POST(makeRequest()));
-
-            expect(rewriteToPlainLanguage).toHaveBeenCalledWith(
-                expect.objectContaining({ summary: 's' }),
-                'AAPL',
-                'ko',
-                'USD',
-                undefined,
-                '9월 29일 종가'
-            );
-        });
-
-        it('DISPATCH 경로의 봇 요청에도 평이화를 호출한다', async () => {
-            vi.mocked(isBot).mockReturnValue(true);
-            vi.mocked(runOverallAnalysisAction).mockResolvedValue({
-                status: 'cached',
-                result: { overallConclusionKo: 'c' },
-                lockedInfoDepth: [],
-            } as never);
             const body = JSON.stringify({
-                type: 'overall',
+                type: 'technical',
                 params: {
                     symbol: 'AAPL',
                     companyName: 'Apple',
                     timeframe: '1Day',
+                    cacheOnly: true,
                 },
             });
 
-            const events = await collectSseEvents(
-                await POST(makeRequest(undefined, body))
-            );
+            await collectSseEvents(await POST(makeRequest(undefined, body)));
 
-            expect(rewriteToPlainLanguage).toHaveBeenCalled();
-            expect(events.find(e => e.includes('event: done'))).toContain(
-                '쉽게 쓴 분석문입니다'
-            );
+            expect(rewriteToPlainLanguage).toHaveBeenCalledTimes(1);
+            expect(readStoredPlainText).not.toHaveBeenCalled();
         });
 
         /**
@@ -4320,13 +4382,13 @@ describe('POST /api/analysis/stream', () => {
             }
 
             expect(vi.mocked(submitMarketBriefingAction).mock.calls).toEqual([
-                ['us', expect.any(AbortSignal)],
+                ['us', expect.any(AbortSignal), false],
             ]);
             expect(vi.mocked(generateMacroBriefing).mock.calls).toEqual([
-                [expect.any(AbortSignal), {}],
+                [expect.any(AbortSignal), {}, false],
             ]);
             expect(vi.mocked(submitMarketNewsDigestAction).mock.calls).toEqual([
-                ['general', 'ko', expect.any(AbortSignal)],
+                ['general', 'ko', expect.any(AbortSignal), false],
             ]);
             expect(mockReserveAnalysisGeneration).not.toHaveBeenCalled();
         });
