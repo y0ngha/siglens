@@ -1,9 +1,9 @@
 ---
 name: Donchian Channel Signal Guide
-description: Donchian Channel(20) 신호 해석 가이드. 브레이크아웃, Turtle Trading, 추세 확인, 변동성 측정
+description: Donchian Channel(20) 신호 해석 가이드. 20봉 최고가와 최저가, 돌파 판정 기준, 채널 안 위치
 type: indicator_guide
 indicators: ['donchianChannel']
-confidence_weight: 0.8
+confidence_weight: 0.75
 usage_roles: [signal, confirmation, measurement]
 computed_card: donchian
 gating:
@@ -12,23 +12,22 @@ gating:
   state:
     feature: donchian
     predicate: channelProximity
-token_cost: 552
-digest_hash: "da4413b4"
-digest_text_hash: "36954ce3"
+token_cost: 480
+digest_hash: "f432613c"
+digest_text_hash: "76c73963"
 ---
 
 ## Overview
 
-Donchian Channel, developed by Richard Donchian in the 1940s — widely regarded as the father of trend following — plots the highest high and lowest low over a specified period, creating a price channel. The standard period is 20 bars. The middle line is the average of the upper and lower bands. Donchian Channel is the foundation of the legendary Turtle Trading system and remains a cornerstone of CTA (Commodity Trading Advisor) strategies worldwide.
+Donchian Channel, named after Richard Donchian, plots the highest high and lowest low over a specified period, creating a price channel. The standard period is 20 bars. The middle line is the average of the upper and lower bands. It is best known from the Turtle Trading system.
 
 ## Signal Interpretation
 
 ### Channel Breakout (Primary Signal)
 
-- Price closing above the upper band (new N-period high): a bullish breakout — the market has reached a level not seen in the lookback period. In trend-following systems, this is a buy signal.
-- Price closing below the lower band (new N-period low): a bearish breakout — a sell or short signal.
-- The Turtle Trading entry rule: enter long when price exceeds the 20-day high; enter short when price breaks below the 20-day low.
-- Breakout signals are strongest when accompanied by above-average volume and expanding ATR.
+- The computed 20-bar window includes the current bar, so the close can never sit above the upper band or below the lower band. That is not evidence against a breakout.
+- A new 20-bar high shows as the last bar's high equal to the upper band (a new low as its low equal to the lower band).
+- It counts as a breakout only if the close is also above the highest high of the 20 earlier bars, which are in the recent bar rows. The mirror applies to a breakdown.
 
 ### Channel as Support/Resistance
 
@@ -39,65 +38,53 @@ Donchian Channel, developed by Richard Donchian in the 1940s — widely regarded
 
 ### Channel Width (Volatility Measure)
 
-- Widening channel (upper band rising, lower band falling or stable): volatility is expanding — the market is making new highs and/or lows more frequently. Active trending conditions.
-- Narrowing channel (upper and lower bands converging): volatility is contracting — the market is consolidating within a tightening range. A breakout is likely imminent.
-- Channel at its narrowest point in several weeks: maximum compression — a directional move often follows a compression, though its direction is not given by the channel.
+- A wide channel means the last 20 bars covered a large range. Past widths are not printed, so widening and narrowing cannot be stated; compression is quoted from the `Squeeze Momentum` line.
 
-### Turtle Trading Exit Rule
+### Turtle Trading Rules (background)
 
-- For long positions: exit when price falls to the 10-day low (use a secondary, shorter-period Donchian Channel).
-- For short positions: exit when price rises to the 10-day high.
-- This asymmetric entry (20-day) and exit (10-day) system is designed to let winners run longer while cutting losses shorter.
+- The Turtle system entered on a 20-day extreme and left on a 10-day extreme in the opposite direction. The product computes no 10-bar channel, so the exit rule cannot be applied.
 
-### Trend Assessment
+### Position in the Channel
 
-- Price consistently near the upper band: strong uptrend — repeated new highs confirm bullish momentum.
-- Price consistently near the lower band: strong downtrend — repeated new lows confirm bearish momentum.
-- Price oscillating between upper and lower bands: ranging market — mean-reversion strategies outperform breakout strategies.
+- Close near the upper band: near the 20-bar high. Close near the lower band: near the 20-bar low.
+- In a range the bands mark its edges.
 
 ## Recommended Combinations
 
-- Donchian Channel + ATR: ATR confirms whether a Donchian breakout is accompanied by genuine volatility expansion. Breakout + rising ATR = trend initiation backed by volatility expansion. Breakout + flat ATR = potential false breakout.
-- Donchian Channel + ADX: ADX > 25 when a Donchian breakout occurs = the market is already trending, and the breakout represents trend acceleration. ADX < 20 = the breakout is from a range, and confirmation is critical.
-- Donchian Channel + OBV: OBV confirming the breakout direction (new OBV high on upper-band breakout) adds volume conviction to the price breakout.
-- Donchian Channel + MACD: MACD histogram expanding in the breakout direction confirms momentum alignment.
+- Donchian Channel + ATR: a breakout with ATR rising has the range expanding with it; with a flat or falling ATR it does not.
+- Donchian Channel + ADX: ADX ≥ 25 means a breakout inside an existing trend; ADX < 20 means a breakout out of a range.
+- Donchian Channel + volume: use the relative-volume line of the indicator state.
 
 ## Caveats
 
 - Donchian Channel is purely price-based — it does not incorporate volume. Always cross-reference breakouts with volume indicators.
-- In ranging markets, the channel bands are flat and breakout signals generate frequent whipsaws. Use ADX or channel-width analysis to filter out range-bound conditions.
-- The standard 20-period lookback is the usual reference. On shorter bar timeframes, shorter periods (10-15) may be appropriate; for position trading, longer periods (50-55) reduce noise.
-- Trading literature describes Donchian Channel breakout systems as losing more trades than they win but profiting through large average wins exceeding small average losses (not measured by SIGLENS). Traders must be psychologically prepared for frequent small losses.
-- The simplicity of Donchian Channel is both its strength and weakness — it reacts identically to genuine breakouts and false breakouts. Filters (ATR, volume, ADX) are essential companions.
+- In ranging markets, the channel bands are flat and new extremes often fail.
+- The 20-bar period is fixed by the engine: 20 days only on daily charts.
+- Trading literature describes Donchian Channel breakout systems as losing more trades than they win but profiting through large average wins exceeding small average losses (not measured by SIGLENS).
+- The simplicity of Donchian Channel is both its strength and weakness — it reacts identically to genuine breakouts and false breakouts.
 
 <!-- PROMPT_DIGEST:START -->
 ### Donchian Channel Signal Guide
-Period 20; highest-high / lowest-low channel, middle = average of bands. Foundation of Turtle Trading.
+Highest high / lowest low of 20 bars (days only on daily charts); middle = average of the two. Only the latest bands are printed. This guide appears when the close is near a band.
 
-Channel breakout (primary):
-- Close above upper band (new N-period high) = bullish breakout / buy.
-- Close below lower band (new N-period low) = bearish breakout / sell-short.
-- Turtle entry: long when price exceeds 20-day high; short when below 20-day low.
-- Strongest with above-average volume and expanding ATR.
+Breakout check:
+- The printed bands include the current bar, so the close can never be above the upper or below the lower band; never conclude "no breakout" from that.
+- A new 20-bar high shows as the last bar's high equal to the upper band (low equal to the lower band for a new low). It counts as a breakout only if the close is also above the highest high of the 20 rows before the last one in ## Recent Bar Data (below their lowest low for a breakdown).
+- Upper band above the last bar's high = no new 20-bar high; the band is the recent high still overhead.
+- While the last bar is in progress, a new high or low is not final.
 
-Support/resistance:
-- Upper band = dynamic resistance in downtrend/consolidation; lower band = dynamic support in uptrend/consolidation; middle line = equilibrium / mean-reversion target.
-- Trending: band in the trend direction = trailing continuation reference.
+Position:
+- Near upper = near the 20-bar high; near lower = near the 20-bar low. Middle line = the center of the range.
+- In a range the bands mark its edges; in a trend, new extremes on the trend side continue it.
 
-Channel width (volatility):
-- Widening = expanding volatility, active trending.
-- Narrowing (bands converging) = contracting volatility, consolidation, breakout likely imminent.
-- Narrowest in several weeks = maximum compression; a directional move often follows, direction not given by the channel.
-
-Turtle exit: long exits at 10-day low; short exits at 10-day high (asymmetric 20-day entry / 10-day exit — let winners run, cut losses short).
-
-Trend: consistently near upper band = strong uptrend; near lower band = strong downtrend; oscillating between = ranging (mean-reversion outperforms breakout).
+Width: past widths are not printed. Do not say the channel is widening or narrowing; for compression quote the `Squeeze Momentum` line.
 
 Combinations:
-- + ATR: breakout + rising ATR = trend initiation backed by volatility expansion; + flat ATR = potential false breakout.
-- + ADX: ADX>25 at breakout = trend acceleration; ADX<20 = breakout from a range, confirmation critical.
-- + OBV: new OBV high on upper-band breakout = volume conviction.
-- + MACD: histogram expanding in breakout direction = momentum alignment.
+- + ATR tag: breakout + ATR [rising] = range expanding with the move; [flat]/[falling] = no expansion behind it.
+- + ADX: ≥25 = breakout inside an existing trend; <20 = breakout out of a range.
+- + volume: `- Volume:` line of ## Indicator State (relative to the 20-bar average).
 
-Caveats: price-only, no volume — always cross-reference volume indicators; ranging markets = flat bands, frequent whipsaws (filter with ADX / channel-width); 20 = standard (10–15 on short bar timeframes, 50–55 position); breakout systems are described in trading literature (not measured by SIGLENS) as losing more trades than they win but profiting via large wins > small losses — prepare for frequent small losses; reacts identically to genuine and false breakouts — filters (ATR/volume/ADX) essential.
+Background: the Turtle rules (enter on a 20-bar extreme, leave on a 10-bar one) made the channel known. No 10-bar channel is printed; do not cite one. A 20-bar high is not a 52-week high.
+
+Caveats: price only, no volume. Trading literature describes breakout systems as losing more trades than they win and relying on a few large wins (not measured by SIGLENS). The channel reacts the same way to real and failed breakouts.
 <!-- PROMPT_DIGEST:END -->

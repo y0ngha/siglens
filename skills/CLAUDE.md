@@ -33,7 +33,7 @@ All keys are **snake_case**; the loader maps them to camelCase `Skill` fields.
 | `gating.state` | `state` only | `{ feature, predicate }` | must be one of the valid pairs below; optional `hi`/`lo` numeric thresholds |
 | `gating.timeframes` | optional, any tier | `[5Min, 1Day, ...]` | core `Timeframe` names; injected only on these (absent = all). Non-empty, no duplicates. Not for news, fundamental or congress skills (ignored) |
 | `token_cost` | top-level | number | **measured token estimate of the skill's `PROMPT_DIGEST` section** (`Math.ceil(digestText.length / 4)`) — maintained by `yarn skills:digest-update`, checked by `yarn skills:digest-verify`. See [PROMPT_DIGEST markers](#prompt_digest-markers) below. Do not hand-set it. |
-| `computed_card` | top-level | an indicator card kind, or `ma_cycle` \| `macd_cycle` | **`indicator_guide` and the two cycle strategies only** — core builds this skill's card in code from the lines the prompt prints (the model does not write it), and an untagged guide gets no card; `smart-money-concepts.md` and the `_core/` reference docs carry none. A new kind needs its siglens renderer (`widgets/analysis/utils/renderIndicatorReading.ts`) before the tag lands. |
+| `computed_card` | top-level | an indicator card kind, or `ma_cycle` \| `macd_cycle` | **`indicator_guide` and the two cycle strategies only** — core builds the card in code from the printed lines. A cycle strategy is not injected: the model never sees its digest. Only the SMC guide, `_core/` and `CARDLESS_INDICATOR_GUIDES` (`validate-skills.ts`) go untagged. A new kind needs its renderer (`widgets/analysis/utils/renderIndicatorReading.ts`) first. |
 | `smc_full_guide` | top-level | `true` | **SMC full-guide skill only** — identifies it so a compressed note can replace it |
 | `overlay_kind` | top-level | `divergence` \| `fibonacci` \| `elliott` | **`type: strategy` only** — the one chart overlay kind this strategy's card may draw. core drops any other kind the model cites (the chart menu names a drawing after its card), and a strategy without it draws nothing. Rationale: siglens-core `resolveChartOverlays` (`strategySlotKinds` JSDoc). |
 
@@ -86,15 +86,15 @@ gating:
 Every skill declares `gating.tier`; there is no untagged state. `always_on` means
 different things depending on which analysis type the skill belongs to:
 
-- **Chart skills** — chart-relevant, deliberately ungated (no detector, or used as
-  an analysis lens): theory strategies (elliott-wave / fibonacci / multi-timeframe),
-  S/R, SMC, and the baseline indicator guides (ATR, EMA, MA, OBV, ADX, volume profile).
+- **Chart skills** — deliberately ungated (no detector, or used as an analysis lens):
+  elliott-wave, fibonacci, multi-timeframe, intraday-session (limited by
+  `timeframes`), pivot points, SMC, and the baseline indicator guides (ATR, EMA, MA, OBV, ADX, volume profile).
   Chart-pattern skills are **not** in this list — each is
   event-gated on its own qualified chart-pattern candidate (see below); the
   always-on `_core/pattern-index.md` covers baseline pattern awareness for every
   chart prompt regardless of which individual pattern skills gate in. Ichimoku
   (`indicators/ichimoku-cloud.md`) is also **not** in this list — it is
-  event-gated on cloud breakout/breakdown, not always-on.
+  event-gated on cloud breakout/breakdown.
 - **Fundamental/news skills** — `always_on` **within their own analysis type**:
   fundamental prompts always include the fundamental skills, news prompts always
   include the news skills. The
@@ -191,7 +191,7 @@ skill) flags a missing digest, malformed markers, a stale `digest_hash`, `digest
   and numeric evidence match the implementation, the prompt injection and the cited design doc or measurement; a
   cited measurement states its scope (pooled/daily, n, period) and comes from a source the consumed core release
   exports. When quoting a sentence core prints, copy its qualifiers verbatim or defer to the block; never paraphrase.
-  A digest gives Bulkowski's results in words only: no `%` on a Bulkowski line, no "Measured (Bulkowski", "about as
+  A digest gives Bulkowski's results in words only: no `%` on a Bulkowski line or for a breakout/target outcome, no "Measured (Bulkowski", "about as
   often as not" or "coin flip" (`validate:skills`).
   When a rule, category or gating changes, update the body, the digest and the index grouping together.
   After a body edit, re-author the digest by hand (see PROMPT_DIGEST markers); `skills:digest-update` refuses a body change whose digest text is unchanged.
