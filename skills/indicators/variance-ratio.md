@@ -1,6 +1,6 @@
 ---
 name: Variance Ratio Signal Guide
-description: 분산비율(Lo-MacKinlay) 신호 해석 가이드. 통계적으로 가장 견고한 레짐 분류기(유의성 검정 내장)
+description: 분산비율(Lo-MacKinlay) 신호 해석 가이드. 2봉 자기상관으로 보는 레짐 맥락(유의성 검정 아님)
 type: indicator_guide
 indicators: ['varianceRatio']
 confidence_weight: 0.5
@@ -12,9 +12,9 @@ gating:
   state:
     feature: varianceRatio
     predicate: level
-token_cost: 363
-digest_hash: "789ff7cf"
-digest_text_hash: "081ca6bd"
+token_cost: 269
+digest_hash: "1e4f1d9a"
+digest_text_hash: "1d7282da"
 ---
 
 ## Overview
@@ -22,47 +22,40 @@ digest_text_hash: "081ca6bd"
 The Variance Ratio test is due to Andrew Lo and A. Craig MacKinlay (1988, Review of Financial Studies 1(1):41–66) — the classic statistical test of the random-walk hypothesis.
 
 - **Formula**: `VR(q) = Var(q-period return) / [q · Var(1-period return)]`. Under a random walk variance scales linearly with horizon, so VR(q) ≈ 1. VR > 1 = positive autocorrelation / trending; VR < 1 = negative autocorrelation / mean-reverting.
-- **Significance**: the homoskedastic statistic is `Z(q) = (VR − 1) / √φ(q)` with `φ(q) = 2(2q−1)(q−1) / (3qT)`; the heteroskedasticity-robust `Z*(q)` (1990 erratum) is essential under GARCH. Use overlapping returns and a bias-corrected denominator.
+- **Significance**: the homoskedastic statistic is `Z(q) = (VR − 1) / √φ(q)` with `φ(q) = 2(2q−1)(q−1) / (3qT)`. The paper also gives a heteroskedasticity-robust version. The product computes neither.
 
 ## Signal Interpretation — Regime Conditioner
 
-VR is the **most statistically grounded regime classifier** of the three because it ships with a significance test, not just a threshold.
-
-- **VR > 1 and Z\* significant** → trend regime; up-weight trend-following.
-- **VR < 1 and Z\* significant** → mean-reversion regime; up-weight reversion (e.g. the Bollinger %B short).
-- **VR ≈ 1** → random walk; low confidence.
-- The **state gate fires when |VR − 1| clears a decisive margin** (≈0.2). A fixed margin is a deliberate simplification of the q-/sample-dependent robust Z\* test — a gating heuristic, not a significance claim.
+- The product computes one figure: VR(2) over the last 60 bars. It prints no Z statistic, so the reading is never called significant.
+- **VR ≥ 1.2** → weak lean to trend-following. **VR ≤ 0.8** → weak lean to mean reversion. These are the **state gate** bounds. By the formula above, 0.2 off 1 at this window is only about 1.5 standard errors, and about one simulated random walk in eight gets there by chance.
+- It describes 2-bar autocorrelation only, not a multi-week trend.
+- The prompt's `Regime` line names a regime only when VR is past this margin and Hurst is on the same side of 0.55.
 
 ## Measured Reliability (신뢰도 가중치)
 
-Confidence weight **0.5** — the highest of the regime trio, reflecting its firmest statistical pedigree. There is no directional t-stat to report (it classifies regime, it does not forecast direction). Among the three regime tools it is **medium-high** — it is the best-replicated, and it is the only one with a built-in test of its own significance.
+Confidence weight **0.5** — context. It describes the regime and does not forecast direction.
 
 ## Recommended Combinations
 
-- **Variance Ratio + Hurst + Regression R²**: the regime lens. VR carries the most weight when the three agree; a significant Z\* corroborating H and R² is a confident regime read.
-- **Variance Ratio + a directional event**: let VR decide whether to trust a trend-continuation or a mean-reversion event; e.g. only take the daily %B short when VR < 1 (or near 1), not in a strong trend regime.
+- **Variance Ratio + Hurst**: the pair behind the `Regime` line; only their agreement names a regime.
+- **Variance Ratio + the computed trend**: direction comes from the trend, not from VR.
 
 ## Caveats
 
-- **q-dependence**: VR depends on the chosen horizon q — scan a grid rather than trusting a single q.
-- Use the **heteroskedasticity-robust Z\***; the homoskedastic version over-rejects under real-world volatility clustering.
-- **Rejection of the random walk is not a direction** — VR > 1 says "trending," but you still need slope sign to know which way. The gate's fixed margin is a heuristic, not the formal test.
+- VR depends on the chosen horizon; the product fixes it at 2 bars.
+- **VR > 1 is not a direction**: it says consecutive bars tended to go the same way, not which way.
 
 <!-- PROMPT_DIGEST:START -->
-### Variance Ratio (Lo-MacKinlay) — most statistically grounded regime classifier
+### Variance Ratio (Lo-MacKinlay): regime context, no direction
 
-Formula: `VR(q) = Var(q-period return) / [q·Var(1-period return)]`. Random walk → VR≈1. **VR > 1 = positive autocorrelation / trending; VR < 1 = negative autocorrelation / mean-reverting.**
-Significance: `Z(q) = (VR−1)/√φ(q)`, `φ(q) = 2(2q−1)(q−1)/(3qT)`; use heteroskedasticity-robust `Z*` (1990 erratum — essential under GARCH), overlapping returns, bias-corrected denominator.
+VR(2) = variance of 2-bar returns / (2 × variance of 1-bar returns). Random walk → about 1; above 1 = consecutive bars tended to go the same way; below 1 = they tended to reverse.
+The prompt prints one figure: VR(2) over the last 60 bars. No Z statistic is printed, so never call it significant. At this window 0.2 off 1 is only about 1.5 standard errors; about one random walk in eight gets there by chance.
 
-**Regime conditioner:**
-- VR > 1 & Z* significant → trend regime; up-weight trend-following.
-- VR < 1 & Z* significant → mean-reversion regime; up-weight reversion (e.g. Bollinger %B short).
-- VR ≈ 1 → random walk; low confidence.
-- State gate fires when |VR − 1| clears ≈0.2 (deliberate simplification of q-/sample-dependent Z*; gating heuristic, not a significance claim).
+This guide appears at VR ≥ 1.2 or VR ≤ 0.8:
+- VR ≥ 1.2 → weak lean to trend-following. VR ≤ 0.8 → weak lean to mean reversion. It describes 2-bar autocorrelation only, not a multi-week trend.
+- Cite a regime only when the `- Regime:` line names one: it needs VR past this margin AND Hurst on the same side of 0.55. When it says `no clear regime`, say no regime stands out.
 
-**Confidence 0.5** — highest of regime trio (firmest statistical pedigree); no directional t-stat (classifies regime, doesn't forecast direction).
+Direction comes from the trend block, never from VR.
 
-**Combos:** +Hurst+Regression R² (regime lens — VR carries most weight when all three agree); + directional event (let VR decide whether to trust trend-continuation vs mean-reversion; e.g. only take daily %B short when VR<1 or near 1, not in strong trend regime).
-
-**Caveats:** q-dependent — scan a grid, don't trust single q; use robust Z* (homoskedastic over-rejects under vol clustering); rejection ≠ direction — VR>1 says "trending" but still need slope sign.
+Combinations: + a named trending regime: with-trend readings fit better. + a named mean-reverting regime: moves back toward an average fit better; be careful with breakouts.
 <!-- PROMPT_DIGEST:END -->

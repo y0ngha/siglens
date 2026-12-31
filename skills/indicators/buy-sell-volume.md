@@ -12,9 +12,9 @@ gating:
   state:
     feature: buySellVolume
     predicate: ratio
-token_cost: 549
-digest_hash: "8faaa4ef"
-digest_text_hash: "f3969af3"
+token_cost: 329
+digest_hash: "1bfc6060"
+digest_text_hash: "5ee47ecf"
 ---
 
 ## Overview
@@ -31,78 +31,55 @@ A close near the high implies buyers dominated the bar; a close near the low imp
 
 ### Current Bar Pressure
 
-- buyVolume >> sellVolume: strong intrabar buying pressure — bulls controlled price action; supports continuation or reversal to the upside.
-- sellVolume >> buyVolume: strong intrabar selling pressure — bears controlled price action; supports continuation or reversal to the downside.
+- buyVolume >> sellVolume: the close sits near the high; estimated buying dominated the bar.
+- sellVolume >> buyVolume: the close sits near the low; estimated selling dominated the bar.
 - buyVolume ≈ sellVolume: balanced intrabar pressure — indecision; neither side has clear control. Watch subsequent bars for resolution.
 
 ### Buy Ratio as a Summary Metric
 
-- Buy ratio > 60%: buyers are dominant on that bar.
-- Buy ratio < 40%: sellers are dominant on that bar.
-- Buy ratio between 40–60%: balanced, inconclusive.
+- Buy ratio ≥ 65%: buyers are dominant on that bar.
+- Buy ratio ≤ 35%: sellers are dominant on that bar.
+- In between: inconclusive. These are the engine's gate thresholds.
 
-### Cumulative Period Analysis
+### Current Bar vs Cumulative
 
-- Cumulative buy ratio rising over recent bars: buying pressure is building — bullish momentum confirmation.
-- Cumulative sell ratio rising over recent bars: selling pressure is building — bearish momentum confirmation.
-- Sudden spike in sellVolume on a bar that closes near its low: climactic selling; potential exhaustion or acceleration depending on trend context.
-- Sudden spike in buyVolume on a bar that closes near its high: climactic buying; potential exhaustion or acceleration depending on trend context.
+- The prompt prints the current bar and one cumulative total over the recent bars. Current above cumulative means buying pressure stronger than the recent average, and vice versa.
+- Past ratios are not printed one by one, so a rising, persistent or diverging ratio cannot be claimed.
 
-### Breakout and Trend Confirmation
+### Breakouts
 
-- Price breaking above resistance + high buy ratio: breakout backed by buying volume — follow-through is plausible but not assured.
-- Price breaking above resistance + high sell ratio: breakout lacks buy-side conviction — suspect breakout; watch for reversal.
-- Price in a downtrend + persistent high sell ratios: downtrend has internal volume confirmation — avoid premature counter-trend entries.
-- Price in an uptrend + persistent high buy ratios: uptrend has internal volume confirmation — trend continuation is likely.
-
-### Divergence Signals
-
-- Bullish divergence: price makes a lower low while buy ratio makes a higher low → selling pressure is diminishing despite lower price — potential reversal.
-- Bearish divergence: price makes a higher high while sell ratio is rising → buying pressure is fading despite higher price — potential reversal.
+- Price above resistance with a buyer-dominant bar: the bar closed near its high.
+- Price above resistance with a seller-dominant bar: the bar closed near its low, so the breakout was given back inside the bar.
 
 ## Recommended Combinations
 
-- Buy/Sell Volume + OBV: OBV tracks cumulative direction; Buy/Sell Volume adds intrabar quality. Rising OBV with high buy ratios = strong accumulation signal.
-- Buy/Sell Volume + CMF: CMF measures money flow over a period; Buy/Sell Volume shows bar-by-bar decomposition. Agreement between positive CMF and rising buy ratio confirms sustained buying pressure.
-- Buy/Sell Volume + RSI: RSI oversold + high buy ratio on the same bar = selling exhaustion with intrabar buying absorption — strong mean reversion entry signal.
-- Buy/Sell Volume + Candlestick patterns: A bullish engulfing pattern with a high buy ratio has more conviction than one with a neutral buy ratio. Use Buy/Sell Volume to confirm pattern quality.
+- Buy/Sell Volume + CMF: both are built from the close position inside the bar, so they overlap; count them as one reading.
+- Buy/Sell Volume + Candlestick patterns: the ratio repeats what the body and shadows show; it is not separate confirmation.
+- Buy/Sell Volume + relative volume: whether volume is high comes from the `Volume` line of the indicator state, not from the ratio.
 
 ## Caveats
 
 - The indicator is entirely range-based: a narrow-range bar (e.g. doji) produces very small absolute buyVolume and sellVolume even if volume is high. Interpret in conjunction with total volume size.
-- Gaps are not reflected. If price gaps up and the entire bar is near its low, the sell ratio will be high even in a strongly bullish gap scenario. Session opens and gap events are the most common false-signal sources.
+- Gaps are not reflected. If price gaps up and the entire bar is near its low, the sell ratio will be high even in a strongly bullish gap scenario.
 - On very low-volume bars, the absolute split is small and statistically less meaningful. Weight signals from high-volume bars more heavily.
 - The formula treats the close position within the range as a linear proxy for buyer/seller control. This is an **approximation** — actual intrabar order flow (who initiated each trade) is not captured. True tick-by-tick buy/sell classification requires tape reading, not OHLC decomposition.
-- The buy/sell decomposition via close-position is a heuristic popularized by TradingView-style "BS" indicators; it is not independently validated in academic microstructure literature. Treat it as a directional-bias proxy, not as a measurement of true aggressive buying/selling volume.
+- The buy/sell decomposition via close position is a heuristic. Treat it as a directional-bias proxy, not as a measurement of true aggressive buying/selling volume.
 
 <!-- PROMPT_DIGEST:START -->
 ### Buy/Sell Volume Signal Guide
-- buyVolume = volume×(close−low)/(high−low); sellVolume = volume×(high−close)/(high−low); both 0 when high=low.
+- An ESTIMATE from each bar's close position: buy = volume×(close−low)/(high−low); sell = volume×(high−close)/(high−low); both 0 when high = low (ratio prints N/A). Not real order flow.
+- Printed under `## Volume Analysis (Buy/Sell)`: the current bar and one `Last N-bar cumulative` total.
 
-Current bar pressure:
-- buyVol >> sellVol: strong buying, bulls controlled — supports upside continuation/reversal.
-- sellVol >> buyVol: strong selling, bears controlled — supports downside.
-- buyVol ≈ sellVol: balanced/indecision — watch subsequent bars.
+Buy ratio: ≥65% buyers dominant; ≤35% sellers dominant; between = inconclusive.
 
-Buy ratio: >60% buyers dominant; <40% sellers dominant; 40–60% balanced/inconclusive.
+Current vs cumulative: compare the current-bar ratio with the `Last N-bar cumulative` share: current above cumulative = buying pressure stronger than the recent average, and vice versa. Do not claim a ratio trend or divergence.
 
-Cumulative:
-- Cumulative buy ratio rising over recent bars = bullish momentum confirmation; sell ratio rising = bearish.
-- sellVol spike on a bar closing near its low = climactic selling (exhaustion or acceleration per trend context); buyVol spike closing near high = climactic buying.
-
-Breakout / trend:
-- Break resistance + high buy ratio = buying volume backs the breakout, follow-through plausible; + high sell ratio = suspect breakout, watch reversal.
-- Downtrend + persistent high sell ratios = internal volume confirmation, avoid counter-trend entries; uptrend + persistent high buy ratios = continuation likely.
-
-Divergence:
-- Bullish: price lower low while buy ratio higher low → selling pressure diminishing → potential reversal.
-- Bearish: price higher high while sell ratio rising → buying pressure fading → potential reversal.
+Breakout: a close above resistance with a buyer-dominant bar = the bar closed near its high; with a seller-dominant bar = it closed near its low, so the breakout was given back inside the bar.
 
 Combinations:
-- + OBV: rising OBV + high buy ratios = strong accumulation.
-- + CMF: positive CMF + rising buy ratio = sustained buying pressure.
-- + RSI: RSI oversold + high buy ratio same bar = selling exhaustion with intrabar absorption, strong mean-reversion entry.
-- + Candlesticks: bullish engulfing with high buy ratio has more conviction than with neutral ratio — confirms pattern quality.
+- + CMF: both use the close position inside the bar, so they overlap; count them as one reading.
+- + Candlesticks: the ratio repeats what the candle body and shadows show; it is not separate confirmation.
+- Size: whether volume is high comes from the `- Volume:` line of ## Indicator State, not from this ratio.
 
-Caveats: entirely range-based (narrow/doji bar → tiny absolute values even at high volume — interpret with total volume size); gaps not reflected (gap-up bar near its low → false high sell ratio; session opens/gaps are the top false-signal source); low-volume bars less meaningful — weight high-volume bars more; close-position is a linear approximation/heuristic (TradingView "BS"), NOT true order flow, not academically validated — a directional-bias proxy only.
+Caveats: gaps are not reflected (a gap-up bar that closes near its low shows a high sell ratio); on a bar in progress the split is partial and can still flip.
 <!-- PROMPT_DIGEST:END -->

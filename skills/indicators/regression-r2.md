@@ -1,6 +1,6 @@
 ---
 name: Regression R-Squared Signal Guide
-description: 롤링 선형회귀 R² 신호 해석 가이드. 추세 청결도 컨디셔너, 방향 무관, 윈도우 스케일 유의성
+description: 롤링 선형회귀 R² 신호 해석 가이드. 최근 20봉 종가가 직선에 얼마나 가까운지, 방향 무관, 유의성 검정 아님
 type: indicator_guide
 indicators: ['regression']
 confidence_weight: 0.45
@@ -12,52 +12,48 @@ gating:
   state:
     feature: regression
     predicate: level
-token_cost: 346
-digest_hash: "68ded38b"
-digest_text_hash: "739f0af9"
+token_cost: 254
+digest_hash: "4888357b"
+digest_text_hash: "d4f92279"
 ---
 
 ## Overview
 
-Rolling linear-regression R² measures **trend cleanliness** — how well a straight line fits price over a trailing window.
+Rolling linear-regression R² measures how well a straight line fits the last 20 closes.
 
-- **Formula**: regress price on time over the window; `R² = 1 − SS_res / SS_tot ∈ [0,1]` (equivalently the squared price–time correlation). R² ≈ 0 = choppy / no linear trend; R² ≈ 1 = a clean, straight trend.
-- **Direction-blind**: R² says only *how cleanly* price trends, never *which way*. It must be paired with the regression slope sign to get direction.
+- **Formula**: regress price on time over the window; `R² = 1 − SS_res / SS_tot ∈ [0,1]` (equivalently the squared price–time correlation). R² ≈ 0 = no straight path; R² ≈ 1 = a straight path.
+- **Direction-blind**: R² says only *how straight* the path was, never *which way*. It must be paired with the regression slope sign to get direction.
 
-## Signal Interpretation — Trend-Cleanliness Conditioner
+## Signal Interpretation
 
-- **High R²** → price is trending cleanly: up-weight trend-following, do *not* fade the move.
-- **Low R²** → chop / range: up-weight mean-reversion (e.g. the Bollinger %B short), down-weight breakout bets.
-- Combine with **slope sign** for direction: high R² + positive slope = clean uptrend; high R² + negative slope = clean downtrend.
-- The **state gate fires when r² clears a significance cutoff** (≈0.3 for the default ~20-bar window).
+- **High R²** → the last 20 closes sit close to a straight line. This describes the past window; it does not say the move will continue.
+- Combine with **slope sign** for direction: high R² + positive slope = a straight climb; high R² + negative slope = a straight decline.
+- The **state gate fires at R² ≥ 0.80** on the 20-bar window, so the guide is never present for a low R².
 
 ## Measured Reliability (신뢰도 가중치)
 
-Confidence weight **0.45** — a conditioner, not a directional signal. R² is cheap and has explicit, interpretable thresholds, which is why it rates medium-to-high *as a trend-confirmation conditioner*; but it is **direction-blind**, so it never stands alone. There is no directional t-stat to report.
+Confidence weight **0.45** — context, not a directional signal. The gate is a display cutoff, not a significance test.
 
 ## Recommended Combinations
 
-- **Regression R² + slope sign**: the minimum viable pairing — R² grades cleanliness, slope supplies direction.
-- **Regression R² + Hurst + Variance Ratio**: the regime lens. High R² agreeing with H > 0.5 and VR > 1 is a confident clean-trend regime.
-- **Regression R² as a weight on directional skills**: suppress counter-trend reversion events when R² is high; favor them when R² is low.
+- **Regression R² + slope sign**: R² grades straightness, the slope supplies direction.
+- **Regression R² + the computed trend**: say whether the straight move agrees with it.
+- R² does not decide the regime: that comes from Variance Ratio and Hurst on the `Regime` line.
 
 ## Caveats
 
-- **Window-scaled significance is mandatory.** R² rises mechanically as the window shrinks, so a *fixed* cutoff is a bug. The 95% critical-R² scales with lookback: n=5 → 0.77, n=14 → 0.27, n=20 → 0.20, n=30 → 0.13, n=60 → 0.06, n=120 → 0.03. The gate's ≈0.3 cutoff is a conservative simplification for the default ~20-bar window — read it against the table, not as universal.
+- **R² on prices is not a significance test.** Prices are serially correlated: a driftless random walk regressed on time gives R² of about 0.44 at any sample length (Nelson & Kang, 1984). Tables of critical R² values assume independent errors and do not apply.
 - **Direction-blind**: never infer a side from R² alone.
-- Assumes a *linear* trend — parabolic / accelerating moves score lower R² than their strength implies, and the result is sensitive to the price transform (raw vs log).
+- Assumes a *linear* path — accelerating moves score lower R² than their strength implies.
 
 <!-- PROMPT_DIGEST:START -->
-### Regression R² — trend-cleanliness conditioner (direction-blind)
+### Regression R²: how straight the last 20 closes are (direction-blind)
 
-- Measures how cleanly price trends over trailing window; R²∈[0,1]. R²≈0 = choppy/no linear trend; R²≈1 = clean straight trend.
-- **Direction-blind**: says only *how cleanly*, never which way — pair with regression slope sign for direction.
-- **High R²** → trending cleanly: up-weight trend-following, do NOT fade the move.
-- **Low R²** → chop/range: up-weight mean-reversion (e.g. Bollinger %B short), down-weight breakout bets.
-- High R² + positive slope = clean uptrend; high R² + negative slope = clean downtrend.
-- State gate fires when R² clears a significance cutoff (≈0.3 for default ~20-bar window).
-- Confidence **0.45** — conditioner, never stands alone; no directional t-stat.
-- **Window-scaled significance mandatory** (fixed cutoff = bug; R² rises mechanically as window shrinks). 95% critical-R²: n=5→0.77, n=14→0.27, n=20→0.20, n=30→0.13, n=60→0.06, n=120→0.03. Read the ≈0.3 gate against this table, not as universal.
-- Combos: +slope sign (min viable pairing); +Hurst+Variance Ratio (regime lens — high R² agreeing with H>0.5 and VR>1 = confident clean-trend). Use as weight on directional skills: suppress counter-trend reversion when R² high, favor when low.
-- Caveats: assumes linear trend (parabolic/accelerating scores lower than strength implies); sensitive to price transform (raw vs log).
+- R² of a straight line fitted to the last 20 closes, 0–1. Printed on the `- Regime:` line with the slope direction.
+- **High R²** → the last 20 closes sit close to a straight line. This describes the past window; it does not say the move will continue.
+- Slope sign gives the direction: slope up = a straight climb, slope down = a straight decline.
+- This guide appears at R² ≥ 0.80. That is a display cutoff, not a significance test: a pure random walk regressed on time averages R² ≈ 0.44 at any window length. Never call the trend "statistically significant" from R², and never use it alone to dismiss a reversal reading.
+- R² does not decide the regime. Name a regime only when the `- Regime:` line names one.
+- + ATR tag / `### Trend (computed)`: say whether the straight move agrees with the computed trend.
+- Caveats: an accelerating move scores lower than its strength; the fit ends at the last bar, so one large bar can change it.
 <!-- PROMPT_DIGEST:END -->
