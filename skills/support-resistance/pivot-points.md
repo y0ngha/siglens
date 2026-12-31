@@ -1,6 +1,6 @@
 ---
 name: 피봇 포인트
-description: 전일 가격 데이터를 기반으로 당일의 지지/저항 레벨을 자동 산출하는 클래식 데이트레이딩 도구
+description: 직전 거래일(주봉은 직전 주)의 고가, 저가, 종가로 지지/저항 레벨을 산출하는 클래식 데이트레이딩 도구
 type: support_resistance
 category: neutral
 indicators: []

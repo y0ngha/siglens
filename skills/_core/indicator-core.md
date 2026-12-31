@@ -6,9 +6,9 @@ indicators: []
 confidence_weight: 1.0
 gating:
   tier: always_on
-token_cost: 1057
-digest_hash: "957042df"
-digest_text_hash: "8b944a49"
+token_cost: 1076
+digest_hash: "31a61d18"
+digest_text_hash: "9e4dde47"
 ---
 
 ## Indicator Core (compressed)
@@ -20,12 +20,12 @@ Interpret only the values present in this prompt's indicator section.
 
 ### Reading Printed Values
 
-- **Printed values:** only the latest value (and sometimes a short trend tag) of each indicator is printed. Claim a cross, flip or divergence only when it appears in the signal lists of `### Indicator Agreement`, in a computed line, or under `### Divergences` (RSI only). Listed crosses and flips happened within the last 3 bars; `Newly lit on this bar` = on the last bar. Periods are bars, not days.
+- **Printed values:** only the latest value (and sometimes a short trend tag) of each indicator is printed. Claim a cross, flip or divergence only when it appears in the signal lists of `### Indicator Agreement`, in a computed line, or under `### Divergences` (RSI only). Listed crosses and flips happened within the last 3 bars; `Newly lit on this bar` = on the last bar (for a divergence, confirmed on the last bar; its pivot is 2 bars earlier). Periods are bars, not days.
 - **Volume size:** "high volume" means the `- Volume:` line of ## Indicator State (last finished bar vs its 20-bar average). Never call the volume of a bar in progress high or low.
 
 ### Momentum / Oscillators
 
-- **RSI(14):** >70 overbought / <30 oversold; 50 line = momentum bias; can stay extreme in strong trends.
+- **RSI(14):** ≥70 overbought / ≤30 oversold; 50 line = momentum bias; can stay extreme in strong trends.
 - **Stochastic(%K/%D):** ≥80 overbought / ≤20 oversold; %K above/below %D = short momentum side.
 - **StochRSI:** 0–1 scale; ≥0.8 overbought / ≤0.2 oversold (more sensitive than RSI).
 - **Williams %R:** ≥-20 overbought / ≤-80 oversold (inverted scale).
@@ -68,10 +68,10 @@ Interpret only the values present in this prompt's indicator section.
 
 <!-- PROMPT_DIGEST:START -->
 Indicator Core — one-line reference for the core indicators; supplementary indicators (MACD-V, Connors RSI, Force Index, Elder-Ray/Impulse, Chandelier, Hurst, Variance Ratio, R², Yang-Zhang, EWMA) get their own guide only when notable. Interpret ONLY the values present in this prompt's indicator section.
-**Printed values:** only the latest value (and sometimes a short trend tag) of each indicator is printed. Claim a cross, flip or divergence only when it appears in the signal lists of `### Indicator Agreement`, in a computed line, or under `### Divergences` (RSI only). Listed crosses and flips happened within the last 3 bars; `Newly lit on this bar` = on the last bar. Periods are bars, not days.
+**Printed values:** only the latest value (and sometimes a short trend tag) of each indicator is printed. Claim a cross, flip or divergence only when it appears in the signal lists of `### Indicator Agreement`, in a computed line, or under `### Divergences` (RSI only). Listed crosses and flips happened within the last 3 bars; `Newly lit on this bar` = on the last bar (for a divergence, confirmed on the last bar; its pivot is 2 bars earlier). Periods are bars, not days.
 **Volume size:** "high volume" means the `- Volume:` line of ## Indicator State (last finished bar vs its 20-bar average). Never call the volume of a bar in progress high or low.
 Momentum/Oscillators:
-- **RSI(14):** >70 overbought / <30 oversold; 50 line = momentum bias; can stay extreme in strong trends.
+- **RSI(14):** ≥70 overbought / ≤30 oversold; 50 line = momentum bias; can stay extreme in strong trends.
 - **Stochastic(%K/%D):** ≥80 overbought / ≤20 oversold; %K above/below %D = short momentum side.
 - **StochRSI:** 0–1 scale; ≥0.8 overbought / ≤0.2 oversold (more sensitive than RSI).
 - **Williams %R:** ≥-20 overbought / ≤-80 oversold (inverted scale).

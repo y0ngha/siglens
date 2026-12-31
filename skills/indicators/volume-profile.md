@@ -8,9 +8,9 @@ usage_roles: [confirmation, measurement]
 computed_card: volume_profile
 gating:
   tier: always_on
-token_cost: 310
-digest_hash: "8ef7cf59"
-digest_text_hash: "4fb00bb7"
+token_cost: 338
+digest_hash: "2a12a43a"
+digest_text_hash: "081b76b0"
 ---
 
 ## Overview
@@ -33,7 +33,8 @@ Volume Profile distributes cumulative traded volume across price levels within a
 
 ### What Is Not Printed
 
-- Only POC, VAH and VAL are in the prompt. High-volume nodes, low-volume nodes and thin zones are not, so the model does not name one or give it a price.
+- The all-bars profile prints POC, VAH and VAL. A horizon block lists its own only when they are among the levels nearest to price, so one that is not listed is not stated.
+- Only POC, VAH and VAL can appear. High-volume nodes, low-volume nodes and thin zones are not, so the model does not name one or give it a price.
 
 ## Key Combinations
 
@@ -51,7 +52,7 @@ Volume Profile distributes cumulative traded volume across price levels within a
 <!-- PROMPT_DIGEST:START -->
 ### Volume Profile: POC, VAH/VAL, Value Area
 
-Printed: `- Volume Profile (all N bars)` and a POC / VAH / VAL in each horizon block of ## Market Reference. Each covers its own bars: name the window with the level and never mix values across profiles.
+Printed: `- Volume Profile (all N bars)` with all three values. A horizon block of ## Market Reference lists its own POC / VAH / VAL only when they are among the nearest levels; do not state one that is not listed. Each profile covers its own bars: name the window with the level and never mix values across profiles.
 
 **POC** = the price row with the most volume in that window.
 - Price above POC = trading above the busiest price; below = under it.

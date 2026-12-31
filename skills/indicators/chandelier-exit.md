@@ -12,9 +12,9 @@ gating:
   state:
     feature: chandelier
     predicate: level
-token_cost: 299
-digest_hash: "52e9ef77"
-digest_text_hash: "ff598a48"
+token_cost: 297
+digest_hash: "fc9c440b"
+digest_text_hash: "06b8045b"
 ---
 
 ## Overview
@@ -32,7 +32,7 @@ The Chandelier Exit was created by Charles Le Beau. It is a volatility-adjusted 
 
 ### Trend / Regime Flip (the state gate)
 
-- When the active side flips (long-stop regime → short-stop regime or vice versa), that is a **regime-change flag**, advisory only. The **state gate fires when the trend side has flipped within the last 3 bars**, surfacing a regime turn — not whenever a trend merely exists.
+- When the active side flips (long-stop regime → short-stop regime or vice versa), that is a **regime-change flag**, advisory only. The **state gate fires when the trend side flipped on the last bar**, surfacing a regime turn — not whenever a trend merely exists.
 
 ## Measured Reliability (신뢰도 가중치)
 
@@ -57,7 +57,7 @@ Volatility-adjusted stop line and trend-side flag. An exit/risk tool, NOT an ent
 
 Interpretation:
 - trend: long = the close has held above the long stop; a close below it flips the side. trend: short = the mirror: weakness until a close back above the short stop.
-- This guide appears when the side flipped within the last 3 bars: report it as a change of side, not as an entry.
+- This guide appears when the side flipped on the last bar: report it as a change of side, not as an entry.
 
 Reliability: no standalone forward edge was measured. Use only as stop/regime context.
 

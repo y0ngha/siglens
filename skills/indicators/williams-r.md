@@ -3,7 +3,7 @@ name: Williams %R Signal Guide
 description: Williams %R(14) 신호 해석 가이드. 과매수/과매도 구간, 국면별 해석, 측정된 일봉 예외
 type: indicator_guide
 indicators: ['williamsR']
-confidence_weight: 0.8
+confidence_weight: 0.75
 usage_roles: [signal, confirmation]
 computed_card: williams_r
 gating:

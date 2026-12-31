@@ -12,9 +12,9 @@ gating:
   state:
     feature: elderRay
     predicate: level
-token_cost: 338
-digest_hash: "6d7fa3bb"
-digest_text_hash: "42dd87b3"
+token_cost: 379
+digest_hash: "1f9c4b72"
+digest_text_hash: "663cffca"
 ---
 
 ## Overview
@@ -28,10 +28,10 @@ Elder-Ray was developed by Dr. Alexander Elder. The name evokes an X-ray of the 
 
 ### Elder's Two Setups (the state gate)
 
-1. **Long setup**: EMA13 is rising and Bear Power is negative but higher than on the previous bar — sellers are losing grip in an uptrend.
-2. **Bearish mirror**: EMA13 is falling and Bull Power is positive but lower than on the previous bar — buyers are fading in a downtrend.
+1. **Long setup**: EMA13 is rising and Bear Power is negative but higher than on the previous bar — sellers are losing grip while the short-term average rises.
+2. **Bearish mirror**: EMA13 is falling and Bull Power is positive but lower than on the previous bar — buyers are fading while the short-term average falls.
 
-The **state gate fires only on one of these two**, with the EMA13 direction checked by the engine. The prompt prints only the latest two powers, not EMA13 or earlier values, so the model tells the setups apart by the computed trend and names neither when that trend is neutral.
+The **state gate fires only on one of these two**, with the EMA13 direction checked by the engine. The prompt prints only the latest two powers, but EMA13 follows from them: EMA13 = the last bar's High − Bull Power. An EMA rises exactly when the close is above its new value, so a close above EMA13 means the long setup and a close below it the bearish mirror. The computed trend block uses EMA20 over 20 bars and can point the other way, so it does not decide which setup fired.
 
 ## Measured Reliability (신뢰도 가중치)
 
@@ -50,12 +50,12 @@ Confidence weight **0.45** — advisory only. No standalone forward edge was mea
 <!-- PROMPT_DIGEST:START -->
 ### Elder-Ray Signal Guide (Bull Power / Bear Power)
 - Bull Power = High − EMA13; Bear Power = Low − EMA13. Normal state: Bull Power > 0 and Bear Power < 0, so the signs alone say little.
-- Only the latest two powers are printed; EMA13 and earlier values are not.
+- Only the latest two powers are printed. EMA13 = the last bar's High − Bull Power; earlier values are not available.
 
 This guide appears only on one of Elder's two setups, which the engine checked against the previous bar:
-1. EMA13 rising, Bear Power negative but higher than the bar before: sellers losing grip in an uptrend (Elder's long setup).
-2. EMA13 falling, Bull Power positive but lower than the bar before: buyers fading in a downtrend (bearish).
-Which one it is: Bear Power ≥ 0 rules out 1, Bull Power ≤ 0 rules out 2. With the normal signs take the side of `### Trend (computed)`: bullish → 1, bearish → 2. If it is neutral, say only that the powers turned with the short-term average, without naming the setup.
+1. EMA13 rising, Bear Power negative but higher than the bar before: sellers losing grip while the short-term average rises (Elder's long setup).
+2. EMA13 falling, Bull Power positive but lower than the bar before: buyers fading while the short-term average falls (bearish).
+Which one it is: EMA13 = the last bar's High − Bull Power. Close above it = EMA13 rising → setup 1; close below it = EMA13 falling → setup 2. Do not take the side from `### Trend (computed)`: it reads EMA20 over 20 bars and can differ; when it points the other way, say the setup runs against the wider trend; when it is neutral, claim no conflict.
 
 Reliability: advisory only; no standalone forward edge was measured. It is a one-bar change, not a confirmed reversal.
 

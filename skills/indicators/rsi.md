@@ -11,8 +11,8 @@ gating:
   signal_kind: event
   triggers: [rsi_oversold, rsi_overbought, rsi_bullish_divergence, rsi_bearish_divergence]
 token_cost: 352
-digest_hash: "dd989368"
-digest_text_hash: "24b396a0"
+digest_hash: "f2bedf38"
+digest_text_hash: "a68412d2"
 ---
 
 ## Overview
@@ -23,8 +23,8 @@ RSI (Relative Strength Index) measures the ratio of average gains to average los
 
 ### Overbought / Oversold Thresholds
 
-- RSI > 70: Overbought zone — upward momentum is overheated. In a strong uptrend RSI can stay above 70 for extended periods, so it is not an automatic sell signal.
-- RSI < 30: Oversold zone — downward momentum is excessive; potential for short-term rebound.
+- RSI ≥ 70: Overbought zone — upward momentum is overheated. In a strong uptrend RSI can stay above 70 for extended periods, so it is not an automatic sell signal.
+- RSI ≤ 30: Oversold zone — downward momentum is excessive; potential for short-term rebound.
 - RSI > 80 / RSI < 20: Extreme readings in high-volatility markets.
 
 ### Mid-line (50)
@@ -54,8 +54,8 @@ RSI (Relative Strength Index) measures the ratio of average gains to average los
 ### RSI(14)
 
 **Overbought/Oversold** (quote the `- RSI zone:` line):
-- RSI > 70: overbought. A strong uptrend can hold above 70 for many bars, so it is NOT an automatic sell.
-- RSI < 30: oversold: a stretched decline; a rebound is possible, not given.
+- RSI ≥ 70: overbought. A strong uptrend can hold above 70 for many bars, so it is NOT an automatic sell.
+- RSI ≤ 30: oversold: a stretched decline; a rebound is possible, not given.
 - RSI > 80 / < 20: extreme.
 - Measured on daily bars (55 U.S. + 10 Korean symbols, 2018-2026, pooled): after RSI > 70, price was lower 20 bars later about as often as on matched dates (n=2,677). Treat it as a description of momentum, not a bearish signal. RSI < 30 has no confirmed edge either. Not measured on other timeframes.
 

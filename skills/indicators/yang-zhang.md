@@ -12,9 +12,9 @@ gating:
   state:
     feature: yangZhang
     predicate: level
-token_cost: 308
-digest_hash: "5ac8bfdb"
-digest_text_hash: "e5ef1ed7"
+token_cost: 306
+digest_hash: "a4846330"
+digest_text_hash: "b388e5c7"
 ---
 
 ## Overview
@@ -38,7 +38,7 @@ Confidence weight **0.3** — measurement, **directional weight 0**. Yang-Zhang 
 
 ## Recommended Combinations
 
-- **Yang-Zhang vs EWMA**: Yang-Zhang uses the whole bar, EWMA closes only. Yang-Zhang clearly higher means much of the movement was inside the bars or in gaps.
+- **Yang-Zhang vs EWMA**: Yang-Zhang uses the whole bar, EWMA closes only. Yang-Zhang clearly higher means much of the movement was inside the bars.
 - **Yang-Zhang + any directional signal**: never as the signal — only to describe how wide swings are.
 
 ## Caveats
@@ -59,7 +59,7 @@ This guide appears at a volatility extreme: σ at least 1.5× or at most 0.5× i
 - Expanding volatility means wider swings in either direction, not more room for a move.
 - A printed level closer than one normal bar range is easily crossed by noise.
 
-**Combos:** vs EWMA on the same line: Yang-Zhang uses the whole bar, EWMA closes only. Yang-Zhang clearly higher = much of the movement was inside the bars or in gaps. + any directional signal: context, never the signal.
+**Combos:** vs EWMA on the same line: Yang-Zhang uses the whole bar, EWMA closes only. Yang-Zhang clearly higher = much of the movement was inside the bars. + any directional signal: context, never the signal.
 
 **Caveats:** describes past bars and lags a sudden change.
 <!-- PROMPT_DIGEST:END -->
