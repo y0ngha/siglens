@@ -1,0 +1,126 @@
+{
+    "tool": "get_intraday_window_stats",
+    "case": "crypto-always-open",
+    "now": "2026-11-22T03:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "symbol": "ZETAUSD",
+        "from": "00:00",
+        "to": "02:00",
+        "timeZone": "exchange",
+        "sessions": 2
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-11-22T03:00:00.000Z",
+            "source": "market data provider intraday bars",
+            "symbol": "ZETAUSD",
+            "resolvedName": "Zeta Coin USD",
+            "currency": "USD",
+            "timeframe": "5Min",
+            "window": {
+                "from": "00:00",
+                "to": "02:00",
+                "timeZone": "UTC"
+            },
+            "latestSessionDate": null,
+            "dataThrough": "2026-11-22T02:59:00.000Z",
+            "sessions": [
+                {
+                    "date": "2026-11-21",
+                    "volume": 1680,
+                    "open": 121481.31,
+                    "high": 122407.74,
+                    "highAt": "2026-11-21T01:50:00.000Z",
+                    "low": 121127.25,
+                    "lowAt": "2026-11-21T01:00:00.000Z",
+                    "close": 121684.91,
+                    "bars": 24,
+                    "expectedBars": 24,
+                    "complete": true
+                },
+                {
+                    "date": "2026-11-22",
+                    "volume": 2280,
+                    "open": 121978.57,
+                    "high": 122581.76,
+                    "highAt": "2026-11-22T01:10:00.000Z",
+                    "low": 121580.3,
+                    "lowAt": "2026-11-22T01:45:00.000Z",
+                    "close": 122026.43,
+                    "bars": 24,
+                    "expectedBars": 24,
+                    "complete": true
+                }
+            ],
+            "comparison": {
+                "volumeVsAverage": 1.36,
+                "volumeVsPrevious": 1.36,
+                "sessionsCompared": 1,
+                "previousDate": "2026-11-21"
+            },
+            "notes": [
+                "This market never closes, so every hour of the day counts."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-11-22T03:00:00.000Z",
+            "source": "market data provider intraday bars",
+            "symbol": "ZETAUSD",
+            "resolvedName": "Zeta Coin USD",
+            "currency": "USD",
+            "timeframe": "5Min",
+            "window": {
+                "from": "00:00",
+                "to": "02:00",
+                "timeZone": "UTC"
+            },
+            "latestSessionDate": null,
+            "dataThrough": "2026-11-22T02:59:00.000Z",
+            "sessions": [
+                {
+                    "date": "2026-11-21",
+                    "volume": 1680,
+                    "open": 121481.31,
+                    "high": 122407.74,
+                    "highAt": "2026-11-21T01:50:00.000Z",
+                    "low": 121127.25,
+                    "lowAt": "2026-11-21T01:00:00.000Z",
+                    "close": 121684.91,
+                    "bars": 24,
+                    "expectedBars": 24,
+                    "complete": true
+                },
+                {
+                    "date": "2026-11-22",
+                    "volume": 2280,
+                    "open": 121978.57,
+                    "high": 122581.76,
+                    "highAt": "2026-11-22T01:10:00.000Z",
+                    "low": 121580.3,
+                    "lowAt": "2026-11-22T01:45:00.000Z",
+                    "close": 122026.43,
+                    "bars": 24,
+                    "expectedBars": 24,
+                    "complete": true
+                }
+            ],
+            "comparison": {
+                "volumeVsAverage": 1.36,
+                "volumeVsPrevious": 1.36,
+                "sessionsCompared": 1,
+                "previousDate": "2026-11-21"
+            },
+            "notes": [
+                "This market never closes, so every hour of the day counts."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

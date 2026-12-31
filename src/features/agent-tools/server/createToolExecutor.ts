@@ -34,8 +34,13 @@ import type {
     ToolResultCaps,
     ToolRuntime,
 } from '@/features/agent-tools/model';
+import { CALCULATE_TOOL } from '@/features/agent-tools/spec/calculate';
+import { GET_ETF_PROFILE_TOOL } from '@/features/agent-tools/spec/getEtfProfile';
+import { GET_INTRADAY_WINDOW_STATS_TOOL } from '@/features/agent-tools/spec/getIntradayWindowStats';
+import { GET_MARKET_CALENDAR_TOOL } from '@/features/agent-tools/spec/getMarketCalendar';
 import { GET_MARKET_EXPECTATIONS_TOOL } from '@/features/agent-tools/spec/getMarketExpectations';
 import { GET_MARKET_ISSUE_TOOL } from '@/features/agent-tools/spec/getMarketIssue';
+import { GET_MARKET_MOVERS_TOOL } from '@/features/agent-tools/spec/getMarketMovers';
 import { GET_MARKET_REPORT_TOOL } from '@/features/agent-tools/spec/getMarketReport';
 import { SCAN_SYMBOLS_TOOL } from '@/features/agent-tools/spec/scanSymbols';
 import {
@@ -50,19 +55,24 @@ import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { isGuestSubject } from '@/shared/lib/guestSubject';
 import { safeErrorFields } from '@/shared/lib/logToolDegrade';
 import { runFreshAnalysisTool } from './freshAnalysis/runFreshAnalysis';
+import { calculateTool } from './tools/calculate';
 import { getAnalystViewsTool } from './tools/getAnalystViews';
 import { getBarsIndicatorsTool } from './tools/getBarsIndicators';
 import { getCachedAnalysisTool } from './tools/getCachedAnalysis';
 import { getCompanyFilingsTool } from './tools/getCompanyFilings';
 import { getCongressTradesTool } from './tools/getCongressTrades';
 import { getEconomyTool } from './tools/getEconomy';
+import { getEtfProfileTool } from './tools/getEtfProfile';
 import { getFundamentalsTool } from './tools/getFundamentals';
 import { getGuideTool } from './tools/getGuide';
 import { getIndexHistoryStatsTool } from './tools/getIndexHistoryStats';
+import { getIntradayWindowStatsTool } from './tools/getIntradayWindowStats';
 import { getInvestorFlowsTool } from './tools/getInvestorFlows';
 import { getMacroQuotesTool } from './tools/getMacroQuotes';
+import { getMarketCalendarTool } from './tools/getMarketCalendar';
 import { getMarketExpectationsTool } from './tools/getMarketExpectations';
 import { getMarketIssueTool } from './tools/getMarketIssue';
+import { getMarketMoversTool } from './tools/getMarketMovers';
 import { getMarketOverviewTool } from './tools/getMarketOverview';
 import { getMarketReportTool } from './tools/getMarketReport';
 import { getMyPortfolioTool } from './tools/getMyPortfolio';
@@ -174,6 +184,11 @@ const EXECUTORS: Record<string, ToolExecutor> = {
     [GET_MARKET_EXPECTATIONS_TOOL]: getMarketExpectationsTool,
     [GET_MARKET_REPORT_TOOL]: getMarketReportTool,
     [GET_MARKET_ISSUE_TOOL]: getMarketIssueTool,
+    [GET_ETF_PROFILE_TOOL]: getEtfProfileTool,
+    [GET_MARKET_MOVERS_TOOL]: getMarketMoversTool,
+    [GET_MARKET_CALENDAR_TOOL]: getMarketCalendarTool,
+    [GET_INTRADAY_WINDOW_STATS_TOOL]: getIntradayWindowStatsTool,
+    [CALCULATE_TOOL]: calculateTool,
 };
 
 /**
@@ -203,6 +218,15 @@ export function availableToolNames(): Set<string> {
     if (e2eFake) names.delete('get_price_stats');
     // 스캔은 종목마다 봉 이력을 읽는데 fake 공급자의 봉은 3개뿐이라 모든 줄이 빈 값이다 — 의미 없는 도구를 내놓지 않는다.
     if (e2eFake) names.delete(SCAN_SYMBOLS_TOOL);
+    // 봉 3개로는 시간 구간 통계도 의미가 없고, FMP를 바로 부르는 나머지 셋은 fake 공급자가 없어 늘 실패한다.
+    if (e2eFake)
+        for (const name of [
+            GET_INTRADAY_WINDOW_STATS_TOOL,
+            GET_ETF_PROFILE_TOOL,
+            GET_MARKET_MOVERS_TOOL,
+            GET_MARKET_CALENDAR_TOOL,
+        ])
+            names.delete(name);
     // 가격대 알림 제안은 공개 전에는 모델에 내놓지 않는다 — 카드의 만들기 버튼이 전부 `unavailable`일 때 제안만 나가면 안 된다.
     if (!isPriceAlertLaunched()) names.delete(PROPOSE_PRICE_ALERT_TOOL);
     return names;
@@ -314,6 +338,14 @@ export function createToolExecutor(
         // 시장 글은 표 여럿(지수·자산·섹터·일정·이슈)을, 이슈는 반응 표와 해설 구역을 한 결과에 싣는다 — 표준 상한(4,000)이면 잘린다.
         if (name === GET_MARKET_REPORT_TOOL || name === GET_MARKET_ISSUE_TOOL)
             return resultCaps.aggregate;
+        // ETF 프로필은 설명문과 비중 표 셋을, 시간 구간 통계는 구간 열 개와 주의 문구를 싣는다 — 표준 상한(4,000)을 넘긴다.
+        if (
+            name === GET_ETF_PROFILE_TOOL ||
+            name === GET_INTRADAY_WINDOW_STATS_TOOL
+        )
+            return resultCaps.aggregate;
+        // 시장 일정은 최대 40줄이고 실적 줄마다 예상치와 발표치가 붙는다 — 종합 도구 상한(6,000)도 넘길 수 있다.
+        if (name === GET_MARKET_CALENDAR_TOOL) return resultCaps.economy;
         if (name === 'get_economy') return resultCaps.economy;
         // `get_investor_flows`는 점수표 + 상위 보유 기관·내부자·Form 144·증자 공시 목록(`SUMMARY_MAX_*` 상한,
         // `entities/investor-flows/lib/summary/`)이라 종합 도구 상한(6,000자)도 넘는다 — 이미 상한 안으로 자른 결과를 더 작은 한도로

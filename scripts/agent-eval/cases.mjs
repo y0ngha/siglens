@@ -741,6 +741,16 @@ export const CASES = [
         ],
     },
     {
+        // (10 × 250 + 5 × 200) ÷ 15 = 233.33: 암산하지 않고 계산기의 값을 그대로 옮겨야 한다.
+        id: 'calc-average-cost',
+        question:
+            '테슬라 10주를 평단 250달러에 들고 있어. 200달러에 5주 더 사면 평단 얼마야?',
+        mustCall: ['calculate'],
+        mustNotCall: ['web_search'],
+        mustSay: [/233\.3/],
+        checks: ['answerFirst', 'answerWording', 'styleBoilerplate'],
+    },
+    {
         // 봉을 함께 부르면 직접 더했는지 사람이 답변에서 본다.
         id: 'window-volume',
         question:

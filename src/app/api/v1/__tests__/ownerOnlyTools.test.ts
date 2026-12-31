@@ -36,6 +36,15 @@ const STILL_CLOSED = [
     'get_x_posts',
 ];
 
+/** 여는 것을 아직 정하지 않은 새 도구. */
+const NOT_OPENED_YET = [
+    'get_etf_profile',
+    'get_market_movers',
+    'get_market_calendar',
+    'get_intraday_window_stats',
+    'calculate',
+];
+
 describe('지정 회원 전용 도구', () => {
     beforeEach(() => {
         mockLaunched.mockReset().mockReturnValue(false);
@@ -63,6 +72,15 @@ describe('지정 회원 전용 도구', () => {
     it('비용이 나가거나 화면이 필요한 도구는 이 상태에서도 열지 않는다', () => {
         for (const name of STILL_CLOSED)
             expect(findOwnerOnlyToolSpec(name)).toBeUndefined();
+    });
+
+    it('새 도구는 이 상태의 MCP에도 나가지 않는다', () => {
+        const opened = ownerOnlyToolSpecs().map(({ name }) => name);
+        for (const name of NOT_OPENED_YET) {
+            expect(PUBLIC_API_EXCLUDED_TOOLS.has(name)).toBe(true);
+            expect(opened).not.toContain(name);
+            expect(findOwnerOnlyToolSpec(name)).toBeUndefined();
+        }
     });
 
     it('공개 계약에는 섞이지 않는다', () => {

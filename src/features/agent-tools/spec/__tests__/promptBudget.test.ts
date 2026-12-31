@@ -251,9 +251,21 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  * - 2026-12-31 (toolset 2026-12-31.6): `get_news` says which rows `matchedCategories` comes from,
  *   paid for with a shorter `digest` clause. Measured: ko guest 66,492 and en guest 66,871
  *   (unchanged); tool specs 87,997 -> 87,996. All budgets are unchanged.
+ * - 2026-12-31 (toolset 2026-12-31.8): five new tools: `get_etf_profile`,
+ *   `get_market_movers`, `get_market_calendar`, `get_intraday_window_stats` and
+ *   `calculate`, with one routing row each, one rule line each for the last two and
+ *   their names in the guest line. Measured: ko guest 66,492 -> 68,459, en guest
+ *   66,871 -> 68,838; tool specs 87,996 -> 97,675 chars of JSON (the five
+ *   descriptions are 769 to 1,184 chars, the rest is their argument schemas);
+ *   longest description `get_fundamentals` 7,039 (unchanged). Why raise rather than
+ *   cut: the user asked for these tools, no existing text covers what they answer
+ *   (fund holdings and fees, market movers, dates across companies, part-of-day
+ *   volume, exact arithmetic), and dropping other instructions to pay for them would
+ *   change how existing questions are answered. System prompt budget 66,500 ->
+ *   68,500, tool specs budget 88,000 -> 98,000; the description limit is unchanged.
  */
-const SYSTEM_PROMPT_CHAR_BUDGET = 66_500;
-const TOOL_SPECS_JSON_CHAR_BUDGET = 88_000;
+const SYSTEM_PROMPT_CHAR_BUDGET = 68_500;
+const TOOL_SPECS_JSON_CHAR_BUDGET = 98_000;
 const TOOL_DESCRIPTION_MAX_CHARS = 7_100;
 const FLOOR_SLACK = 2_000;
 

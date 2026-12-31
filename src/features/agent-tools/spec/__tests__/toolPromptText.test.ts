@@ -1875,7 +1875,7 @@ describe('물었을 때만 말하고 다시 부르지 않게 하는 문구', () 
         for (const term of [
             '추세 좋은 코인 찾아줘',
             '상위 10개 중 롱 하기 좋은 건?',
-            '거래량 터진 종목',
+            '인기 종목 중 거래량 터진 거',
             'scan it once and state in one line the range you scanned',
         ])
             expect(scan).toContain(term);

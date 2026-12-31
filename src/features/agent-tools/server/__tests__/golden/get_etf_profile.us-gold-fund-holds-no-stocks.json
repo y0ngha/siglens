@@ -1,0 +1,176 @@
+{
+    "tool": "get_etf_profile",
+    "case": "us-gold-fund-holds-no-stocks",
+    "now": "2026-11-18T15:30:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "symbol": "GLDB"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-11-18T15:30:00.000Z",
+            "source": "market data provider and Yahoo Finance fund data",
+            "symbol": "GLDB",
+            "name": "SPDR Golden Bullion Shares",
+            "kind": "etf",
+            "issuer": "SPDR",
+            "expenseRatioPct": 0.4,
+            "aum": 118122650000,
+            "nav": 325.41,
+            "navCurrency": "USD",
+            "inceptionDate": "2004-11-18",
+            "assetClass": "Commodities",
+            "holdingsCount": 0,
+            "leverage": null,
+            "inverse": false,
+            "tracks": null,
+            "description": "The trust aims to mirror the price of physical gold bullion, less expenses.",
+            "assetMix": {
+                "stockPct": 0,
+                "bondPct": 0,
+                "cashPct": 0,
+                "otherPct": 100
+            },
+            "countryWeights": [
+                {
+                    "name": "Vault country 1",
+                    "weightPct": 14
+                },
+                {
+                    "name": "Vault country 2",
+                    "weightPct": 13
+                },
+                {
+                    "name": "Vault country 3",
+                    "weightPct": 12
+                },
+                {
+                    "name": "Vault country 4",
+                    "weightPct": 11
+                },
+                {
+                    "name": "Vault country 5",
+                    "weightPct": 10
+                },
+                {
+                    "name": "Vault country 6",
+                    "weightPct": 9
+                },
+                {
+                    "name": "Vault country 7",
+                    "weightPct": 8
+                },
+                {
+                    "name": "Vault country 8",
+                    "weightPct": 7
+                },
+                {
+                    "name": "Vault country 9",
+                    "weightPct": 6
+                },
+                {
+                    "name": "Vault country 10",
+                    "weightPct": 5
+                },
+                {
+                    "name": "Vault country 11",
+                    "weightPct": 4
+                },
+                {
+                    "name": "Vault country 12",
+                    "weightPct": 3
+                }
+            ],
+            "countriesOmitted": 2,
+            "topHoldings": [],
+            "profileUpdatedAt": "2026-11-18T08:25:30.346Z",
+            "notes": [
+                "This fund does not get its exposure from a list of stocks: it holds a commodity, bonds, coins, futures or swaps, as assetClass, assetMix and `description` say. The provider sector list is left out because it does not describe that, and an empty or cash-only topHoldings does not either. Never say from them that the fund holds only cash or nothing."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-11-18T15:30:00.000Z",
+            "source": "market data provider and Yahoo Finance fund data",
+            "symbol": "GLDB",
+            "name": "SPDR Golden Bullion Shares",
+            "kind": "etf",
+            "issuer": "SPDR",
+            "expenseRatioPct": 0.4,
+            "aum": 118122650000,
+            "nav": 325.41,
+            "navCurrency": "USD",
+            "inceptionDate": "2004-11-18",
+            "assetClass": "Commodities",
+            "holdingsCount": 0,
+            "leverage": null,
+            "inverse": false,
+            "tracks": null,
+            "description": "The trust aims to mirror the price of physical gold bullion, less expenses.",
+            "assetMix": null,
+            "countryWeights": [
+                {
+                    "name": "Vault country 1",
+                    "weightPct": 14
+                },
+                {
+                    "name": "Vault country 2",
+                    "weightPct": 13
+                },
+                {
+                    "name": "Vault country 3",
+                    "weightPct": 12
+                },
+                {
+                    "name": "Vault country 4",
+                    "weightPct": 11
+                },
+                {
+                    "name": "Vault country 5",
+                    "weightPct": 10
+                },
+                {
+                    "name": "Vault country 6",
+                    "weightPct": 9
+                },
+                {
+                    "name": "Vault country 7",
+                    "weightPct": 8
+                },
+                {
+                    "name": "Vault country 8",
+                    "weightPct": 7
+                },
+                {
+                    "name": "Vault country 9",
+                    "weightPct": 6
+                },
+                {
+                    "name": "Vault country 10",
+                    "weightPct": 5
+                },
+                {
+                    "name": "Vault country 11",
+                    "weightPct": 4
+                },
+                {
+                    "name": "Vault country 12",
+                    "weightPct": 3
+                }
+            ],
+            "countriesOmitted": 2,
+            "topHoldings": null,
+            "profileUpdatedAt": "2026-11-18T08:25:30.346Z",
+            "notes": [
+                "This fund does not get its exposure from a list of stocks: it holds a commodity, bonds, coins, futures or swaps, as assetClass, assetMix and `description` say. The provider sector list is left out because it does not describe that, and an empty or cash-only topHoldings does not either. Never say from them that the fund holds only cash or nothing.",
+                "topHoldings and assetMix are null: they are not available from the provider here. Say so; never list holdings from memory."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

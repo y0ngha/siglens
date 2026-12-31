@@ -55,15 +55,15 @@ import {
 } from './toolSetHarness';
 
 /*
- * core `tools.test.ts`를 옮긴 것이다. 본문은 그대로이고, 도구 목록이 siglens 모음(core 24개 + 스캔 1개 + 시장 기대 1개 + 관심종목·가격대
- * 알림 2개)이라 개수와 예시 인자 두 개만 다르다. 이름(`AGENT_TOOL_SPECS`·`findToolSpec`·`selectTools`·
+ * core `tools.test.ts`를 옮긴 것이다. 본문은 그대로이고, 도구 목록이 siglens 모음(core 24개 + siglens가 더한 도구)이라 개수와 예시
+ * 인자만 다르다. 이름(`AGENT_TOOL_SPECS`·`findToolSpec`·`selectTools`·
  * `buildAgentSystemPrompt`)은 `toolSetHarness.ts`가 siglens 모음으로 이어 준다.
  */
 
 describe('AGENT_TOOL_SPECS', () => {
-    it('30개 툴, 이름 유일, 스키마는 additionalProperties:false', () => {
-        expect(AGENT_TOOL_SPECS).toHaveLength(30);
-        expect(new Set(AGENT_TOOL_NAMES).size).toBe(30);
+    it('35개 툴, 이름 유일, 스키마는 additionalProperties:false', () => {
+        expect(AGENT_TOOL_SPECS).toHaveLength(35);
+        expect(new Set(AGENT_TOOL_NAMES).size).toBe(35);
         for (const spec of AGENT_TOOL_SPECS) {
             expect(spec.inputSchema.additionalProperties).toBe(false);
             expect(spec.description.length).toBeGreaterThan(20);
@@ -112,6 +112,27 @@ describe('AGENT_TOOL_SPECS', () => {
             get_market_expectations: { topic: 'rates', subject: 'fomc' },
             get_market_report: { market: 'kr', kind: 'preopen' },
             get_market_issue: { query: '연준 금리', market: 'us' },
+            get_etf_profile: { symbol: 'SOXL' },
+            get_market_movers: {
+                kind: 'gainers',
+                limit: 20,
+                includePenny: false,
+            },
+            get_market_calendar: {
+                kind: 'earnings',
+                from: '2027-01-04',
+                to: '2027-01-08',
+                scope: 'popular',
+            },
+            get_intraday_window_stats: {
+                symbol: 'NVDA',
+                from: '09:30',
+                to: '10:00',
+                timeZone: 'exchange',
+                sessions: 5,
+                dates: ['2027-01-04'],
+            },
+            calculate: { kind: 'split_plan', amount: 1000, prices: [10, 9.5] },
             propose_price_alert: {
                 symbol: 'AAPL',
                 basis: 'price_below',

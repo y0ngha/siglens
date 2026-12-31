@@ -1,0 +1,37 @@
+{
+    "tool": "get_market_calendar",
+    "case": "watchlist-guest-login-required",
+    "now": "2026-11-18T15:30:00.000Z",
+    "caller": "guest",
+    "locale": "ko",
+    "args": {
+        "kind": "earnings",
+        "scope": "watchlist"
+    },
+    "agent": {
+        "result": {
+            "kind": "earnings",
+            "scope": "watchlist",
+            "available": false,
+            "reason": "login_required",
+            "notes": [
+                "A guest watchlist is saved only in the visitor’s own browser on siglens.io and is not visible here. Say it needs logging in, and offer the popular list instead."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "kind": "earnings",
+            "scope": "watchlist",
+            "available": false,
+            "reason": "login_required",
+            "notes": [
+                "A guest watchlist is saved only in the visitor’s own browser on siglens.io and is not visible here. Say it needs logging in, and offer the popular list instead."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

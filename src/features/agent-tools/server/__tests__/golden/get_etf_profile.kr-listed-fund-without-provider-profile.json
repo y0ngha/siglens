@@ -1,0 +1,78 @@
+{
+    "tool": "get_etf_profile",
+    "case": "kr-listed-fund-without-provider-profile",
+    "now": "2026-11-19T02:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "symbol": "900330.KS"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-11-19T02:00:00.000Z",
+            "source": "market data provider and Yahoo Finance fund data",
+            "symbol": "900330.KS",
+            "name": "골든 레버리지",
+            "kind": "leveraged_etf",
+            "issuer": null,
+            "expenseRatioPct": null,
+            "aum": null,
+            "nav": null,
+            "navCurrency": null,
+            "inceptionDate": null,
+            "assetClass": null,
+            "holdingsCount": null,
+            "leverage": null,
+            "inverse": false,
+            "tracks": null,
+            "description": null,
+            "assetMix": null,
+            "sectorWeights": null,
+            "countryWeights": null,
+            "topHoldings": null,
+            "profileUpdatedAt": null,
+            "notes": [
+                "This fund resets its exposure every day, so over more than one day its return is not the multiple of what the index did: when the index swings up and down, the fund loses value even if the index ends where it started. Say so when the question is about holding it.",
+                "leverage is null although the name says this is a leveraged or inverse product: the multiple is not known here. Take it from `description` if it is stated there; never state one from memory.",
+                "SIGLENS has no issuer, fee, size, sector or country data for Korean-listed funds, so those fields are null. When the question needs one, search the issuer or exchange page and cite it when web_search is available, otherwise say it could not be confirmed.",
+                "topHoldings and assetMix are null: they are not available from the provider here. Say so; never list holdings from memory."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-11-19T02:00:00.000Z",
+            "source": "market data provider and Yahoo Finance fund data",
+            "symbol": "900330.KS",
+            "name": "골든 레버리지",
+            "kind": "leveraged_etf",
+            "issuer": null,
+            "expenseRatioPct": null,
+            "aum": null,
+            "nav": null,
+            "navCurrency": null,
+            "inceptionDate": null,
+            "assetClass": null,
+            "holdingsCount": null,
+            "leverage": null,
+            "inverse": false,
+            "tracks": null,
+            "description": null,
+            "assetMix": null,
+            "sectorWeights": null,
+            "countryWeights": null,
+            "topHoldings": null,
+            "profileUpdatedAt": null,
+            "notes": [
+                "This fund resets its exposure every day, so over more than one day its return is not the multiple of what the index did: when the index swings up and down, the fund loses value even if the index ends where it started. Say so when the question is about holding it.",
+                "leverage is null although the name says this is a leveraged or inverse product: the multiple is not known here. Take it from `description` if it is stated there; never state one from memory.",
+                "SIGLENS has no issuer, fee, size, sector or country data for Korean-listed funds, so those fields are null. When the question needs one, search the issuer or exchange page and cite it when web_search is available, otherwise say it could not be confirmed.",
+                "topHoldings and assetMix are null: they are not available from the provider here. Say so; never list holdings from memory."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

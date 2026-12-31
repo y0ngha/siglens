@@ -52,6 +52,25 @@ describe('ToolActivity', () => {
         );
     });
 
+    it.each([
+        ['get_etf_profile', 'ETF 구성과 보수'],
+        ['get_market_movers', '급등락과 거래량 상위 종목'],
+        ['get_market_calendar', '실적, 배당, 상장 일정'],
+        ['get_intraday_window_stats', '시간대별 거래량'],
+        ['calculate', '계산'],
+    ])('labels %s as %s', (name, label) => {
+        wrap(
+            <ToolActivity
+                tools={[
+                    { id: 'n', name, args: {}, status: 'running' as const },
+                ]}
+            />
+        );
+        expect(
+            screen.getByRole('button', { expanded: false })
+        ).toHaveTextContent(`${label} 확인 중`);
+    });
+
     it('renders nothing without tools', () => {
         const { container } = wrap(<ToolActivity tools={[]} />);
         expect(container).toBeEmptyDOMElement();

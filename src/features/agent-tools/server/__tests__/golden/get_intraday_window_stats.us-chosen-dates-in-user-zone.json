@@ -1,0 +1,127 @@
+{
+    "tool": "get_intraday_window_stats",
+    "case": "us-chosen-dates-in-user-zone",
+    "now": "2026-11-18T22:30:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "symbol": "GLDNX",
+        "from": "23:32",
+        "to": "00:30",
+        "dates": ["2026-11-11", "2026-11-18"]
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-11-18T22:30:00.000Z",
+            "source": "market data provider intraday bars",
+            "symbol": "GLDNX",
+            "resolvedName": "Goldenrod Systems Inc.",
+            "currency": "USD",
+            "timeframe": "5Min",
+            "window": {
+                "from": "23:30",
+                "to": "00:30",
+                "timeZone": "Asia/Seoul"
+            },
+            "latestSessionDate": "2026-11-18",
+            "dataThrough": "2026-11-18T21:00:00.000Z",
+            "sessions": [
+                {
+                    "date": "2026-11-11",
+                    "volume": 8255844,
+                    "open": 240.52,
+                    "high": 243.26,
+                    "highAt": "2026-11-11T14:40:00.000Z",
+                    "low": 240.39,
+                    "lowAt": "2026-11-11T15:25:00.000Z",
+                    "close": 240.39,
+                    "bars": 12,
+                    "expectedBars": 12,
+                    "complete": true
+                },
+                {
+                    "date": "2026-11-18",
+                    "volume": 10374324,
+                    "open": 246.6,
+                    "high": 247.81,
+                    "highAt": "2026-11-18T14:45:00.000Z",
+                    "low": 245.25,
+                    "lowAt": "2026-11-18T15:20:00.000Z",
+                    "close": 247.12,
+                    "bars": 12,
+                    "expectedBars": 12,
+                    "complete": true
+                }
+            ],
+            "comparison": {
+                "volumeVsAverage": 1.26,
+                "volumeVsPrevious": 1.26,
+                "sessionsCompared": 1,
+                "previousDate": "2026-11-11"
+            },
+            "notes": [
+                "Only regular-session bars are counted: day-market, pre-market and after-hours trading is not included.",
+                "The window was moved to 23:30-00:30 because the bars are 5 minutes long. Name these times as the ones measured."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-11-18T22:30:00.000Z",
+            "source": "market data provider intraday bars",
+            "symbol": "GLDNX",
+            "resolvedName": "Goldenrod Systems Inc.",
+            "currency": "USD",
+            "timeframe": "5Min",
+            "window": {
+                "from": "23:30",
+                "to": "00:30",
+                "timeZone": "Asia/Seoul"
+            },
+            "latestSessionDate": "2026-11-18",
+            "dataThrough": "2026-11-18T21:00:00.000Z",
+            "sessions": [
+                {
+                    "date": "2026-11-11",
+                    "volume": 8255844,
+                    "open": 240.52,
+                    "high": 243.26,
+                    "highAt": "2026-11-11T14:40:00.000Z",
+                    "low": 240.39,
+                    "lowAt": "2026-11-11T15:25:00.000Z",
+                    "close": 240.39,
+                    "bars": 12,
+                    "expectedBars": 12,
+                    "complete": true
+                },
+                {
+                    "date": "2026-11-18",
+                    "volume": 10374324,
+                    "open": 246.6,
+                    "high": 247.81,
+                    "highAt": "2026-11-18T14:45:00.000Z",
+                    "low": 245.25,
+                    "lowAt": "2026-11-18T15:20:00.000Z",
+                    "close": 247.12,
+                    "bars": 12,
+                    "expectedBars": 12,
+                    "complete": true
+                }
+            ],
+            "comparison": {
+                "volumeVsAverage": 1.26,
+                "volumeVsPrevious": 1.26,
+                "sessionsCompared": 1,
+                "previousDate": "2026-11-11"
+            },
+            "notes": [
+                "Only regular-session bars are counted: day-market, pre-market and after-hours trading is not included.",
+                "The window was moved to 23:30-00:30 because the bars are 5 minutes long. Name these times as the ones measured."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

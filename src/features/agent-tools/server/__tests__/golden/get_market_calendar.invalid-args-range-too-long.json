@@ -1,0 +1,30 @@
+{
+    "tool": "get_market_calendar",
+    "case": "invalid-args-range-too-long",
+    "now": "2026-11-18T15:30:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "kind": "earnings",
+        "from": "2026-11-18",
+        "to": "2026-12-18"
+    },
+    "agent": {
+        "result": {
+            "error": "invalid_args",
+            "argument": "to",
+            "reason": "the range is at most 14 days including both ends"
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "error": "invalid_args",
+            "argument": "to",
+            "reason": "the range is at most 14 days including both ends"
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

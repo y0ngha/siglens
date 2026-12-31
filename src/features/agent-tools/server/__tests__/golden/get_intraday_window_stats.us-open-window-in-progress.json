@@ -1,0 +1,154 @@
+{
+    "tool": "get_intraday_window_stats",
+    "case": "us-open-window-in-progress",
+    "now": "2026-11-18T15:30:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "symbol": "GLDNX",
+        "from": "10:00",
+        "to": "11:00",
+        "timeZone": "exchange",
+        "sessions": 3
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-11-18T15:30:00.000Z",
+            "source": "market data provider intraday bars",
+            "symbol": "GLDNX",
+            "resolvedName": "Goldenrod Systems Inc.",
+            "currency": "USD",
+            "timeframe": "5Min",
+            "window": {
+                "from": "10:00",
+                "to": "11:00",
+                "timeZone": "America/New_York"
+            },
+            "latestSessionDate": "2026-11-18",
+            "dataThrough": "2026-11-18T15:29:00.000Z",
+            "sessions": [
+                {
+                    "date": "2026-11-16",
+                    "volume": 9855108,
+                    "open": 242.4,
+                    "high": 246.56,
+                    "highAt": "2026-11-16T15:30:00.000Z",
+                    "low": 241.38,
+                    "lowAt": "2026-11-16T15:35:00.000Z",
+                    "close": 243.52,
+                    "bars": 12,
+                    "expectedBars": 12,
+                    "complete": true
+                },
+                {
+                    "date": "2026-11-17",
+                    "volume": 9735420,
+                    "open": 247.79,
+                    "high": 248.78,
+                    "highAt": "2026-11-17T15:10:00.000Z",
+                    "low": 245.95,
+                    "lowAt": "2026-11-17T15:05:00.000Z",
+                    "close": 247.47,
+                    "bars": 12,
+                    "expectedBars": 12,
+                    "complete": true
+                },
+                {
+                    "date": "2026-11-18",
+                    "volume": 6051689,
+                    "open": 246.32,
+                    "high": 247.79,
+                    "highAt": "2026-11-18T15:30:00.000Z",
+                    "low": 245.25,
+                    "lowAt": "2026-11-18T15:20:00.000Z",
+                    "close": 247.77,
+                    "bars": 7,
+                    "expectedBars": 12,
+                    "complete": false
+                }
+            ],
+            "comparison": {
+                "volumeVsAverage": null,
+                "volumeVsPrevious": null,
+                "sessionsCompared": 0,
+                "previousDate": null
+            },
+            "notes": [
+                "Only regular-session bars are counted: day-market, pre-market and after-hours trading is not included.",
+                "The newest window is not over, so its volume is a total so far and no ratio is given. For a like-for-like comparison so far, call again with `to` at or before dataThrough."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-11-18T15:30:00.000Z",
+            "source": "market data provider intraday bars",
+            "symbol": "GLDNX",
+            "resolvedName": "Goldenrod Systems Inc.",
+            "currency": "USD",
+            "timeframe": "5Min",
+            "window": {
+                "from": "10:00",
+                "to": "11:00",
+                "timeZone": "America/New_York"
+            },
+            "latestSessionDate": "2026-11-18",
+            "dataThrough": "2026-11-18T15:29:00.000Z",
+            "sessions": [
+                {
+                    "date": "2026-11-16",
+                    "volume": 9855108,
+                    "open": 242.4,
+                    "high": 246.56,
+                    "highAt": "2026-11-16T15:30:00.000Z",
+                    "low": 241.38,
+                    "lowAt": "2026-11-16T15:35:00.000Z",
+                    "close": 243.52,
+                    "bars": 12,
+                    "expectedBars": 12,
+                    "complete": true
+                },
+                {
+                    "date": "2026-11-17",
+                    "volume": 9735420,
+                    "open": 247.79,
+                    "high": 248.78,
+                    "highAt": "2026-11-17T15:10:00.000Z",
+                    "low": 245.95,
+                    "lowAt": "2026-11-17T15:05:00.000Z",
+                    "close": 247.47,
+                    "bars": 12,
+                    "expectedBars": 12,
+                    "complete": true
+                },
+                {
+                    "date": "2026-11-18",
+                    "volume": 6051689,
+                    "open": 246.32,
+                    "high": 247.79,
+                    "highAt": "2026-11-18T15:30:00.000Z",
+                    "low": 245.25,
+                    "lowAt": "2026-11-18T15:20:00.000Z",
+                    "close": 247.77,
+                    "bars": 7,
+                    "expectedBars": 12,
+                    "complete": false
+                }
+            ],
+            "comparison": {
+                "volumeVsAverage": null,
+                "volumeVsPrevious": null,
+                "sessionsCompared": 0,
+                "previousDate": null
+            },
+            "notes": [
+                "Only regular-session bars are counted: day-market, pre-market and after-hours trading is not included.",
+                "The newest window is not over, so its volume is a total so far and no ratio is given. For a like-for-like comparison so far, call again with `to` at or before dataThrough."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}
