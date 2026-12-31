@@ -12,9 +12,9 @@ gating:
   state:
     feature: keltner
     predicate: bandDistAtr
-token_cost: 405
+token_cost: 404
 digest_hash: "7aef7ba1"
-digest_text_hash: "87a08806"
+digest_text_hash: "c1f772fd"
 ---
 
 ## Overview
@@ -74,7 +74,7 @@ Reading by regime:
 
 Squeeze: quote the state on the `Squeeze Momentum` line (`squeeze ON` / `squeeze OFF`, duration). Do not derive it by comparing the printed Bollinger and Keltner bands; the engine uses different multipliers.
 
-Combinations: + Bollinger or RSI extremes: they describe the same stretch, not separate proof. + ATR tag: [rising] = the bands are widening with the move.
+Combinations: + Bollinger or RSI extremes: they describe the same stretch, not separate proof. + ATR: [rising] = the bands are widening with the move.
 
 Caveats: slower than Bollinger to react to a volatility spike.
 <!-- PROMPT_DIGEST:END -->

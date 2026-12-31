@@ -12,9 +12,9 @@ gating:
   state:
     feature: yangZhang
     predicate: level
-token_cost: 306
-digest_hash: "a4846330"
-digest_text_hash: "b388e5c7"
+token_cost: 314
+digest_hash: "856040dd"
+digest_text_hash: "12848592"
 ---
 
 ## Overview
@@ -29,7 +29,7 @@ Yang-Zhang volatility was introduced by Dennis Yang and Qiang Zhang (2000, Journ
 Yang-Zhang is **pure measurement: it has no direction.**
 
 - The printed σ is **per bar of the chart, in percent, not annualized**. It cannot be compared with annualized or implied volatility, or across timeframes.
-- The **state gate fires when σ is at least 1.5× or at most 0.5× its 20-bar mean.** The mean is not printed, so the model uses the trend tag to tell the two cases apart and stays general when it cannot.
+- The **state gate fires when σ is at least 1.5× or at most 0.5× its 20-bar mean.** The mean is not printed, so the model uses the printed rising or falling direction to tell the two cases apart and stays general when it cannot.
 - High volatility means bars swing wider than usual in both directions. Low volatility means narrower bars, and it can expand abruptly. Neither says which way price goes.
 
 ## Measured Reliability (신뢰도 가중치)
@@ -50,9 +50,9 @@ Confidence weight **0.3** — measurement, **directional weight 0**. Yang-Zhang 
 ### Yang-Zhang Volatility: measurement only, NO direction
 
 Volatility estimated from open, high, low and close over 20 bars, including gaps between bars.
-- The printed σ is per bar of this chart (percent), not annualized: do not compare it with annualized or implied volatility, or across timeframes. It is on the `- Volatility (per-bar σ)` line with a tag.
+- The printed σ is per bar of this chart (percent), not annualized: do not compare it with annualized or implied volatility, or across timeframes. It is on the `- Volatility (per-bar σ)` line, which also shows whether σ is rising, falling or flat.
 
-This guide appears at a volatility extreme: σ at least 1.5× or at most 0.5× its 20-bar mean. The mean is not printed. A [rising] tag fits the high case, a [falling] tag the low one; if unclear, say only that volatility is away from its recent average.
+This guide appears at a volatility extreme: σ at least 1.5× or at most 0.5× its 20-bar mean. The mean is not printed. [rising] fits the high case, [falling] the low one; if unclear, say only that volatility is away from its recent average.
 
 **Reading (never bullish or bearish):**
 - High = bars are swinging wider than usual in both directions. Low = narrower than usual, and low volatility can expand abruptly.

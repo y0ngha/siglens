@@ -10,9 +10,9 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [cci_bullish_cross, cci_bearish_cross]
-token_cost: 349
+token_cost: 352
 digest_hash: "95c46254"
-digest_text_hash: "c37ff0c4"
+digest_text_hash: "af386138"
 ---
 
 ## Overview
@@ -56,7 +56,7 @@ CCI (Commodity Channel Index) measures the deviation of the Typical Price (TP = 
 
 <!-- PROMPT_DIGEST:START -->
 ### CCI Signal Guide
-- CCI(20): how far the typical price ((high+low+close)/3) is from its 20-bar mean. No fixed bounds; it can run beyond ±200. Printed with a [rising]/[falling]/[flat] tag.
+- CCI(20): how far the typical price ((high+low+close)/3) is from its 20-bar mean. No fixed bounds; it can run beyond ±200. Printed with its direction: [rising], [falling] or [flat].
 
 Levels:
 - >+100: well above the mean: stretched, or a strong up-move in progress. <-100: well below: stretched, or a strong down-move.

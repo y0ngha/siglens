@@ -9,9 +9,9 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [doji, gravestone_doji, dragonfly_doji]
-token_cost: 400
-digest_hash: "0b68ef31"
-digest_text_hash: "9807a519"
+token_cost: 401
+digest_hash: "8df58718"
+digest_text_hash: "b41a0089"
 ---
 
 ## Overview
@@ -21,7 +21,7 @@ Indecision candles: the open and close are close together, so neither side won t
 - **Doji** (standard / long-legged): body ≤ 10% of the high–low range (core threshold), shadows on both sides. Long-legged = both shadows very long.
 - **Dragonfly Doji**: doji with (almost) no upper shadow — a long lower shadow, close near the high.
 - **Gravestone Doji**: doji with (almost) no lower shadow — a long upper shadow, close near the low.
-- **Spinning Top**: small body (≤ 40% of the range in the core) with shadows on both sides — a milder form of indecision. It appears only as a bar tag in the bar rows, never as a detected pattern, so it never selects this guide.
+- **Spinning Top**: small body (≤ 40% of the range in the core) with shadows on both sides — a milder form of indecision. It is named only in the bar rows, never as a detected pattern, so it never selects this guide.
 
 A plain doji is shape-only. Core prints a dragonfly only after a decline and a gravestone only after an advance (at least 1 ATR over the 10 bars before the candle), and the pattern's line states that move; the same shape elsewhere is printed as a plain doji.
 
@@ -52,7 +52,7 @@ All Bulkowski figures below are near random — needs confirmation.
 <!-- PROMPT_DIGEST:START -->
 Doji Pattern Guide (Standard, Long-legged, Dragonfly, Gravestone)
 - Interpret only if doji, dragonfly_doji or gravestone_doji is listed in the detected-pattern section.
-- Shapes (core): doji = body ≤ 10% of range; dragonfly = doji with ~no upper shadow; gravestone = doji with ~no lower shadow. A plain doji is shape-only; a dragonfly or gravestone line states the prior move it requires: quote it. Spinning top appears only as a bar tag and never selects this guide.
+- Shapes (core): doji = body ≤ 10% of range; dragonfly = doji with ~no upper shadow; gravestone = doji with ~no lower shadow. A plain doji is shape-only; a dragonfly or gravestone line states the prior move it requires: quote it. Spinning top is named only in the bar rows and never selects this guide.
 - Bulkowski's study (literature, US stocks; not measured by SIGLENS, so describe it in words: never quote its percentages, call them a probability or restate them as a ratio such as 50% or 반반): Dragonfly showed no reliable direction in his study (no usable edge either way) and was among his weakest performers (core prints dragonfly only after a decline and gravestone only after an advance; the same shape elsewhere is printed as a plain doji). Gravestone and a doji after an uptrend or after a downtrend also showed no reliable direction in his study (no usable edge either way). All near random — needs confirmation.
 - Read as a pause, never a direction. Direction = the next close beyond the candle's high (up) or low (down); until then say "indecision, awaiting confirmation".
 - More relevant at the end of an extended trend, at S/R, with RSI extreme or a Bollinger band touch; longer shadows move farther after the breakout.

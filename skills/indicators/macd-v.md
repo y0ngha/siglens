@@ -12,9 +12,9 @@ gating:
   state:
     feature: macdV
     predicate: level
-token_cost: 320
+token_cost: 325
 digest_hash: "65b403ea"
-digest_text_hash: "0179fa78"
+digest_text_hash: "4d63a676"
 ---
 
 ## Overview
@@ -52,12 +52,12 @@ Confidence weight **0.4** — advisory only. No standalone forward edge was meas
 <!-- PROMPT_DIGEST:START -->
 ### MACD-V (Volatility-Normalised Momentum): CONTEXT ONLY, not a standalone trigger
 
-MACD-V = [(EMA(close,12) − EMA(close,26)) / ATR(26)] × 100: momentum measured in units of average volatility, so it compares across symbols and across time. Only the latest value and a [rising]/[falling]/[flat] tag are printed; there is no signal line.
+MACD-V = [(EMA(close,12) − EMA(close,26)) / ATR(26)] × 100: momentum measured in units of average volatility, so it compares across symbols and across time. Only the latest value and its direction ([rising], [falling] or [flat]) are printed; there is no signal line.
 
 ±150 zone (why this guide appears):
 - ≥ +150 [overbought rollover zone] = momentum unusually strong for this volatility. ≤ −150 [oversold reset zone] = unusually weak.
 - At injection the value is still beyond ±150: the reset/rollover cross has NOT happened yet. Say "in the zone", not "reset".
-- The tag tells whether momentum is still building or easing inside the zone.
+- The direction tells whether momentum is still building or easing inside the zone.
 
 Trend filter: price vs MA(200) (the 200-EMA of the source is not printed). In an uptrend ≤ −150 is a deep pullback reading; in a downtrend it goes with the trend (≥ +150 mirrors this).
 

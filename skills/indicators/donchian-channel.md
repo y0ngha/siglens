@@ -12,9 +12,9 @@ gating:
   state:
     feature: donchian
     predicate: channelProximity
-token_cost: 480
+token_cost: 479
 digest_hash: "f432613c"
-digest_text_hash: "76c73963"
+digest_text_hash: "4765b5bd"
 ---
 
 ## Overview
@@ -80,7 +80,7 @@ Position:
 Width: past widths are not printed. Do not say the channel is widening or narrowing; for compression quote the `Squeeze Momentum` line.
 
 Combinations:
-- + ATR tag: breakout + ATR [rising] = range expanding with the move; [flat]/[falling] = no expansion behind it.
+- + ATR: breakout + ATR [rising] = range expanding with the move; [flat]/[falling] = no expansion behind it.
 - + ADX: ≥25 = breakout inside an existing trend; <20 = breakout out of a range.
 - + volume: `- Volume:` line of ## Indicator State (relative to the 20-bar average).
 

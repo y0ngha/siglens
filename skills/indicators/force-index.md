@@ -12,9 +12,9 @@ gating:
   state:
     feature: forceIndex
     predicate: level
-token_cost: 255
-digest_hash: "4cdaec89"
-digest_text_hash: "8ca43d1c"
+token_cost: 261
+digest_hash: "9f1fe258"
+digest_text_hash: "3e26b0e6"
 ---
 
 ## Overview
@@ -45,7 +45,7 @@ Confidence weight **0.4** — advisory only. No standalone forward edge was meas
 
 ## Caveats
 
-- FI is volume-scaled, so absolute levels are not comparable across symbols or volume regimes; read the sign and the trend tag, not the magnitude.
+- FI is volume-scaled, so absolute levels are not comparable across symbols or volume regimes; read the sign and whether it is rising or falling, not the magnitude.
 - Only RSI divergence is computed by the engine; a Force Index divergence cannot be checked.
 
 <!-- PROMPT_DIGEST:START -->
@@ -62,6 +62,6 @@ Combinations:
 - + `### Trend (computed)`: a flip toward the trend = momentum rejoining it; a flip against it = a pause or a first crack, not a reversal.
 - + CMF / OBV: other volume totals; say whether they point the same way.
 
-Caveats: scaled by volume, so the number cannot be compared across symbols; read the sign and the tag, not the size. Only RSI divergence is computed (`### Divergences`); do not claim one for Force Index.
+Caveats: scaled by volume, so the number cannot be compared across symbols; read the sign and whether it is rising or falling, not the size. Only RSI divergence is computed (`### Divergences`); do not claim one for Force Index.
 <!-- PROMPT_DIGEST:END -->
 
