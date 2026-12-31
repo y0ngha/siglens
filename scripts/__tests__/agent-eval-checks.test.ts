@@ -3216,7 +3216,7 @@ describe('outlookTopOutcomeStated', () => {
     });
 });
 
-describe('메모의 야간장·데이장 줄 (#1721)', () => {
+describe('메모의 야간장·데이장 줄', () => {
     const noteAt = (iso: string) =>
         buildAgentTurnContext({
             locale: 'ko',

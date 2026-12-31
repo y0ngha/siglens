@@ -13,7 +13,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { NEW_TOOLS } from '../agent-eval/checks.mjs';
 
 const SCRIPT = readFileSync(
@@ -107,20 +107,23 @@ describe('dev-server.sh new-tools block', () => {
         SCRIPT.indexOf('# >>> new-tools'),
         SCRIPT.indexOf('# <<< new-tools')
     );
-    let app: string;
-
-    beforeEach(() => {
-        app = mkdtempSync(join(tmpdir(), 'agent-eval-spec-'));
+    const apps: string[] = [];
+    /** 스펙 폴더만 있는 임시 앱. 테스트가 끝나면 지운다. */
+    const makeApp = (): string => {
+        const app = mkdtempSync(join(tmpdir(), 'agent-eval-spec-'));
         mkdirSync(join(app, 'src/features/agent-tools/spec/__tests__'), {
             recursive: true,
         });
-    });
+        apps.push(app);
+        return app;
+    };
     afterEach(() => {
-        rmSync(app, { recursive: true, force: true });
+        for (const app of apps.splice(0))
+            rmSync(app, { recursive: true, force: true });
     });
 
     /** 임시 앱 폴더에서 블록을 실행해 상태 파일에 적힐 `newTools` 배열을 읽는다. */
-    const runInApp = (): unknown => {
+    const runInApp = (app: string): unknown => {
         const result = spawnSync(
             'bash',
             ['-c', `set -euo pipefail\n${block}\nprintf '[%s]' "$new_tools"`],
@@ -133,22 +136,24 @@ describe('dev-server.sh new-tools block', () => {
         expect(result.status).toBe(0);
         return JSON.parse(result.stdout);
     };
-    const writeSpec = (file: string, content: string) =>
+    const writeSpec = (app: string, file: string, content: string) =>
         writeFileSync(
             join(app, 'src/features/agent-tools/spec', file),
             content
         );
 
     it('names the tools the app spec declares and ignores its tests', () => {
-        writeSpec('a.ts', "name: 'calculate',");
-        writeSpec('b.ts', "name: 'get_etf_profile',");
-        writeSpec('__tests__/c.ts', "name: 'get_market_movers',");
-        expect(runInApp()).toEqual(['get_etf_profile', 'calculate']);
+        const app = makeApp();
+        writeSpec(app, 'a.ts', "name: 'calculate',");
+        writeSpec(app, 'b.ts', "name: 'get_etf_profile',");
+        writeSpec(app, '__tests__/c.ts', "name: 'get_market_movers',");
+        expect(runInApp(app)).toEqual(['get_etf_profile', 'calculate']);
     });
 
     it('an app without any of them yields an empty list', () => {
-        writeSpec('a.ts', "name: 'get_quote',");
-        expect(runInApp()).toEqual([]);
+        const app = makeApp();
+        writeSpec(app, 'a.ts', "name: 'get_quote',");
+        expect(runInApp(app)).toEqual([]);
     });
 
     it('the state file records the port the server is started on and the pid it keeps', () => {

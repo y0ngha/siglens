@@ -26,7 +26,8 @@ scripts/agent-eval/dev-server.sh  # dev server on :4200 against that stack; leav
   `scripts/agent-eval/.server-state.json` (`AGENT_EVAL_STATE_FILE` overrides the path). `run.mjs` reads it. The file also
   lists, in `newTools`, which of the tools in `NEW_TOOLS` (`checks.mjs`) the app's tool specs declare, so an older app's
   missing tool is `notEvaluable` instead of a failure. The file carries the server's port and pid; when they do not match
-  the server at `--site`, `run.mjs` ignores `newTools` and judges a new tool only on a turn that calls it.
+  the server at `--site`, `run.mjs` ignores `newTools` and judges a new tool only on a turn that calls it. The pid is
+  checked with `ps`, so this works on macOS and Linux; where `ps` is missing the state counts as unknown, the same safe side.
 - To measure an older app from another checkout, give each server its own state file and pass the same one to `run.mjs`:
 
   ```bash
