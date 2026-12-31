@@ -35,13 +35,13 @@ The reading regarded as most reliable is the divergence (price and the indicator
 
 ## How SIGLENS detects it
 
-SIGLENS looks not at the sign of the values but at whether, on the last bar, they turned compared with the previous bar. Both values are calculated with a 13-bar exponential moving average.
+SIGLENS looks not at the sign of the values but at whether, on the last bar, they turned compared with the previous bar, and whether the 13-bar exponential moving average was rising or falling at the time. Both values are calculated with a 13-bar exponential moving average.
 
-- Bear Power negative but higher than the previous bar: read as sellers weakening.
-- Bull Power positive but lower than the previous bar: read as selling pressure coming in during a bounce.
-- Whether the shape matters is judged together with the slope of the 13-bar exponential moving average, that is, the trend direction.
+- The average is rising, and Bear Power is negative but higher than on the previous bar: read as sellers weakening.
+- The average is falling, and Bull Power is positive but lower than on the previous bar: read as buyers weakening.
+- The direction of the average is its change over one bar. It can differ from the longer trend, and when it does, SIGLENS notes that the setup runs against the wider trend.
 
-When SIGLENS checked later returns from this signal alone, there was no clear difference. So the indicator is used only as a reference, and it gets more weight when a higher-timeframe trend and a divergence coincide.
+There is no confirmed evidence that this signal alone improves later returns. So the indicator is used only as a reference, read together with whether the higher-timeframe trend points the same way. SIGLENS does not calculate divergences between price and Elder Ray.
 
 ## Watch out for
 

@@ -31,13 +31,13 @@ There are three key reference lines.
 
 ## How SIGLENS detects it
 
-SIGLENS looks at where price sits relative to the POC, VAH and VAL, and whether a price level with short bars (little trading) is close by. It builds the profile like this:
+SIGLENS looks at where price sits relative to the POC, VAH and VAL. It does not point out high-volume or low-volume zones (HVN, LVN) separately. It builds the profile like this:
 
-- The price range of the calculation window is split into 24 slots, and each bar's volume is shared among the slots its high-to-low span covers.
+- The price range of the calculation window is split into at most 24 slots, and each bar's volume is shared among the slots its high-to-low span covers.
 - The slot with the most volume is the POC. The value area is grown outward from the POC, up and down, until it holds 70% of total volume.
-- It does not calculate when there are fewer than 30 bars.
+- One profile is built from all the bars loaded on the chart, and others are built for the short, medium and long ranges. Different ranges give different values, so they are not mixed. The full profile is not calculated when there are fewer than 30 bars.
 
-When [VWAP](/guide/indicators/vwap) (the volume-weighted average price) is near the POC, the two references point to the same place, so it weighs that support or resistance more heavily. The same goes when the 20-day or 60-day moving average, or the Bollinger Band center line, overlaps with the POC.
+When [VWAP](/guide/indicators/vwap) (the volume-weighted average price) is near the POC, SIGLENS notes that the two references sit at about the same price. It does not treat support or resistance as stronger because they overlap. The same goes when the 20-day or 60-day moving average, or the Bollinger Band center line, overlaps with the POC.
 
 ## Watch out for
 

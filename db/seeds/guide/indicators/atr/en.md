@@ -40,11 +40,11 @@ SIGLENS doesn't use ATR to guess direction. It uses it to measure how big the cu
 - Comparing stocks: ATR is expressed as a percentage of the current price, so volatility can be compared across stocks at different price levels.
 - Yardstick for other signals: for example, a gap signal counts only when the distance from the previous bar is at least 0.25 times ATR.
 
-When ATR and [ADX](/guide/indicators/adx), which measures trend strength, rise together, it is read as a stretch where the trend is strengthening and movement is growing. If Bollinger Band width is narrowing and ATR is also very low for that stock, both indicators are saying movement has shrunk.
+When [ADX](/guide/indicators/adx), which measures trend strength, is 25 or higher and ATR is rising, it is read as a trend with widening swings. Whether volatility is compressed is not judged from ATR alone; it is checked with [Squeeze Momentum](/guide/indicators/squeeze-momentum).
 
 ## Watch out for
 
 - It doesn't give direction. A high value doesn't mean up or down.
-- A single gap lifts ATR for the next 14 bars. Around earnings or big news, the number can be inflated.
+- A single gap lifts ATR at once, and the effect fades gradually, so a trace of it remains even after 14 bars. Around earnings or big news, the number can be inflated.
 - Price levels differ between stocks, so raw ATR numbers are hard to compare. Converting to a percentage with ATR ÷ close × 100 makes them comparable.
 - It's an average of past volatility and doesn't predict the future. Use it to size risk, not to forecast direction.

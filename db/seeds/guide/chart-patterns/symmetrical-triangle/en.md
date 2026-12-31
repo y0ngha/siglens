@@ -33,11 +33,11 @@ SIGLENS connects clear highs and lows (swings: turning points from which price r
 - No bar inside the pattern may stick out beyond a line by more than 0.25 times ATR.
 - The width at the end must narrow to 0.7 times the starting width or less.
 - It must last at least 15 bars.
-- The width at the first touch must be at least 2.5 times ATR and also at least a set share of price (0.5% on 5- to 30-minute bars, 1% on 1- to 4-hour bars, 3% on daily bars).
+- The width at the first touch must be at least 2.5 times ATR and also at least a set share of price (0.5% on 5- to 30-minute bars, 1% on 1- to 4-hour bars, 3% on daily bars, 6% on weekly bars).
 
 Direction follows the prior trend: the side toward which the close moved by at least 2 times ATR over the 20 bars before the pattern. Without a trend that large, SIGLENS sets no direction and computes no target. SIGLENS assumes the prior trend's direction, while keeping in mind that in the tabulation upward breaks were more common, at 60%.
 
-Once a direction is set, the measured target is the starting width (the pattern's height) projected from the line on the breakout side, and the conservative target is half of that. The target is the price reached if the move repeats the pattern's height; it is a reference drawn from past cases, not a promise that price will get there. Past cases reached it a little over half the time after upward breaks, and less often after downward breaks. The invalidation level is the price at which the pattern is considered broken: the last swing that touched the opposite line.
+Once a direction is set, the measured target is the starting width (the pattern's height) projected from the line on the breakout side, and the conservative target is half of that. The target is the price reached if the move repeats the pattern's height; it is a reference drawn from past cases, not a promise that price will get there. In Bulkowski's figures, price reached it a little over half the time after upward breaks, and less often after downward breaks. The invalidation level is the price at which the pattern is considered broken: the last swing that touched the opposite line.
 
 If the close moves beyond a line by more than 0.25 times ATR and the last close then returns inside the triangle, SIGLENS marks it as a "failed breakout". The shape is still there, but the breakout has not been confirmed.
 

@@ -39,13 +39,13 @@ It's most useful alongside a breakout. If the bar that breaks resistance has a h
 SIGLENS calculates buy and sell volume for each bar with the formulas above and uses it to check whether price movement is backed by volume. It isn't used as a signal that sets direction.
 
 - If the last bar's buy ratio is 65% or more, or 35% or less, that bar is singled out for interpretation. These are one step more lopsided than the 60% and 40% levels above, so only those bars get called out.
-- The trend in recent bars' buy ratio is used to judge whether buying or selling is accumulating.
+- The last bar's buy ratio is compared with the buy ratio of the recent bars added together. If the last bar is higher, buying was stronger on that bar than the recent average.
 
 When overlapped with other indicators, it is read like this.
 
-- [OBV](/guide/indicators/obv) rising and buy ratio also high: an accumulation (buying-up) flow is clear.
-- [CMF](/guide/indicators/cmf) positive and buy ratio rising: buying pressure is continuing.
-- [RSI](/guide/indicators/rsi) oversold (fallen so far that a bounce may come) and a high buy ratio on the same bar: read as a possible sign that selling has run dry and buyers absorbed the supply.
+- [CMF](/guide/indicators/cmf): both are calculated from where the close sits within the bar, so they overlap. Even when they agree, they count as one piece of evidence.
+- Candle shape: the buy ratio puts into a number what the body and shadows already show, so it does not confirm a candle pattern separately.
+- Volume size: whether volume is high is checked separately by comparing it with its 20-bar average, not from this ratio.
 
 ## Watch out for
 

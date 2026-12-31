@@ -22,11 +22,12 @@ One bar erased the prior advance, so it is read as a clue that control passed fr
 
 ## How SIGLENS detects it
 
-SIGLENS compares the two bodies only. It ignores the shadows and does not check whether an advance came first, so look at the chart yourself for the prior trend.
+SIGLENS compares the two bodies and ignores the shadows. It checks for a prior advance: over the 10 bars before the pattern, the close must have risen by at least one [ATR](/guide/indicators/atr) (the average range of recent bars). This only covers a short move, so check the larger trend on the chart yourself.
 
 - The first bar is bullish and the second is bearish.
 - The second bar opens at or above the first bar's close.
 - The second bar closes at or below the first bar's open.
+- A first bar with too small a body is left out: the body must be at least 0.25 times ATR, and the bar must not be a doji (a body of at most 10% of its own range).
 
 Thomas Bulkowski, who counted what price actually did after each pattern across decades of US stock charts and published the results in books, found a reversal rate (how often price turned down as expected) of 79%, the 5th highest of 103 candlesticks. When a later close fell below the pattern's low (a downward breakout), the average 10-day decline was 3.56% in a bull market and 5.92% in a bear market.
 

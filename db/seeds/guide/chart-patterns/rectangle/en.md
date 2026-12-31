@@ -32,13 +32,15 @@ SIGLENS connects clear highs and lows (swings: turning points from which price r
 - Both lines must be touched at least 3 times. A swing within 0.35 times ATR of a line counts as a touch. With only two touches per side, the shape cannot be told apart from a double or triple top or bottom.
 - No bar inside the pattern may stick out beyond a line by more than 0.25 times ATR.
 - It must last at least 15 bars.
-- The width at the first touch must be at least 2.5 times ATR and also at least a set share of price (0.5% on 5- to 30-minute bars, 1% on 1- to 4-hour bars, 3% on daily bars).
+- The width at the first touch must be at least 2.5 times ATR and also at least a set share of price (0.5% on 5- to 30-minute bars, 1% on 1- to 4-hour bars, 3% on daily bars, 6% on weekly bars).
 
 Direction follows the prior trend: the side toward which the close moved by at least 2 times ATR over the 20 bars before the pattern. Without a trend that large, SIGLENS sets no direction and computes no target. SIGLENS assumes the prior trend's direction, while keeping in mind that in the tabulation upward breaks were more common whatever the prior trend.
 
-Once a direction is set, the measured target is the box height projected from the boundary on the breakout side, and the conservative target is half of that. The target is the price reached if the move repeats the pattern's height; it is a reference value because past moves often went that far, not a promise that price will get there. The invalidation level is the price at which the pattern is considered broken: the last swing that touched the opposite boundary.
+Once a direction is set, the measured target is the box height projected from the boundary on the breakout side, and the conservative target is half of that. The target is the price reached if the move repeats the pattern's height; it is a reference value because moves often went that far in Bulkowski's figures, not a promise that price will get there. The invalidation level is the price at which the pattern is considered broken: the last swing that touched the opposite boundary.
 
 If the close moves beyond a boundary by more than 0.25 times ATR and the last close then returns inside the box, SIGLENS marks it as a "failed breakout".
+
+Boxes found with these rules are candidates. The upper and lower boundaries are drawn on the stock page's chart only when the AI analysis looks at the actual bars and confirms a rectangle.
 
 ## Watch out for
 

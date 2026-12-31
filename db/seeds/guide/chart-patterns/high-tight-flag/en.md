@@ -9,7 +9,7 @@ faq:
   - q: How is a high tight flag different from an ordinary bull flag?
     a: The pole is far more extreme. Price must rise at least 90% within 40 bars, and the pause must not retrace more than 25% from the pole's top.
   - q: Can it be found on intraday charts?
-    a: In practice it only shows up on daily charts. A 90% rise within 40 bars almost never happens on intraday bars.
+    a: In practice it only shows up on daily or weekly charts. A 90% rise within 40 bars almost never happens on intraday bars.
   - q: How is the breakout confirmed?
     a: Look for a close above the highest high in the pattern (usually the pole's top). Thomas Bulkowski found that clearing only the flag's upper line fails often.
 ---
@@ -26,7 +26,7 @@ In the counts of Thomas Bulkowski, who tracked how chart patterns played out ove
 
 ## How SIGLENS finds it
 
-SIGLENS looks for a near-doubling within about two months followed by a shallow pause near the top. The conditions are so extreme that it shows up almost only on daily charts. If the same pause also meets the [bull flag](/guide/chart-patterns/bull-flag) or [pennant](/guide/chart-patterns/pennant) conditions, only the high tight flag is shown.
+SIGLENS looks for a near-doubling within 40 bars (about two months on a daily chart) followed by a shallow pause near the top. The conditions are so extreme that it shows up almost only on daily or weekly charts. If the same pause also meets the [bull flag](/guide/chart-patterns/bull-flag) or [pennant](/guide/chart-patterns/pennant) conditions, only the high tight flag is shown.
 
 - Pole: within 40 bars, price rises at least 90% from the base (lowest low) to the top (highest high).
 - Pole top: the highest high of the last 31 bars, with no higher bar earlier in the pole either. This keeps a lower high inside a longer correction from being mistaken for the top.

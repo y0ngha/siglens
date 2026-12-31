@@ -45,7 +45,7 @@ SIGLENS finds these patterns with fixed rules and shows them as candidate key pr
 - Equal highs and lows: two or more swing highs (or lows) clustered within 0.5 times [ATR](/guide/indicators/atr) (the average range of the last 14 bars).
 - Premium, equilibrium and discount: the upper 25%, middle 50% and lower 25% of the recent swing range. The range is set from the last structure break, using the broken swing and the swing highs and lows formed after it.
 
-Strength is graded by how many elements overlap at the same price zone: 1 is weak, 2 is moderate, 3 or more is strong. This standard is not a value validated with data; it is a simple rule set for automated analysis.
+SIGLENS does not score strength by how many elements overlap at a price zone. Instead, each zone comes with its distance from the current price, in percent and in ATR, and the nearest zones above and below that have not been used up are marked.
 
 When SIGLENS checked SPY (S&P 500 ETF) data, none of order blocks, fair value gaps, liquidity sweeps or structure breaks clearly raised subsequent returns. So they are used only to describe structure and price zones, not as confirmed signals.
 

@@ -7,11 +7,11 @@ seoDescription: The three parts of Connors RSI (3,2,100), its extremes below 10 
 demoCaption: Synthetic, illustrative bars. After several days of falling, Connors RSI drops below 10 and then recovers.
 faq:
   - q: Should I buy when Connors RSI is below 10?
-    a: As a standalone signal, it falls short. Connors's original method was a system that combined several conditions, such as an ADX filter and the size of the prior drop, and when SIGLENS checked, this indicator alone did not clearly improve later returns.
+    a: As a standalone signal, it falls short. Connors's original method was a system that combined several conditions, such as an ADX filter and the size of the prior drop, and there is no confirmed evidence that this indicator alone improves later returns.
   - q: How is it different from regular RSI?
     a: "Regular RSI(14) looks at one kind of momentum. Connors RSI averages three: a short-term RSI, an RSI of the up/down streak length, and the rank of the day's return. That's why it reaches extremes much faster."
   - q: What kind of stocks is it for?
-    a: SIGLENS uses it as a reference for judging short-term pullbacks in weakly trending, actively traded stocks. It is a very fast indicator, so it often misfires on strongly trending stocks.
+    a: SIGLENS uses it on daily charts as a reference for how far price has stretched in the short term. Below 10 inside a strong uptrend is read as a pullback, while in a strong downtrend it can stay below 10 for a while.
 ---
 
 ## How it's calculated
@@ -39,12 +39,12 @@ The thresholds are 10/90 rather than regular RSI's 30/70 because CRSI moves fast
 
 ## How SIGLENS detects it
 
-SIGLENS flags Connors RSI only when it reaches an extreme, very low or very high.
+On daily charts, SIGLENS flags Connors RSI only when it reaches an extreme, very low or very high.
 
 - The setting is CRSI(3, 2, 100).
 - It flags 10 or below as an oversold extreme and 90 or above as an overbought extreme.
 
-When SIGLENS isolated these extreme signals and checked them, later returns did not clearly improve, and in some cases got worse. Connors's published backtest (a run over past data) picked its parameters to fit 2001 to 2012 data. And the performance came from a full system combining all of the conditions below, not from the 10/90 signal alone.
+There is no confirmed evidence that these extremes alone improve later returns. Connors's published backtest (a run over past data) picked its parameters to fit 2001 to 2012 data. And the performance came from a full system combining all of the conditions below, not from the 10/90 signal alone.
 
 - A stock with a clear trend, where [ADX](/guide/indicators/adx), a measure of trend strength, is above 30
 - A drop of a certain size
@@ -52,11 +52,11 @@ When SIGLENS isolated these extreme signals and checked them, later returns did 
 - Limit orders (orders at a preset price)
 - Exits timed by CRSI
 
-SIGLENS does not follow that whole system. So it doesn't use this indicator as an entry signal. It uses it only as a reference for judging how trustworthy a pullback (a brief dip in a rising price) is and where the snap-back might end, in weakly trending, actively traded stocks.
+SIGLENS does not follow that whole system. So it doesn't use this indicator as an entry signal, only as a reference read together with the trend. A drop to 10 or below while ADX is above 30 and +DI is above -DI is read as a pullback (a brief dip in a rising price) inside a strong rise. If -DI is on top instead, it is read as selling inside a downtrend.
 
 ## Watch out for
 
 - SIGLENS does not treat below 10 or above 90 as a buy or sell signal by itself.
-- It is a very fast indicator, so it keeps misfiring in trending markets. It is for ranges and pullbacks, not for trends.
+- It is a very fast indicator, so it reaches its extremes easily. In a strong downtrend it can stay below 10, so expecting a bounce just because it is low tends to go wrong.
 - (3, 2, 100) is tuned for US daily stock charts. Moving it to other timeframes or markets without testing has no basis.
-- It fits best for reading pullbacks in stocks with low ADX and no clear direction. That is a different use from Connors's original system, which required ADX above 30.
+- Connors's original system looked for pullbacks inside strong moves, with ADX above 30. Taken alone, without checking the trend, the number means something different.

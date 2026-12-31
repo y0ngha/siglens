@@ -7,7 +7,7 @@ seoDescription: How a pennant, a short pause in a small triangle after a sharp m
 demoCaption: Synthetic, illustrative bars. Shows a sharp pole, a small narrowing triangle, and a bar closing above the triangle.
 faq:
   - q: How do I tell a pennant from a symmetrical triangle?
-    a: If a steep pole comes before it, it is a pennant; if not, it is a symmetrical triangle. A pennant is usually short, 1 to 3 weeks, while a symmetrical triangle can run from several weeks to several months.
+    a: If a steep pole comes before it, it is a pennant; if not, it is a symmetrical triangle. A pennant is usually short, 5 to 15 bars (SIGLENS counts it as a pennant only up to 20), while a symmetrical triangle usually runs longer.
   - q: Do pennants only form in uptrends?
     a: No. After a sharp rise it is a bullish pennant, and after a sharp drop it is a bearish pennant. Either way, what matters is whether price breaks out in the direction of the pole.
   - q: How reliable is a pennant?
@@ -26,7 +26,7 @@ The pattern completes when the close leaves the triangle in the direction of the
 
 - The pole moved 10% or more.
 - The retracement is under 25% of the pole.
-- It lasts a short 1 to 2 weeks.
+- It lasts a short 5 to 10 bars.
 - Volume has fallen by more than 60% from the pole.
 
 A pennant is often said to sit in the middle of the whole move: the pole is the first half, and after the pennant price travels about the pole's length once more. But in the tabulation of Thomas Bulkowski, who tracked how chart patterns played out over decades of US stock data, the pennant came at the midpoint only about 30% of the time. Expecting another pole-length move after a pennant was more often wrong than right.
@@ -48,7 +48,7 @@ If the close moves beyond the breakout line by more than 0.25 times ATR and the 
 ## Watch out for
 
 - If the pole is gentle, the move was not sharp and it is hard to call it a pennant.
-- A pennant lasting more than 3 weeks is less likely to behave as a continuation.
+- A pennant lasting more than 15 bars is less likely to behave as a continuation.
 - If the retracement is more than 38.2% of the pole, reliability drops, and above 50% it is much weaker.
 - If volume stays high during the pennant, it may not be a rest.
 - A break in the direction opposite to the pole is less reliable.

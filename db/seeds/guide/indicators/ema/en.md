@@ -29,15 +29,15 @@ That is why it reacts faster to price changes than a [simple moving average](/gu
 
 ## How SIGLENS detects it
 
-SIGLENS uses EMAs to read the direction of the trend and where price sits relative to each line. The 9, 20, 21 and 60-day EMAs always go into the analysis: it works out how many percent the current price is above or below each line, and whether the lines are in a bullish alignment, a bearish alignment or tangled. It also reads the pullback support and resistance, the slope and the crossovers described above.
+SIGLENS uses EMAs to read the direction of the trend and where price sits relative to each line. The 9, 20, 21 and 60-day EMAs always go into the analysis: it works out how many percent the current price is above or below each line, and whether the lines are in a bullish alignment, a bearish alignment or tangled. It reads the order the lines are in now, and does not flag the moment these EMAs cross as a signal.
 
 The trend is judged with the 20-day EMA.
 
-- Uptrend: the 20-day EMA is up 3% or more from 20 bars ago and the close is above it
-- Downtrend: the 20-day EMA is down 3% or more from 20 bars ago and the close is below it
+- Uptrend: the 20-day EMA is up by at least one [ATR](/guide/indicators/atr) (the average bar range) from 20 bars ago and the close is above it
+- Downtrend: the 20-day EMA is down by at least one ATR from 20 bars ago and the close is below it
 - Sideways: everything else
 
-When price sits between the 20-day and 60-day lines, it's treated as a transition zone, and SIGLENS watches whether price leaves it in either direction and settles there. When [ADX](/guide/indicators/adx) (a gauge of trend strength) is above 25 and price is above the 60-day line, that is taken as one more piece of evidence for reading the trend direction.
+When price sits between the 20-day and 60-day lines, it's treated as a transition zone, and SIGLENS watches whether price leaves it in either direction and settles there. When [ADX](/guide/indicators/adx) (a gauge of trend strength) is 25 or higher, +DI is above -DI and price is above the 60-day line, strength, direction and structure all point up.
 
 ## Watch out for
 

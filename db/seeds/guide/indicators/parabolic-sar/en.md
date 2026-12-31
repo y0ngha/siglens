@@ -31,7 +31,7 @@ SIGLENS looks for the bar where the dot has just jumped to the other side of pri
 
 - Setting: Wilder's standard AF start 0.02, increment 0.02 and max 0.20.
 - Reversal signal: a dot moving from below price to above is a bearish reversal, and from above to below a bullish reversal. It is marked when that flip happened within the last 3 bars.
-- Direction and strength: the dot's position gives the trend direction, and the gap between dot and price gives its strength. A gap narrowing faster than usual is read as a turn getting close.
+- Direction and distance: the dot's position gives the trend direction, and the distance between dot and price shows how much room is left before a reversal. The dot closes in on price over time by design, so a short distance is not read as a weak trend.
 - Trend check: reversals that occur when [ADX](/guide/indicators/adx), which measures trend strength, is above 25 get more weight; reversals in sideways stretches where ADX is below 20 get less.
 
 ## Watch out for
@@ -39,5 +39,5 @@ SIGLENS looks for the bar where the dot has just jumped to the other side of pri
 - In sideways or choppy markets the dots keep flipping, and repeated losses are easy to run into. It helps to read it alongside a trend-strength indicator such as ADX.
 - It follows price, so it cannot warn of a reversal in advance; it confirms one after it has started.
 - The standard values are for daily charts. On shorter timeframes some raise the AF start, and on longer ones some lower it. For volatile stocks, some check [ATR](/guide/indicators/atr) and lower the start to 0.01 to reduce false reversals.
-- The first few bars after a reversal are the riskiest. AF is back at 0.02 and the dot is close to price, so even a small pullback can flip it again. So some check whether the new trend holds for two or three bars and whether volume or momentum (the force behind price moves) supports it.
+- Right after a reversal, the dot restarts from the extreme point of the previous trend. So it sits far from price, and with AF back at 0.02 it moves slowly for a while. Used as a stop at that point, it is a wide one. Some check whether the new trend holds for two or three bars and whether volume or momentum (the force behind price moves) supports it.
 - If a bar opens with a gap, the dot can flip right away even though the trend is unchanged.

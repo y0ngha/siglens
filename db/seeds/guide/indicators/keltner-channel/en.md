@@ -42,7 +42,7 @@ SIGLENS watches for the moment a close moves outside the channel, and for price 
 
 The bands are drawn with the 10-day ATR, as Keltner's standard calls for, but the distance to a band is measured with the shared 14-bar ATR that other indicator checks also use, so the periods differ.
 
-Read together with Bollinger Bands, it shows whether a squeeze is on, and the direction is checked by which way the [MACD](/guide/indicators/macd) histogram grows. With ADX above 25 and price outside the band, it reads as the trend continuing; with ADX below 20 and price at the band edge, it reads as a pullback candidate.
+Whether a squeeze is on is not decided by comparing this channel with the Bollinger Bands; it is taken from [Squeeze Momentum](/guide/indicators/squeeze-momentum), which uses its own settings. With ADX at 25 or higher and price outside the band, it reads as the trend continuing; with ADX below 20 and price at the band edge, it reads as a pullback candidate.
 
 ## Watch out for
 

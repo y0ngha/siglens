@@ -25,10 +25,10 @@ A belt hold means one side pushed from the very first trade. In a bullish counte
 
 ## How SIGLENS detects it
 
-SIGLENS checks only bar shape, not the preceding trend.
+SIGLENS looks at bar shape and the move before it: over the 10 bars before the pattern, the close must have moved by at least one [ATR](/guide/indicators/atr) (the average range of recent bars), down for the bullish belt hold and bullish counterattack and up for the bearish belt hold and bearish counterattack.
 
 - Belt hold: the bar's body must be at least 60% of its high-to-low range, and the wick on the opening side (lower wick for a bullish bar, upper wick for a bearish one) must be at most 10% of the body length. If the body is 90% or more, it is classified separately as a [marubozu](/guide/candlesticks/marubozu).
-- Counterattack: both bars are long bars with bodies of at least 60%, and the second close is within 0.2% of the first close.
+- Counterattack: both bars are long bars with bodies of at least 60%, and the second close is within 0.2% of the first close. The first bar's body must be at least 0.25 times ATR.
 
 Thomas Bulkowski, who counted what price actually did after each pattern across decades of US stock charts and published the results in books, tallied counterattack lines under the name Meeting Lines. The reversal rate (how often price turned in the expected direction) differed across the four:
 

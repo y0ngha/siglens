@@ -1,6 +1,6 @@
 ---
 title: How to Read Candlestick Charts
-aliases: [Candlestick Chart, Candlesticks, OHLC, Bullish and Bearish Candles, Candle Body and Wick]
+aliases: [Candlestick Chart, Candlesticks, OHLC, Bullish Candle, Bearish Candle, Candle Body and Wick]
 summary: One candle holds the open, high, low and close for a set period. Here is what the body and wicks mean.
 seoTitle: "How to Read Candlestick Charts: Body and Wicks"
 seoDescription: What bullish and bearish candles, bodies and wicks mean on a candlestick chart, and how the same shape reads differently on daily and minute charts, from the ground up.
@@ -48,7 +48,7 @@ Detected patterns fall into three groups.
 - Continuation: hints that the trend may carry on, such as marubozu and the three methods
 - Wait-and-see: a state with no direction and evenly matched forces, such as a doji
 
-For most patterns SIGLENS checks bar shape only, not the preceding trend. So don't rely on the pattern name; also check on the chart what came before. For a few patterns the name and the actual measured direction are opposite, and SIGLENS follows the measured direction. The [three-line strike](/guide/candlesticks/three-line-strike) is the main example.
+SIGLENS finds the marubozu and the plain doji from bar shape alone, and also checks the prior move for every other pattern. Over the 10 bars before the pattern, the close must have moved by at least one [ATR](/guide/indicators/atr) (the average range of recent bars) in the direction that pattern calls for. This only covers a short move, so check the larger trend on the chart as well. For a few patterns the name and the actual measured direction are opposite, and SIGLENS follows the measured direction. The [three-line strike](/guide/candlesticks/three-line-strike) is the main example.
 
 ## How to read the numbers in this guide
 

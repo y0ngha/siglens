@@ -40,7 +40,8 @@ SIGLENS looks for two bars where the second body sits wholly inside a large firs
 - The first body is at least 60% of its own high-to-low range.
 - The second body sits entirely inside the first body. If it extends even slightly outside, it is not a harami.
 - If the second body is at most 10% of its own high-to-low range, it counts as a harami cross.
-- The preceding trend is not checked.
+- The first bar's body must be at least 0.25 times ATR.
+- It checks the prior move: over the 10 bars before the pattern, the close must have moved by at least one [ATR](/guide/indicators/atr) (the average range of recent bars), down for the bullish harami and up for the bearish harami.
 
 Because the counts are close to even, SIGLENS reads a harami as a brief pause, not a reversal signal. It treats the direction as settled only when a later close moves above the first bar's high or below its low.
 

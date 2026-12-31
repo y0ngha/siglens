@@ -27,14 +27,14 @@ A doji means buyers and sellers were evenly matched. When gaps cut it off from t
 
 ## How SIGLENS detects it
 
-SIGLENS checks only bar shape and gaps, not the preceding trend. Below, body ratios are measured against each bar's own high-to-low range.
+SIGLENS looks at bar shape and gaps. It checks the prior move: over the 10 bars before the pattern, the close must have moved by at least one [ATR](/guide/indicators/atr) (the average range of recent bars), down for the bullish versions and up for the bearish versions. Below, body ratios are measured against each bar's own high-to-low range.
 
 - Abandoned baby, first bar: a long bar whose body is at least 60% of its own high-to-low range. Bearish for the bullish version, bullish for the bearish version.
 - Abandoned baby, middle bar: a doji whose body is at most 10% of its own high-to-low range. In the bullish version, the doji's high is below the first bar's low.
 - Abandoned baby, third bar: in the bullish version, a bullish bar whose low is above the doji's high. The bearish version is the mirror image.
 - Tri-star: all three bars are dojis, and the second gaps away from the first (down for the bullish version, up for the bearish one). In the bullish version the third doji's close is at or above its own open; in the bearish version it is below its own open.
 
-If the third bar closes beyond the midpoint of the first bar's body, the setup is classified as a [morning doji star or evening doji star](/guide/candlesticks/morning-evening-star) first, so an abandoned baby remains only when the third bar falls short of that midpoint.
+In an abandoned baby, the first bar's body must be at least 0.25 times ATR. If the third bar also closes beyond the midpoint of the first body, the shape is a [morning doji star or evening doji star](/guide/candlesticks/morning-evening-star) as well, and in that case it is labeled an abandoned baby.
 
 Thomas Bulkowski, who counted what price actually did after each pattern across decades of US stock charts and published the results in books, found that the reversal rate (how often price turned in the expected direction) differed across the four:
 

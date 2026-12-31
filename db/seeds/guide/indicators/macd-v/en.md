@@ -39,11 +39,11 @@ What follows is the traditional reading Spiroglou proposed. SIGLENS uses it as c
 
 SIGLENS flags the stretches where MACD-V moves outside ±150.
 
-- Calculation: MACD with the 12, 26, 9 settings, divided by the 26-day ATR.
+- Calculation: the 12-bar EMA minus the 26-bar EMA, divided by the 26-bar ATR and multiplied by 100. The signal line is not used.
 - Flag: when the value enters the zone at or above +150 or at or below −150.
-- Interpretation: it pays particular attention to oversold relief (crossing up through −150) and overbought relief (crossing down through +150).
+- Interpretation: while the value is still outside ±150, it does not say that the oversold or overbought state is over. Whether the value is rising or falling shows whether the push is building or easing.
 
-When SIGLENS checked two years of data, simply entering these zones did not clearly change subsequent returns. The original paper classifies momentum states rather than claiming profits, so the two do not conflict. SIGLENS therefore uses MACD-V only as context that describes the momentum state alongside trend direction, and gives it weight only when it overlaps with other signals.
+There is no confirmed evidence that simply entering these zones changes subsequent returns. The original paper classifies momentum states rather than claiming profits. SIGLENS therefore uses MACD-V only as context that describes the momentum state alongside trend direction. The trend is read from whether price is above or below the 200-bar moving average. [MACD](/guide/indicators/macd) measures the same momentum on another scale, so the two do not count as separate evidence.
 
 ## Watch out for
 

@@ -36,7 +36,7 @@ SIGLENS looks for three big same-color bars, each opening inside the previous bo
 - All three bars are the same color.
 - Each body is at least 60% of its own high-to-low range.
 - The second and third bars open inside the previous bar's body. For white soldiers, each open is above the previous open and below the previous close.
-- The preceding trend is not checked.
+- It checks the prior move: over the 10 bars before the pattern, the close must have moved by at least one [ATR](/guide/indicators/atr) (the average range of recent bars), down for three white soldiers and up for three black crows.
 
 It carries more weight when:
 
