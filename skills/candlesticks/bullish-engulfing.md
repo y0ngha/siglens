@@ -9,9 +9,9 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [bullish_engulfing]
-token_cost: 318
-digest_hash: "1eb76433"
-digest_text_hash: "0597fb58"
+token_cost: 349
+digest_hash: "baada4fe"
+digest_text_hash: "8aef752c"
 ---
 
 ## Overview
@@ -19,8 +19,7 @@ digest_text_hash: "0597fb58"
 Two candles. The first is bearish; the second is bullish and its **body** opens at or below the prior
 close and closes at or above the prior open, so the second body covers the first. Shadows are ignored.
 
-The textbook pattern requires a preceding downtrend. The core detector checks the two-candle shape only —
-it does not check the trend — so the prior decline must be verified from the chart.
+The textbook pattern requires a preceding downtrend. The core detector requires a prior move in the direction the pattern needs — at least 1 ATR over the 10 bars before its first bar — and the prompt's pattern line states that move. It is a short-term move only, so the larger trend must still be judged from the chart (MA/EMA stack, swing structure).
 
 ## Literature (Bulkowski, not measured by SIGLENS)
 
@@ -47,8 +46,8 @@ it does not check the trend — so the prior decline must be verified from the c
 <!-- PROMPT_DIGEST:START -->
 Bullish Engulfing Guide
 - Interpret only if bullish_engulfing is listed in the detected-pattern section.
-- Shape: bearish candle, then a bullish candle whose BODY opens ≤ prior close and closes ≥ prior open (ignore wicks). The detector checks shape only — verify the preceding decline yourself (EMA20 slope, lower swing lows).
-- Bulkowski's study (literature, US stocks; not measured by SIGLENS, so describe it in words: never quote its percentages, call them a probability or restate them as a ratio such as 50% or 반반): it reversed up in most of his cases but ranked among his weakest performers — it often turns price, but the follow-through is usually short. Weight 0.55.
+- Shape: bearish candle, then a bullish candle whose BODY opens ≤ prior close and closes ≥ prior open (ignore wicks). The detector already requires the prior move (at least 1 ATR over the 10 bars before the pattern) and the pattern's line states it: quote that move. It is a short-term move only; judge the larger trend yourself (MA/EMA stack, swing structure).
+- Bulkowski's study (literature, US stocks; not measured by SIGLENS, so describe it in words: never quote its percentages, call them a probability or restate them as a ratio such as 50% or 반반): it reversed up in most of his cases but ranked among his weakest performers — it often turns price, but the follow-through is usually short.
 - Stronger: pullback inside a larger uptrend or at support; 2nd body taller than recent candles; above-average 2nd-candle volume; RSI oversold / lower Bollinger touch. Weak: sideways range (ADX < 20) → say "sideways range: engulfing reliability is low"; also weak inside a strong primary downtrend (Bulkowski: avoid).
 - Confirmation = a later close above the pattern's high; until then call it a reversal hint, not a trend change.
 - Gapless markets (crypto) form it more easily — require extra confirmation.

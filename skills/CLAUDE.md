@@ -191,7 +191,7 @@ skill) flags a missing digest, malformed markers, a stale `digest_hash`, `digest
   and numeric evidence match the implementation, the prompt injection and the cited design doc or measurement; a
   cited measurement states its scope (pooled/daily, n, period) and comes from a source the consumed core release
   exports. When quoting a sentence core prints, copy its qualifiers verbatim or defer to the block; never paraphrase.
-  A digest gives Bulkowski's results in words only: no `%` on a Bulkowski line, no "Measured (Bulkowski", "about as
+  A digest gives Bulkowski's results in words only: no `%` on a Bulkowski line or for a breakout/target outcome, no "Measured (Bulkowski", "about as
   often as not" or "coin flip" (`validate:skills`).
   When a rule, category or gating changes, update the body, the digest and the index grouping together.
   After a body edit, re-author the digest by hand (see PROMPT_DIGEST markers); `skills:digest-update` refuses a body change whose digest text is unchanged.

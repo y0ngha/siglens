@@ -9,9 +9,9 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [bullish_marubozu, bearish_marubozu]
-token_cost: 366
+token_cost: 363
 digest_hash: "568a8200"
-digest_text_hash: "9ef975af"
+digest_text_hash: "072772fa"
 ---
 
 ## Overview
@@ -53,7 +53,7 @@ The core detector checks shape only, not the prior trend.
 Marubozu Guide
 - Interpret only if bullish_marubozu or bearish_marubozu is listed in the detected-pattern section.
 - Shape: almost all body (core: body ≥ 90% of range), open at one extreme, close at the other. Detector checks shape only — not the prior trend.
-- Bulkowski's study (literature, US stocks; not measured by SIGLENS, so describe it in words: never quote its percentages, call them a probability or restate them as a ratio such as 50% or 반반): White and Black Marubozu each showed no reliable direction in his study (no usable edge either way) on whether the trend continued, both below-average performers. Near random — needs confirmation. Weight 0.4.
+- Bulkowski's study (literature, US stocks; not measured by SIGLENS, so describe it in words: never quote its percentages, call them a probability or restate them as a ratio such as 50% or 반반): White and Black Marubozu each showed no reliable direction in his study (no usable edge either way) on whether the trend continued, both below-average performers. Near random — needs confirmation.
 - Same color as the trend (white in uptrend / black in downtrend): do NOT call it trend confirmation — continuation showed no reliable direction in his study (no usable edge either way).
 - Opposite color to the trend: often a temporary counter-move, not a reversal. Bulkowski, "The Eight Best-Performing Candles" (S&C V.29:11): a black marubozu in an uptrend followed by a close above its high, and a white marubozu in a downtrend followed by a close below its low, were among his best common continuation setups. Apply this only after that confirming close.
 - A marubozu breaking key S/R matters more than one inside a range; ignore in sideways ranges (ADX < 20). Consecutive marubozu = extended move → check RSI, don't chase.

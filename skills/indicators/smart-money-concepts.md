@@ -8,11 +8,13 @@ confidence_weight: 0.5
 usage_roles: [signal, confirmation, regime]
 gating:
   tier: always_on
-token_cost: 1647
-digest_hash: "2ef662ea"
-digest_text_hash: "ff2e41b5"
+token_cost: 39
+digest_hash: "98358012"
+digest_text_hash: "1462182d"
 smc_full_guide: true
 ---
+
+> **The model never receives this file.** siglens-core drops any skill with `smc_full_guide: true` from the chart prompt and prints a computed SMC section instead, plus a short concept note when a BOS/CHoCH occurred within the last 10 bars. The digest is therefore a one-line notice, and the output format below is kept only as a reference for people.
 
 ## Overview
 
@@ -70,9 +72,9 @@ An order block is the last candle before a significant directional move, represe
 **Bullish OB**: The last bearish candle (close < open) immediately before a bullish BOS or CHoCH.
 **Bearish OB**: The last bullish candle (close > open) immediately before a bearish BOS or CHoCH.
 
-**Mitigation**: An order block is mitigated when price returns to the zone and crosses through it:
-- Bullish OB mitigated: price closes below OB.low → institutions have exited or been absorbed.
-- Bearish OB mitigated: price closes above OB.high → same logic in reverse.
+**Mitigation**: An order block is mitigated when a later bar trades through the zone (a wick is enough; a close is not required):
+- Bullish OB mitigated: a later low is below OB.low → institutions have exited or been absorbed.
+- Bearish OB mitigated: a later high is above OB.high → same logic in reverse.
 
 **Analysis rules:**
 - Unmitigated OBs are the primary areas of interest for potential reversals or continuations.
@@ -132,7 +134,7 @@ Based on the most recent confirmed swing range (last swing high to last swing lo
 **Analysis rules:**
 - Institutional buyers typically accumulate in the Discount zone; sellers distribute in the Premium zone.
 - Bullish bias: look for long setups when price is in Discount, near an unmitigated bullish OB or FVG.
-- Bearish bias: look for short setups when price is in Premium, near an unmitigated bearish OB or FVG.
+- Bearish bias: weakness is more likely to resume when price is in Premium, near an unmitigated bearish OB or FVG.
 - Price at Equilibrium is neutral — wait for a directional signal rather than entering blind.
 - Equilibrium combined with a strong CHoCH is a mean-reversion trigger.
 
@@ -217,53 +219,5 @@ Additional output rules:
 - Set `strength` field as a separate JSON field (do NOT embed it in description): map confluence count → `weak` (1 factor), `moderate` (2 factors), `strong` (3+ factors).
 
 <!-- PROMPT_DIGEST:START -->
-### Smart Money Concepts (SMC / ICT) — institutional footprint analysis (confidence_weight 0.5)
-Practitioner framework: on SPY none of order block / FVG / liquidity sweep / BOS showed a statistically significant forward edge (best t=1.22).
-
-Pre-computed `smc` fields: `swingHighs`/`swingLows` (pivots), `structureBreaks` (BOS/CHoCH w/ direction+type), `orderBlocks` (w/ mitigation), `fairValueGaps` (w/ mitigation), `equalHighs`/`equalLows`, `premiumZone` (top 25% of swing range), `equilibriumZone` (middle 50%), `discountZone` (bottom 25%). `atr` is a **companion** for the app's own proximity thresholds (EQH/EQL tolerance `0.5×ATR`; key-level distance `2–3×ATR`) — not arithmetic for you to redo. Each OB/FVG/EQH-EQL entry already carries a computed `(±x% / y ATR from price)` distance with the nearest unmitigated level above/below marked — cite these, never compute `x×ATR` proximity yourself.
-
-**1. Market Structure — BOS / CHoCH**
-- Bullish structure = higher highs (HH) + higher lows (HL). Bearish = lower highs (LH) + lower lows (LL).
-- **BOS (Break of Structure)**: close beyond most recent swing in SAME direction as trend → continuation. Bullish BOS closes above most recent confirmed swing high; bearish BOS closes below most recent swing low.
-- **CHoCH (Change of Character)**: close beyond swing in OPPOSITE direction to trend → first counter-trend break, potential reversal WARNING (does not confirm alone — needs OB/FVG reaction).
-- Count consecutive BOS in same direction = trend strength. CHoCH after long BOS sequence = reversal warning. CHoCH + successful OB test = two structure signals agreeing.
-
-**2. Order Blocks (OB)**
-- Bullish OB = last bearish candle (close<open) immediately before a bullish BOS/CHoCH. Bearish OB = last bullish candle (close>open) before a bearish BOS/CHoCH.
-- Mitigation: Bullish OB mitigated when price closes below OB.low; Bearish OB when price closes above OB.high.
-- Unmitigated OBs = primary interest zones. Price returning to unmitigated OB in dominant-structure direction = candidate entry zone. Closer test = more precise read of the zone. Mitigated OBs lose significance — expect no reaction. OBs near EQH/EQL = extra confluence (resting liquidity fuels move).
-
-**3. Fair Value Gaps (FVG)** — 3-candle imbalance where middle candle leaves untraded gap.
-- Bullish FVG: `bars[i].low > bars[i-2].high`; zone = `[bars[i-2].high, bars[i].low]`.
-- Bearish FVG: `bars[i].high < bars[i-2].low`; zone = `[bars[i].high, bars[i-2].low]`.
-- Mitigated when price re-enters gap zone.
-- Unmitigated FVGs = zones price often revisits (SMC framework reads it as institutions filling the imbalance; not a measured rate). Bullish FVG in bullish trend = support on return; bearish FVG in bearish trend = resistance. Stacked FVGs = wider imbalance area. FVG overlapping an OB = overlapping zone, extra attention. Fully mitigated FVGs = reduced significance.
-
-**4. Equal Highs / Lows (EQH / EQL)** — two+ swing highs/lows within `0.5×ATR`.
-- Liquidity pools: retail stops rest just beyond; institutions drive through to trigger stops then reverse.
-- EQH above price = liquidity target: bullish structure pushing toward EQH → expect brief spike-through then reversal, OR continuation if genuinely accumulating. EQL below price = mirror for bearish.
-- BOS through EQH/EQL with follow-through = confirmed institutional intent. Failed break (quick spike then reversal, often wick) = reversal signal = "liquidity sweep."
-
-**5. Premium / Equilibrium / Discount** (from most recent swing high→swing low):
-- Premium (top 25%) = expensive; Equilibrium (mid 50%) = fair value; Discount (bottom 25%) = cheap.
-- Institutional buyers accumulate in Discount; sellers distribute in Premium.
-- Bullish bias: long setups in Discount near unmitigated bullish OB/FVG. Bearish bias: short setups in Premium near unmitigated bearish OB/FVG. Equilibrium = neutral, wait for signal. Equilibrium + strong CHoCH = mean-reversion trigger.
-
-**Confluence (heuristic, not empirically validated):** 1 factor = Low (don't act alone); 2 = Moderate (context-dependent); 3+ = High (primary actionable).
-Most-confluence setups: (1) CHoCH + unmitigated OB in Discount (bullish reversal); (2) CHoCH + unmitigated OB in Premium (bearish reversal); (3) BOS continuation + FVG test at Discount/Premium boundary; (4) liquidity sweep through EQH/EQL + OB/FVG in swept zone.
-Disconfirming (reduce confidence): OB/FVG already mitigated; mixed structure (no clear BOS sequence); price at Equilibrium with no nearby OB/FVG; EQH/EQL targeted but no reversal follows sweep.
-
-**Failure modes:** CHoCH reversed within 1–3 bars back to original trend = false (was liquidity sweep) — wait for OB/FVG retest before treating valid. OB entered and passed straight through without rejection wick/reaction = institutions not defending, drop it. FVG filled and closed beyond far edge = loses significance. SMC is discretionary/visual — treat programmatic output as shortlist, not standalone. Trend-strength-blind — cross-check ADX/trend filter before acting on breaks. Premium/Discount range is heuristic (built from single most recent high + low from independent arrays; may mismatch after CHoCH/chop) — cross-check actual BOS/CHoCH sequence before using as triggers.
-
-**AI Analysis steps:** (1) Determine structure bias — count consecutive bullish vs bearish BOS, identify most recent CHoCH + confirmation → state bullish/bearish/mixed. (2) Identify active levels — cite the marked `(±x% / y ATR from price)` distances for the nearest unmitigated OBs/FVGs/EQH/EQL above and below price (never compute proximity yourself), current zone. (3) Build confluence per level → low(1)/moderate(2)/high(3+). (4) Combine structure bias + levels → continuation vs reversal + primary reason.
-
-Return in this EXACT format (one `**label**: value` per line):
-```
-**시장 구조**: [강세, 약세, 전환 중 가운데 하나와 BOS/CHoCH 시퀀스 요약]
-**현재 가격 영역**: [프리미엄 / 균형 / 디스카운트]
-**주요 활성 레벨**: [미완료 OB 및 FVG 레벨]
-**유동성 대상**: [근접한 EQH/EQL]
-**방향 의견**: [강세 / 약세 / 중립]
-```
-Output rules: if the marked distances show no unmitigated OB/FVG within ~3×ATR of price, state "근처에 미완료 레벨이 없어요" and use zone+structure alone. If CHoCH within last 10 bars, flag as high-priority reversal watch. If EQH/EQL swept within last 5 bars without follow-through, flag as potential liquidity grab reversal. Set `trend`: `bullish` if bullish structure + price in Discount near OB/FVG; `bearish` if bearish structure + price in Premium near OB/FVG; else `neutral`. Set `strength` as separate JSON field (NOT in description): confluence count → `weak`(1)/`moderate`(2)/`strong`(3+).
+SMC reference guide. This text is not injected: the engine replaces it with the computed `## Smart Money Concepts (SMC)` section and a short concept note.
 <!-- PROMPT_DIGEST:END -->

@@ -3,21 +3,21 @@ name: Supertrend Signal Guide
 description: Supertrend(10, 3.0) 신호 해석 가이드. ATR 기반 추세 추종, 동적 지지/저항, 추세 전환
 type: indicator_guide
 indicators: ['supertrend']
-confidence_weight: 0.8
+confidence_weight: 0.75
 usage_roles: [signal, confirmation, risk]
 computed_card: supertrend
 gating:
   tier: gated
   signal_kind: event
   triggers: [supertrend_bullish_flip, supertrend_bearish_flip]
-token_cost: 391
-digest_hash: "e3604fe5"
-digest_text_hash: "f2fb08d6"
+token_cost: 346
+digest_hash: "01df394e"
+digest_text_hash: "c1609dea"
 ---
 
 ## Overview
 
-Supertrend is an ATR-based trend-following indicator that plots a single line above or below the price, acting as dynamic support (in uptrends) or resistance (in downtrends). It is calculated using the midpoint of the high-low range adjusted by an ATR multiplier. The standard parameters are an ATR period of 10 and a multiplier of 3.0. Supertrend is non-repainting — once a signal is confirmed at bar close, it does not change retroactively, making it reliable for backtesting.
+Supertrend is an ATR-based trend-following indicator that plots a single line above or below the price, acting as dynamic support (in uptrends) or resistance (in downtrends). It is calculated using the midpoint of the high-low range adjusted by an ATR multiplier. The standard parameters are an ATR period of 10 and a multiplier of 3.0. Values of closed bars do not change retroactively; the last bar may still be forming.
 
 ## Signal Interpretation
 
@@ -26,57 +26,48 @@ Supertrend is an ATR-based trend-following indicator that plots a single line ab
 - Supertrend line below price (typically green): the market is in an uptrend. The Supertrend line acts as dynamic support — price is expected to stay above this level while the trend persists.
 - Supertrend line above price (typically red): the market is in a downtrend. The Supertrend line acts as dynamic resistance — price is expected to stay below this level while the trend persists.
 
-### Trend Reversal (Color Flip)
+### Flip
 
-- Supertrend flips from above to below price (red to green): a bullish reversal signal — price has closed above the downtrend resistance line. Consider initiating long positions.
-- Supertrend flips from below to above price (green to red): a bearish reversal signal — price has closed below the uptrend support line. Consider closing long positions or initiating shorts.
-- Flip signals are confirmed only on bar close — intrabar crossings are not valid signals.
+- Supertrend flips when a bar **closes** beyond the line: `supertrend_bullish_flip` (down to up) or `supertrend_bearish_flip` (up to down). Intrabar crossings do not count.
+- Measured on daily bars (55 U.S. + 10 Korean symbols pooled, 2018–2026): neither Supertrend flip showed an edge over matched dates at 1, 5, 10 or 20 bars; not measured on other timeframes.
 
 ### Dynamic Support and Resistance
 
-- During an uptrend, the Supertrend line rises gradually, tracking below price. Each bar's Supertrend value serves as a trailing stop-loss level for long positions.
-- During a downtrend, the Supertrend line falls gradually, tracking above price. Each bar's Supertrend value serves as a trailing stop-loss level for short positions.
-- Price touching the Supertrend line during a trend is a test of support/resistance — a close beyond the line triggers a reversal signal; a bounce confirms trend continuation.
+- During an uptrend the line rises below price and acts as support; during a downtrend it falls above price and acts as resistance. A close beyond the line flips the side.
 
 ### Distance from Supertrend
 
-- Large gap between price and Supertrend: strong trend momentum — the trend is well-established and far from reversal.
-- Narrowing gap between price and Supertrend: trend momentum is decelerating — potential reversal approaching. Tighten risk management.
+- Compare the printed distance with ATR as a percent of price. Far: the side has room before it flips. Close: a flip is near. Past distances are not printed, so widening or narrowing cannot be stated.
 
 ## Recommended Combinations
 
-- Supertrend + RSI: RSI provides overbought/oversold context. A Supertrend bullish flip with RSI below 50 (rising from oversold) is a bullish-flip candidate with the oscillator turning up from a low level. A Supertrend bearish flip with RSI above 50 (falling from overbought) is a bearish-flip candidate with the oscillator turning down from a high level. Two indicators agreeing is context, not a measured edge.
-- Supertrend + EMA(20/50): Use EMA as a structural trend filter. Only follow Supertrend buy signals when price is above EMA(50); only follow sell signals when below.
-- Supertrend + MACD: A Supertrend flip confirmed by MACD crossover in the same direction provides dual-system trend confirmation.
-- Supertrend + Volume: A Supertrend flip accompanied by above-average volume has volume behind it, unlike a low-volume flip.
+- Supertrend + EMA(60): price above it with an up line means both read up; opposite sides mean a rebound or pullback inside the larger move. EMA(50) is not computed.
+- Supertrend + ADX: ADX ≥ 25 puts trend strength behind the side; with ADX < 20, flips come often.
+- Supertrend + relative volume: applies when the flip was on the last finished bar.
 
 ## Caveats
 
-- Supertrend is a lagging indicator — it confirms trends after they have begun, not before. Do not expect early reversal detection.
-- In choppy, ranging markets, Supertrend generates frequent flip signals (whipsaws), leading to losses. Filter with ADX > 25 to ensure a trending environment before acting on Supertrend signals.
-- The standard (10, 3.0) parameters are the usual swing-trading reference. For more sensitive signals (short bar timeframes), use (7, 2.0). For less sensitive signals (position trading), use (14, 4.0).
-- A higher multiplier reduces flip frequency but increases lag. A lower multiplier increases sensitivity but adds noise. Adjust based on the asset's volatility characteristics.
-- Supertrend does not account for volume — a low-volume flip is equally weighted as a high-volume flip. Always cross-reference with volume.
+- Supertrend is a lagging indicator — it confirms trends after they have begun, not before.
+- In choppy, ranging markets, Supertrend flips often.
+- The (10, 3.0) parameters are fixed by the engine.
+- Supertrend does not account for volume.
 
 <!-- PROMPT_DIGEST:START -->
 ### Supertrend (10, 3.0)
 
-ATR-based trend-following, single line as dynamic S/R. ATR period 10, multiplier 3.0. Non-repainting (confirmed at bar close, doesn't change retroactively).
+ATR-based trend-following line: ATR period 10, multiplier 3.0. Printed with (up) or (down); its distance from price is on the `- Supertrend:` state line.
 
-**Direction:**
-- Line below price (green): uptrend — line = dynamic support.
-- Line above price (red): downtrend — line = dynamic resistance.
+**Side:** (up) = line below price, dynamic support. (down) = line above price, dynamic resistance.
 
-**Flip (reversal):**
-- Red→green (above→below): bullish reversal — price closed above downtrend resistance. Consider long.
-- Green→red (below→above): bearish reversal — price closed below uptrend support. Close long / short.
-- Flips confirmed ONLY on bar close; intrabar crossings are NOT valid.
+**Flip** (`supertrend_bullish_flip` / `supertrend_bearish_flip`, within the last 3 bars): the close crossed the line, so the side changed. Shadows through the line do not flip it. Finished bars do not change afterwards; the last bar may still be forming, and then the flip is not final.
+Measured on daily bars (55 U.S. + 10 Korean symbols pooled, 2018–2026): neither Supertrend flip showed an edge over matched dates at 1, 5, 10 or 20 bars; not measured on other timeframes. A flip is a change of side, not an entry.
 
-**Dynamic S/R:** line = trailing stop-loss (below in uptrend, above in downtrend). Close beyond line = reversal; bounce off = continuation.
+**Distance:** quote it and compare it with `ATR % of price`. Far = the trend side has room before it flips; close = a flip is near. Past distances are not printed: do not say the gap is widening or narrowing.
 
-**Distance:** large gap price↔Supertrend = strong momentum, far from reversal; narrowing gap = decelerating, tighten risk.
+**Combos:**
+- +EMA(60): price above it with (up) = both read up; opposite sides = a rebound or pullback inside the larger move.
+- +ADX: ≥25 = the side has trend strength behind it; <20 = flips come often in ranges.
+- +`- Volume:` line of ## Indicator State when the flip was on the last finished bar.
 
-**Combos:** +RSI (bullish flip + RSI<50 rising from oversold = bullish-flip candidate; bearish flip + RSI>50 falling from overbought = bearish-flip candidate; agreement is context, not a measured edge); +EMA(20/50) (only buy when price above EMA50, sell when below); +MACD (crossover same direction = dual confirmation); +Volume (above-avg flip has volume behind it).
-
-**Caveats:** lagging — confirms after trend begins, no early detection; choppy/ranging whipsaws — filter ADX>25; (10,3.0) = standard swing, short bar timeframes (7,2.0), position (14,4.0); higher mult = fewer flips + more lag, lower mult = more sensitive + noisier; ignores volume — always cross-reference.
+**Caveats:** lagging: it confirms after the move began; ignores volume.
 <!-- PROMPT_DIGEST:END -->

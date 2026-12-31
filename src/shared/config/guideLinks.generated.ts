@@ -107,7 +107,6 @@ export const GUIDE_PATH_BY_TRIGGER: Readonly<Record<string, string>> = {
     doji: '/guide/candlesticks/doji',
     gravestone_doji: '/guide/candlesticks/doji',
     dragonfly_doji: '/guide/candlesticks/doji',
-    spinning_top: '/guide/candlesticks/doji',
     bullish_marubozu: '/guide/candlesticks/marubozu',
     bearish_marubozu: '/guide/candlesticks/marubozu',
     hammer: '/guide/candlesticks/hammer-shooting-star',

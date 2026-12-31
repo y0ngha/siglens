@@ -48,7 +48,8 @@ import matter from 'gray-matter';
  *   - an `indicator_guide` without `computed_card` that is neither a reference doc nor listed in
  *     `CARDLESS_INDICATOR_GUIDES`, or an entry of that list whose file is gone,
  *   - a digest that quotes Bulkowski as a SIGLENS measurement or as a
- *     percentage, or calls a direction a coin flip (`findDigestEvidenceErrors`).
+ *     percentage, gives a breakout or target outcome rate as a percentage, or
+ *     calls a direction a coin flip (`findDigestEvidenceErrors`).
  *
  * Run via `yarn validate:skills`; wired into CI.
  */
@@ -574,6 +575,74 @@ const DIGEST_FORBIDDEN_PHRASES: readonly (readonly [string, RegExp])[] = [
 ];
 const BULKOWSKI_CITATION = /Bulkowski|thepatternsite/i;
 const PERCENT = /\d(?:[\d.,]*)\s?%/;
+/**
+ * One percentage that can be an outcome rate: below 100 and stated flat. A multiple ("150%"), a range ("1–2%") and a
+ * bound ("≥30%", "at least 70%") are not.
+ */
+const FLAT_RATE = String.raw`(?<![\d.,–-])(?<![≥≤<>+]\s?)(?<!\b(?:at least|at most|more than|less than|up to|over|under|above|below)\s)\d{1,2}(?:\.\d+)?\s?%`;
+/**
+ * A line that forbids something names the figure it forbids ("Never state a 60% chance of a breakout", "Do not add
+ * figures, e.g. a failure rate of 14%"), so a line with one of these words is not checked for outcome rates. The whole
+ * line is skipped, not the rest of a sentence: a sentence end cannot be told from the period of "e.g." or "1.5x".
+ */
+const PROHIBITION = /\b(?:never|not|don['’]t)\b/i;
+const outcomeRate = (before: string, after: string): RegExp =>
+    new RegExp(`${before}${FLAT_RATE}${after}`, 'i');
+const BREAK_OR_TARGET = String.raw`\b(?:break(?:s|outs?|downs?)?|targets?)\b`;
+/**
+ * A breakout or target outcome rate on a line that does not name Bulkowski: without the name core leaves the line
+ * unmarked, so the model quotes the figure as a measurement. This is a CI gate, so it favours precision: only the
+ * phrasings beside each pattern are covered, and anything that could also be a threshold passes. Known to pass:
+ * "63% upward breakout" (reads like "a 2% upward break"), "It breaks up 53%", "Target met: 66%" (reads like "Target hit:
+ * 50% off"), "54% reach the full target", and any rate on a line with a prohibition word ({@link PROHIBITION}).
+ */
+const OUTCOME_RATES: readonly RegExp[] = [
+    // "14% of down breakouts", "60% of all upward breaks"
+    outcomeRate(
+        '',
+        String.raw`\s+of\s+(?:(?:all|his|up|down|upward|downward|bullish|bearish)[\s-]+){0,3}break(?:s|outs|downs)\b(?!['’]|[\s-]+(?:volume|average|range|height)\b)`
+    ),
+    // "Breakouts are upward 60% of the time." (the phrase must end there: "of the time-of-day average" is a volume basis)
+    outcomeRate(
+        String.raw`${BREAK_OR_TARGET}[^.,;%]*`,
+        String.raw`\s+of\s+the\s+time(?=\s*(?:[.,;:)]|$))`
+    ),
+    // "Price reaches the target in 61% of cases"
+    outcomeRate(
+        String.raw`${BREAK_OR_TARGET}[^.,;%]*\bin\s+(?:(?:only|about)\s+)?`,
+        String.raw`\s+of\s+(?:(?:all|his|the)\s+)?cases\b`
+    ),
+    // "Down breakouts: only 14% of them reach it"
+    outcomeRate(
+        String.raw`\bbreak(?:s|outs|downs)\b[^.,;%]*`,
+        String.raw`\s+of\s+(?:them|these|those)\s+(?:reach(?:ed)?|met|meet|hit|fail(?:ed)?)\b`
+    ),
+    // "61% met their target", "14% of them reach the full target"
+    outcomeRate(
+        '',
+        String.raw`\s+(?:(?:met|meet|reach(?:ed)?|hit)\s+their|of\s+(?:them|these|those|cases|patterns)\s+(?:met|meet|reach(?:ed)?|hit)\b[^.,;%]*)\s+targets?\b`
+    ),
+    // "failure rate 25%", "Target hit rate is 14%"
+    outcomeRate(
+        String.raw`\b(?:failure|success|hit)\s+rates?(?:\s+(?:is|was|of|only|about))*\s*:?\s*`,
+        ''
+    ),
+    // "Upward breakout probability 60%", "Up breakout rate: 60%" (not a speed: "breakout rate: 5% per bar")
+    outcomeRate(
+        String.raw`${BREAK_OR_TARGET}\s+(?:probability|chance|rate)(?:\s+(?:is|was|of))?\s*:?\s*`,
+        String.raw`(?!\s*(?:per|a)\b)`
+    ),
+    // "A 60% chance of an upward breakout"
+    outcomeRate(
+        '',
+        String.raw`\s+(?:probability|chance)\s+of\s+[^.,;%]*${BREAK_OR_TARGET}`
+    ),
+    // "Percentage meeting price target: 61%"
+    outcomeRate(
+        String.raw`\b(?:percentage|percent|share)\s+(?:meeting|reaching|hitting)\s+(?:(?:the|its|their|price|full)\s+)*targets?(?:\s+(?:is|was))?\s*:?\s*`,
+        ''
+    ),
+];
 
 /** Digest lines that present Bulkowski's study as a measurement or a percentage. A file without a digest has none. */
 export function findDigestEvidenceErrors(content: string): string[] {
@@ -597,7 +666,16 @@ export function findDigestEvidenceErrors(content: string): string[] {
                       `${where}: a percentage on a line citing Bulkowski — state his result in words. A defining threshold goes in DIGEST_DEFINITIONAL_PERCENT_PHRASES.`,
                   ]
                 : [];
-        return [...forbidden, ...percent];
+        // A line citing Bulkowski is already covered by `percent`, so each line reports one percentage error at most.
+        const outcome =
+            !BULKOWSKI_CITATION.test(line) &&
+            !PROHIBITION.test(line) &&
+            OUTCOME_RATES.some(pattern => pattern.test(definitionsRemoved))
+                ? [
+                      `${where}: a breakout or target outcome given as a percentage — state the result in words and name its source.`,
+                  ]
+                : [];
+        return [...forbidden, ...percent, ...outcome];
     });
 }
 

@@ -1,6 +1,6 @@
 ---
 name: Connors RSI Signal Guide
-description: Connors RSI(3,2,100) 신호 해석 가이드. 10 미만 / 90 초과 극단, 단기 평균 회귀 풀백 품질, 청산 게이지
+description: Connors RSI(3,2,100) 신호 해석 가이드. 10 미만 / 90 초과 극단, 일봉 단기 과열과 침체, 강한 추세 속 눌림 맥락
 type: indicator_guide
 indicators: ['connorsRsi']
 confidence_weight: 0.4
@@ -8,71 +8,69 @@ usage_roles: [signal, confirmation]
 computed_card: connors_rsi
 gating:
   tier: gated
+  timeframes: [1Day]
   signal_kind: state
   state:
     feature: connorsRsi
     predicate: level
-token_cost: 418
-digest_hash: "8283b4d7"
-digest_text_hash: "d0a118ae"
+token_cost: 322
+digest_hash: "16f7232a"
+digest_text_hash: "5f6db5ed"
 ---
 
 ## Overview
 
-Connors RSI (CRSI) was developed by Larry Connors with Cesar Alvarez and Matt Radtke in "An Introduction to ConnorsRSI" (Connors Research, 2012, ISBN 978-0-9853072-9-5). It is a composite oscillator built to surface short-term mean-reversion setups.
+Connors RSI (CRSI) was developed by Larry Connors with Cesar Alvarez and Matt Radtke in "An Introduction to ConnorsRSI" (Connors Research, 2012). It is a composite oscillator built to surface short-term mean-reversion setups.
 
 - **Formula**: `CRSI(3,2,100) = [RSI(close,3) + RSI(streak,2) + PercentRank(ROC1,100)] / 3`.
-- **Components**: a short price-momentum RSI(3), a streak-duration RSI(2) (how many consecutive up/down days), and a percent-rank of the 1-day return over 100 bars (return magnitude). Averaging three orthogonal views gives a majority-rules robustness — no single component dominates.
+- **Components**: a short price-momentum RSI(3), a streak-duration RSI(2) (how many consecutive up/down bars), and a percent-rank of the 1-bar return over 100 bars (return magnitude). The three are related, since all come from the same closes.
 
 ## Signal Interpretation
 
 ### Extreme Thresholds (the state gate)
 
-- **CRSI < 10** = oversold → short-term mean-reversion long candidate.
-- **CRSI > 90** = overbought → mean-reversion short candidate.
-- The thresholds are extreme (10/90, not 30/70) precisely because CRSI moves fast and reaches its bounds readily. The **state gate fires at the <10 / >90 extremes.**
+- **CRSI ≤ 10** = oversold: a sharp short-term sell-off.
+- **CRSI ≥ 90** = overbought: a sharp short-term run-up.
+- The thresholds are 10/90, not 30/70, because CRSI moves fast and reaches its bounds readily. The **state gate fires at these extremes**, on daily charts only.
 
-### Exit Gauge
+### Holding Horizon
 
-- Connors' own system exits longs when CRSI recovers into the 50–80 band — CRSI is as much an exit timer as an entry filter.
-- The setups are explicitly **short-hold (2–5, up to ~8 days) and counter-trend.**
+- Connors' setups are short: 2–5, up to about 8 days, which means bars on a daily chart. No holding period is established for intraday or weekly bars.
+- The 2014 ConnorsRSI ETF guidebook exits when CRSI recovers to levels such as 50 or 70.
 
 ## Measured Reliability (신뢰도 가중치)
 
-Confidence weight **0.4** — advisory only. Our forward-edge study found **0 significant cells**, with several *negative* t-stats. This is consistent with the indicator's own history: Connors' published backtests were in-sample, hypothetical, parameter-grid-selected, and stop-less over a broad 2001–2012 universe, and Connors himself has said "many of the edges I saw in the 1990s are no longer there."
-
-Critically, his edge was the **full multi-filter system** (ADX > 30 + a measured sell-off + bottom-of-range + limit entry + a CRSI-based exit), not the lone <10 / >90 trigger. Use CRSI as a **pullback-quality and exit gauge on non-trending liquid names**, never as a standalone signal.
+Confidence weight **0.4** — advisory only. No standalone forward edge was measured. Connors applied CRSI to pullbacks inside strong moves (10-day ADX > 30) together with other filters, not as a lone ≤10 / ≥90 trigger. In a strong downtrend an oversold CRSI can persist.
 
 ## Recommended Combinations
 
-- **CRSI + ADX trend filter**: Connors' design used ADX to confirm a tradable pullback context; in choppy non-trending names CRSI extremes are best as pullback-quality reads, not triggers.
-- **CRSI + Bollinger %B**: both surface short-term reversion; if the daily %B short event and a CRSI > 90 align in a mean-reverting regime, that is genuine confluence.
-- **CRSI as an exit timer**: pair with a directional entry method and use the 50–80 recovery band to time the exit rather than the entry.
+- **CRSI + ADX and +DI/-DI**: oversold with ADX > 30 and +DI above -DI is a pullback inside a strong up-move, Connors' context. With -DI above +DI it is selling inside a downtrend.
+- **CRSI + RSI / StochRSI**: one family, all transforms of the same closes. Never count them as separate confirmations.
+- **CRSI + Williams %R**: the mean-reversion strategy skill uses CRSI as corroboration only.
 
 ## Caveats
 
-- Standalone forward edge measured at ≈0, with some negative cells — do not treat <10 / >90 as a buy/sell trigger on its own.
-- Because CRSI is so fast, it whipsaws in trends; it is a range/pullback tool, not a trend tool.
-- The original parameter set (3,2,100) is tuned to daily US equities; transplanting it to other timeframes/markets without re-validation is unsupported.
+- Do not treat ≤10 / ≥90 as a buy or sell trigger on its own.
+- The parameter set (3,2,100) was designed on daily U.S. equities, which is why the guide is limited to daily charts.
 
 <!-- PROMPT_DIGEST:START -->
 ### Connors RSI (CRSI) Signal Guide
-Composite short-term mean-reversion oscillator.
-- CRSI(3,2,100) = [RSI(close,3) + RSI(streak,2) + PercentRank(ROC1,100)] / 3 (price-momentum + streak-duration + return-magnitude, majority-rules).
+Short-term stretch oscillator, daily charts only.
+- CRSI(3,2,100) = [RSI(close,3) + RSI(streak,2) + PercentRank(ROC1,100)] / 3 (short momentum + up/down streak + size of the last move).
 
-Extreme thresholds (state gate):
-- CRSI < 10 = oversold → short-term mean-reversion LONG candidate.
-- CRSI > 90 = overbought → mean-reversion SHORT candidate.
-- Thresholds are extreme (10/90 not 30/70) because CRSI moves fast; state gate fires at <10 / >90.
+Extremes (this guide appears only at them):
+- CRSI ≤ 10 [oversold]: a sharp short-term sell-off.
+- CRSI ≥ 90 [overbought]: a sharp short-term run-up; bearish only as a short-term stretch.
+- It moves fast and reaches its bounds easily, hence 10/90 instead of 30/70.
 
-Exit gauge: Connors exits longs when CRSI recovers into the 50–80 band — it is an exit timer as much as an entry filter. Setups are short-hold (2–5, up to ~8 days) and counter-trend.
+Holding horizon in Connors' work: 2–5, up to ~8 days: bars on daily charts; no holding period is established for intraday or weekly.
 
-Reliability: confidence weight 0.4 (advisory only). Forward-edge study: 0 significant cells, several negative t-stats. Connors' edge was the FULL multi-filter system (ADX>30 + measured sell-off + bottom-of-range + limit entry + CRSI-based exit), NOT the lone <10/>90 trigger. Use as a pullback-quality and exit gauge on non-trending liquid names, never standalone.
+Reliability: advisory only; no standalone forward edge was measured. Connors applied it to pullbacks inside strong moves (ADX>30); the lone extreme had no measured edge here. In a strong downtrend CRSI<10 can persist.
 
 Combinations:
-- + ADX trend filter: confirm a tradable pullback context; in choppy non-trending names CRSI extremes are pullback-quality reads, not triggers.
-- + Bollinger %B: if the daily %B short event and CRSI>90 align in a mean-reverting regime = genuine confluence.
-- as exit timer: pair with a directional entry method, use the 50–80 recovery band to time the exit not the entry.
+- + ADX and +DI/-DI: ≤10 with ADX>30 and +DI above -DI = a pullback inside a strong up-move (Connors' context). With -DI above +DI = selling inside a downtrend.
+- + RSI / StochRSI: one family (all transform the same closes); never count them as separate confirmations.
+- + Williams %R: when the 평균 회귀 전략 skill is present, use CRSI only as corroboration there.
 
-Caveats: standalone edge ≈0 (some negative cells) — do not treat <10/>90 as a buy/sell trigger on its own; whipsaws in trends (range/pullback tool only); (3,2,100) tuned to daily US equities, transplanting without re-validation unsupported.
+Caveats: do not treat ≤10 or ≥90 as a buy or sell trigger on its own.
 <!-- PROMPT_DIGEST:END -->
