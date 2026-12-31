@@ -1,6 +1,6 @@
 ---
 title: "RSI"
-aliases: [RSI, 相对强弱指数, 相对强弱指标, Relative Strength Index, RSI 14, RSI背离]
+aliases: [RSI, 相对强弱指数, 相对强弱指标, Relative Strength Index, RSI 14]
 summary: "把一段时间内涨幅与跌幅的比率换算成0~100，用来判断超买与超卖的动量指标。"
 seoTitle: "RSI指标怎么看？70和30代表什么"
 seoDescription: RSI 14的计算原理，70、30标准和50线突破，如何解读背离和失败摆动，以及趋势行情中被RSI误导的情况。

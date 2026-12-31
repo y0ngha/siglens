@@ -16,9 +16,12 @@ import {
     detectSignals,
     evaluateConfluence,
     evaluatePullback,
+    findRsiDivergences,
+    finishedBarVolume,
     pullbackEventCaveat,
     getDetectionBars,
     hasUsablePrices,
+    instrumentNoticeOf,
     PULLBACK_BASE_RATES,
     readMaAlignment,
     rsiZone,
@@ -50,6 +53,8 @@ import {
     type MultiCandlePattern,
     type PullbackReading,
     type PullbackSnapshot,
+    type RsiDivergenceKind,
+    type RsiDivergenceSwing,
     type RsiZone,
     type SqueezeMomentumResult,
     type StochasticResult,
@@ -77,7 +82,6 @@ import { listEarningsDates } from '@/entities/earnings-report/api';
 import { marketEventsLookback } from '@/entities/news-article/lib/marketEventsLookback';
 import { findMarketEventsForPrompt } from '@/entities/news-article/marketEventsRepository';
 import { staleKrListingDate } from '@/entities/ticker/lib/freshness';
-import { instrumentNoticeFor } from '@/entities/ticker/lib/instrumentNotice';
 import { resolveInstrumentProfile } from '@/entities/ticker/lib/instrumentProfile';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
 import {
@@ -89,7 +93,6 @@ import {
     barClockAt,
     candleDirection,
     finishedVolume,
-    isFinishedBar,
     maPositionView,
     type BarClock,
     type CandleDirection,
@@ -125,7 +128,7 @@ import type { AssetInfo } from '@/shared/lib/types';
 
 /**
  * Default bar count. This tool fits against its own bars cap
- * (`ToolRuntime.barsResultMaxChars`: 9,000 for the agent `BARS_RESULT_MAX_CHARS`
+ * (`ToolRuntime.barsResultMaxChars`: 9,200 for the agent `BARS_RESULT_MAX_CHARS`
  * and the public API `PUBLIC_API_RESULT_CAPS.bars`, not the shared
  * `TOOL_RESULT_MAX_CHARS` 4,000), and `fitBarsToBudget`'s trim loop guarantees
  * that ceiling for any `bars` the model requests, so the default does not have
@@ -408,6 +411,60 @@ function latestCandlePatterns(
             pattern: entry.singlePattern ?? entry.multiPattern,
         };
     });
+}
+
+/** 다이버전스를 이루는 스윙 하나. `price`는 상승 다이버전스면 그 봉의 저가, 하락이면 고가다. */
+interface DivergenceSwingView {
+    date: string;
+    price: number;
+    rsi: number;
+}
+
+interface DivergenceView {
+    kind: RsiDivergenceKind;
+    first: DivergenceSwingView;
+    second: DivergenceSwingView;
+}
+
+/**
+ * core `findRsiDivergences`가 두 스윙을 찾는 마지막 봉 수. {@link divergencesView}가 "없음"과 "못 정함"을 가르는 데만 쓴다.
+ *
+ * core의 다이버전스 탐색 구간 `DIVERGENCE_LOOKBACK_BARS`의 사본이라 core가 바꾸면 같이 바꾼다(어긋나면
+ * `getBarsIndicators.test.ts`의 대조 테스트가 실패한다). core가 그 상수를 공개 export하면 이 사본을 지우고 그것을 쓴다.
+ */
+const DIVERGENCE_WINDOW_BARS = 20;
+
+/**
+ * core가 찾은 RSI 정규 다이버전스와 그 두 스윙. `signals`의 `rsi_*_divergence`와 같은 규칙이라, 같은 봉과 RSI를 주면 둘이
+ * 어긋나지 않는다. 표시할 봉만 남기기 전의 전체 봉으로 부른다.
+ *
+ * 없으면 `[]`이다. 하나도 못 찾았는데 그 구간의 첫 봉에 RSI가 아직 없으면(봉이 모자란 새 종목) 없다고 말할 수 없으므로
+ * `null`이다.
+ */
+function divergencesView(
+    bars: readonly Bar[],
+    rsi: IndicatorResult['rsi'],
+    timeframe: AgentBarsTimeframe
+): DivergenceView[] | null {
+    const swing = ({
+        time,
+        price,
+        rsi: value,
+    }: RsiDivergenceSwing): DivergenceSwingView => ({
+        date: isoTimestamp(time, timeframe),
+        price: roundNumber(price),
+        rsi: roundNumber(value),
+    });
+    const found = findRsiDivergences(bars, rsi).map(
+        ({ kind, first, second }) => ({
+            kind,
+            first: swing(first),
+            second: swing(second),
+        })
+    );
+    const isWindowReadable =
+        typeof rsi[bars.length - DIVERGENCE_WINDOW_BARS] === 'number';
+    return found.length > 0 || isWindowReadable ? found : null;
 }
 
 /**
@@ -1078,7 +1135,7 @@ function barsResultNotes(
     fearGreed: SymbolFearGreedView | null,
     instrument: AnalysisInstrument | undefined
 ): string[] {
-    const notice = instrumentNoticeFor(instrument);
+    const notice = instrumentNoticeOf(instrument);
     const anyTimeframe = [
         ...(derived.volumeVsAvg20Completed === undefined
             ? []
@@ -1300,10 +1357,9 @@ function lastBarIsOpen(
     timeframe: Timeframe,
     clock: BarClock
 ): boolean {
-    const last = bars.at(-1);
     return (
         lastBarIsForming(bars, clock.session, clock.now) ||
-        (last !== undefined && !isFinishedBar(last, timeframe, clock))
+        finishedBarVolume(bars, timeframe, clock).lastBarInProgress
     );
 }
 
@@ -1556,6 +1612,7 @@ export const getBarsIndicatorsTool: ToolExecutor = async (
         direction: s.direction,
         phase: s.phase,
     }));
+    const divergences = divergencesView(bars, indicators.rsi, timeframe);
     // Daily-only and only when a reading is lit — started before the higher-timeframe load
     // so the DB/earnings lookups overlap it instead of adding serial latency. It never
     // rejects (`loadPullbackCaveat` catches), so no unhandled-rejection guard is needed.
@@ -1633,6 +1690,7 @@ export const getBarsIndicatorsTool: ToolExecutor = async (
             currency,
             trend,
             signals,
+            divergences,
             confluence,
             pullback,
             higherTimeframe,

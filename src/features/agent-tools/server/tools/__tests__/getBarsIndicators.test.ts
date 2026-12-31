@@ -118,8 +118,10 @@ import {
     CONFLUENCE_TREND_MA_PERIOD,
     CRYPTO_SESSION,
     evaluateConfluence,
+    findRsiDivergences,
     LONG_TERM_MA_CROSS,
     PULLBACK_BASE_RATES,
+    RSI_DEFAULT_PERIOD,
     scoreConfluence,
     US_EQUITY_SESSION,
 } from '@y0ngha/siglens-core';
@@ -3157,6 +3159,16 @@ describe('getBarsIndicatorsTool', () => {
             t: string;
             d: string | null;
         };
+        interface Swing {
+            date: string;
+            price: number;
+            rsi: number;
+        }
+        interface Divergence {
+            kind: string;
+            first: Swing;
+            second: Swing;
+        }
         interface RelationResult {
             lastBarInProgress: boolean;
             instrument?: unknown;
@@ -3165,6 +3177,8 @@ describe('getBarsIndicatorsTool', () => {
             bars: Shaped[];
             barsTrimmed: number;
             barsReturned: number;
+            signals: { type: string }[];
+            divergences: Divergence[] | null;
             derived: {
                 priceVsMa: Record<string, number | null>;
                 maPosition: Record<'above' | 'below' | 'at', string[]>;
@@ -3220,6 +3234,39 @@ describe('getBarsIndicatorsTool', () => {
             )) as RelationResult;
         };
         const DAY = 86_400;
+        /** 끝에서 몇 번째 봉이 스윙인가. 나중 스윙은 core가 보는 "최근 5봉" 안이다. */
+        const SWING = { high1: 16, low1: 12, low2: 5, high2: 4 };
+        const cents = (value: number) => Math.round(value * 100) / 100;
+        /**
+         * 오르기만 하는 봉에 RSI 다이버전스의 스윙을 새긴다. `low1`의 눌림이 RSI를 낮추므로, 그 뒤 더 낮은 `low2`는 RSI가 더
+         * 높고(상승) 더 높은 `high2`는 RSI가 `high1`보다 낮다(하락).
+         */
+        const withSwings = (
+            bars: readonly TestBar[],
+            { bullish, bearish }: { bullish: boolean; bearish: boolean }
+        ): TestBar[] => {
+            const dipClose = (bars.at(-SWING.low1)?.close ?? 0) - 15;
+            const edits: Record<number, (b: TestBar) => Partial<TestBar>> = {
+                [SWING.low1]: () => ({
+                    close: cents(dipClose),
+                    low: cents(dipClose - 5),
+                }),
+                ...(bullish && {
+                    [SWING.low2]: b => ({
+                        close: cents(b.close - 5),
+                        low: cents(dipClose - 6),
+                    }),
+                }),
+                ...(bearish && {
+                    [SWING.high1]: b => ({ high: cents(b.high + 6) }),
+                    [SWING.high2]: b => ({ high: cents(b.high + 6) }),
+                }),
+            };
+            return bars.map((b, i) => ({
+                ...b,
+                ...edits[bars.length - i]?.(b),
+            }));
+        };
         /** `last`에서 끝나는 일봉. 종가는 순서대로 주고 거래량은 100이다. */
         const dailyBars = (closes: readonly number[], last = '2026-12-30') =>
             closes.map((close, i) =>
@@ -3463,6 +3510,161 @@ describe('getBarsIndicatorsTool', () => {
             });
         });
 
+        describe('divergences', () => {
+            /** 2026-12-30에서 끝나고 하루 0.5씩 오르는 일봉 60개. 마지막 봉 종가는 129.5다. */
+            const rising = (count = 60) =>
+                dailyBars(Array.from({ length: count }, (_, i) => 100 + i / 2));
+            /** 도구의 신호 목록도 실제 core로 판정해 함께 본다. */
+            const load = async (
+                bars: TestBar[],
+                { timeframe = '1Day', count = 30 } = {}
+            ) => {
+                const core = await vi.importActual<
+                    typeof import('@y0ngha/siglens-core')
+                >('@y0ngha/siglens-core');
+                return run(bars, timeframe, {
+                    count,
+                    signals: [
+                        ...core.detectSignals(bars, calculateIndicators(bars)),
+                    ],
+                });
+            };
+            const signalTypes = ({ signals }: RelationResult) =>
+                signals
+                    .map(({ type }) => type)
+                    .filter(type => type.endsWith('_divergence'));
+            const rsiAt = (bars: TestBar[], back: number) =>
+                roundNumber(calculateIndicators(bars).rsi.at(-back) ?? NaN);
+
+            it('상승: 저가는 낮아지고 RSI는 높아진 두 저점을 그 봉의 날짜와 저가로 싣는다', async () => {
+                const bars = withSwings(rising(), {
+                    bullish: true,
+                    bearish: false,
+                });
+                const r = await load(bars);
+                expect(r.divergences).toEqual([
+                    {
+                        kind: 'bullish',
+                        first: {
+                            date: '2026-12-19',
+                            price: 104,
+                            rsi: rsiAt(bars, SWING.low1),
+                        },
+                        second: {
+                            date: '2026-12-26',
+                            price: 103,
+                            rsi: rsiAt(bars, SWING.low2),
+                        },
+                    },
+                ]);
+                expect(signalTypes(r)).toEqual(['rsi_bullish_divergence']);
+            });
+
+            it('하락: 고가는 높아지고 RSI는 낮아진 두 고점을 그 봉의 날짜와 고가로 싣는다', async () => {
+                const bars = withSwings(rising(), {
+                    bullish: false,
+                    bearish: true,
+                });
+                const r = await load(bars);
+                expect(r.divergences).toEqual([
+                    {
+                        kind: 'bearish',
+                        first: {
+                            date: '2026-12-15',
+                            price: 128,
+                            rsi: rsiAt(bars, SWING.high1),
+                        },
+                        second: {
+                            date: '2026-12-27',
+                            price: 134,
+                            rsi: rsiAt(bars, SWING.high2),
+                        },
+                    },
+                ]);
+                expect(signalTypes(r)).toEqual(['rsi_bearish_divergence']);
+            });
+
+            it('없으면 []이고 신호 목록에도 없다', async () => {
+                const r = await load(rising());
+                expect(r.divergences).toEqual([]);
+                expect(signalTypes(r)).toEqual([]);
+            });
+
+            it('돌려주는 봉을 줄여도 전체 봉에서 찾는다', async () => {
+                const bars = withSwings(rising(), {
+                    bullish: true,
+                    bearish: false,
+                });
+                const r = await load(bars, { count: 5 });
+                expect(r.barsReturned).toBe(5);
+                expect(r.divergences?.[0]?.first.date).toBe('2026-12-19');
+            });
+
+            it('분봉은 스윙의 시각을 싣는다', async () => {
+                const bars = withSwings(
+                    rising().map((b, i) => ({
+                        ...b,
+                        time: at(OPEN_NOW) - (59 - i) * 3_600,
+                    })),
+                    { bullish: true, bearish: false }
+                );
+                const r = await load(bars, { timeframe: '1Hour' });
+                expect(r.divergences?.[0]?.second.date).toBe(
+                    '2026-12-30T12:10:00.000Z'
+                );
+            });
+
+            it('마지막 20봉의 첫 봉에 RSI가 없으면 없다고 하지 않고 null이다', async () => {
+                // RSI(14)는 열다섯 번째 봉부터 있다: 34봉이면 마지막 20봉이 모두 RSI를 갖는다.
+                expect((await load(rising(34))).divergences).toEqual([]);
+                expect((await load(rising(33))).divergences).toBeNull();
+                expect((await load(rising(10))).divergences).toBeNull();
+            });
+
+            it('없음과 못 정함을 가르는 구간은 core가 스윙을 찾는 구간과 같다', async () => {
+                /** 끝에서 `firstBack`번째와 네 번째 봉이 저점인 상승 다이버전스. */
+                const found = (firstBack: number) => {
+                    const swings: Record<number, [low: number, rsi: number]> = {
+                        [firstBack]: [90, 30],
+                        4: [85, 40],
+                    };
+                    const backs = Array.from({ length: 60 }, (_, i) => 60 - i);
+                    return findRsiDivergences(
+                        backs.map(back => ({
+                            ...bar(60 - back, 100),
+                            low: swings[back]?.[0] ?? 95,
+                        })),
+                        backs.map(back => swings[back]?.[1] ?? 50)
+                    ).map(({ kind, first }) => [kind, first.price]);
+                };
+                // 도구가 null 대신 []를 주는 가장 적은 봉 수.
+                let enough = 1;
+                while (
+                    enough < 60 &&
+                    (await load(rising(enough))).divergences === null
+                )
+                    enough += 1;
+                // RSI(14)는 앞 14봉에 값이 없고, 도구는 구간의 첫 봉부터 RSI가 있어야 []를 준다: 봉 수 = 14 + 구간.
+                const windowBars = enough - RSI_DEFAULT_PERIOD;
+                // 스윙은 양옆 두 봉이 구간 안에 있어야 하므로, 구간의 세 번째 봉이 가장 먼 첫 저점이다.
+                const farthest = windowBars - 2;
+                expect(found(farthest)).toEqual([['bullish', 90]]);
+                expect(found(farthest + 1)).toEqual([]);
+            });
+
+            it('짧은 역사라도 찾은 다이버전스는 싣는다', async () => {
+                const bars = withSwings(rising(26), {
+                    bullish: true,
+                    bearish: false,
+                });
+                const r = await load(bars);
+                expect(r.divergences?.map(({ kind }) => kind)).toEqual([
+                    'bullish',
+                ]);
+                expect(signalTypes(r)).toEqual(['rsi_bullish_divergence']);
+            });
+        });
+
         describe('sessions', () => {
             /** 정규장 1시간봉 7개(09:30 ET부터, 마지막은 30분). 겨울 시간이라 14:30Z에 연다. */
             const hourlyDay = (date: string, base: number, count = 7) =>
@@ -3676,6 +3878,7 @@ describe('getBarsIndicatorsTool', () => {
             ['golden_cross', 'bullish', 'confirmed'],
             ['macd_bullish_cross', 'bullish', 'confirmed'],
             ['bollinger_upper_breakout', 'bullish', 'confirmed'],
+            ['rsi_bullish_divergence', 'bullish', 'expected'],
             ['rsi_bearish_divergence', 'bearish', 'expected'],
             ['bollinger_squeeze_bearish', 'bearish', 'expected'],
         ].map(([type, direction, phase]) => ({
@@ -3686,9 +3889,9 @@ describe('getBarsIndicatorsTool', () => {
         }));
 
         it.each([
-            ['1Day', DAY, 7_400],
-            ['1Hour', 3_600, 8_100],
-            ['5Min', 300, 8_100],
+            ['1Day', DAY, 7_900],
+            ['1Hour', 3_600, 8_700],
+            ['5Min', 300, 8_700],
         ])(
             '크기: 장중의 레버리지 펀드 %s 기본 요청도 30봉이 다 실린다',
             async (timeframe, step, maxChars) => {
@@ -3712,10 +3915,12 @@ describe('getBarsIndicatorsTool', () => {
                         volume: 31_000_000 + ((i * 7_919) % 2_345_678),
                     };
                 });
-                const r = await run(realistic, timeframe, {
-                    symbol: 'SOXL',
-                    signals: SIGNALS,
-                });
+                const r = await run(
+                    withSwings(realistic, { bullish: true, bearish: true }),
+                    timeframe,
+                    { symbol: 'SOXL', signals: SIGNALS }
+                );
+                expect(r.divergences).toHaveLength(2);
                 expect(r.barsReturned).toBe(30);
                 expect(r.barsTrimmed).toBe(0);
                 const size = JSON.stringify(r).length;
@@ -3758,21 +3963,22 @@ describe('getBarsIndicatorsTool', () => {
                     impact: 'high',
                 },
             ]);
-            const r = (await run(washout, '1Day', {
-                symbol: 'SOXL',
-                signals: SIGNALS,
-                withFlow: true,
-            })) as RelationResult & {
+            const r = (await run(
+                withSwings(washout, { bullish: true, bearish: true }),
+                '1Day',
+                { symbol: 'SOXL', signals: SIGNALS, withFlow: true }
+            )) as RelationResult & {
                 pullback: { reading: string; caveat: string | null } | null;
                 fearGreed: unknown;
             };
+            expect(r.divergences).toHaveLength(2);
             expect(r.pullback?.reading).toBe('washoutInUptrend');
             expect(r.pullback?.caveat).toEqual(expect.any(String));
             expect(r.fearGreed).not.toBeNull();
             expect(r.barsReturned).toBe(30);
             expect(r.barsTrimmed).toBe(0);
-            expect(JSON.stringify(r).length).toBeLessThan(8_700);
-            expect(8_700).toBeLessThan(
+            expect(JSON.stringify(r).length).toBeLessThan(9_050);
+            expect(9_050).toBeLessThan(
                 BARS_RESULT_MAX_CHARS - BARS_ANNOTATE_HEADROOM_CHARS
             );
         });

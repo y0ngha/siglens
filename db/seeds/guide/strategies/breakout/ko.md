@@ -4,7 +4,7 @@ order: 40
 related: [donchian-channel, bull-flag, rectangle, multi-timeframe, atr]
 signals: [keltner_upper_breakout, ichimoku_cloud_breakout]
 title: 브레이크아웃
-aliases: [돌파 매매, 박스권 돌파, 저항선 돌파, 가격 돌파, Breakout]
+aliases: [돌파, 돌파 매매, 박스권 돌파, 저항선 돌파, 가격 돌파, Breakout]
 summary: 오래 막혀 있던 지지선이나 저항선을 종가로 넘어서는 순간을 보고, 거래량 같은 확인으로 거짓 돌파를 가려내는 방법이에요.
 seoTitle: 브레이크아웃 뜻과 거짓 돌파 구분법
 seoDescription: 박스권, 패턴, 이동평균선, 돈치안 돌파가 어떻게 다른지, 종가와 거래량, 리테스트로 거짓 돌파를 거르는 법을 시그렌즈 기준과 함께 알아봐요.

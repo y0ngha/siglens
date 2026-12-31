@@ -1,6 +1,6 @@
 ---
 title: "RSI"
-aliases: [RSI, Relative Strength Index, RSI 14, RSI Divergence]
+aliases: [RSI, Relative Strength Index, RSI 14]
 summary: "Turns the ratio of recent gains to losses into a 0 to 100 scale to gauge overbought and oversold conditions."
 seoTitle: "RSI Explained: What 70 and 30 Mean"
 seoDescription: How RSI 14 is calculated, its 70 and 30 levels, 50-line crosses, how to read divergences and failure swings, and when RSI misleads you in a trend.
