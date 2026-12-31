@@ -1,6 +1,6 @@
 ---
 name: ATR Signal Guide
-description: ATR(14) 신호 해석 가이드. 변동성 측정, 손절 설정, 포지션 사이징, 브레이크아웃 확인
+description: ATR(14) 신호 해석 가이드. 변동성 측정, 지지선까지의 거리 판단, 브레이크아웃 확인
 type: indicator_guide
 indicators: ['atr']
 confidence_weight: 0.8
@@ -8,9 +8,9 @@ usage_roles: [confirmation, measurement, risk]
 computed_card: atr
 gating:
   tier: always_on
-token_cost: 448
-digest_hash: "2fff5429"
-digest_text_hash: "9c44a849"
+token_cost: 288
+digest_hash: "21c6cc53"
+digest_text_hash: "008d53b8"
 ---
 
 ## Overview
@@ -21,67 +21,53 @@ ATR (Average True Range), developed by J. Welles Wilder in 1978, measures market
 
 ### Volatility Assessment
 
-- Rising ATR: volatility is expanding — the market is experiencing larger price swings. This typically occurs during trend initiations, breakouts, or panic sell-offs. Active trend-following strategies are most effective in high-ATR environments.
-- Falling ATR: volatility is contracting — price movement is compressing. This typically signals consolidation, range-bound behavior, or the late stage of a trend. Mean-reversion strategies tend to outperform when ATR is declining.
-- ATR at historically low levels for the asset: a volatility squeeze is in effect — expect a significant breakout in either direction. Combine with Bollinger Squeeze or Donchian Channel for directional confirmation.
+- Rising ATR: volatility is expanding — larger swings, seen at trend starts, breakouts and sell-offs alike.
+- Falling ATR: volatility is contracting — price movement is compressing.
+- The prompt prints the latest ATR with a short trend tag and `ATR % of price`, not a long history, so "historically low" cannot be claimed. Compression is read from the `Squeeze Momentum` line.
 
-### Stop-Loss Placement
+### Stop Distance
 
-- ATR-based trailing stop (Chandelier Exit): Place the stop at the highest high minus N × ATR (for long positions) or lowest low plus N × ATR (for short positions). The multiplier N typically ranges from 1.5 to 3.0.
-  - N = 1.5: tight stop — useful for short-term or scalping trades; higher stop-out frequency.
-  - N = 2.0: standard stop — balances protection with noise tolerance for swing trading.
-  - N = 3.0: wide stop — suitable for position trading and volatile instruments.
-- Initial stop-loss: Entry price minus 2 × ATR is a common default for long entries. This distances the stop far enough from normal noise to avoid premature exits.
+- ATR tells whether a support level is far enough away: closer than 1 ATR is inside normal bar noise.
+- The product's stop must be a printed level. A price calculated from ATR (such as entry − 2×ATR) is never used as the stop or the exit.
 
-### Position Sizing
+### Position Sizing (reference only)
 
-- Fixed-risk position sizing formula: Position Size = Account Risk / (ATR × Multiplier).
-  - Example: If account risk per trade is $500 and ATR(14) = $2.50 with a 2× multiplier, position size = $500 / ($2.50 × 2) = 100 shares.
-- ATR-based position sizing ensures that each trade carries roughly the same dollar risk regardless of the asset's volatility — a critical principle in professional portfolio management.
+- Traders often size a position as Account Risk / (ATR × Multiplier) so that volatile and calm assets carry a similar risk. The prompt has no account data, so the model does not calculate a size.
 
 ### Breakout Confirmation
 
-- A breakout accompanied by ATR expanding above its 20-period average suggests the move is driven by genuine volatility expansion — follow-through is plausible.
-- A breakout with ATR flat or declining suggests low conviction — a false breakout or quick reversal is a risk.
+- Breakout with ATR rising: the range is expanding with the move.
+- Breakout with ATR flat or falling: no expansion behind it.
 
 ## Recommended Combinations
 
-- ATR + Parabolic SAR: ATR calibrates stop distances while Parabolic SAR provides trailing stop levels — together they form a robust trend-exit system.
-- ATR + Bollinger Bands: When Bollinger bandwidth compresses and ATR hits historical lows simultaneously, the impending breakout signal has dual volatility confirmation.
-- ATR + ADX: ATR measures volatility magnitude; ADX measures trend strength. ATR rising + ADX rising = strengthening trend with expanding volatility — a trend-following environment where trend and volatility agree.
-- ATR + Donchian Channel: Donchian breakout filtered by ATR expansion reduces false breakout entries significantly.
+- ATR + ADX: ATR measures bar width; ADX measures trend strength. A trending ADX with a rising ATR is a trend with widening swings.
+- ATR + Squeeze Momentum: compression is quoted from the `Squeeze Momentum` line, not inferred from ATR.
 
 ## Caveats
 
 - ATR does not indicate direction. A high ATR reading means large price swings, but says nothing about whether the next move will be up or down.
-- ATR is heavily influenced by gap moves. A single large gap can spike ATR for the entire lookback period, so use caution around earnings announcements or major news events.
+- ATR is heavily influenced by gap moves. A gap lifts ATR at once; because of Wilder smoothing the effect fades gradually and is still felt after 14 bars.
 - Different asset classes have vastly different ATR scales. Always compare ATR as a percentage of price (ATR / Close × 100) when comparing volatility across instruments.
 - ATR is a lagging indicator — it reflects past volatility, not future volatility. Use it for calibrating risk parameters, not for predicting directional moves.
 
 <!-- PROMPT_DIGEST:START -->
 ### ATR Signal Guide
-- Measures volatility magnitude, NOT direction (period 14).
+- ATR(14) measures how wide the bars are, NOT direction. Printed as `- ATR(14)` with a [rising]/[falling]/[flat] tag, and as `- ATR % of price` in ## Indicator State.
 
 Volatility:
-- Rising ATR: expanding swings (trend initiations, breakouts, panic sell-offs) — trend-following most effective.
-- Falling ATR: compressing (consolidation, range, late-stage trend) — mean-reversion outperforms.
-- ATR at historically low levels: volatility squeeze — expect a significant breakout either direction; confirm direction with Bollinger Squeeze / Donchian.
+- [rising]: swings are widening (trend starts, breakouts, sell-offs alike). [falling]: swings are narrowing.
+- The prompt prints no long ATR history: do not call ATR historically low or high. For compression, quote the state on the `Squeeze Momentum` line.
+- Compare across symbols only with `ATR % of price`.
 
-Stop-loss (Chandelier Exit): long = highest high − N×ATR; short = lowest low + N×ATR. N typically 1.5–3.0.
-- N=1.5 tight (short-term/scalping, higher stop-out frequency); N=2.0 standard (swing); N=3.0 wide (position/volatile instruments).
-- Initial stop: entry − 2×ATR is a common default for longs (distances stop from normal noise).
+Stop distance:
+- Use ATR to judge whether a printed support is far enough away (closer than 1 ATR = inside normal bar noise). Never output an ATR-derived price as the stop; pick a printed level.
+- No account size is given: do not calculate a position size.
 
-Position sizing: Position Size = Account Risk / (ATR × Multiplier). E.g. $500 risk, ATR(14)=$2.50, 2× → $500/($2.50×2) = 100 shares. Equalizes dollar risk across assets regardless of volatility.
-
-Breakout confirmation:
-- Breakout + ATR expanding above its 20-period average = genuine volatility expansion, follow-through plausible.
-- Breakout + ATR flat/declining = low conviction, risk of false breakout/quick reversal.
+Breakout: breakout + ATR [rising] = range expanding with the move; [falling]/[flat] = no expansion behind it.
 
 Combinations:
-- ATR + Parabolic SAR: robust trend-exit system.
-- ATR + Bollinger: bandwidth compression + ATR at historic lows = dual squeeze confirmation.
-- ATR + ADX: both rising = strengthening trend + expanding volatility = trend and volatility agree (trend-following environment).
-- ATR + Donchian: breakout filtered by ATR expansion cuts false entries significantly.
+- + ADX: ADX = trend strength, ATR = bar width. ADX trending with ATR [rising] = a trend with widening swings.
 
-Caveats: no direction; gap moves spike ATR for the whole lookback (caution near earnings/news); compare cross-asset as ATR/Close×100; lagging — use for risk calibration, not directional prediction.
+Caveats: ATR describes past bars, not the next move. A gap lifts ATR at once and fades gradually, still felt after 14 bars (Wilder smoothing).
 <!-- PROMPT_DIGEST:END -->

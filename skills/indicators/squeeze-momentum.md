@@ -1,23 +1,23 @@
 ---
 name: 스퀴즈 모멘텀 신호 가이드
-description: Squeeze Momentum Indicator(BB:20, KC:20, mult:1.5) 신호 해석 가이드. 변동성 압축 감지, 모멘텀 방향, 돌파 시점 식별
+description: Squeeze Momentum Indicator(BB:20, KC:20, mult:1.5) 신호 해석 가이드. 변동성 압축 상태, 모멘텀 방향과 0선 교차
 type: indicator_guide
 indicators: ['squeezeMomentum']
-confidence_weight: 0.8
+confidence_weight: 0.75
 usage_roles: [signal, confirmation, measurement]
 computed_card: squeeze_momentum
 gating:
   tier: gated
   signal_kind: event
   triggers: [squeeze_momentum_bullish, squeeze_momentum_bearish]
-token_cost: 537
-digest_hash: "8519622b"
-digest_text_hash: "b72fdb3b"
+token_cost: 456
+digest_hash: "c54b773f"
+digest_text_hash: "cb94e813"
 ---
 
 ## Overview
 
-The Squeeze Momentum Indicator, originally developed by LazyBear (PineScript: https://www.tradingview.com/v/4IneGo8h/), combines Bollinger Bands (BB) and Keltner Channel (KC) to detect periods of volatility compression ("squeeze") and measures the momentum of the subsequent release. The core insight is that when BB contracts inside KC, price is coiling — energy is building for a breakout. The linear regression momentum value reveals the directional bias of that energy.
+The Squeeze Momentum Indicator, originally developed by LazyBear (PineScript: https://www.tradingview.com/script/nqQ1DT5a-Squeeze-Momentum-Indicator-LazyBear/), combines Bollinger Bands (BB) and Keltner Channel (KC) to detect periods of volatility compression ("squeeze") and measures momentum alongside it.
 
 **Parameters used:** BB length = 20, KC length = 20, KC multiplier = 1.5 (applied to both BB deviation and KC ATR offset).
 
@@ -29,79 +29,57 @@ The Squeeze Momentum Indicator, originally developed by LazyBear (PineScript: ht
 
 ### Squeeze State
 
-- **Squeeze ON (`sqzOn = true`)**: Bollinger Bands are entirely inside the Keltner Channel — volatility has compressed to an extreme. This is the setup phase. The longer the squeeze persists, the more energy is coiled and the more powerful the eventual breakout.
-- **Squeeze OFF (`sqzOff = true`)**: Bollinger Bands have expanded back outside the Keltner Channel — the squeeze has been released. This is the trigger phase. Price is beginning to move with expanded volatility.
-- **No Squeeze (`noSqz = true`)**: Neither condition is met — a transitional state, less actionable on its own.
+- **`squeeze ON`**: the Bollinger Bands are entirely inside the Keltner Channel — volatility is compressed. The line also prints how many bars it has lasted. A long squeeze says volatility is compressed, not how large or in which direction the move will be.
+- **`squeeze OFF`**: the Bollinger Bands are outside the Keltner Channel. This is the ordinary state, not proof that a squeeze was just released. The original rule treats only the first bar after a squeeze as the release, and the prompt does not print that bar.
+- **`no squeeze`**: neither condition is met.
 
 ### Momentum Value (momentum)
 
-The momentum value is derived from a linear regression of `close − avg(avg(highest_high, lowest_low), sma_close)` over 20 bars. It measures the directional momentum within the squeeze context:
+The momentum value is derived from a linear regression of `close − avg(avg(highest_high, lowest_low), sma_close)` over 20 bars. The line tags it `[up vs prior bar]` or `[down vs prior bar]`:
 
-- **momentum > 0 and rising (`increasing = true`)**: Bullish momentum is strengthening — price is trending upward with increasing force.
-- **momentum > 0 and falling (`increasing = false`)**: Bullish momentum is weakening — the upward move may be losing steam.
-- **momentum < 0 and falling (`increasing = false`)**: Bearish momentum is strengthening — price is trending downward with increasing force.
-- **momentum < 0 and rising (`increasing = true`)**: Bearish momentum is weakening — the downward move may be bottoming out.
-- **momentum crossing zero (sign change)**: Momentum direction reversal — one of the most significant signals. A cross from negative to positive is a bullish reversal; positive to negative is a bearish reversal.
+- **momentum > 0 and up**: upward momentum is building; **down**: it is fading.
+- **momentum < 0 and down**: downward momentum is building; **up**: it is fading.
+- **zero-cross**: momentum changed sign. This is the event that injects the guide.
+- Measured on daily bars (55 U.S. + 10 Korean symbols pooled, 2018–2026): neither momentum zero-cross showed an edge over matched dates at 1, 5, 10 or 20 bars; not measured on other timeframes.
 
-### Combined Squeeze + Momentum Signals
+### Combined Squeeze + Momentum
 
-- **sqzOff + momentum > 0 + rising**: Aligned bullish breakout — squeeze just released with strong upward momentum. Classic buy setup.
-- **sqzOff + momentum < 0 + falling**: Aligned bearish breakdown — squeeze just released with strong downward momentum. Classic short setup.
-- **sqzOn + momentum rising (positive)**: Bullish energy accumulating within the squeeze — anticipate upside breakout.
-- **sqzOn + momentum falling (negative)**: Bearish energy accumulating within the squeeze — anticipate downside breakdown.
-- **sqzOff + momentum direction change**: Squeeze released but momentum is already reversing — potential false breakout or early exhaustion.
-
-## Directional Bias Assessment
-
-When the squeeze fires (`sqzOff` transitions from false to true), evaluate momentum direction at the moment of release:
-
-1. If `momentum > 0` at release: bullish breakout expected — price likely to continue higher.
-2. If `momentum < 0` at release: bearish breakdown expected — price likely to continue lower.
-3. The `increasing` field provides a real-time momentum acceleration signal — rising absolute value means the move is gaining strength, falling absolute value means it is decelerating.
+- `squeeze ON` with a zero-cross: momentum leans that way while volatility is still compressed; there is no breakout yet.
+- `squeeze OFF` with a zero-cross: an ordinary momentum turn.
 
 ## Recommended Combinations
 
-- **Squeeze Momentum + MACD**: MACD histogram direction at the moment of squeeze release confirms the breakout direction. Both aligned = momentum and MACD agree on the release direction.
-- **Squeeze Momentum + RSI**: RSI above 50 with sqzOff + momentum > 0 reinforces bullish breakout. RSI below 50 with sqzOff + momentum < 0 reinforces bearish breakdown.
-- **Squeeze Momentum + Volume Analysis**: Buy volume surge during squeeze release (sqzOff) dramatically increases breakout reliability.
-- **Squeeze Momentum + Keltner Channel**: The squeeze is defined by BB/KC relationship, so reviewing the Keltner Channel width provides additional context on whether the squeeze is tightening or loosening.
-- **Squeeze Momentum + Supertrend**: Supertrend direction alignment with squeeze release momentum provides a strong trend-following entry confirmation.
+- **Squeeze Momentum + Supertrend or the computed trend**: say whether momentum agrees with the trend side.
+- **Squeeze Momentum + MACD**: they overlap in meaning; not separate proof.
 
 ## Caveats
 
-- The squeeze can persist for many bars — a long squeeze is not a fading signal. In fact, prolonged squeezes (10+ bars) historically produce larger moves upon release.
-- In choppy, low-volatility markets, the squeeze may cycle on and off frequently without producing meaningful moves. Confirm with ADX (ADX > 20 indicates sufficient trend strength).
-- The momentum value from linear regression is a smooth, lagging measure. It will not capture sharp short-term reversals — it reflects the underlying directional bias over the window period.
-- Do not use momentum zero-crossings in isolation on very short timeframes — noise can cause frequent crossings without sustained directional moves. Require the cross to hold for at least 1-2 bars.
-- This indicator is best applied on hourly or longer bars. On minute bars, reduce the KC/BB lengths to 10-14 for more responsive signals.
+- In choppy, low-volatility markets the squeeze may cycle on and off frequently without a meaningful move.
+- The momentum value from linear regression is a smooth, lagging measure. It will not capture sharp short-term reversals.
+- The lengths (20) and the multiplier (1.5) are fixed by the engine.
+- The guide is injected on a momentum zero-cross, not on the squeeze state, so a long squeeze with no recent cross does not bring it in.
 
 <!-- PROMPT_DIGEST:START -->
 ### Squeeze Momentum (BB:20, KC:20, mult:1.5)
 
-Params: BB length 20, KC length 20, KC multiplier 1.5 (applied to both BB deviation & KC ATR offset). Note: BB deviation uses multKC=1.5 (not standard 2.0) → narrower bands, more frequent squeeze transitions; do NOT compare with standalone BB(20,2.0). Requires BB + KC + regression series to compute.
+Compares Bollinger Bands with a Keltner channel, both at multiplier 1.5, so its state cannot be derived from the printed Bollinger (20,2) or Keltner bands. Quote the line.
 
-**Squeeze state:**
-- **Squeeze ON** (`sqzOn`): BB entirely inside KC — volatility compressed, setup phase. Longer squeeze = more coiled energy, more powerful breakout.
-- **Squeeze OFF** (`sqzOff`): BB expanded back outside KC — released, trigger phase.
-- **No Squeeze** (`noSqz`): neither — transitional, less actionable alone.
+**Printed labels:** `squeeze ON / duration: N bars`, `squeeze OFF`, `no squeeze`; `[up vs prior bar]` / `[down vs prior bar]` = momentum rising / falling; `bullish zero-cross (N bars ago)` / `bearish zero-cross (N bars ago)`.
+- `squeeze ON`: bands inside the Keltner channel: volatility is compressed. A long squeeze says volatility is compressed, not how large or in which direction the move will be.
+- `squeeze OFF`: bands outside the Keltner channel. This is the ordinary state, NOT proof that a squeeze was just released. The prompt prints no release bar, so do not write "squeeze just fired".
+- `no squeeze`: in between.
 
-**Momentum** (linreg of `close − avg(avg(HH,LL), sma_close)` over 20 bars):
-- >0 & rising (`increasing=true`): bullish strengthening.
-- >0 & falling: bullish weakening (losing steam).
-- <0 & falling: bearish strengthening.
-- <0 & rising: bearish weakening (bottoming).
-- crossing zero: reversal — neg→pos bullish, pos→neg bearish (most significant).
+**Momentum** (where the close sits against its 20-bar range and average, smoothed):
+- >0 & up vs prior bar: upward momentum building; >0 & down: fading.
+- <0 & down vs prior bar: downward momentum building; <0 & up: fading.
+- zero-cross (why this guide appears, within the last 3 bars): momentum changed sign.
+Measured on daily bars (55 U.S. + 10 Korean symbols pooled, 2018–2026): neither momentum zero-cross showed an edge over matched dates at 1, 5, 10 or 20 bars; not measured on other timeframes. Do not call it a buy or sell signal.
 
 **Combined:**
-- sqzOff + mom>0 + rising = aligned bullish breakout (classic buy).
-- sqzOff + mom<0 + falling = aligned bearish breakdown (classic short).
-- sqzOn + mom rising (positive) = bullish energy accumulating, anticipate upside breakout.
-- sqzOn + mom falling (negative) = bearish accumulating, anticipate downside breakdown.
-- sqzOff + mom direction change = potential false breakout / early exhaustion.
+- `squeeze ON` + zero-cross = momentum leans that way while volatility is still compressed; no breakout yet.
+- `squeeze OFF` + zero-cross = an ordinary momentum turn.
 
-**Directional bias at release** (sqzOff false→true): mom>0 = bullish breakout expected; mom<0 = bearish. `increasing` field = real-time acceleration (rising abs = gaining strength).
+**Combos:** +Supertrend or `### Trend (computed)`: say whether momentum agrees. +MACD: overlaps in meaning, not separate proof.
 
-**Combos:** +MACD histogram at release (aligned = both agree on direction); +RSI (>50 with sqzOff+mom>0 reinforces bullish; <50 with sqzOff+mom<0 reinforces bearish); +Volume (buy surge on release); +KC width; +Supertrend alignment.
-
-**Caveats:** long squeeze not a fading signal (10+ bars → larger moves); choppy low-vol cycles on/off — confirm ADX>20; momentum lags (won't catch sharp short-term reversals); require zero-cross to hold 1-2 bars on short TF; best on hourly or longer bars (minute: reduce KC/BB to 10-14).
+**Caveats:** smoothed over 20 bars, so it misses sharp short turns; in quiet markets the squeeze can switch on and off often.
 <!-- PROMPT_DIGEST:END -->
