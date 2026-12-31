@@ -10,9 +10,9 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [macd_bullish_cross, macd_bearish_cross, macd_histogram_bullish_convergence, macd_histogram_bearish_convergence]
-token_cost: 429
-digest_hash: "2bec3eeb"
-digest_text_hash: "244731fd"
+token_cost: 430
+digest_hash: "0716dc36"
+digest_text_hash: "2fe349f3"
 ---
 
 ## Overview
@@ -29,7 +29,7 @@ MACD (Moving Average Convergence Divergence) is computed as the difference betwe
 
 ### Histogram Analysis
 
-- The sign shows which line leads; the printed trend tag shows whether pressure is moving up or down.
+- The sign shows which line leads; the printed histogram direction shows whether pressure is moving up or down.
 - A positive histogram that is falling: upward momentum is fading. A negative histogram that is rising: downward momentum is fading.
 - `macd_histogram_*_convergence` means the histogram has shrunk toward zero for several bars: a cross is possible but has not happened.
 
@@ -52,7 +52,7 @@ MACD (Moving Average Convergence Divergence) is computed as the difference betwe
 <!-- PROMPT_DIGEST:START -->
 ### MACD (12, 26, 9): momentum oscillator + trend tracker
 
-MACD line = EMA(12) − EMA(26); Signal = EMA(MACD, 9); Histogram = MACD − Signal. The state line `- MACD:` gives above/below signal, above/below zero and the histogram tag.
+MACD line = EMA(12) − EMA(26); Signal = EMA(MACD, 9); Histogram = MACD − Signal. The state line `- MACD:` gives above/below signal, above/below zero and the histogram's direction.
 
 Which signal brought this guide in (### Indicator Agreement):
 - `macd_bullish_cross` / `macd_bearish_cross`: the MACD line crossed its signal line within the last 3 bars (bullish/bearish signal-line cross; never call it a golden or death cross).
@@ -61,7 +61,7 @@ Which signal brought this guide in (### Indicator Agreement):
 Where the cross sits: below zero a bullish cross is an early turn against the prevailing trend; above zero it is a trend resumption. Bearish: above zero = early turn, below zero = resumption. State which; neither is measured as more reliable.
 Measured on daily bars (55 U.S. + 10 Korean symbols pooled, 2018–2026): neither MACD signal-line cross showed an edge over matched dates at 1, 5, 10 or 20 bars; not measured on other timeframes.
 
-Histogram: sign = which line leads; tag [rising] = pressure moving up, [falling] = moving down, [flat] = little change. A positive histogram that is [falling] = upward momentum fading; a negative one that is [rising] = downward momentum fading.
+Histogram: sign = which line leads; [rising] = pressure moving up, [falling] = moving down, [flat] = little change. A positive histogram that is [falling] = upward momentum fading; a negative one that is [rising] = downward momentum fading.
 
 Zero line: MACD above 0 = EMA(12) above EMA(26); below 0 = the reverse. It is a state; do not say it just crossed.
 

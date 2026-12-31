@@ -12,9 +12,9 @@ gating:
   state:
     feature: regression
     predicate: level
-token_cost: 254
+token_cost: 253
 digest_hash: "4888357b"
-digest_text_hash: "d4f92279"
+digest_text_hash: "7b3bffc8"
 ---
 
 ## Overview
@@ -54,6 +54,6 @@ Confidence weight **0.45** — context, not a directional signal. The gate is a 
 - Slope sign gives the direction: slope up = a straight climb, slope down = a straight decline.
 - This guide appears at R² ≥ 0.80. That is a display cutoff, not a significance test: a pure random walk regressed on time averages R² ≈ 0.44 at any window length. Never call the trend "statistically significant" from R², and never use it alone to dismiss a reversal reading.
 - R² does not decide the regime. Name a regime only when the `- Regime:` line names one.
-- + ATR tag / `### Trend (computed)`: say whether the straight move agrees with the computed trend.
+- + ATR / `### Trend (computed)`: say whether the straight move agrees with the computed trend.
 - Caveats: an accelerating move scores lower than its strength; the fit ends at the last bar, so one large bar can change it.
 <!-- PROMPT_DIGEST:END -->

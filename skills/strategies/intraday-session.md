@@ -8,9 +8,9 @@ confidence_weight: 0.5
 gating:
   tier: always_on
   timeframes: [5Min, 15Min, 30Min, 1Hour]
-token_cost: 375
-digest_hash: "4e92d22d"
-digest_text_hash: "a9ba4389"
+token_cost: 456
+digest_hash: "a6eec607"
+digest_text_hash: "c2aea645"
 ---
 
 ## Overview
@@ -29,7 +29,7 @@ The block shows the **newest loaded session**. Before the open, on a weekend or 
 
 VWAP is not in the block. It is the `- VWAP:` line of `## Indicator Values`, which restarts at 00:00 UTC. For regular U.S. and Korean hours that equals the session's own average. On crypto and on bars with extended hours it is a UTC-day average, not a session average.
 
-**When the block is missing.** Crypto trades around the clock and has no session, and the block is left out when the bars include extended hours. Then only VWAP remains, and the session questions cannot be answered.
+**When the block is missing.** Crypto trades around the clock and has no session, and the block is left out when the bars include extended hours. Then this guide does not apply. This guide adds nothing to the summary: no sentence saying that the session or the opening range is unavailable, or why. Other parts of the prompt keep their own rules. Its own card says 해당 없음 with a neutral trend. The UTC-day note on VWAP is for the model's own reading; it reaches the reader only where VWAP itself is discussed.
 
 ## Reading Order
 
@@ -59,7 +59,7 @@ Read the newest loaded session from `### Session (computed)` in ## Deterministic
 2. `Opening gap`: quote its percentage and ATR multiple. Price back at the prior close = gap closed, a fact and not a signal.
 3. Volume: use the `Cumulative volume … ×` line (same point of earlier sessions), not one bar's multiple; volume is normally heavy near the open and close.
 4. `still open` = high, low and volume can still change.
-A missing line was not measurable: leave it out. No block at all (crypto, or bars with extended hours): say the session cannot be judged, trend neutral; VWAP there is a UTC-day average, not a session average.
+A missing line was not measurable: leave it out. No block at all (crypto, or bars with extended hours): this guide does not apply. Its strategyResults entry is only `**상세 분석**: 해당 없음` with trend neutral. It adds nothing to the top-level summary, even where every strategy's finding is asked for: no sentence saying that the session or the opening range is unavailable, or why. Other parts of the prompt keep their own rules. For your own reading, VWAP there is a UTC-day average, not a session average; say so only if you discuss VWAP.
 Times: quote the printed exchange time, never convert.
 
 ### Output (one **label**: value per line)

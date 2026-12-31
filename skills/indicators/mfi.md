@@ -10,9 +10,9 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [mfi_oversold_bounce, mfi_overbought_reversal]
-token_cost: 367
+token_cost: 370
 digest_hash: "e2fec921"
-digest_text_hash: "f182e9c1"
+digest_text_hash: "8ceb8468"
 ---
 
 ## Overview
@@ -48,7 +48,7 @@ MFI (Money Flow Index) is a volume-weighted momentum oscillator that combines bo
 <!-- PROMPT_DIGEST:START -->
 ### MFI (Money Flow Index, 14): volume-weighted momentum oscillator, 0–100
 
-RSI-like ratio built from typical price × volume over 14 bars. Printed with a [rising]/[falling]/[flat] tag.
+RSI-like ratio built from typical price × volume over 14 bars. Printed with its direction: [rising], [falling] or [flat].
 
 Why this guide appears (within the last 3 bars):
 - `mfi_oversold_bounce`: MFI crossed back UP through 20.

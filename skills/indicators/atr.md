@@ -8,9 +8,9 @@ usage_roles: [confirmation, measurement, risk]
 computed_card: atr
 gating:
   tier: always_on
-token_cost: 288
-digest_hash: "21c6cc53"
-digest_text_hash: "008d53b8"
+token_cost: 287
+digest_hash: "dfea1d8c"
+digest_text_hash: "cf3281f1"
 ---
 
 ## Overview
@@ -23,7 +23,7 @@ ATR (Average True Range), developed by J. Welles Wilder in 1978, measures market
 
 - Rising ATR: volatility is expanding — larger swings, seen at trend starts, breakouts and sell-offs alike.
 - Falling ATR: volatility is contracting — price movement is compressing.
-- The prompt prints the latest ATR with a short trend tag and `ATR % of price`, not a long history, so "historically low" cannot be claimed. Compression is read from the `Squeeze Momentum` line.
+- The prompt prints the latest ATR with its recent direction and `ATR % of price`, not a long history, so "historically low" cannot be claimed. Compression is read from the `Squeeze Momentum` line.
 
 ### Stop Distance
 
@@ -53,7 +53,7 @@ ATR (Average True Range), developed by J. Welles Wilder in 1978, measures market
 
 <!-- PROMPT_DIGEST:START -->
 ### ATR Signal Guide
-- ATR(14) measures how wide the bars are, NOT direction. Printed as `- ATR(14)` with a [rising]/[falling]/[flat] tag, and as `- ATR % of price` in ## Indicator State.
+- ATR(14) measures how wide the bars are, NOT direction. Printed as `- ATR(14)` with [rising], [falling] or [flat], and as `- ATR % of price` in ## Indicator State.
 
 Volatility:
 - [rising]: swings are widening (trend starts, breakouts, sell-offs alike). [falling]: swings are narrowing.
