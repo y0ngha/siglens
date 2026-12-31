@@ -104,20 +104,18 @@ async function readFallbackBriefing(
  * briefing 클라 트리거. runBriefing(내부에서 summary 재조회 — redis HIT)의
  * cached/done 결과를 반환한다.
  *
- * **User-Agent로 가르지 않는다**(2026-09-17 운영 렌더 감사). 예전엔 봇이면
- * `botBlocked`를 돌려줬는데, Googlebot WRS가 `/market`·`/market/kr`을 렌더하면
- * 캐시가 이미 채워져 있어도 브리핑 대신 "봇 트래픽으로 보여…" 안내문이 색인됐다
- * (사람 UA로는 같은 시각 같은 페이지에 산문 400자가 나왔다). SSR peek seed는
- * 시간 버킷 키라 사람이 그 시간에 먼저 오지 않으면 비어 있어 막아 주지 못했다.
+ * **이 액션은 User-Agent를 읽지 않는다.** 봇인지는 분석 스트림 라우트가 정해 `cacheOnly`로 넘긴다
+ * (`app/api/analysis/stream/route.ts`).
  *
- * 비용 근거: core 캐시 키(시각 버킷 + 모델 + **시세 해시**)는 장중 요약이 갱신될
- * 때마다(미국 1분·한국 5분) 갈리므로, 키당 한 번 생성만으로는 방문자가 거의 매분 LLM
- * 호출을 일으켰다(2026-10 비용 감사). 그래서 키 miss일 때는 시장별 1시간 생성 슬롯
- * (`marketBriefingCooldown` — 크론과 같은 키)을 잡은 호출만 생성하고, 못 잡은 호출은
- * 마지막 생성본(`latestMarketBriefing`) → SSR seed 순으로 이미 만든 브리핑을 돌려준다.
- * 둘 다 없을 때(배포 직후 같은 콜드 스타트)만 슬롯 없이 생성한다 — 빈 카드보다 낫고,
- * 생성되는 순간 마지막 생성본이 채워져 다음 방문자부터는 막힌다. 이 경로는 JS를
- * 실행하는 렌더러만 부르고, UA로 가르지 않으므로 봇 차단이 막아 주던 남용도 없다.
+ * `cacheOnly`면 캐시 → 마지막 생성본 → SSR seed 순으로 저장된 것을 주고 다시 만들지 않는다. 셋 다 없을 때만 아래 일반
+ * 경로(생성 슬롯 포함)로 만든다 — 크롤러가 보는 페이지가 계속 비지 않게. 봇에게 따로 만든 차단 안내문은 돌려주지 않는다 — 예전에 그 문구가 `/market` 렌더에 색인됐다
+ * (2026-09-17 운영 렌더 감사). 저장된 브리핑이 있으면 봇도 사람과 같은 본문을 받는다.
+ *
+ * 일반 경로는 키 miss일 때 시장별 1시간 생성 슬롯(`marketBriefingCooldown` — 크론과 같은 키)을 잡은 호출만
+ * 생성한다. core 캐시 키(시각 버킷 + 모델 + **시세 해시**)가 장중 요약이 갱신될 때마다(미국 1분·한국 5분) 갈려, 슬롯이
+ * 없으면 방문자가 거의 매분 LLM 호출을 일으킨다(2026-10 비용 감사). 못 잡은 호출은 마지막 생성본
+ * (`latestMarketBriefing`) → SSR seed 순으로 이미 만든 브리핑을 돌려준다. 둘 다 없을 때(배포 직후 같은 콜드 스타트)만
+ * 슬롯 없이 생성한다 — 빈 카드보다 낫고, 생성되는 순간 마지막 생성본이 채워져 다음 방문자부터는 막힌다.
  *
  * runBriefing 결과는 `cached`|`done`뿐이라(core `RunBriefingResult`) 다이제스트처럼
  * "던지지 않았지만 생성도 안 한" 상태를 따로 슬롯 반환할 필요가 없다.
@@ -133,7 +131,8 @@ export async function submitMarketBriefingAction(
      * 한 릴리스 뒤에 기본값을 떼고 필수 인자로 좁힌다.
      */
     scope: string = 'us',
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    cacheOnly: boolean = false
 ): Promise<MarketBriefingActionResult> {
     try {
         // 직렬화를 건너온 값이라 런타임에서 좁힌다.
@@ -153,13 +152,26 @@ export async function submitMarketBriefingAction(
         // 경로로 받는다 — peek는 본문만 주고 생성 시각을 주지 않는다.
         // 시장 기대 옵션도 키에 접힌다 — peek와 run이 **같은 값**을 받아야 한다.
         const marketContext = await resolveBriefingMarketContext();
-        const isCached =
-            (await peekBriefingCache(
-                summary,
-                context,
-                undefined,
-                marketContext
-            )) !== null;
+        const cached = await peekBriefingCache(
+            summary,
+            context,
+            undefined,
+            marketContext
+        );
+        if (cacheOnly) {
+            // 저장된 것이 있으면 runBriefing을 부르지 않는다 — peek 직후 시간 버킷이 넘어가면 생성으로 바뀐다. 대신 생성 시각은 모른다.
+            const stored =
+                cached === null
+                    ? await readFallbackBriefing(resolved)
+                    : ({
+                          status: 'cached',
+                          briefing: cached,
+                          generatedAt: '',
+                      } as const);
+            if (stored !== null)
+                return { briefing: stored, scope: resolved.id };
+        }
+        const isCached = cached !== null;
         const ownsSlot =
             !isCached && (await tryAcquireMarketBriefingSlot(resolved.id));
         if (!isCached && !ownsSlot) {

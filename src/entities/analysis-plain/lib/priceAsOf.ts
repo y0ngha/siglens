@@ -8,6 +8,7 @@ import {
     lastClosedSessionDate,
     zonedDate,
 } from '@/shared/lib/marketSessionDate';
+import { parseInstant } from './analysisAsOf';
 
 /**
  * 가격이 **언제 기준인지**를 사람이 읽는 짧은 문구로 만든다.
@@ -106,13 +107,6 @@ export function buildPriceAsOf(
     // 버퍼 0 — "마감이 지난 순간부터" 그날 종가다. 기본 버퍼(4시간)는 EOD 발행 대기용이라
     // 여기서는 오히려 마감 직후 몇 시간 동안 하루 전 날짜를 잘못 말하게 만든다.
     return formatAsOf(lastClosedSessionDate(spec, now, 0), 'close', locale);
-}
-
-/** ISO 문자열을 `Date`로. 문자열이 아니거나 해석할 수 없으면 `null`. */
-export function parseInstant(value: unknown): Date | null {
-    if (typeof value !== 'string') return null;
-    const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
 /**

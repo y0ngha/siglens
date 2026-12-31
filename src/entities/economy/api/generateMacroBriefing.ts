@@ -1,11 +1,43 @@
 import 'server-only';
-import { runMacroBriefing } from '@y0ngha/siglens-core';
+import {
+    peekMacroBriefingCacheEntry,
+    runMacroBriefing,
+    type EconomySnapshot,
+} from '@y0ngha/siglens-core';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type {
     BriefingMarketContextOption,
     MacroBriefingActionResult,
 } from '@/shared/lib/types';
 import { getEconomySnapshot } from './economySnapshotCache';
+import { readMacroBriefingSeed } from './macroBriefingStaticCache';
+
+/**
+ * 캐시 → 프리웜 seed 순으로 읽기만 한다(페이지의 `peekMacroBriefingStatic`과 같은 순서). 둘 다 없으면 `null`이다. 생성
+ * 시각이 없는 옛 항목은 화면이 시각을 그릴 수 없어 없는 것으로 본다.
+ */
+async function readStoredMacroBriefing(
+    snapshot: EconomySnapshot,
+    marketContext: BriefingMarketContextOption
+): Promise<MacroBriefingActionResult | null> {
+    const cached = await peekMacroBriefingCacheEntry(
+        snapshot,
+        undefined,
+        marketContext
+    );
+    const entry =
+        cached !== null && cached.generatedAt !== null
+            ? cached
+            : await readMacroBriefingSeed();
+    if (entry === null || entry.generatedAt === null) return null;
+    return {
+        briefing: {
+            status: 'cached',
+            briefing: entry.briefing,
+            generatedAt: entry.generatedAt,
+        },
+    };
+}
 
 /**
  * /economy 거시 브리핑 생성 — `submitMarketBriefingAction` 미러. 분석 스트림 라우트(`dispatch.ts`)가 부른다.
@@ -15,9 +47,9 @@ import { getEconomySnapshot } from './economySnapshotCache';
  * 슬라이스를 import하면 둘이 서로를 부르는 순환이 된다(시장 기대가 경제 캘린더를 읽는다) — 그래서 맥락은 위에서 받는다.
  *
  * 캐시된 EconomySnapshot을 입력으로 core `runMacroBriefing`에 위임한다(redis HIT 시
- * cached, miss 시 생성). **User-Agent로 가르지 않는다** — Googlebot WRS의 `/economy`
- * 렌더가 브리핑 대신 차단 안내문을 색인하던 문제의 근거와 비용 판단은
- * `submitMarketBriefingAction` JSDoc과 같다.
+ * cached, miss 시 생성). **User-Agent를 읽지 않는다** — 봇인지는 분석 스트림 라우트가 정해 `cacheOnly`로 넘긴다.
+ * 그때는 캐시 → 프리웜 seed 순으로 저장된 것을 주고 다시 만들지 않는다. 둘 다 없을 때만 일반 경로로 만든다 — 크롤러가
+ * 보는 페이지가 계속 비지 않게.
  *
  * ## 서버사이드 rate-limit 없음 (known risk, documented)
  *
@@ -34,10 +66,18 @@ import { getEconomySnapshot } from './economySnapshotCache';
  */
 export async function generateMacroBriefing(
     signal: AbortSignal | undefined,
-    marketContext: BriefingMarketContextOption
+    marketContext: BriefingMarketContextOption,
+    cacheOnly: boolean = false
 ): Promise<MacroBriefingActionResult> {
     try {
         const snapshot = await getEconomySnapshot();
+        if (cacheOnly) {
+            const stored = await readStoredMacroBriefing(
+                snapshot,
+                marketContext
+            );
+            if (stored !== null) return stored;
+        }
         // 읽기(`peekMacroBriefingStatic`·프리웜)와 같은 시장 기대 옵션을 준다 — 키에 접히는 값이다.
         const briefing = await runMacroBriefing(snapshot, {
             signal,

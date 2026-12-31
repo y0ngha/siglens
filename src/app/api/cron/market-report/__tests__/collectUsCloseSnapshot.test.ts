@@ -255,6 +255,11 @@ function fakeMacroReader(
 
 const MACRO_SYMBOLS = ['^NDX', 'CL=F', 'NG=F', 'DX-Y.NYB', 'KRW=X', 'BTCUSD'];
 
+const digestAt = (generatedAtMs: number, digest = DIGEST) => ({
+    digest,
+    generatedAt: new Date(generatedAtMs).toISOString(),
+});
+
 function makeDeps(overrides: Partial<CollectDeps> = {}): CollectDeps {
     return {
         ingestGeneralNews: vi.fn().mockResolvedValue({ status: 'done' }),
@@ -271,7 +276,8 @@ function makeDeps(overrides: Partial<CollectDeps> = {}): CollectDeps {
         }),
         loadNextSessionCalendar: vi.fn().mockResolvedValue(NEXT),
         readBriefing: vi.fn().mockResolvedValue(BRIEFING),
-        readDigest: vi.fn().mockResolvedValue(DIGEST),
+        readDigest: vi.fn().mockResolvedValue(digestAt(CLOSE_MS)),
+        regenerateDigest: vi.fn().mockResolvedValue(null),
         listGeneralNews: vi
             .fn()
             .mockResolvedValue([newsRow(1), newsRow(2), newsRow(3)]),
@@ -782,6 +788,62 @@ describe('collectUsCloseSnapshot: 브리핑·다이제스트·뉴스', () => {
             currentDriverKo: '물가 지표와 금리 기대',
             keyEventsKo: ['근원 CPI 발표'],
         });
+    });
+
+    describe('다이제스트의 생성 시각', () => {
+        const FRESH = { ...DIGEST, currentDriverKo: '마감 뒤에 쓴 글' };
+        const driverWith = async (
+            saved: ReturnType<typeof digestAt> | null,
+            regenerateDigest: CollectDeps['regenerateDigest']
+        ) => {
+            const snapshot = await collectUsCloseSnapshot(
+                INPUT,
+                makeDeps({
+                    readDigest: vi.fn().mockResolvedValue(saved),
+                    regenerateDigest,
+                })
+            );
+            return {
+                driver: snapshot.newsDigest?.currentDriverKo ?? null,
+                missing: snapshot.missing,
+            };
+        };
+
+        it('마감 순간이나 그 뒤에 만든 글은 그대로 쓰고 새로 만들지 않는다', async () => {
+            const regenerate = vi.fn();
+
+            await expect(
+                driverWith(digestAt(CLOSE_MS), regenerate)
+            ).resolves.toEqual({ driver: DIGEST.currentDriverKo, missing: [] });
+            expect(regenerate).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            ['마감 1ms 전에 만든 글이', digestAt(CLOSE_MS - 1)],
+            ['저장된 글이 없어', null],
+        ])('%s면 한 번 새로 만들어 쓴다', async (_label, saved) => {
+            const regenerate = vi
+                .fn()
+                .mockResolvedValue(digestAt(CLOSE_MS + 1, FRESH));
+
+            await expect(driverWith(saved, regenerate)).resolves.toEqual({
+                driver: '마감 뒤에 쓴 글',
+                missing: [],
+            });
+            expect(regenerate).toHaveBeenCalledTimes(1);
+        });
+
+        it.each([
+            ['null이면', vi.fn().mockResolvedValue(null)],
+            ['던지면', vi.fn().mockRejectedValue(new Error('llm down'))],
+        ])(
+            '새로 만들기가 %s 마감 전 글로 물러나지 않고 비운다',
+            async (_label, regenerate) => {
+                await expect(
+                    driverWith(digestAt(CLOSE_MS - 1), regenerate)
+                ).resolves.toEqual({ driver: null, missing: [] });
+            }
+        );
     });
 
     it('기사는 최신순으로 news-N id를 매긴다', async () => {

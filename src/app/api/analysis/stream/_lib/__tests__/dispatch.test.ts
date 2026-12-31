@@ -144,12 +144,13 @@ describe('dispatchHandlerFor', () => {
         );
     });
 
-    it('marketNewsDigest는 카테고리·로케일·signal만 넘기고 한도 강등을 받지 않는다', () => {
+    it('marketNewsDigest는 카테고리·로케일·signal·cacheOnly를 넘긴다', () => {
         dispatchHandlerFor('marketNewsDigest')(params, signal, 'en', quota);
         expect(submitMarketNewsDigestAction).toHaveBeenCalledWith(
             'macro',
             'en',
-            signal
+            signal,
+            true
         );
     });
 
@@ -200,17 +201,22 @@ describe('dispatchHandlerFor', () => {
         );
         expect(submitMarketBriefingAction).toHaveBeenCalledWith(
             'anything',
-            signal
+            signal,
+            true
         );
     });
 
-    it('macroBriefing은 signal과 시장 기대 맥락(peek와 같은 값)을 넘긴다', async () => {
+    it('macroBriefing은 signal·시장 기대 맥락(peek와 같은 값)·cacheOnly를 넘긴다', async () => {
         const option = { marketContext: { events: [] } } as never;
         vi.mocked(resolveBriefingMarketContext).mockResolvedValue(option);
 
         await dispatchHandlerFor('macroBriefing')({}, signal, 'ko', quota);
 
-        expect(generateMacroBriefing).toHaveBeenCalledWith(signal, option);
+        expect(generateMacroBriefing).toHaveBeenCalledWith(
+            signal,
+            option,
+            true
+        );
     });
 });
 

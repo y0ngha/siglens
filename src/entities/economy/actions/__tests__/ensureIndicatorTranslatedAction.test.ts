@@ -1,10 +1,12 @@
-const { mockUpsert, isE2E, mockListInRange } = vi.hoisted(() => ({
+const { mockUpsert, isE2E, mockListInRange, headers } = vi.hoisted(() => ({
+    headers: vi.fn(async () => new Headers()),
     mockUpsert: vi.fn().mockResolvedValue(undefined),
     isE2E: vi.fn(() => false),
     mockListInRange: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('next/headers', () => ({ headers }));
 vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
 vi.mock('@/shared/api/e2eEnv', () => ({ isE2E: () => isE2E() }));
 
@@ -85,6 +87,21 @@ describe('ensureIndicatorTranslatedAction', () => {
         await ensureIndicatorTranslatedAction('Some Obscure Index YoY');
         expect(runIndicatorTranslation).not.toHaveBeenCalled();
         expect(revalidateTag).not.toHaveBeenCalled();
+    });
+
+    it('봇 요청은 캘린더 조회도 번역도 하지 않는다', async () => {
+        // `isBot`은 목하지 않는다 — 진짜 판정기에 Googlebot UA를 넘긴다.
+        headers.mockResolvedValueOnce(
+            new Headers({
+                'user-agent':
+                    'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+            })
+        );
+
+        await ensureIndicatorTranslatedAction('Some Obscure Index YoY');
+
+        expect(mockListInRange).not.toHaveBeenCalled();
+        expect(runIndicatorTranslation).not.toHaveBeenCalled();
     });
 
     it('skips when the name is already in the code dictionary', async () => {

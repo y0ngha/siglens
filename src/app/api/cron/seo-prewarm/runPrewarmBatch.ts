@@ -9,7 +9,7 @@ import {
     isSnapshotFresh,
     shouldDeferPrewarmWhileOpen,
     snapshotBoundaryFor,
-    snapshotCloseBoundaryFor,
+    WEEKLY_REFRESH_AGE_MS,
     type PrewarmCadence,
 } from '@/entities/seo-snapshot/lib/freshness';
 import { type SeoSnapshotTab } from '@/entities/seo-snapshot/model';
@@ -157,11 +157,11 @@ const FMP_CALLS_PER_TAB_CRYPTO = 1;
 const CRYPTO_SYMBOL_SET = new Set<string>(POPULAR_CRYPTOS);
 
 /**
- * 조회가 거의 없는 심볼(`ViewDemand.active`에 없는 심볼)을 **주 2회(수/토 앵커) 주기**로 돌리는 탭.
+ * 조회가 거의 없는 심볼(`ViewDemand.active`에 없는 심볼)을 **주 1회 주기**(`weekly`)로 돌리는 탭.
  *
  * 유니버스·사이트맵·색인 규칙은 그대로다 — 주기만 늘린다. 행 나이가 `SNAPSHOT_MAX_AGE_MS`(7일)를
- * 넘으면 그 페이지가 noindex가 되고 사이트맵에서 빠지는데, 수/토 앵커는 최대 간격이 4일이라
- * (`TWICE_WEEKLY_MAX_GAP_MS`) 하루 이틀 밀려도 절벽에 닿지 않는다(`freshness.ts`의 (a)).
+ * 넘으면 그 페이지가 noindex가 되고 사이트맵에서 빠지므로, 행이 5일이 되면 다시 만들기 시작한다. 주기를 줄인 이유와
+ * 5일인 이유는 `WEEKLY_REFRESH_AGE_MS`(`freshness.ts`)에 있다.
  *
  * 2026-12-17부터 `PREWARM_TABS`는 뉴스뿐이라 `technical`은 유니버스에 오르지 않는다 — 이 집합의
  * `technical`은 되돌릴 때를 위한 자리다. 이 집합을 비우면 전부 종전 동작(매 세션)으로 돌아가는 롤백 스위치이기도 하다.
@@ -184,7 +184,7 @@ function cadenceOf(
     active: ReadonlySet<string> | null
 ): PrewarmCadence {
     return isQuietSymbol(symbol, active) && QUIET_CADENCE_TABS.has(tab)
-        ? 'twice-weekly'
+        ? 'weekly'
         : 'session';
 }
 
@@ -293,39 +293,22 @@ interface StarvedSymbol {
 }
 
 /**
- * 주 2회 주기 심볼이 앵커 이후 이 시간 넘게 아직 안 갱신됐으면 "밀리고 있다"로 본다.
+ * 주 1회 주기 심볼이 갱신할 때가 되고도 이 시간 넘게 안 갱신됐으면 "밀리고 있다"로 본다.
  *
- * 앵커 직후에는 행이 최대 4일 묵은 채 정상적으로 stale이다. 그래서 행 나이가 아니라 **앵커로부터
- * 얼마나 지났는가**로 잰다 — 7일 절벽(`SNAPSHOT_MAX_AGE_MS`)까지 약 3일 남은 시점에 첫 보고가 나간다.
- * 활성 심볼은 종전 규칙(마지막 생성 이후 48시간)을 그대로 쓴다.
+ * 색인 절벽(`SNAPSHOT_MAX_AGE_MS`)까지 이틀이 남은 때 갱신 차례가 오므로, 그 절반에서 알려 손쓸 하루를 남긴다.
+ * 회전 한 바퀴보다 길어 정상적으로 차례를 기다리는 행은 찍히지 않는다.
  */
-const QUIET_DUE_GRACE_MS = MS_PER_DAY; // 24h
+const QUIET_DUE_GRACE_MS = MS_PER_DAY;
 
 function isStarvedAge(
     symbol: string,
     ageMs: number,
-    nowMs: number,
     active: ReadonlySet<string> | null
 ): boolean {
-    if (!isQuietSymbol(symbol, active)) {
-        return ageMs > STARVATION_AGE_THRESHOLD_MS;
-    }
-    const anchorMs = snapshotBoundaryFor(
-        symbol,
-        'technical',
-        new Date(nowMs),
-        'twice-weekly'
-    ).getTime();
-    const generatedAtMs = nowMs - ageMs;
-    // 행이 마지막 세션 마감보다도 옛것이어야 한다. 주말에 막 조용해진 심볼은 앵커(토 00:00)보다 옛 금요일 밤
-    // 행을 들고 있어도 그 행은 마지막 마감 뒤에 만든 것이라 정규 갱신을 놓친 게 아니다 — 오늘 밤 차례를
-    // 기다릴 뿐이다. 진짜 밀린 행(앵커 뒤 24시간이 지나도록 마감보다 옛것)은 이 조건이 늦추지 않는다.
-    return (
-        nowMs - anchorMs > QUIET_DUE_GRACE_MS &&
-        generatedAtMs < anchorMs &&
-        generatedAtMs <
-            snapshotCloseBoundaryFor(symbol, new Date(nowMs)).getTime()
-    );
+    const thresholdMs = isQuietSymbol(symbol, active)
+        ? WEEKLY_REFRESH_AGE_MS + QUIET_DUE_GRACE_MS
+        : STARVATION_AGE_THRESHOLD_MS;
+    return ageMs > thresholdMs;
 }
 
 /**
@@ -383,9 +366,7 @@ function findStarvedSymbols(
             return { symbol: u.symbol, ageMs, missingTabs };
         })
         .filter(
-            s =>
-                s.ageMs === null ||
-                isStarvedAge(s.symbol, s.ageMs, nowMs, active)
+            s => s.ageMs === null || isStarvedAge(s.symbol, s.ageMs, active)
         )
         .toSorted((a, b) => {
             if (a.ageMs === null) return b.ageMs === null ? 0 : -1;
@@ -500,7 +481,7 @@ export async function runPrewarmBatch(
                 `, 캐시신선 ${hubs.alreadyFresh}, 데이터없음 ${hubs.noData}` +
                 `, 키불일치 ${hubs.keyMismatch}, 실패 ${hubs.failed}` +
                 `, 마감초과 건너뜀 ${hubs.skippedByDeadline}` +
-                `, 쿨다운 ${hubs.skippedByCooldown}`
+                `, 쿨다운 ${hubs.skippedByCooldown}, 본문없음 ${hubs.emptyBody}`
         );
     }
     // **의도적으로 `clock.now()`가 아니다.** `PrewarmClock`은 경과 시간 예산

@@ -22,15 +22,18 @@ import { userAgent } from 'next/server';
  * 동시성 상한은 이 값을 쓰지 않는다(2026-09-27 — `canAcceptAnalysisStream`의 봇 배수 제거, 근거는 그쪽 주석
  * 참고). 이 함수의 호출부:
  * - `src/app/api/analysis/stream/route.ts` — 봇 요청을 캐시 전용 본문으로 바꾼다(`_lib/botCacheOnly.ts`)
- * - `src/entities/news-article/actions/ensureNewsCardsAnalyzedAction.ts` — 봇은 뉴스 카드 LLM 분석을 건너뛴다
+ * - `src/entities/news-article/actions/ensureNewsCardsAnalyzedAction.ts`,
+ *   `src/entities/market-news/actions/ensureMarketNewsCardsAnalyzedAction.ts` — 봇은 뉴스 카드 LLM 분석을 건너뛴다
+ * - `src/entities/economy/actions/ensureEconomicEventsAnalyzedAction.ts`,
+ *   `src/entities/economy/actions/ensureIndicatorTranslatedAction.ts` — 봇은 발표 이벤트 분석과 지표명 번역을 건너뛴다
  * - `src/app/api/presence/route.ts`, `src/app/api/presence/symbol/route.ts` — 방문자/조회수 집계 제외
  * - `src/app/api/ai/chat/stream/route.ts` — 에이전트 챗을 봇에게 아예 막는다(403)
  * - `src/app/ai/[locale]/_lib/handoffRedirect.ts` — 봇은 인증 핸드오프 리디렉트를 건너뛴다
  *
- * 시장·거시 브리핑(`submitMarketBriefingAction`·`generateMacroBriefing`)은
- * 애초에 이 값을 쓴 적이 없다 — 생성이 시각 버킷당 한 번으로 접혀 비용이 작고,
- * 봇 분기가 `/market`·`/economy` 렌더에 차단 안내문을 색인시키고 있었다
- * (2026-09-17 운영 점검).
+ * 시장·거시 브리핑과 시장 뉴스 다이제스트(`submitMarketBriefingAction`·`generateMacroBriefing`·
+ * `submitMarketNewsDigestAction`)는 이 값을 직접 읽지 않고 스트림 라우트가 넘기는 `cacheOnly`를 따른다. 저장된 것이
+ * 있으면 봇은 다시 만들지 않고, 아무것도 없을 때만 일반 경로로 만든다. 봇에게
+ * 차단 안내문을 돌려주지 않는다 — 예전에 그 문구가 `/market`·`/economy` 렌더에 색인됐다(2026-09-17 운영 점검).
  */
 const BOT_UA_RE = new RegExp(
     [
@@ -122,8 +125,14 @@ const BOT_UA_RE = new RegExp(
  * - `src/app/api/ai/chat/stream/route.ts` — blocks bots from the agent chat entirely (403)
  * - `src/app/ai/[locale]/_lib/handoffRedirect.ts` — skips the auth handoff redirect bounce for bots
  * - `src/app/api/analysis/stream/route.ts` and
- *   `src/entities/news-article/actions/ensureNewsCardsAnalyzedAction.ts` — every bot gets
- *   cache-only analysis streams and skips news-card analysis (no new LLM generation, 2026-12-17)
+ *   `src/entities/news-article/actions/ensureNewsCardsAnalyzedAction.ts` — every bot is
+ *   served stored content first: symbol analyses never trigger generation (2026-12-17), and the
+ *   three hub handlers (market briefing, macro briefing, market-news digest) generate through the
+ *   normal path only when nothing is stored. News-card analysis is skipped
+ * - `src/entities/market-news/actions/ensureMarketNewsCardsAnalyzedAction.ts` and
+ *   `src/entities/economy/actions/ensureEconomicEventsAnalyzedAction.ts` and
+ *   `src/entities/economy/actions/ensureIndicatorTranslatedAction.ts` — skip the market-news card
+ *   analysis, economic-event analysis and indicator-name translation the same way
  *
  * Not used for the analysis-stream concurrency-cap ceiling (removed 2026-09-27 — see the
  * long comment above and `canAcceptAnalysisStream` in `shared/lib/sse/activeStreams.ts`).

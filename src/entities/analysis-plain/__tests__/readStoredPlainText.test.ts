@@ -96,9 +96,9 @@ describe('readStoredPlainText', () => {
         expect(mockCallModel).not.toHaveBeenCalled();
     });
 
-    it('장이 열린 뒤에 다시 봐도 찾는다 — 기준 시점을 지금이 아니라 분석을 만든 시각으로 구한다', async () => {
+    it('장이 열린 뒤에 다시 봐도 찾는다 — 지금의 장 상태는 키에 들어가지 않는다', async () => {
         await generate();
-        // 같은 날 뉴욕 정규장 중(10시 30분). 지금으로 구하면 "12월 22일 장중"이 되어 키가 어긋난다.
+        // 같은 날 뉴욕 정규장 중(10시 30분). 문구는 "12월 22일 장중"으로 바뀌어 있다.
         vi.setSystemTime(new Date('2026-12-22T15:30:00.000Z'));
 
         await expect(readStoredPlainText(ANALYSIS, 'AAPL', 'ko')).resolves.toBe(

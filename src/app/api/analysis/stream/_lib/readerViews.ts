@@ -4,6 +4,7 @@ import {
     resolveCurrentPrice,
     resolvePriceAsOf,
 } from '@/entities/analysis-plain/server/currentPrice';
+import { readStoredPlainText } from '@/entities/analysis-plain/server/readStoredPlainText';
 import { currencyForSymbol } from '@/shared/config/marketProfile/registry';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { Locale } from '@/shared/i18n/locales';
@@ -81,7 +82,8 @@ async function withLocalizedGateError<T>(
 async function withPlainLanguage<T>(
     result: T,
     symbol: string,
-    locale: Locale
+    locale: Locale,
+    storedOnly: boolean
 ): Promise<WithPlain<T>> {
     if (
         typeof result !== 'object' ||
@@ -99,14 +101,16 @@ async function withPlainLanguage<T>(
         typeof envelope.result === 'object' && envelope.result !== null
             ? envelope.result
             : result;
-    const plain = await rewriteToPlainLanguage(
-        payload,
-        symbol,
-        locale,
-        currencyForSymbol(symbol),
-        await resolveCurrentPrice(symbol, payload),
-        await resolvePriceAsOf(symbol, locale, payload)
-    );
+    const plain = storedOnly
+        ? await readStoredPlainText(payload, symbol, locale)
+        : await rewriteToPlainLanguage(
+              payload,
+              symbol,
+              locale,
+              currencyForSymbol(symbol),
+              await resolveCurrentPrice(symbol, payload),
+              await resolvePriceAsOf(symbol, locale, payload)
+          );
     return { ...(result as object), plain } as WithPlain<T>;
 }
 
@@ -116,20 +120,21 @@ async function withPlainLanguage<T>(
  * `symbol`이 없으면(종목과 무관한 분석) 평이화를 건너뛴다 — `facts.symbol`이 프롬프트의 사실 블록에
  * 들어가므로 빈 값을 넘기면 안 된다.
  *
- * ## 봇과 사람은 같은 리더 뷰를 받는다 (UA 분기 없음)
+ * ## 저장된 쉬운 글은 봇과 사람이 똑같이 받는다
  *
- * - **클로킹.** 기본값이 쉽게보기라(localStorage가 빈 크롤러는 항상 기본값) 봇만 원문을 받으면 봇이
- *   보는 DOM과 기본 사람이 보는 DOM이 서로 다른 본문이 된다. 의도와 무관하게 Google의 클로킹 패턴과
- *   구분되지 않는다.
- * - **비용은 이미 저장소가 잡는다.** 평이화 결과는 원문 해시 키로 만료 없이 `analysis_plain_texts`에
- *   저장된다(`entities/analysis-plain/api.ts`). 비용은 크롤 1회당이 아니라 분석 텍스트 1건당이고,
- *   화이트리스트 심볼은 `seo_analysis_snapshots.plain`이 이미 채워져 있다.
+ * 기본값이 쉽게보기라(localStorage가 빈 크롤러는 항상 기본값) 저장된 글이 있는데 봇만 원문을 받으면 봇이 보는
+ * DOM과 기본 사람이 보는 DOM이 달라져 클로킹 패턴과 구분되지 않는다. 그래서 봇도 같은 키로 같은 글을 읽는다.
+ *
+ * 다른 것은 **저장된 글이 없을 때**뿐이다. `storedOnly`(봇 요청, `toCacheOnlyBody`)면 만들지 않고 `plain: null`로
+ * 원문을 보낸다. 사람도 재작성이 실패하면 받는 모양이라 봇 전용 화면이 아니고, 생성을 봇이 일으키지 않는다는
+ * 라우트의 불변식(`route.ts`)이 쉬운 글까지 지켜진다.
  */
 export function withReaderViews<T>(
     work: Promise<T>,
     locale: Locale,
     type: AnalysisType,
-    symbol: unknown
+    symbol: unknown,
+    storedOnly: boolean = false
 ): Promise<T> {
     const plainEnabled =
         typeof symbol === 'string' &&
@@ -142,15 +147,18 @@ export function withReaderViews<T>(
         // 호출부에도 안전망을 둔다. `rewriteToPlainLanguage`가 "절대 reject하지 않는다"를 계약으로
         // 지키지만 그 계약이 한 번 깨지면 성공한 분석이 통째로 에러 프레임이 된다 — 장식 레이어가
         // 감당할 수 있는 실패가 아니다.
-        const withPlain = await withPlainLanguage(result, symbol, locale).catch(
-            (error: unknown) => {
-                console.error(
-                    '[withPlainLanguage] unexpected throw',
-                    redactDbErrorForLog(error)
-                );
-                return result as WithPlain<T>;
-            }
-        );
+        const withPlain = await withPlainLanguage(
+            result,
+            symbol,
+            locale,
+            storedOnly
+        ).catch((error: unknown) => {
+            console.error(
+                '[withPlainLanguage] unexpected throw',
+                redactDbErrorForLog(error)
+            );
+            return result as WithPlain<T>;
+        });
         return {
             ...(result as object),
             plain: (withPlain as { plain?: string | null }).plain ?? null,

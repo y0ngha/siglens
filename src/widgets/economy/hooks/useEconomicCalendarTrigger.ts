@@ -11,7 +11,7 @@ import type { CalendarCountry } from '@/entities/economy/model';
 /**
  * Fire-and-forget on mount (봇 포함, 1회):
  * 1. `ensureEconomicCalendarAction` — ±1mo FMP 인제스션(SP-A).
- * 2. `ensureEconomicEventsAnalyzedAction` — 발표된 Medium+ 미분석 이벤트 AI 분석(SP-D).
+ * 2. `ensureEconomicEventsAnalyzedAction` — 발표된 Medium+ 미분석 이벤트 AI 분석(SP-D). 봇이면 서버가 건너뛴다.
  *
  * 두 액션은 동시에(fire-and-forget) 실행된다. 이번 방문의 인제스션으로 채워진 actual은
  * 레이스에 따라 다음 방문(또는 refresh-flag 만료 후)에 분석될 수 있다 — eventual consistency.

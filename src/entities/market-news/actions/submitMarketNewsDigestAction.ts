@@ -21,6 +21,7 @@ import {
     type NewsFeedCategoryId,
 } from '../lib/categoryConfig';
 import { selectDigestNews, toCoreFeedCategory } from '../lib/digestInput';
+import { hasDigestBody } from '../lib/hasDigestBody';
 import {
     DEFAULT_DIGEST_MODEL_ID,
     DIGEST_REASONING,
@@ -48,6 +49,7 @@ async function runAndRecordDigest(
 ): Promise<RunMarketNewsDigestResult> {
     try {
         const result = await runMarketNewsDigest(options);
+        assertDigestBody(result);
         if (result.status === 'done') {
             await writeLatestMarketNewsDigest(category, locale, result.result);
         } else if (ownsSlot && result.status !== 'cached') {
@@ -58,6 +60,28 @@ async function runAndRecordDigest(
         if (ownsSlot) await releaseMarketNewsDigestSlot(category, locale);
         throw error;
     }
+}
+
+/**
+ * 본문이 빈 결과(깨진 모델 응답)는 실패로 다룬다. 던지면 잡은 슬롯을 돌려주고 액션이 `error` 상태로 바꾼다 — 마지막
+ * 생성본을 빈 글로 덮지도, 화면에 빈 요약을 그리지도 않는다.
+ */
+function assertDigestBody(result: RunMarketNewsDigestResult): void {
+    if (
+        (result.status === 'done' || result.status === 'cached') &&
+        !hasDigestBody(result.result)
+    ) {
+        throw new Error(`digest has no body (${result.status})`);
+    }
+}
+
+/** 저장된 마지막 생성본을 `cached` 결과로. 없으면 `null`. */
+async function readSavedDigest(
+    category: NewsFeedCategoryId,
+    locale: Locale
+): Promise<RunMarketNewsDigestResult | null> {
+    const latest = await readLatestMarketNewsDigest(category, locale);
+    return latest === null ? null : { status: 'cached', result: latest.digest };
 }
 
 /** 사용자에게 그대로 보이는 실패 문구. 영어 리터럴이 전 로케일에 나가고 있었다. */
@@ -73,9 +97,10 @@ async function digestErrorMessage(locale: Locale): Promise<string> {
  * DB의 보강된 행을 `selectDigestNews`로 상위 기사로 추려 core `runMarketNewsDigest`에
  * 넘긴다.
  *
- * `skipEnqueueIfMiss`는 `false`로 고정이다(2026-09-27) — 더는 `isBot(headers)`에서
- * 파생하지 않는다. 크롤러도 캐시 miss에서 사람과 같은 다이제스트를 받는다.
- * `src/app/api/analysis/stream/route.ts` 상단의 불변식을 본다.
+ * 이 액션은 User-Agent를 읽지 않는다. 봇인지는 분석 스트림 라우트가 정해 `cacheOnly`로 넘긴다
+ * (`src/app/api/analysis/stream/route.ts` 상단의 불변식). `cacheOnly`면 지금 캐시, 없으면 마지막 생성본을 주고 다시
+ * 만들지 않는다. 저장된 것이 아무것도 없을 때만 아래 일반 경로(생성 슬롯 포함)로 만든다 — 방문이 드문 로케일의 페이지가
+ * 크롤러에게 계속 빈 채로 남지 않게.
  *
  * 비용(2026-10): core 키는 기사 목록에서 파생돼 새 기사가 분석될 때마다
  * 갈린다. 그래서 키 miss일 때는 카테고리 × 로케일별 1시간 생성 슬롯
@@ -92,7 +117,8 @@ export async function submitMarketNewsDigestAction(
      * (실측: `resolveRequestLocale`을 상수로 바꿔도 10,516개 테스트가 초록이었다).
      */
     locale: Locale,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    cacheOnly: boolean = false
 ): Promise<SubmitMarketNewsDigestActionResult> {
     try {
         // 알 수 없는 카테고리는 CATEGORY_CONFIG 접근 전에 차단한다.
@@ -122,15 +148,23 @@ export async function submitMarketNewsDigestAction(
         };
 
         // 기사 0건(`no_news`)과 캐시 hit은 LLM을 부르지 않으므로 슬롯을 건드리지 않는다.
-        const needsGeneration =
-            news.length > 0 &&
-            (await peekMarketNewsDigestCache(options)) === null;
+        const cached =
+            news.length > 0 ? await peekMarketNewsDigestCache(options) : null;
+        const needsGeneration = news.length > 0 && cached === null;
+        if (cached !== null && hasDigestBody(cached)) {
+            // 캐시 전용이면 core를 다시 부르지 않는다 — 그사이 캐시가 만료되면 생성으로 바뀐다.
+            if (cacheOnly) return { status: 'cached', result: cached };
+        } else if (cached !== null || (cacheOnly && needsGeneration)) {
+            // 본문이 빈 캐시(깨진 모델 응답)이거나 캐시 전용 요청의 미스다. 마지막 생성본도 없으면 아래로 간다.
+            const saved = await readSavedDigest(category, locale);
+            if (saved !== null) return saved;
+        }
         const ownsSlot =
             needsGeneration &&
             (await tryAcquireMarketNewsDigestSlot(category, locale));
         if (needsGeneration && !ownsSlot) {
-            const latest = await readLatestMarketNewsDigest(category, locale);
-            if (latest !== null) return { status: 'cached', result: latest };
+            const saved = await readSavedDigest(category, locale);
+            if (saved !== null) return saved;
         }
         return await runAndRecordDigest(options, category, locale, ownsSlot);
     } catch (error) {

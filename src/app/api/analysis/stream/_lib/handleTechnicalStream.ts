@@ -98,6 +98,7 @@ async function streamTechnical(
         reasoning,
         reanalyze,
         cacheOnly,
+        storedPlainOnly,
     } = params;
 
     // 번역자는 핸들러 진입부에서 한 번만 확보한다 — E2E 분기부터 마지막 스트림까지 모든 스트림 호출이
@@ -366,7 +367,8 @@ async function streamTechnical(
                 toClientWork(work, meterGate, () => meterRelease.current()),
                 requestLocale,
                 'technical',
-                symbol
+                symbol,
+                storedPlainOnly === true
             ),
             modelFallback
         ),

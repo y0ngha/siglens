@@ -17,8 +17,11 @@ describe('fetchCategoryDigestLines', () => {
 
     it('첫 문장만 잘라 낸다', async () => {
         mockPeek.mockResolvedValue({
-            currentDriverKo:
-                '반도체가 시장을 끌고 있습니다. 두 번째 문장은 버린다.',
+            digest: {
+                currentDriverKo:
+                    '반도체가 시장을 끌고 있습니다. 두 번째 문장은 버린다.',
+            },
+            fallback: true,
         });
 
         expect(await fetchCategoryDigestLines(['stock'], 'ko')).toEqual([
@@ -33,7 +36,7 @@ describe('fetchCategoryDigestLines', () => {
     });
 
     it('빈 서술도 null로 본다', async () => {
-        mockPeek.mockResolvedValue({ currentDriverKo: '   ' });
+        mockPeek.mockResolvedValue({ digest: { currentDriverKo: '   ' } });
 
         expect(await fetchCategoryDigestLines(['stock'], 'ko')).toEqual([null]);
     });
@@ -58,7 +61,9 @@ describe('fetchCategoryDigestLines', () => {
      * 있다"는 약속이 되는데, 목적지는 같은 문장으로 시작할 뿐이다.
      */
     it('긴 첫 문장은 잘라 내되 말줄임표를 붙이지 않는다', async () => {
-        mockPeek.mockResolvedValue({ currentDriverKo: '가'.repeat(200) + '.' });
+        mockPeek.mockResolvedValue({
+            digest: { currentDriverKo: '가'.repeat(200) + '.' },
+        });
 
         const [line] = await fetchCategoryDigestLines(['stock'], 'ko');
 
@@ -68,7 +73,9 @@ describe('fetchCategoryDigestLines', () => {
 
     it('카테고리 순서를 유지한다 — 카드와 줄이 어긋나면 안 된다', async () => {
         mockPeek.mockImplementation((category: string) =>
-            Promise.resolve({ currentDriverKo: `${category} 서술.` })
+            Promise.resolve({
+                digest: { currentDriverKo: `${category} 서술.` },
+            })
         );
 
         expect(

@@ -118,7 +118,11 @@ function wirePageReaders(current: Record<string, unknown>): void {
             : null
     );
     mocks.peekMarketNewsDigestStatic.mockImplementation(
-        async (category: string) => current[rssNewsSurface(category)] ?? null
+        // 마지막 생성본(`fallback`)이어도 피드 항목은 같은 본문으로 유지된다.
+        async (category: string) => {
+            const digest = current[rssNewsSurface(category)];
+            return digest === undefined ? null : { digest, fallback: true };
+        }
     );
 }
 

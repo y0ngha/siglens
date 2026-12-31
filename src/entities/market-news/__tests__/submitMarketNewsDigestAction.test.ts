@@ -86,13 +86,117 @@ describe('submitMarketNewsDigestAction은', () => {
         vi.mocked(readLatestMarketNewsDigest).mockResolvedValue(null);
     });
 
-    /**
-     * 2026-09-27: `skipEnqueueIfMiss`는 더 이상 `isBot(...)`으로 갈리지 않는다
-     * — 크롤러도 사람과 같은 다이제스트를 받아야 한다(route.ts 상단 불변식).
-     * `isBot`을 true로 목킹해도 `false`가 나와야 한다는 게 회귀 가드다:
-     * `isBot(...)` 기반 분기가 되돌아오면 이 테스트가 `true`를 보고 실패한다.
-     */
-    it('isBot이 true를 반환해도 skipEnqueueIfMiss=false로 core를 호출한다', async () => {
+    /** 캐시 전용(봇 스트림 요청) — 라우트가 `cacheOnly`를 넘긴다. */
+    describe('cacheOnly이면', () => {
+        const DIGEST: core.NewsAnalysisResponse = {
+            currentDriverKo: '흐름',
+            keyEventsKo: [],
+            upcomingEventsKo: [],
+            overallSentiment: 'bullish',
+        };
+        const readOnly = async () => {
+            const { submitMarketNewsDigestAction } =
+                await import('../actions/submitMarketNewsDigestAction');
+            return submitMarketNewsDigestAction(
+                'crypto',
+                'ko',
+                undefined,
+                true
+            );
+        };
+
+        const SAVED = {
+            digest: { ...DIGEST, currentDriverKo: '마지막 글' },
+            generatedAt: '2026-12-09T21:05:00.000Z',
+        };
+
+        it('지금 캐시가 있으면 그 본문을 주고 core 생성 함수를 부르지 않는다', async () => {
+            vi.mocked(core.peekMarketNewsDigestCache).mockResolvedValue(DIGEST);
+            vi.mocked(readLatestMarketNewsDigest).mockResolvedValue(SAVED);
+
+            await expect(readOnly()).resolves.toEqual({
+                status: 'cached',
+                result: DIGEST,
+            });
+            expect(core.runMarketNewsDigest).not.toHaveBeenCalled();
+        });
+
+        it('마지막 생성본만 있으면 그것을 주고, 생성도 슬롯 획득도 하지 않는다', async () => {
+            vi.mocked(readLatestMarketNewsDigest).mockResolvedValue(SAVED);
+
+            await expect(readOnly()).resolves.toEqual({
+                status: 'cached',
+                result: SAVED.digest,
+            });
+            expect(core.runMarketNewsDigest).not.toHaveBeenCalled();
+            expect(tryAcquireMarketNewsDigestSlot).not.toHaveBeenCalled();
+        });
+
+        it('저장된 것이 아무것도 없으면 일반 경로로 슬롯을 잡고 한 번 만든다', async () => {
+            vi.mocked(core.runMarketNewsDigest).mockResolvedValue({
+                status: 'done',
+                result: DIGEST,
+            });
+
+            await expect(readOnly()).resolves.toEqual({
+                status: 'done',
+                result: DIGEST,
+            });
+            expect(tryAcquireMarketNewsDigestSlot).toHaveBeenCalledTimes(1);
+            expect(core.runMarketNewsDigest).toHaveBeenCalledTimes(1);
+            expect(writeLatestMarketNewsDigest).toHaveBeenCalledWith(
+                'crypto',
+                'ko',
+                DIGEST
+            );
+        });
+    });
+
+    describe('캐시에 남은 결과의 본문이 비었으면', () => {
+        const EMPTY: core.NewsAnalysisResponse = {
+            currentDriverKo: '',
+            keyEventsKo: [],
+            upcomingEventsKo: [],
+            overallSentiment: 'neutral',
+        };
+        const submit = async () => {
+            const { submitMarketNewsDigestAction } =
+                await import('../actions/submitMarketNewsDigestAction');
+            return submitMarketNewsDigestAction('crypto', 'ko');
+        };
+
+        beforeEach(() => {
+            vi.mocked(core.peekMarketNewsDigestCache).mockResolvedValue(EMPTY);
+            vi.mocked(core.runMarketNewsDigest).mockResolvedValue({
+                status: 'cached',
+                result: EMPTY,
+            });
+        });
+
+        it('마지막 생성본을 돌려준다', async () => {
+            const digest = { ...EMPTY, currentDriverKo: '마지막 글' };
+            vi.mocked(readLatestMarketNewsDigest).mockResolvedValue({
+                digest,
+                generatedAt: '2026-12-09T21:05:00.000Z',
+            });
+
+            await expect(submit()).resolves.toEqual({
+                status: 'cached',
+                result: digest,
+            });
+        });
+
+        it('마지막 생성본도 없으면 빈 글 대신 오류다', async () => {
+            await expect(submit()).resolves.toEqual({
+                status: 'error',
+                error: koMessages.app.api.stream.digestFailed,
+            });
+            expect(tryAcquireMarketNewsDigestSlot).not.toHaveBeenCalled();
+        });
+    });
+
+    /** 액션은 UA를 읽지 않는다 — 봇 판정은 라우트 한 곳에서 하고 `cacheOnly`로만 전해진다. */
+    it('isBot이 true를 반환해도 cacheOnly가 없으면 skipEnqueueIfMiss=false로 core를 호출한다', async () => {
         vi.mocked(isBot).mockReturnValue(true);
         vi.mocked(core.runMarketNewsDigest).mockResolvedValue({
             status: 'miss_no_trigger',
@@ -267,9 +371,10 @@ describe('submitMarketNewsDigestAction은', () => {
 
         it('miss + 슬롯을 못 잡으면 core 호출 없이 마지막 생성본을 cached로 돌려준다', async () => {
             vi.mocked(tryAcquireMarketNewsDigestSlot).mockResolvedValue(false);
-            vi.mocked(readLatestMarketNewsDigest).mockResolvedValue(
-                DIGEST as never
-            );
+            vi.mocked(readLatestMarketNewsDigest).mockResolvedValue({
+                digest: DIGEST as never,
+                generatedAt: '2026-12-09T21:05:00.000Z',
+            });
 
             const { submitMarketNewsDigestAction } =
                 await import('../actions/submitMarketNewsDigestAction');
@@ -304,6 +409,24 @@ describe('submitMarketNewsDigestAction은', () => {
             const r = await submitMarketNewsDigestAction('crypto', 'ko');
 
             expect(r.status).toBe('error');
+            expect(releaseMarketNewsDigestSlot).toHaveBeenCalledWith(
+                'crypto',
+                'ko'
+            );
+        });
+
+        it('본문이 빈 결과는 실패다 — 저장하지 않고 슬롯을 돌려준다', async () => {
+            vi.mocked(core.runMarketNewsDigest).mockResolvedValue({
+                status: 'done',
+                result: { ...DIGEST, currentDriverKo: '' } as never,
+            });
+
+            const { submitMarketNewsDigestAction } =
+                await import('../actions/submitMarketNewsDigestAction');
+            const r = await submitMarketNewsDigestAction('crypto', 'ko');
+
+            expect(r.status).toBe('error');
+            expect(writeLatestMarketNewsDigest).not.toHaveBeenCalled();
             expect(releaseMarketNewsDigestSlot).toHaveBeenCalledWith(
                 'crypto',
                 'ko'

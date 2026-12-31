@@ -1729,6 +1729,7 @@ describe('runPrewarmBatch', () => {
                 failed: 0,
                 skippedByDeadline: 0,
                 skippedByCooldown: 0,
+                emptyBody: 0,
                 generatedUrls: [],
                 changedUrls: [],
             };
@@ -1802,6 +1803,7 @@ describe('runPrewarmBatch', () => {
                 failed: 0,
                 skippedByDeadline: 0,
                 skippedByCooldown: 0,
+                emptyBody: 0,
                 generatedUrls: [],
                 changedUrls: [],
             };

@@ -218,6 +218,9 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   specs 86,801 -> 87,326 chars of JSON. Why raise rather than cut: the user asked
  *   for day-market prices, which nothing in the prompt covered. Tool specs budget
  *   87,000 -> 87,500; the other budgets are unchanged.
+ * - 2026-12-31 (toolset 2026-12-31.1): `get_news` describes `digest.generatedAt`, the
+ *   time the category digest was written. Tool specs 87,326 -> 87,417 chars of JSON; all
+ *   budgets are unchanged.
  */
 const SYSTEM_PROMPT_CHAR_BUDGET = 66_500;
 const TOOL_SPECS_JSON_CHAR_BUDGET = 87_500;

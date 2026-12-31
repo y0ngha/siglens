@@ -142,17 +142,25 @@ export const LISTED_PINS: readonly PinEntry[] = [
         pin: {
             async: true,
             exported: true,
+            // 콜백 밖에서는 reject하지 않는 두 함수(`cacheNonNull`·`markSsrMiss`)와 태그 빌더만 부른다.
             shape: {
-                kind: 'return',
-                callee: 'cacheNonNull',
-                eagerCalls: ['cacheNonNull', 'marketNewsDigestCacheTag'],
+                kind: 'plain',
+                statements: 4,
+                eagerCalls: [
+                    'await',
+                    'cacheNonNull',
+                    'markSsrMiss',
+                    'marketNewsDigestCacheTag',
+                ],
             },
             calls: [
+                'await',
                 'cacheNonNull',
                 'computeDigestPeek',
+                'markSsrMiss',
                 'marketNewsDigestCacheTag',
             ],
-            members: [],
+            members: ['run.foundNothing'],
         },
     },
 ];

@@ -32,7 +32,8 @@ function isSeedEnvelope(
     return 'briefing' in value && value.briefing != null;
 }
 
-async function readMacroBriefingSeed(): Promise<MacroBriefingCacheEntry | null> {
+/** 프리웜이 남긴 거시 브리핑 seed. SSR peek와 캐시 전용 읽기(`generateMacroBriefing`)가 캐시 miss 때 함께 쓴다. */
+export async function readMacroBriefingSeed(): Promise<MacroBriefingCacheEntry | null> {
     const seed = await readHubSsrSeed<
         MacroBriefingCacheEntry | MacroBriefingResponse
     >(MACRO_BRIEFING_SEED_SURFACE);

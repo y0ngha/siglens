@@ -350,7 +350,8 @@ export const getNewsTool: ToolExecutor = async (args, ctx, runtime) => {
      * from the item list. Stays `null` for a symbol query (the digest is
      * per-category) and on a cold cache.
      */
-    let digest: Awaited<ReturnType<typeof peekMarketNewsDigestStatic>> = null;
+    let digestSeed: Awaited<ReturnType<typeof peekMarketNewsDigestStatic>> =
+        null;
     const symbolArg =
         typeof args.symbol === 'string' ? args.symbol.toUpperCase() : null;
     // The daily closes load beside the ingest; the loader never rejects.
@@ -389,7 +390,7 @@ export const getNewsTool: ToolExecutor = async (args, ctx, runtime) => {
                 error: 'invalid_args',
                 issues: [{ path: 'category', message: 'unknown category' }],
             };
-        [rows, digest] = await Promise.all([
+        [rows, digestSeed] = await Promise.all([
             new DrizzleMarketNewsRepository(db).listCardsByCategory(
                 CATEGORY_CONFIG[id].sentinel,
                 sinceResult.sinceMs,
@@ -457,11 +458,14 @@ export const getNewsTool: ToolExecutor = async (args, ctx, runtime) => {
         url: r.url,
     }));
     const asOf = new Date().toISOString();
-    const digestView = digest && {
-        driver: digest.currentDriverKo,
-        keyEvents: digest.keyEventsKo,
-        upcomingEvents: digest.upcomingEventsKo,
-        overallSentiment: digest.overallSentiment,
+    // The last generated digest (`fallback`) is still the text the page shows, so it is used too. `generatedAt` says when it
+    // was written (`asOf` is only this lookup's time); `null` means unknown.
+    const digestView = digestSeed && {
+        driver: digestSeed.digest.currentDriverKo,
+        keyEvents: digestSeed.digest.keyEventsKo,
+        upcomingEvents: digestSeed.digest.upcomingEventsKo,
+        overallSentiment: digestSeed.digest.overallSentiment,
+        generatedAt: digestSeed.generatedAt,
     };
     const assemble = (kept: NewsItemView[], dropped: number) => ({
         asOf,

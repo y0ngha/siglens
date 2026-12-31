@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MS_PER_DAY } from '@/shared/config/time';
 import { getEasternOffsetHours } from '@/shared/lib/eastern';
 import {
     lastCompletedEtCloseWithBuffer,
@@ -7,8 +8,11 @@ import {
     snapshotBoundaryFor,
     snapshotCloseBoundaryFor,
     secondsUntilNextSnapshotBoundary,
-    TWICE_WEEKLY_MAX_GAP_MS,
+    WEEKLY_REFRESH_AGE_MS,
 } from '../lib/freshness';
+import { hasProseForTab } from '../lib/hasProseForTab';
+import { filterWithinMaxAge } from '../lib/snapshotRows';
+import type { SeoAnalysisSnapshot } from '../model';
 
 describe('lastCompletedEtCloseWithBuffer', () => {
     it('EDT 평일 21:00 UTC → 같은 날 20:00 UTC 마감', () => {
@@ -317,36 +321,31 @@ describe('snapshotBoundaryFor — 주 2회 앵커(slow-refresh 탭)', () => {
     );
 });
 
-describe('snapshotBoundaryFor — cadence 인자(twice-weekly)', () => {
-    it.each([
-        ['2026-09-13T12:00:00Z', '2026-09-12T00:00:00.000Z'], // 일
-        ['2026-09-14T12:00:00Z', '2026-09-12T00:00:00.000Z'], // 월
-        ['2026-09-15T12:00:00Z', '2026-09-12T00:00:00.000Z'], // 화
-        ['2026-09-16T12:00:00Z', '2026-09-16T00:00:00.000Z'], // 수
-        ['2026-09-17T12:00:00Z', '2026-09-16T00:00:00.000Z'], // 목
-        ['2026-09-18T12:00:00Z', '2026-09-16T00:00:00.000Z'], // 금
-        ['2026-09-19T12:00:00Z', '2026-09-19T00:00:00.000Z'], // 토
-    ])(
-        'technical·news는 twice-weekly면 요일마다 수/토 앵커를 쓴다: now=%s → %s',
-        (now, expected) => {
+describe('snapshotBoundaryFor — cadence 인자(weekly)', () => {
+    it.each(['AAPL', '005930.KS', 'BTCUSD'])(
+        '%s의 뉴스는 weekly면 시장·요일과 무관하게 5일 전이 경계다',
+        symbol => {
             expect(
                 snapshotBoundaryFor(
-                    'AAPL',
-                    'technical',
-                    new Date(now),
-                    'twice-weekly'
-                ).toISOString()
-            ).toBe(expected);
-            expect(
-                snapshotBoundaryFor(
-                    'AAPL',
+                    symbol,
                     'news',
-                    new Date(now),
-                    'twice-weekly'
+                    new Date('2026-09-17T05:00:00.000Z'),
+                    'weekly'
                 ).toISOString()
-            ).toBe(expected);
+            ).toBe('2026-09-12T05:00:00.000Z');
         }
     );
+
+    it('weekly 행은 정확히 5일까지 fresh이고 그보다 1ms라도 오래되면 stale이다', () => {
+        const now = new Date('2026-09-17T05:00:00.000Z');
+        const boundary = snapshotBoundaryFor('AAPL', 'news', now, 'weekly');
+        const agedMs = (ms: number) => new Date(now.getTime() - ms);
+
+        expect(isSnapshotFresh(agedMs(5 * MS_PER_DAY), boundary)).toBe(true);
+        expect(isSnapshotFresh(agedMs(5 * MS_PER_DAY + 1), boundary)).toBe(
+            false
+        );
+    });
 
     it.each(['technical', 'news'] as const)(
         '%s 탭은 cadence를 생략하거나 session이면 시장 마감 경계다',
@@ -362,53 +361,48 @@ describe('snapshotBoundaryFor — cadence 인자(twice-weekly)', () => {
 
     it('slow-refresh 탭은 cadence와 무관하게 앵커를 쓴다', () => {
         const now = new Date('2026-09-17T05:00:00Z');
-        expect(
-            snapshotBoundaryFor('AAPL', 'fundamental', now, 'session').getTime()
-        ).toBe(
-            snapshotBoundaryFor(
-                'AAPL',
-                'fundamental',
-                now,
-                'twice-weekly'
-            ).getTime()
-        );
+        for (const cadence of ['session', 'weekly'] as const) {
+            expect(
+                snapshotBoundaryFor(
+                    'AAPL',
+                    'fundamental',
+                    now,
+                    cadence
+                ).toISOString()
+            ).toBe('2026-09-16T00:00:00.000Z');
+        }
     });
+});
 
-    it('국내·크립토 심볼도 twice-weekly면 같은 UTC 앵커를 쓴다', () => {
-        const now = new Date('2026-09-17T05:00:00Z');
-        const anchor = '2026-09-16T00:00:00.000Z';
-        expect(
-            snapshotBoundaryFor(
-                '005930.KS',
-                'technical',
-                now,
-                'twice-weekly'
-            ).toISOString()
-        ).toBe(anchor);
-        expect(
-            snapshotBoundaryFor(
-                'BTCUSD',
-                'news',
-                now,
-                'twice-weekly'
-            ).toISOString()
-        ).toBe(anchor);
-    });
+/**
+ * 주 1회 주기가 색인을 흔들지 않는다는 계약. 페이지와 사이트맵은 같은 신선도 상한(`filterWithinMaxAge`와 같은
+ * `SNAPSHOT_MAX_AGE_MS`)과 같은 산문 판정(`hasProseForTab`)으로 뉴스 탭을 색인 대상으로 본다.
+ */
+describe('weekly 주기와 뉴스 탭 색인 조건', () => {
+    const NOW = new Date('2026-09-17T05:00:00.000Z');
+    const newsRowAged = (ageMs: number): SeoAnalysisSnapshot => {
+        const at = new Date(NOW.getTime() - ageMs);
+        return {
+            symbol: 'AAPL',
+            tab: 'news',
+            locale: 'ko',
+            content: { currentDriverKo: '뉴스 동인 문단입니다.' },
+            plain: null,
+            model: 'm',
+            generatedAt: at,
+            firstGeneratedAt: at,
+            updatedAt: at,
+        };
+    };
 
-    it('TWICE_WEEKLY_MAX_GAP_MS는 두 앵커 사이 가장 긴 간격(토→수 4일)이다', () => {
-        const sat = snapshotBoundaryFor(
-            'AAPL',
-            'technical',
-            new Date('2026-09-19T12:00:00Z'),
-            'twice-weekly'
-        ).getTime();
-        const wed = snapshotBoundaryFor(
-            'AAPL',
-            'technical',
-            new Date('2026-09-23T12:00:00Z'),
-            'twice-weekly'
-        ).getTime();
-        expect(wed - sat).toBe(TWICE_WEEKLY_MAX_GAP_MS);
+    it('갱신 차례가 된 행도 이틀 동안은 색인 조건을 그대로 만족한다', () => {
+        const due = newsRowAged(WEEKLY_REFRESH_AGE_MS + 2 * MS_PER_DAY);
+        const boundary = snapshotBoundaryFor('AAPL', 'news', NOW, 'weekly');
+
+        expect(isSnapshotFresh(due.generatedAt, boundary)).toBe(false);
+        const served = filterWithinMaxAge([due], NOW.getTime());
+        expect(served).toEqual([due]);
+        expect(hasProseForTab('news', served[0]?.content)).toBe(true);
     });
 });
 

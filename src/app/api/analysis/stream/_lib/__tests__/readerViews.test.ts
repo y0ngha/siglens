@@ -5,6 +5,7 @@ import {
     resolveCurrentPrice,
     resolvePriceAsOf,
 } from '@/entities/analysis-plain/server/currentPrice';
+import { readStoredPlainText } from '@/entities/analysis-plain/server/readStoredPlainText';
 import { withReaderViews } from '../readerViews';
 
 vi.mock('next-intl/server', () => ({ getTranslations: vi.fn() }));
@@ -14,6 +15,9 @@ vi.mock('@/entities/analysis-plain/api', () => ({
 vi.mock('@/entities/analysis-plain/server/currentPrice', () => ({
     resolveCurrentPrice: vi.fn(),
     resolvePriceAsOf: vi.fn(),
+}));
+vi.mock('@/entities/analysis-plain/server/readStoredPlainText', () => ({
+    readStoredPlainText: vi.fn(),
 }));
 vi.mock('@/shared/config/marketProfile/registry', () => ({
     currencyForSymbol: () => 'USD',
@@ -30,6 +34,45 @@ describe('withReaderViews', () => {
         vi.mocked(resolvePriceAsOf).mockResolvedValue('asOf' as never);
     });
 
+    describe('저장된 글만 읽는 요청(봇)', () => {
+        const readOnly = (type: 'technical' | 'news') =>
+            withReaderViews(
+                Promise.resolve({ status: 'cached', result: { a: 1 } }),
+                'en',
+                type,
+                'AAPL',
+                true
+            );
+
+        it('저장된 쉬운 글이 있으면 그 글을 붙이고 만들지 않는다', async () => {
+            vi.mocked(readStoredPlainText).mockResolvedValue('저장된 글');
+
+            await expect(readOnly('news')).resolves.toEqual({
+                status: 'cached',
+                result: { a: 1 },
+                plain: '저장된 글',
+            });
+            expect(readStoredPlainText).toHaveBeenCalledWith(
+                { a: 1 },
+                'AAPL',
+                'en'
+            );
+            expect(rewriteToPlainLanguage).not.toHaveBeenCalled();
+        });
+
+        it('저장된 글이 없으면 시세 조회도 생성도 없이 plain: null이다', async () => {
+            vi.mocked(readStoredPlainText).mockResolvedValue(null);
+
+            await expect(readOnly('technical')).resolves.toEqual({
+                status: 'cached',
+                result: { a: 1 },
+                plain: null,
+            });
+            expect(rewriteToPlainLanguage).not.toHaveBeenCalled();
+            expect(resolveCurrentPrice).not.toHaveBeenCalled();
+        });
+    });
+
     describe('평이화', () => {
         it('평이화 대상 종류는 plain 필드를 붙인다', async () => {
             const out = await withReaderViews(
@@ -43,6 +86,7 @@ describe('withReaderViews', () => {
                 result: { a: 1 },
                 plain: '쉬운 설명',
             });
+            expect(readStoredPlainText).not.toHaveBeenCalled();
         });
 
         it('봉투가 아니라 분석 payload를 평이화에 넘긴다', async () => {

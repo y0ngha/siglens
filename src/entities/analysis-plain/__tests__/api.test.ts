@@ -793,34 +793,71 @@ describe('가격 기준 시점(asOf)과 stale_deixis 연성 가드', () => {
         });
     });
 
-    it('asOf가 다르면 저장 키(입력 다이제스트)가 달라진다', async () => {
-        await rewriteToPlainLanguage(
-            ANALYSIS,
-            'AAPL',
-            'ko',
-            'USD',
-            undefined,
-            AS_OF
+    /** 분석을 두 기준 시점으로 차례로 옮기고 각각의 저장 키(입력 다이제스트)를 돌려준다. */
+    const digestsFor = async (
+        analysis: unknown,
+        labels: readonly [string, string]
+    ): Promise<unknown[]> => {
+        for (const label of labels) {
+            await rewriteToPlainLanguage(
+                analysis,
+                'AAPL',
+                'ko',
+                'USD',
+                undefined,
+                label
+            );
+        }
+        return repoFind.mock.calls.map(call => call[2]);
+    };
+
+    it('봉 시각이 없는 분석은 날짜가 바뀌어도 같은 키이고, 프롬프트에는 새 날짜가 실린다', async () => {
+        const [first, second] = await digestsFor(ANALYSIS, [
+            '9월 29일 종가',
+            '9월 30일 장중',
+        ]);
+
+        expect(second).toBe(first);
+        expect(promptOf(1)).toContain('9월 30일 장중');
+    });
+
+    it('봉 시각과 분석 시각을 스스로 밝힌 분석은 기준 시점이 다르면 키도 다르다', async () => {
+        const [first, second] = await digestsFor(
+            {
+                ...ANALYSIS,
+                dataAsOf: { barTime: 1_790_640_000 },
+                analyzedAt: '2026-09-29T21:00:00.000Z',
+            },
+            ['9월 29일 장중', '9월 29일 종가']
         );
-        const first = findCallFor('ko')?.[2];
-        vi.clearAllMocks();
-        repoFind.mockResolvedValue(null);
-        repoInsert.mockResolvedValue(undefined);
-        tryReadPlainModelConfig.mockReturnValue({
-            serverApiKey: 'k',
-            model: 'deepseek-v4.1-flash',
-        });
-        tryGetDatabaseClient.mockReturnValue({ db: {} });
-        callAiProviderRouter.mockResolvedValue(GOOD);
-        await rewriteToPlainLanguage(
-            ANALYSIS,
-            'AAPL',
-            'ko',
-            'USD',
-            undefined,
-            '9월 30일 종가'
+
+        expect(second).not.toBe(first);
+    });
+
+    it('날짜가 바뀐 뒤 다시 요청해도 저장된 글을 쓰고 모델을 다시 부르지 않는다', async () => {
+        const rows = new Map<unknown, string>();
+        repoFind.mockImplementation(
+            async (_version, _locale, digest) => rows.get(digest) ?? null
         );
-        expect(findCallFor('ko')?.[2]).not.toBe(first);
+        repoInsert.mockImplementation(
+            async (_version, _locale, digest, text) => {
+                rows.set(digest, text);
+            }
+        );
+
+        const rewriteOn = (label: string) =>
+            rewriteToPlainLanguage(
+                ANALYSIS,
+                'AAPL',
+                'ko',
+                'USD',
+                undefined,
+                label
+            );
+
+        await expect(rewriteOn('9월 29일 종가')).resolves.toBe(GOOD);
+        await expect(rewriteOn('9월 30일 장중')).resolves.toBe(GOOD);
+        expect(callAiProviderRouter).toHaveBeenCalledTimes(1);
     });
 
     /**

@@ -3,23 +3,36 @@ vi.mock('next/headers', () => ({
     headers: vi.fn(async () => new Headers()),
 }));
 vi.mock('@/entities/economy/api/economySnapshotCache');
+vi.mock('@/entities/economy/api/macroBriefingStaticCache', () => ({
+    readMacroBriefingSeed: vi.fn(),
+}));
 vi.mock('@y0ngha/siglens-core', async () => {
     const actual = await vi.importActual<typeof import('@y0ngha/siglens-core')>(
         '@y0ngha/siglens-core'
     );
-    return { ...actual, runMacroBriefing: vi.fn() };
+    return {
+        ...actual,
+        runMacroBriefing: vi.fn(),
+        peekMacroBriefingCacheEntry: vi.fn(),
+    };
 });
 
-import { runMacroBriefing, type EconomySnapshot } from '@y0ngha/siglens-core';
+import {
+    peekMacroBriefingCacheEntry,
+    runMacroBriefing,
+    type EconomySnapshot,
+} from '@y0ngha/siglens-core';
 import { headers } from 'next/headers';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { getEconomySnapshot } from '@/entities/economy/api/economySnapshotCache';
 import { generateMacroBriefing } from '@/entities/economy/api/generateMacroBriefing';
+import { readMacroBriefingSeed } from '@/entities/economy/api/macroBriefingStaticCache';
 import type { BriefingMarketContextOption } from '@/shared/lib/types';
 
 const mockHeaders = vi.mocked(headers);
 const mockGetSnapshot = vi.mocked(getEconomySnapshot);
 const mockSubmit = vi.mocked(runMacroBriefing);
+const mockPeek = vi.mocked(peekMacroBriefingCacheEntry);
 
 const SNAPSHOT: EconomySnapshot = {
     indicators: [],
@@ -97,6 +110,81 @@ describe('generateMacroBriefing', () => {
             signal: undefined,
             marketContext: option.marketContext,
         });
+    });
+
+    describe('cacheOnly이면 (봇 스트림 요청)', () => {
+        const option = {
+            marketContext: { events: [] },
+        } as unknown as BriefingMarketContextOption;
+        const briefing = { summary: 'ok' } as never;
+        const mockSeed = vi.mocked(readMacroBriefingSeed);
+
+        beforeEach(() => {
+            mockSeed.mockResolvedValue(null);
+        });
+
+        it('캐시 적중이면 생성 없이 본문과 생성 시각을 돌려준다', async () => {
+            mockPeek.mockResolvedValue({ briefing, generatedAt: '2025-01-01' });
+
+            await expect(
+                generateMacroBriefing(undefined, option, true)
+            ).resolves.toEqual({
+                briefing: {
+                    status: 'cached',
+                    briefing,
+                    generatedAt: '2025-01-01',
+                },
+            });
+            // 생성 경로와 같은 시장 기대 옵션이어야 같은 키를 읽는다.
+            expect(mockPeek).toHaveBeenCalledWith(SNAPSHOT, undefined, option);
+            expect(mockSeed).not.toHaveBeenCalled();
+            expect(mockSubmit).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            ['미스', null],
+            ['생성 시각 없는 옛 항목', { briefing, generatedAt: null }],
+        ])('%s이면 프리웜 seed를 돌려준다', async (_label, entry) => {
+            const seeded = { summary: 'seed' } as never;
+            mockPeek.mockResolvedValue(entry);
+            mockSeed.mockResolvedValue({
+                briefing: seeded,
+                generatedAt: '2025-01-02',
+            });
+
+            await expect(
+                generateMacroBriefing(undefined, option, true)
+            ).resolves.toEqual({
+                briefing: {
+                    status: 'cached',
+                    briefing: seeded,
+                    generatedAt: '2025-01-02',
+                },
+            });
+            expect(mockSubmit).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            ['없', null],
+            ['시각을 모르', { briefing, generatedAt: null }],
+        ])(
+            '캐시 미스에 seed도 %s면 일반 경로로 한 번 만든다',
+            async (_l, seed) => {
+                const generated = {
+                    status: 'done',
+                    briefing,
+                    generatedAt: '2025-01-03',
+                } as const;
+                mockPeek.mockResolvedValue(null);
+                mockSeed.mockResolvedValue(seed);
+                mockSubmit.mockResolvedValue(generated);
+
+                await expect(
+                    generateMacroBriefing(undefined, option, true)
+                ).resolves.toEqual({ briefing: generated });
+                expect(mockSubmit).toHaveBeenCalledTimes(1);
+            }
+        );
     });
 
     it('내부 throw는 server_error + 에러 로깅', async () => {

@@ -33,6 +33,7 @@ import { DrizzleMarketIssueRepository } from '@/entities/market-issue/api/market
 import { ingestMarketNewsCategory } from '@/entities/market-news/api/ingestMarketNewsCategory';
 import { readLatestMarketNewsDigest } from '@/entities/market-news/api/marketNewsDigestCooldown';
 import { getMarketNewsList } from '@/entities/market-news/api/marketNewsRepository';
+import { regenerateMarketNewsDigest } from '@/entities/market-news/api/regenerateMarketNewsDigest';
 import { CATEGORY_CONFIG } from '@/entities/market-news/lib/categoryConfig';
 import { readLatestMarketBriefing } from '@/entities/market-summary/api/latestMarketBriefing';
 import { fetchFredSeries } from '@/shared/api/fred/fredClient';
@@ -53,6 +54,7 @@ import {
     isMarketPreopenEnabled,
     isMarketReportNarrativeEnabled,
 } from '@/shared/config/marketArticle';
+import { MS_PER_MINUTE } from '@/shared/config/time';
 import { getDatabaseClient } from '@/shared/db/client';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { notifyOperator } from '@/shared/email/operatorNotifier';
@@ -74,6 +76,9 @@ import { VOLATILITY_TERM_SERIES } from './volatilityTerm';
 
 /** 일반 뉴스 적재 때 한 번에 AI로 보강할 기사 수(plan §3: `analyzeLimit: 8`). */
 const INGEST_ANALYZE_LIMIT = 8;
+
+/** 마감 뒤 다이제스트를 새로 만드는 호출의 상한. 넘기면 다이제스트 없이 쓴다 — 선택 재료가 글을 붙들면 안 된다. */
+const DIGEST_REGENERATE_TIMEOUT_MS = MS_PER_MINUTE;
 
 /** 발표일 시가 갭을 읽는 일봉 창(일). 연휴가 끼어도 발표일 직전 거래일 봉이 들어온다. */
 const OPEN_GAP_LOOKBACK_DAYS = 7;
@@ -205,6 +210,12 @@ export function createMarketReportDeps(): MarketReportDeps {
                     readLatestMarketBriefing(US_DASHBOARD_SCOPE),
                 readDigest: () =>
                     readLatestMarketNewsDigest('general', DEFAULT_LOCALE),
+                regenerateDigest: () =>
+                    regenerateMarketNewsDigest(
+                        'general',
+                        DEFAULT_LOCALE,
+                        AbortSignal.timeout(DIGEST_REGENERATE_TIMEOUT_MS)
+                    ),
                 listGeneralNews: () =>
                     getMarketNewsList(CATEGORY_CONFIG.general.sentinel),
                 listKrNews: () =>
