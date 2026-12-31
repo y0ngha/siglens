@@ -22,6 +22,7 @@ import {
     COMPARE_POINTS_MAX,
     compareSeriesFrom,
 } from '@/features/agent-tools/server/visualBlocks/compare';
+import { COMPARE_CHART_NOTES } from '@/features/agent-tools/spec/resultNotes';
 import type { MarketProfileId } from '@/shared/config/marketProfile/types';
 
 const NOW = new Date('2026-11-19T12:00:00Z');
@@ -195,6 +196,7 @@ describe('buildCompareBlock', () => {
         if ('error' in out) throw new Error(out.reason);
         expect(out.summary).toMatchObject({
             note: expect.stringContaining('last session on or before'),
+            sameStart: true,
             series: [
                 {
                     symbol: 'NVDA',
@@ -210,6 +212,29 @@ describe('buildCompareBlock', () => {
                 },
             ],
         });
+    });
+
+    it('이력이 짧은 종목이 섞여 시작일이 다르면 sameStart false와 notes를 싣는다', async () => {
+        barsOf.mockImplementation(async (_p: unknown, symbol: string) => ({
+            bars: [
+                ...(symbol === 'OLD' ? [dayBar('2026-04-17', 100)] : []),
+                dayBar('2026-05-04', 50),
+                dayBar('2026-05-18', 100),
+            ],
+        }));
+        const out = await buildCompareBlock(['OLD', 'NEW'], '1M', env);
+        if ('error' in out) throw new Error(out.reason);
+        expect(out.summary).toMatchObject({
+            sameStart: false,
+            notes: [COMPARE_CHART_NOTES.differentStarts],
+            series: [
+                { symbol: 'OLD', from: '2026-04-17', returnPct: 0 },
+                { symbol: 'NEW', from: '2026-05-04', returnPct: 100 },
+            ],
+        });
+        const same = await buildCompareBlock(['NEW', 'NEW2'], '1M', env);
+        if ('error' in same) throw new Error(same.reason);
+        expect(same.summary).not.toHaveProperty('notes');
     });
 
     it('정규장 중에는 형성 중인 마지막 봉을 빼고 마감된 세션까지만 그린다', async () => {

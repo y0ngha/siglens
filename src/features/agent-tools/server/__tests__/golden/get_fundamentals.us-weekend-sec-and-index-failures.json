@@ -162,6 +162,7 @@
             },
             "indexMemberships": null,
             "balanceSheet": null,
+            "netCash": null,
             "health": {
                 "altmanZScore": 11.284,
                 "piotroskiScore": 7,
@@ -199,7 +200,8 @@
                     "period": "current_fiscal_year"
                 },
                 "nextEarningsDate": null,
-                "daysToEarnings": null
+                "daysToEarnings": null,
+                "earningsWhen": null
             },
             "notes": [
                 "dividends in this result shows a confirmed non-payer (latestExDate and latestAmount null, trailing12mAmount 0, trailingYieldPct 0): for a dividend question say the company pays no dividend and do not web_search for one.",
@@ -365,6 +367,7 @@
             },
             "indexMemberships": null,
             "balanceSheet": null,
+            "netCash": null,
             "health": {
                 "altmanZScore": 11.284,
                 "piotroskiScore": 7,
@@ -394,7 +397,8 @@
                     "period": "current_fiscal_year"
                 },
                 "nextEarningsDate": null,
-                "daysToEarnings": null
+                "daysToEarnings": null,
+                "earningsWhen": null
             },
             "notes": [
                 "dividends in this result shows a confirmed non-payer (latestExDate and latestAmount null, trailing12mAmount 0, trailingYieldPct 0): for a dividend question say the company pays no dividend and do not web_search for one.",

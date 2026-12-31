@@ -44,7 +44,10 @@ import {
     SWING_TRIGGER_EXAMPLES,
 } from '@/features/agent-tools/spec/getSwingHistory';
 import { GET_X_POSTS_SPEC } from '@/features/agent-tools/spec/getXPosts';
-import { TIMEFRAME_ENUM as PROVIDER_TIMEFRAMES } from '@/features/agent-tools/spec/toolSchema';
+import {
+    TIMEFRAME_ENUM as PROVIDER_TIMEFRAMES,
+    RANKING_TIE_RULE,
+} from '@/features/agent-tools/spec/toolSchema';
 import { defined } from '@/shared/test-utils/defined';
 import {
     AGENT_TOOL_NAMES,
@@ -1349,9 +1352,9 @@ describe('tool descriptions — consumer-provided freshness and history fields',
     it('bars: 진행 중인 마지막 봉의 값은 현재가이고, 최근 종가는 lastCompletedClose로 답하게 한다', () => {
         const d = desc('get_bars_indicators');
         expect(d).toContain('`lastBarInProgress: true`');
-        expect(d).toContain('are the live price, not a closing price');
+        expect(d).toContain('are the latest price, not a closing price');
         expect(d).toContain('`lastCompletedClose`');
-        expect(d).toContain('are intraday readings');
+        expect(d).toContain('are interim');
         expect(d).toContain('on intraday timeframes call timeframe 1Day');
     });
     it('fundamentals: 확정 여부·분기 행·실적 반응을 설명한다', () => {
@@ -1415,7 +1418,9 @@ describe('get_bars_indicators 타임프레임', () => {
             'weekly (1Week) and monthly (1Month)'
         );
         expect(d).toContain('never call it a 52-week high or low');
-        expect(d).toContain('`volumeVsAvg20` is null (a partial period');
+        expect(d).toContain(
+            'volumeVsAvg20 (null while the last bar is still filling: then quote volumeVsAvg20Completed'
+        );
         expect(d).toContain("on 1Week '20bars' is the last 20 weeks");
         expect(d).toContain(
             'SIGLENS has no yearly bars, so for 연봉/년봉 use 1Month'
@@ -1800,5 +1805,38 @@ describe('get_market_issue 명세', () => {
         );
         expect(definition?.costClass).toBe('cached');
         expect(definition?.perTurn).toBeUndefined();
+    });
+});
+
+describe('계산된 관계 값의 설명', () => {
+    it.each([
+        // 상한가에 묶인 봉도 시가와 종가가 같다: 도지라고 부르지 않는다.
+        ['get_bars_indicators', 'flat open equals close'],
+        [
+            'get_bars_indicators',
+            'the last bar is not final yet: the session is open, or it has just closed and delayed quotes are catching up',
+        ],
+        [
+            'get_bars_indicators',
+            'volume null: the feed has none for this instrument',
+        ],
+        [
+            'get_fundamentals',
+            '({amount, position, currency, periodEnd}; for a US stock amount leaves out short-term investments)',
+        ],
+        ['get_quote', 'it does not rank day-market moves'],
+        ['get_quote', RANKING_TIE_RULE],
+        ['get_price_stats', RANKING_TIE_RULE],
+        ['get_theme_snapshot', RANKING_TIE_RULE],
+        ['scan_symbols', RANKING_TIE_RULE],
+        ['scan_symbols', 'tiedMore: how many more share the last listed value'],
+    ])('%s: %s', (tool, text) => {
+        expect(findToolSpec(tool)?.description).toContain(text);
+    });
+
+    it('get_bars_indicators는 도지를 말하지 않는다', () => {
+        expect(findToolSpec('get_bars_indicators')?.description).not.toContain(
+            '도지'
+        );
     });
 });

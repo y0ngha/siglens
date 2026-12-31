@@ -20,6 +20,9 @@
             "source": "SIGLENS bars + indicators",
             "symbol": "ZETAUSD",
             "resolvedName": "Zeta Coin USD",
+            "instrument": {
+                "kind": "crypto"
+            },
             "timeframe": "1Day",
             "currency": "USD",
             "trend": "uptrend",
@@ -117,7 +120,11 @@
                         "fromLowClosePct": 29.6015
                     }
                 },
-                "volumeVsAvg20": 0.90888,
+                "volumeVsAvg20": null,
+                "volumeVsAvg20Completed": {
+                    "ratio": 0.655588,
+                    "barAt": "2026-11-21"
+                },
                 "atrPct": 1.53617,
                 "priceVsMa": {
                     "ma50Pct": 10.2971,
@@ -131,7 +138,17 @@
                     "ema21Pct": 1.98993,
                     "ema60Pct": 9.00604
                 },
+                "maPosition": {
+                    "above": ["MA20", "MA50", "MA60", "MA120", "MA200"],
+                    "below": ["MA5"],
+                    "at": []
+                },
                 "maStack": "bullish",
+                "maAlignment": {
+                    "order": ["MA5", "MA20", "MA60"],
+                    "alignment": "bullish",
+                    "stage": 1
+                },
                 "maCross50_200": [],
                 "closeStreak": {
                     "direction": "down",
@@ -265,6 +282,9 @@
                     }
                 }
             },
+            "notes": [
+                "The last bar in this result is still filling, so its volume is partial: never read it as low or as failing to confirm a move. Use derived.volumeVsAvg20Completed; a null there means it cannot be computed."
+            ],
             "barsReturned": 10,
             "barsTrimmed": 0,
             "bars": [
@@ -274,7 +294,8 @@
                     "h": 122517.97,
                     "l": 121292.67,
                     "c": 121975.51,
-                    "v": 31893
+                    "v": 31893,
+                    "d": "down"
                 },
                 {
                     "t": "2026-11-14",
@@ -282,7 +303,8 @@
                     "h": 123265.81,
                     "l": 121176.75,
                     "c": 122422.7,
-                    "v": 23393
+                    "v": 23393,
+                    "d": "up"
                 },
                 {
                     "t": "2026-11-15",
@@ -290,7 +312,8 @@
                     "h": 123603.18,
                     "l": 121918.05,
                     "c": 122122.99,
-                    "v": 22808
+                    "v": 22808,
+                    "d": "down"
                 },
                 {
                     "t": "2026-11-16",
@@ -298,7 +321,8 @@
                     "h": 123272.22,
                     "l": 121783.07,
                     "c": 122716.73,
-                    "v": 16225
+                    "v": 16225,
+                    "d": "up"
                 },
                 {
                     "t": "2026-11-17",
@@ -306,7 +330,8 @@
                     "h": 123613.03,
                     "l": 120670.16,
                     "c": 121053.06,
-                    "v": 18810
+                    "v": 18810,
+                    "d": "down"
                 },
                 {
                     "t": "2026-11-18",
@@ -314,7 +339,8 @@
                     "h": 123735.06,
                     "l": 120801.91,
                     "c": 122989.34,
-                    "v": 26327
+                    "v": 26327,
+                    "d": "up"
                 },
                 {
                     "t": "2026-11-19",
@@ -322,7 +348,8 @@
                     "h": 124021.37,
                     "l": 121251.71,
                     "c": 121720.87,
-                    "v": 17567
+                    "v": 17567,
+                    "d": "down"
                 },
                 {
                     "t": "2026-11-20",
@@ -330,7 +357,8 @@
                     "h": 122843.79,
                     "l": 121688.4,
                     "c": 122174.35,
-                    "v": 24876
+                    "v": 24876,
+                    "d": "up"
                 },
                 {
                     "t": "2026-11-21",
@@ -338,7 +366,8 @@
                     "h": 122569.16,
                     "l": 121127.25,
                     "c": 122029.27,
-                    "v": 20262
+                    "v": 20262,
+                    "d": "up"
                 },
                 {
                     "t": "2026-11-22",
@@ -346,7 +375,8 @@
                     "h": 122713.44,
                     "l": 121580.3,
                     "c": 122021.81,
-                    "v": 27439
+                    "v": 27439,
+                    "d": "up"
                 }
             ]
         },
@@ -1347,6 +1377,9 @@
             "source": "SIGLENS bars + indicators",
             "symbol": "ZETAUSD",
             "resolvedName": "Zeta Coin USD",
+            "instrument": {
+                "kind": "crypto"
+            },
             "timeframe": "1Day",
             "currency": "USD",
             "trend": "uptrend",
@@ -1444,7 +1477,11 @@
                         "fromLowClosePct": 29.6015
                     }
                 },
-                "volumeVsAvg20": 0.90888,
+                "volumeVsAvg20": null,
+                "volumeVsAvg20Completed": {
+                    "ratio": 0.655588,
+                    "barAt": "2026-11-21"
+                },
                 "atrPct": 1.53617,
                 "priceVsMa": {
                     "ma50Pct": 10.2971,
@@ -1458,7 +1495,17 @@
                     "ema21Pct": 1.98993,
                     "ema60Pct": 9.00604
                 },
+                "maPosition": {
+                    "above": ["MA20", "MA50", "MA60", "MA120", "MA200"],
+                    "below": ["MA5"],
+                    "at": []
+                },
                 "maStack": "bullish",
+                "maAlignment": {
+                    "order": ["MA5", "MA20", "MA60"],
+                    "alignment": "bullish",
+                    "stage": 1
+                },
                 "maCross50_200": [],
                 "closeStreak": {
                     "direction": "down",
@@ -1592,6 +1639,9 @@
                     }
                 }
             },
+            "notes": [
+                "The last bar in this result is still filling, so its volume is partial: never read it as low or as failing to confirm a move. Use derived.volumeVsAvg20Completed; a null there means it cannot be computed."
+            ],
             "barsReturned": 10,
             "barsTrimmed": 0,
             "bars": [
@@ -1601,7 +1651,8 @@
                     "h": 122517.97,
                     "l": 121292.67,
                     "c": 121975.51,
-                    "v": 31893
+                    "v": 31893,
+                    "d": "down"
                 },
                 {
                     "t": "2026-11-14",
@@ -1609,7 +1660,8 @@
                     "h": 123265.81,
                     "l": 121176.75,
                     "c": 122422.7,
-                    "v": 23393
+                    "v": 23393,
+                    "d": "up"
                 },
                 {
                     "t": "2026-11-15",
@@ -1617,7 +1669,8 @@
                     "h": 123603.18,
                     "l": 121918.05,
                     "c": 122122.99,
-                    "v": 22808
+                    "v": 22808,
+                    "d": "down"
                 },
                 {
                     "t": "2026-11-16",
@@ -1625,7 +1678,8 @@
                     "h": 123272.22,
                     "l": 121783.07,
                     "c": 122716.73,
-                    "v": 16225
+                    "v": 16225,
+                    "d": "up"
                 },
                 {
                     "t": "2026-11-17",
@@ -1633,7 +1687,8 @@
                     "h": 123613.03,
                     "l": 120670.16,
                     "c": 121053.06,
-                    "v": 18810
+                    "v": 18810,
+                    "d": "down"
                 },
                 {
                     "t": "2026-11-18",
@@ -1641,7 +1696,8 @@
                     "h": 123735.06,
                     "l": 120801.91,
                     "c": 122989.34,
-                    "v": 26327
+                    "v": 26327,
+                    "d": "up"
                 },
                 {
                     "t": "2026-11-19",
@@ -1649,7 +1705,8 @@
                     "h": 124021.37,
                     "l": 121251.71,
                     "c": 121720.87,
-                    "v": 17567
+                    "v": 17567,
+                    "d": "down"
                 },
                 {
                     "t": "2026-11-20",
@@ -1657,7 +1714,8 @@
                     "h": 122843.79,
                     "l": 121688.4,
                     "c": 122174.35,
-                    "v": 24876
+                    "v": 24876,
+                    "d": "up"
                 },
                 {
                     "t": "2026-11-21",
@@ -1665,7 +1723,8 @@
                     "h": 122569.16,
                     "l": 121127.25,
                     "c": 122029.27,
-                    "v": 20262
+                    "v": 20262,
+                    "d": "up"
                 },
                 {
                     "t": "2026-11-22",
@@ -1673,7 +1732,8 @@
                     "h": 122713.44,
                     "l": 121580.3,
                     "c": 122021.81,
-                    "v": 27439
+                    "v": 27439,
+                    "d": "up"
                 }
             ]
         },

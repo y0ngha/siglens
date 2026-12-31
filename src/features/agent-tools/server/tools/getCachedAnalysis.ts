@@ -49,6 +49,7 @@ import {
     loadAnalysisChartBlock,
     peekChartDrawings,
 } from '@/features/agent-tools/server/chartBlock';
+import { ANALYSIS_RESULT_NOTES } from '@/features/agent-tools/spec/resultNotes';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { quoteWithTimeout } from '@/shared/api/market/quoteTimeout';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
@@ -321,17 +322,32 @@ async function priceNowFor(
 const isValidLevel = (l: KeyLevel): boolean =>
     Number.isFinite(l.price) && l.price > 0;
 
-/** Support levels the price has fallen through / resistance levels it has broken above, since the analysis was generated. */
+/**
+ * Support levels the price has fallen through / resistance levels it has broken above, since the analysis was generated.
+ * A level already on the wrong side of `analysisPrice` (a "support" listed above it) was never crossed, so it is not
+ * broken. With `analysisPrice` unknown the current price alone decides.
+ */
 function levelsBrokenFrom(
     keyLevels: KeyLevels | null | undefined,
-    priceNow: number
+    priceNow: number,
+    analysisPrice: number | null
 ): Array<{ kind: 'support' | 'resistance'; price: number }> {
     if (!keyLevels) return [];
     const brokenSupport = (keyLevels.support ?? [])
-        .filter(l => isValidLevel(l) && priceNow < l.price)
+        .filter(
+            l =>
+                isValidLevel(l) &&
+                priceNow < l.price &&
+                (analysisPrice === null || analysisPrice >= l.price)
+        )
         .map(l => ({ kind: 'support' as const, price: l.price }));
     const brokenResistance = (keyLevels.resistance ?? [])
-        .filter(l => isValidLevel(l) && priceNow > l.price)
+        .filter(
+            l =>
+                isValidLevel(l) &&
+                priceNow > l.price &&
+                (analysisPrice === null || analysisPrice <= l.price)
+        )
         .map(l => ({ kind: 'resistance' as const, price: l.price }));
     return [...brokenSupport, ...brokenResistance];
 }
@@ -396,7 +412,7 @@ function sinceAnalysisFrom(
         analysisPrice,
         priceNow,
         movePct: pctVs(priceNow, analysisPrice),
-        levelsBroken: levelsBrokenFrom(a.keyLevels, priceNow),
+        levelsBroken: levelsBrokenFrom(a.keyLevels, priceNow, analysisPrice),
         ...(levelLadder === null ? {} : { levelLadder }),
         planNow: planCheck
             ? {
@@ -450,6 +466,45 @@ export function withLevelLadder<
                 ? withoutLadder
                 : { ...withoutLadder, levelLadder: ladder },
     };
+}
+
+/** 이미 지난 레벨이 있으면 그 레벨을 앞으로의 기준으로 말하지 않게 하는 notes. 없으면 키를 싣지 않는다. */
+const sinceAnalysisFields = (
+    sinceAnalysis: SinceAnalysis | undefined
+): { sinceAnalysis?: SinceAnalysis; notes?: string[] } =>
+    sinceAnalysis === undefined
+        ? {}
+        : {
+              sinceAnalysis,
+              ...(sinceAnalysis.levelsBroken.length > 0 && {
+                  notes: [ANALYSIS_RESULT_NOTES.levelsBroken],
+              }),
+          };
+
+/**
+ * 방금 끝난 기술 분석의 `sinceAnalysis`와 notes. `run_fresh_analysis`가 쓴다: 새 분석도 만드는 동안 가격이 움직이고(장중), 캐시
+ * 적중이면 몇 시간 전 분석이다. 캐시 분석과 같은 함수로 계산하므로 같은 분석에 두 도구가 다른 값을 내지 않는다. 현재가를 모르면 빈
+ * 객체이고, 던지지 않는다.
+ */
+export async function loadSinceAnalysisFields(
+    analysis: AnalysisResponse | FilteredAnalysisResponse,
+    symbol: string,
+    timeframe: Timeframe,
+    fmpSymbol: string | undefined
+): Promise<ReturnType<typeof sinceAnalysisFields>> {
+    const [{ dailySeries }, priceNow] = await Promise.all([
+        staleAndDailySeries(
+            'technical',
+            timeframe,
+            analysis.analyzedAt ? new Date(analysis.analyzedAt) : new Date(),
+            symbol,
+            fmpSymbol
+        ),
+        priceNowFor(symbol, fmpSymbol),
+    ]);
+    return sinceAnalysisFields(
+        sinceAnalysisFrom(analysis, priceNow, dailySeries)
+    );
 }
 
 type CallerCtx = Parameters<ToolExecutor>[1];
@@ -803,7 +858,7 @@ async function peekTechnicalResult(
             personalized: positionBucket !== undefined,
             ...(memberCaller ? { reasoning } : {}),
             analysis: projectTechnicalAnalysis(a, timeframe),
-            ...(sinceAnalysis ? { sinceAnalysis } : {}),
+            ...sinceAnalysisFields(sinceAnalysis),
             ...(sinceEarlier ? { sinceEarlier } : {}),
         });
         return {

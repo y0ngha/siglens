@@ -142,7 +142,18 @@
                     }
                 }
             },
-            "missing": []
+            "missing": [],
+            "ranking": {
+                "byChangePct1d": [
+                    "QUBT",
+                    "IONQ",
+                    "ARQQ",
+                    "LAES",
+                    "QBTS",
+                    "RGTI"
+                ],
+                "unranked": []
+            }
         },
         "charts": [],
         "refreshedSymbols": []
@@ -282,7 +293,18 @@
                     }
                 }
             },
-            "missing": []
+            "missing": [],
+            "ranking": {
+                "byChangePct1d": [
+                    "QUBT",
+                    "IONQ",
+                    "ARQQ",
+                    "LAES",
+                    "QBTS",
+                    "RGTI"
+                ],
+                "unranked": []
+            }
         },
         "charts": [],
         "refreshedSymbols": []

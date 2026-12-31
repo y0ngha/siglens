@@ -28,6 +28,7 @@ vi.mock('@/shared/db/client', () => ({
 
 import { calculateIndicators, type Bar } from '@y0ngha/siglens-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AGGREGATE_RESULT_MAX_CHARS } from '@/features/agent-tools/lib/truncate';
 import { scanSymbolsTool } from '@/features/agent-tools/server/tools/scanSymbols';
 import { CRYPTO_TRACKED_SYMBOLS } from '@/shared/config/dashboard-tickers-crypto';
 import { POPULAR_TICKERS } from '@/shared/config/popular-tickers';
@@ -184,6 +185,100 @@ describe('scan_symbols — 직접 지정', () => {
             'BBB',
             'CCC',
         ]);
+    });
+
+    it('순위의 양 끝과 값이 없는 종목을 싣고, 읽은 종목이 하나면 싣지 않는다', async () => {
+        const one = series(0, 1).bars.slice(-1);
+        serveSeries({
+            AAA: series(1, 1),
+            BBB: series(5, 1),
+            CCC: series(-3, 1),
+            NEW: { bars: one, indicators: calculateIndicators(one) },
+        });
+        const args = { universe: 'custom', timeframe: '1Day' };
+        expect(
+            await run({ ...args, symbols: ['AAA', 'NEW', 'BBB', 'CCC'] })
+        ).toMatchObject({
+            ranking: {
+                byChangePct: {
+                    highest: ['BBB', 'AAA', 'CCC'],
+                    lowest: ['CCC', 'AAA', 'BBB'],
+                },
+                unranked: ['NEW'],
+            },
+        });
+        expect(await run({ ...args, symbols: ['AAA'] })).not.toHaveProperty(
+            'ranking'
+        );
+    });
+
+    it('차는 중인 봉의 거래량은 세지 않는다. 지연 시세는 마감 뒤에도 지연만큼 그렇다', async () => {
+        asset.info.mockResolvedValue({
+            symbol: '900110.KS',
+            name: 'Hanbit',
+            exchange: 'KRX',
+            exchangeFullName: 'KRX',
+            marketProfile: 'kr-equity',
+        });
+        const last = Date.parse('2026-12-30T00:00:00Z') / 1000;
+        const bars = series(0, 1).bars.map((bar, i) => ({
+            ...bar,
+            time: last - (79 - i) * DAY,
+            volume: { 78: 250, 79: 3 }[i] ?? 100,
+        }));
+        serveSeries({
+            '900110.KS': { bars, indicators: calculateIndicators(bars) },
+        });
+        vi.useFakeTimers({ toFake: ['Date'] });
+        try {
+            const ratioAt = async (now: string) => {
+                vi.setSystemTime(new Date(now));
+                const [line = ''] = linesOf(
+                    await run({
+                        universe: 'custom',
+                        symbols: ['900110.KS'],
+                        timeframe: '1Day',
+                    })
+                );
+                return /vol (\S+)/.exec(line)?.[1];
+            };
+            // 15:30 KST(06:30Z) 마감 + 20분 지연.
+            expect(await ratioAt('2026-12-30T03:00:00Z')).toBe('2.5x');
+            expect(await ratioAt('2026-12-30T06:49:00Z')).toBe('2.5x');
+            expect(await ratioAt('2026-12-30T06:50:00Z')).toBe('0.03x');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('크기: 긴 이름의 관심종목 50개도 상한 안에 든다', async () => {
+        const symbols = Array.from({ length: 50 }, (_, i) => `LONG${i + 10}.B`);
+        watchlist.findByUser.mockResolvedValue(
+            symbols.map((symbol, i) => ({
+                symbol,
+                createdAt: new Date(Date.UTC(2026, 0, 1, 0, i)),
+            }))
+        );
+        asset.info.mockImplementation(async (symbol: string) => ({
+            symbol,
+            name: 'A Very Long Company Name Holdings Incorporated',
+            exchange: 'NASDAQ',
+            exchangeFullName: 'NASDAQ',
+        }));
+        // 모두 같은 값이면 순위 필드가 가장 길다.
+        serveSeries(
+            Object.fromEntries(
+                symbols.map(symbol => [symbol, series(-11.11, 1.23)])
+            )
+        );
+        const out = await run({ universe: 'watchlist', timeframe: '1Day' });
+        expect(linesOf(out)).toHaveLength(50);
+        expect(out).toMatchObject({
+            ranking: { tiedMore: { highest: 44, lowest: 44 } },
+        });
+        expect(JSON.stringify(out).length).toBeLessThan(
+            AGGREGATE_RESULT_MAX_CHARS
+        );
     });
 
     it('sortBy를 생략하면 변화율 순이고, volume_ratio는 거래량 배수 순이다', async () => {

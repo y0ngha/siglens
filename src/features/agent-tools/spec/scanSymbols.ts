@@ -12,7 +12,7 @@ import {
     SCAN_WATCHLIST_MAX,
 } from '@/features/agent-tools/lib/scanUniverse';
 import { CRYPTO_TRACKED_APPROX_COUNT } from '@/shared/config/dashboard-tickers-crypto';
-import { TIMEFRAME_ENUM } from './toolSchema';
+import { RANKING_TIE_RULE, TIMEFRAME_ENUM } from './toolSchema';
 
 /** 도구 이름 — 실행기 등록·공개 API 제외 목록·라우팅 줄이 같은 값을 쓴다. */
 export const SCAN_SYMBOLS_TOOL = 'scan_symbols';
@@ -29,7 +29,7 @@ const SCANS_PER_TURN = 2;
  */
 export const SCAN_SYMBOLS_SPEC: AgentToolDefinition = {
     name: SCAN_SYMBOLS_TOOL,
-    description: `Scan a whole group of symbols in one call: one line per symbol with trend, RSI(14), bullish and bearish signal counts, volume multiple versus the prior 20-bar average and change versus the previous bar, ordered by \`sortBy\`. \`universe\`: crypto_tracked (SIGLENS's tracked major and popular coins: a fixed curated list, not a live market-cap ranking, about ${CRYPTO_TRACKED_APPROX_COUNT} coins), popular (popular US stocks and ETFs on SIGLENS), watchlist (the signed-in user's own watchlist, newest saved first, up to ${SCAN_WATCHLIST_MAX}; a guest gets available:false with reason login_required: say a watchlist scan needs logging in and offer a custom list), custom (the \`symbols\` the user listed, up to ${SCAN_CUSTOM_MAX}; extra entries are not read). Result: \`header\` (the ranking basis and how many symbols were read), \`columns\`, \`lines\` (already ordered; quote them as given, never recompute), \`errors\` (symbol:reason for symbols that could not be read: say so in one clause, never guess their values), \`notes\` (follow them). The lines are the whole scanned set: for a condition (RSI below 30, a volume surge, more bullish than bearish signals) read it off the lines yourself and name the basis you used; \`sortBy\` only orders them. Use it for more than 3 symbols at once, not for one to three named symbols. At most ${SCANS_PER_TURN} per turn.`,
+    description: `Scan a whole group of symbols in one call: one line per symbol with trend, RSI(14), bullish and bearish signal counts, volume multiple versus the prior 20-bar average and change versus the previous bar, ordered by \`sortBy\`. \`universe\`: crypto_tracked (SIGLENS's tracked major and popular coins: a fixed curated list, not a live market-cap ranking, about ${CRYPTO_TRACKED_APPROX_COUNT} coins), popular (popular US stocks and ETFs on SIGLENS), watchlist (the signed-in user's own watchlist, newest saved first, up to ${SCAN_WATCHLIST_MAX}; a guest gets available:false with reason login_required: say a watchlist scan needs logging in and offer a custom list), custom (the \`symbols\` the user listed, up to ${SCAN_CUSTOM_MAX}; extra entries are not read). Result: \`header\` (the ranking basis and how many symbols were read), \`columns\`, \`lines\` (already ordered; quote them as given, never recompute), \`ranking\` (the highest and lowest few on that basis; unranked: no value; tiedMore: how many more share the last listed value), \`errors\` (symbol:reason for symbols that could not be read: say so in one clause, never guess their values), \`notes\` (follow them). The lines are the whole scanned set: for a condition (RSI below 30, a volume surge, more bullish than bearish signals) read it off the lines yourself and name the basis you used; \`sortBy\` only orders them. ${RANKING_TIE_RULE} Use it for more than 3 symbols at once, not for one to three named symbols. At most ${SCANS_PER_TURN} per turn.`,
     costClass: 'cached',
     inputSchema: {
         type: 'object',

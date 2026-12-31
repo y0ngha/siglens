@@ -23,6 +23,7 @@ import {
     type VisualBuildEnv,
     type VisualOutcome,
 } from '@/features/agent-tools/lib/visualBlocks/types';
+import { COMPARE_CHART_NOTES } from '@/features/agent-tools/spec/resultNotes';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
 import { MS_PER_SECOND } from '@/shared/config/time';
@@ -140,25 +141,29 @@ export async function buildCompareBlock(
     };
     const dateOf = (seconds: number): string =>
         toUtcIsoDate(new Date(seconds * MS_PER_SECOND));
+    const rows = series.flatMap(s => {
+        const first = s.points.at(0);
+        const last = s.points.at(-1);
+        return first === undefined || last === undefined
+            ? []
+            : [
+                  {
+                      symbol: s.symbol,
+                      from: dateOf(first[0]),
+                      to: dateOf(last[0]),
+                      returnPct: last[1],
+                  },
+              ];
+    });
+    const sameStart = new Set(rows.map(({ from }) => from)).size === 1;
     return {
         block,
         summary: {
             period,
             note: 'returnPct is the % change of the close from the base session: the last session on or before the period start (the last session date minus the period; the first session when the history starts later). from is that base date.',
-            series: series.flatMap(s => {
-                const first = s.points.at(0);
-                const last = s.points.at(-1);
-                return first === undefined || last === undefined
-                    ? []
-                    : [
-                          {
-                              symbol: s.symbol,
-                              from: dateOf(first[0]),
-                              to: dateOf(last[0]),
-                              returnPct: last[1],
-                          },
-                      ];
-            }),
+            sameStart,
+            ...(!sameStart && { notes: [COMPARE_CHART_NOTES.differentStarts] }),
+            series: rows,
             missing: symbols.filter(
                 symbol => !series.some(s => s.symbol === symbol)
             ),

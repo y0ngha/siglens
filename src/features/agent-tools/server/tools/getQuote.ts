@@ -16,6 +16,7 @@ import {
     resolveAssetInfoOrNull,
     resolvedInstrumentFields,
 } from '@/entities/ticker/server/resolveAssetInfo';
+import { rankingBy } from '@/features/agent-tools/lib/ranking';
 import type { ToolExecutor } from '@/features/agent-tools/model';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
@@ -166,9 +167,17 @@ export const getQuoteTool: ToolExecutor = async (args, _ctx, runtime) => {
             quoteFor(symbol, allowYahoo).catch(() => ({ symbol, found: false }))
         )
     );
+    const ranking = rankingBy(
+        'byChangePct',
+        quotes.map(quote => ({
+            name: quote.symbol,
+            value: 'price' in quote ? quote.changesPercentage : null,
+        }))
+    );
     return {
         asOf: new Date().toISOString(),
         source: 'market data provider (60s in-session cache)',
+        ...(ranking !== null && { ranking }),
         quotes,
     };
 };

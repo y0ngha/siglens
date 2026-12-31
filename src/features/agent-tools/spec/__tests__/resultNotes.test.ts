@@ -236,6 +236,7 @@ describe('result notes are model-facing statements about one result', () => {
         ['closeStreakUnavailable', 'closeStreak'],
         ['maCrossShortHistory', 'maCross50_200'],
         ['fearGreedUnavailable', 'fearGreed'],
+        ['partialVolume', 'volumeVsAvg20Completed'],
     ] as const;
     const FUNDAMENTALS_FIELDS = [
         ['earningsSessionUnknown', 'earningsSession'],

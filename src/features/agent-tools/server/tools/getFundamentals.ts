@@ -43,6 +43,7 @@ import { resolveAssetInfoOrNull } from '@/entities/ticker/server/resolveAssetInf
 import {
     BALANCE_SHEET_FETCH_COUNT,
     latestBalanceSheet,
+    netCashView,
     type BalanceSheetView,
 } from '@/features/agent-tools/lib/balanceSheetView';
 import {
@@ -52,6 +53,7 @@ import {
     type EarningsReactionView,
     type SecQuarterView,
 } from '@/features/agent-tools/lib/earningsHistory';
+import { earningsWhen } from '@/features/agent-tools/lib/earningsWhen';
 import type { ToolExecutor } from '@/features/agent-tools/model';
 import {
     buildDividends,
@@ -705,15 +707,23 @@ export const getFundamentalsTool: ToolExecutor = async (args, _ctx, rt) => {
           consensus.strongSell
         : null;
     const consensusAnalysts = consensusSource === 'yahoo' ? gradeTotal : null;
+    // `asOf`, `daysToEarnings` and `earningsWhen` all read this one instant, so they cannot name different days.
+    const now = new Date();
+    const today = zonedDate(now, earningsTimeZone);
     // Yahoo's earnings hint (US only) reconciled with the DB/FMP row (`resolveNextEarnings`): a confirmed
     // Yahoo date beats FMP's projection, two unconfirmed dates that differ surface as `earningsDateAlt`.
     const resolvedEarnings = resolveNextEarnings({
         scheduledDate: earnings?.earningsDate ?? null,
         scheduledConfirmed: earnings?.dateConfirmed ?? null,
         hint: views?.earnings ?? null,
-        today: zonedDate(new Date(), earningsTimeZone),
+        today,
     });
     const nextEarningsDate = resolvedEarnings.date;
+    const daysToEarnings = daysUntil(nextEarningsDate, now, earningsTimeZone);
+    const balanceSheet = latestBalanceSheet(
+        settledOrNull(balanceSheetR) ?? [],
+        currency
+    );
 
     // Provider ratios arrive as raw floats (P/E 27.622012578616346); trim them
     // to significant digits like every other number the agent quotes.
@@ -735,7 +745,7 @@ export const getFundamentalsTool: ToolExecutor = async (args, _ctx, rt) => {
          * 상한이 무엇을 덮고 무엇을 안 덮는지는 `cachedSectionsMaxAgeHours`의
          * 이름과 그 옆 주석이 말한다.
          */
-        asOf: new Date().toISOString(),
+        asOf: now.toISOString(),
         asOfIsFetchTime: true as const,
         // 이 상한이 덮는 것은 **캐시된 펀더멘털 섹션**뿐이다(profile·valuation·
         // growth·health·analyst). 같은 봉투의 `price`는 별개의 창을 쓴다 —
@@ -834,10 +844,9 @@ export const getFundamentalsTool: ToolExecutor = async (args, _ctx, rt) => {
         // S&P 500 / Nasdaq-100 / Dow membership; `null` for KR or when the lists are unavailable.
         indexMemberships: settledOrNull(membershipsR),
         // Latest quarterly balance sheet (cash, debt, net debt); `null` when no row could be read.
-        balanceSheet: latestBalanceSheet(
-            settledOrNull(balanceSheetR) ?? [],
-            currency
-        ),
+        balanceSheet,
+        // The sign of `balanceSheet.netDebt` in words; `null` when that figure is unknown.
+        netCash: netCashView(balanceSheet),
         health: {
             altmanZScore: scores?.altmanZScore ?? null,
             piotroskiScore: scores?.piotroskiScore ?? null,
@@ -888,11 +897,14 @@ export const getFundamentalsTool: ToolExecutor = async (args, _ctx, rt) => {
             ...(resolvedEarnings.alt !== null && {
                 earningsDateAlt: resolvedEarnings.alt,
             }),
-            daysToEarnings: daysUntil(
-                nextEarningsDate,
-                new Date(),
-                earningsTimeZone
-            ),
+            daysToEarnings,
+            earningsWhen: earningsWhen({
+                date: nextEarningsDate,
+                days: daysToEarnings,
+                from: today,
+                session: earnings === null ? null : resolvedEarnings.session,
+                spec: session,
+            }),
         },
     });
     const notes = fundamentalsResultNotes(result, isKr);

@@ -94,6 +94,12 @@ describe('getThemeSnapshotTool', () => {
             theme: { id: 'quantum', nameKo: '양자컴퓨팅' },
             missing: [],
         });
+        expect(result).toMatchObject({
+            ranking: {
+                byChangePct1d: result.members.map(m => m.symbol),
+                unranked: [],
+            },
+        });
         expect(result.members[0]).toMatchObject({
             symbol: 'IONQ',
             name: '아이온큐',
@@ -125,6 +131,9 @@ describe('getThemeSnapshotTool', () => {
         const partial = okSnapshot(await run({ theme: 'quantum' }));
         expect(partial.members.map(m => m.symbol)).toEqual(['IONQ']);
         expect(partial.missing).toHaveLength(5);
+        expect(partial).toMatchObject({
+            ranking: { byChangePct1d: ['IONQ'], unranked: partial.missing },
+        });
         provider.getBars.mockRejectedValue(new Error('fmp down'));
         expect(await run({ theme: 'quantum' })).toEqual({
             theme: 'quantum',
@@ -180,7 +189,16 @@ describe('loadThemeSnapshot', () => {
         if (quantum === undefined) throw new Error('quantum theme missing');
         const direct = okSnapshot(await loadThemeSnapshot(quantum));
         const viaTool = okSnapshot(await run({ theme: 'quantum' }));
-        expect({ ...direct, asOf: '' }).toEqual({ ...viaTool, asOf: '' });
+        // 순위는 도구 결과에만 붙는다.
+        expect(viaTool).toEqual({
+            ...direct,
+            asOf: viaTool.asOf,
+            ranking: {
+                byChangePct1d: quantum.symbols,
+                tied: [quantum.symbols],
+                unranked: [],
+            },
+        });
     });
 
     it('종목을 하나도 못 읽으면 provider_failed', async () => {

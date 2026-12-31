@@ -1,5 +1,10 @@
-import { calculateIndicators, type Bar } from '@y0ngha/siglens-core';
+import {
+    calculateIndicators,
+    US_EQUITY_SESSION,
+    type Bar,
+} from '@y0ngha/siglens-core';
 import { describe, expect, it } from 'vitest';
+import type { BarClock } from '@/features/agent-tools/lib/barRelations';
 import {
     computeScanMetrics,
     formatScanLine,
@@ -7,7 +12,7 @@ import {
     SCAN_COLUMNS_NOTE,
     SCAN_SORT_BASIS,
     SCAN_SORT_KEYS,
-    volumeRatio,
+    scanRanking,
     type ScanRow,
 } from '@/features/agent-tools/lib/scanRows';
 
@@ -36,53 +41,53 @@ const row = (over: Partial<ScanRow> & { symbol: string }): ScanRow => ({
     ...over,
 });
 
-describe('volumeRatio', () => {
-    // 20개 봉이 거래량 100, 마지막 봉이 250이면 250/100 = 2.5.
-    const volumes = [...Array.from({ length: 20 }, () => 100), 250];
-    const bars = barsOf(
-        volumes.map(() => 10),
-        volumes
-    );
+/** 마지막 봉까지 모두 끝난 뒤의 시계. */
+const closedClock = (bars: readonly Bar[]): BarClock => ({
+    session: US_EQUITY_SESSION,
+    now: new Date(((bars.at(-1)?.time ?? 0) + 2 * DAY) * 1000),
+});
+/** 마지막 봉이 아직 차는 중인 시계(그 봉의 시각). */
+const formingClock = (bars: readonly Bar[]): BarClock => ({
+    session: US_EQUITY_SESSION,
+    now: new Date((bars.at(-1)?.time ?? 0) * 1000),
+});
+
+describe('computeScanMetrics — 거래량 배수', () => {
+    const ratioOf = (
+        volumes: readonly number[],
+        clockOf: (bars: readonly Bar[]) => BarClock
+    ) => {
+        const bars = barsOf(
+            volumes.map(() => 10),
+            volumes
+        );
+        return computeScanMetrics(
+            bars,
+            calculateIndicators(bars),
+            '1Day',
+            clockOf(bars)
+        ).volumeRatio;
+    };
+    const twenty = Array.from({ length: 20 }, () => 100);
 
     it('마지막 봉의 거래량 ÷ 그 앞 20개 봉의 평균', () => {
-        expect(volumeRatio(bars, false)).toBe(2.5);
+        expect(ratioOf([...twenty, 250], closedClock)).toBe(2.5);
     });
 
-    it('마지막 봉이 진행 중이면 직전 완결 봉을 기준으로 물린다(덜 쌓인 거래량으로 배수를 깎지 않는다)', () => {
-        const forming = barsOf(
-            [...volumes, 5].map(() => 10),
-            [...volumes, 5]
-        );
-        expect(volumeRatio(forming, true)).toBe(2.5);
-        expect(volumeRatio(forming, false)).toBe(0.05);
+    it('마지막 봉이 차는 중이면 마지막으로 끝난 봉의 배수다(덜 쌓인 거래량으로 배수를 깎지 않는다)', () => {
+        expect(ratioOf([...twenty, 250, 5], formingClock)).toBe(2.5);
+        // 끝난 뒤에는 그 봉의 배수: 5 ÷ ((19 × 100 + 250) / 20)
+        expect(ratioOf([...twenty, 250, 5], closedClock)).toBe(0.05);
     });
 
     it('앞 봉이 20개에 못 미치거나 평균이 0이면 null', () => {
-        expect(volumeRatio(bars.slice(-20), false)).toBeNull();
-        expect(volumeRatio(barsOf([1, 1], [0, 5]), false)).toBeNull();
-        expect(
-            volumeRatio(
-                barsOf(
-                    volumes.map(() => 10),
-                    volumes.map(() => 0)
-                ),
-                false
-            )
-        ).toBeNull();
-        expect(volumeRatio([], false)).toBeNull();
+        expect(ratioOf(twenty, closedClock)).toBeNull();
+        expect(ratioOf([...twenty.map(() => 0), 250], closedClock)).toBeNull();
+        expect(ratioOf([], closedClock)).toBeNull();
     });
 
     it('소수 둘째 자리까지 반올림한다', () => {
-        const odd = [...Array.from({ length: 20 }, () => 3), 10];
-        expect(
-            volumeRatio(
-                barsOf(
-                    odd.map(() => 1),
-                    odd
-                ),
-                false
-            )
-        ).toBe(3.33);
+        expect(ratioOf([...twenty.map(() => 3), 10], closedClock)).toBe(3.33);
     });
 });
 
@@ -94,7 +99,12 @@ describe('computeScanMetrics', () => {
     const indicators = calculateIndicators(bars);
 
     it('추세·RSI·거래량 배수·변화율을 core 함수와 같은 봉에서 읽는다', () => {
-        const metrics = computeScanMetrics(bars, indicators, '1Day', false);
+        const metrics = computeScanMetrics(
+            bars,
+            indicators,
+            '1Day',
+            closedClock(bars)
+        );
         expect(metrics.trend).toBe('uptrend');
         // 계속 오르기만 한 시리즈의 RSI는 100에 가깝다. 값 자체는 core 계산이고, 여기서는 소수 한 자리 반올림만 본다.
         expect(metrics.rsi).toBeGreaterThan(90);
@@ -107,7 +117,12 @@ describe('computeScanMetrics', () => {
     });
 
     it('진행 중인 마지막 봉은 거래량 기준에서만 물리고 변화율은 마지막 두 봉 그대로다', () => {
-        const metrics = computeScanMetrics(bars, indicators, '1Day', true);
+        const metrics = computeScanMetrics(
+            bars,
+            indicators,
+            '1Day',
+            formingClock(bars)
+        );
         expect(metrics.volumeRatio).toBe(1);
         expect(metrics.changePct).toBe(0.36);
     });
@@ -118,7 +133,7 @@ describe('computeScanMetrics', () => {
             one,
             calculateIndicators(one),
             '1Day',
-            false
+            closedClock(one)
         );
         expect(metrics.changePct).toBeNull();
         expect(metrics.volumeRatio).toBeNull();
@@ -138,8 +153,18 @@ describe('computeScanMetrics — 봉 주기', () => {
     const indicators = calculateIndicators(bars);
 
     it('분봉은 지지·저항 근접을 ATR 기준으로 보고, 일봉은 2% 기준으로 본다', () => {
-        const daily = computeScanMetrics(bars, indicators, '1Day', false);
-        const intraday = computeScanMetrics(bars, indicators, '5Min', false);
+        const daily = computeScanMetrics(
+            bars,
+            indicators,
+            '1Day',
+            closedClock(bars)
+        );
+        const intraday = computeScanMetrics(
+            bars,
+            indicators,
+            '5Min',
+            closedClock(bars)
+        );
         expect(daily.bullishSignals).toBe(intraday.bullishSignals + 1);
         expect(daily.bearishSignals).toBe(intraday.bearishSignals);
     });
@@ -209,6 +234,100 @@ describe('rankScanRows', () => {
     it('순위 기준 문구가 정렬 기준마다 있고 모두 방향을 밝힌다', () => {
         for (const key of SCAN_SORT_KEYS)
             expect(SCAN_SORT_BASIS[key]).toContain('highest first');
+    });
+});
+
+describe('scanRanking', () => {
+    const changes = (values: Record<string, number | null>) =>
+        Object.entries(values).map(([symbol, changePct]) =>
+            row({ symbol, changePct })
+        );
+
+    it('양 끝을 셋씩 싣고 값이 없는 종목은 unranked다', () => {
+        expect(
+            scanRanking(
+                changes({ A: 1, B: 5, C: null, D: -3, E: 2, F: 0, G: 4 }),
+                'change'
+            )
+        ).toEqual({
+            byChangePct: { highest: ['B', 'G', 'E'], lowest: ['D', 'F', 'A'] },
+            unranked: ['C'],
+        });
+    });
+
+    it('모두 같은 값이면 아무도 빠지지 않고 tied로 밝힌다', () => {
+        const all = ['A', 'B', 'C', 'D'];
+        expect(
+            scanRanking(changes({ A: 1, B: 1, C: 1, D: 1 }), 'change')
+        ).toEqual({
+            byChangePct: { highest: all, lowest: all },
+            tied: [all],
+            unranked: [],
+        });
+    });
+
+    it('마지막으로 실은 종목과 같은 값은 이어 싣고, 입력 순서를 지킨다', () => {
+        expect(
+            scanRanking(
+                changes({ A: 9, X: 5, B: 8, Y: 5, Z: 5, L: 1, M: 0, N: -1 }),
+                'change'
+            )
+        ).toEqual({
+            byChangePct: {
+                highest: ['A', 'B', 'X', 'Y', 'Z'],
+                lowest: ['N', 'M', 'L'],
+            },
+            tied: [['X', 'Y', 'Z']],
+            unranked: [],
+        });
+    });
+
+    it('한 끝은 여섯까지만 싣고 같은 값인 나머지는 수로 알린다', () => {
+        const names = Array.from({ length: 9 }, (_, i) => `T${i}`);
+        const tied = Object.fromEntries(names.map(name => [name, 2]));
+        expect(
+            scanRanking(
+                changes({ TOP: 5, ...tied, LOW: 0, NONE: null }),
+                'change'
+            )
+        ).toEqual({
+            byChangePct: {
+                highest: ['TOP', 'T0', 'T1', 'T2', 'T3', 'T4'],
+                lowest: ['LOW', 'T0', 'T1', 'T2', 'T3', 'T4'],
+            },
+            tied: [['T0', 'T1', 'T2', 'T3', 'T4']],
+            tiedMore: { highest: 4, lowest: 4 },
+            unranked: ['NONE'],
+        });
+    });
+
+    it('순위 이름은 정렬 기준을 따르고, 높은 쪽은 줄의 순서와 같다', () => {
+        const rows = [
+            row({ symbol: 'A', rsi: 40, volumeRatio: 9, bullishSignals: 1 }),
+            row({ symbol: 'B', rsi: 70, volumeRatio: 3, bearishSignals: 1 }),
+        ];
+        const names = SCAN_SORT_KEYS.map(key => {
+            const ranking = scanRanking(rows, key) ?? {};
+            const [name = ''] = Object.keys(ranking);
+            expect(ranking).toMatchObject({
+                [name]: {
+                    highest: rankScanRows(rows, key).map(r => r.symbol),
+                },
+            });
+            return name;
+        });
+        expect(names).toEqual([
+            'byRsi',
+            'byVolumeRatio',
+            'byNetSignals',
+            'byChangePct',
+        ]);
+    });
+
+    it('값이 있는 종목이 둘이 안 되면 null이다', () => {
+        expect(scanRanking(changes({ A: 1 }), 'change')).toBeNull();
+        expect(scanRanking(changes({ A: 1, B: null }), 'change')).toBeNull();
+        expect(scanRanking([], 'change')).toBeNull();
     });
 });
 

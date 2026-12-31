@@ -787,7 +787,7 @@ describe('tool registry', () => {
         );
     });
 
-    it('get_bars_indicators만 BARS_RESULT_MAX_CHARS 한도 — 4,000자 초과·7,000자 이내는 온전히, 7,000자 초과는 절단된다', async () => {
+    it('get_bars_indicators만 BARS_RESULT_MAX_CHARS 한도 — 기본 상한을 넘어도 그 안이면 온전히, 넘으면 절단된다', async () => {
         const sized = (n: number) => ({ a: 'x'.repeat(n - '{"a":""}'.length) });
         const exec = createToolExecutor({
             analysisModel: 'deepseek-v4.1-flash',
@@ -796,7 +796,7 @@ describe('tool registry', () => {
             exec('get_bars_indicators', { symbol: 'AAPL' }, makeCtx());
         // Regression guard for `ceilingFor` ignoring the bars ceiling: a
         // result strictly between TOOL_RESULT_MAX_CHARS (4,000) and
-        // BARS_RESULT_MAX_CHARS (7,000) would be collapsed into a
+        // BARS_RESULT_MAX_CHARS would be collapsed into a
         // `{truncated, preview}` blob by the shared 4,000 default.
         const midSize = Math.floor(
             (TOOL_RESULT_MAX_CHARS + BARS_RESULT_MAX_CHARS) / 2

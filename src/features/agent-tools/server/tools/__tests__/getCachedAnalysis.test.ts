@@ -89,6 +89,7 @@ import {
     withLevelLadder,
 } from '@/features/agent-tools/server/tools/getCachedAnalysis';
 import { SINCE_EARLIER_NOTE } from '@/features/agent-tools/server/tools/sinceEarlier';
+import { ANALYSIS_RESULT_NOTES } from '@/features/agent-tools/spec/resultNotes';
 import { QUOTE_LOOKUP_TIMEOUT_MS } from '@/shared/api/market/quoteTimeout';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
 import { MS_PER_DAY, MS_PER_HOUR } from '@/shared/config/time';
@@ -1272,7 +1273,7 @@ describe('getCachedAnalysisTool', () => {
                     keyLevels: {
                         support: [
                             { price: 100, reason: 'r' }, // below priceNow=120 → still support (a `below` rung)
-                            { price: 125, reason: 'r' }, // ABOVE priceNow=120 → broken (fell through); lands in `above` whatever its role
+                            { price: 125, reason: 'r' }, // already above analysisPrice=100 → never crossed, so not broken; lands in `above` whatever its role
                         ],
                         resistance: [
                             { price: 115, reason: 'r' }, // below priceNow=120 → broken (broke above); lands in `below` whatever its role
@@ -1297,6 +1298,7 @@ describe('getCachedAnalysisTool', () => {
                 ctx,
                 rt
             )) as {
+                notes?: string[];
                 sinceAnalysis: {
                     analysisPrice: number | null;
                     priceNow: number;
@@ -1319,14 +1321,11 @@ describe('getCachedAnalysisTool', () => {
             expect(r.sinceAnalysis.analysisPrice).toBe(100);
             expect(r.sinceAnalysis.priceNow).toBe(120);
             expect(r.sinceAnalysis.movePct).toBe(20); // (120-100)/100*100
-            expect(r.sinceAnalysis.levelsBroken).toEqual(
-                expect.arrayContaining([
-                    { kind: 'support', price: 125 },
-                    { kind: 'resistance', price: 115 },
-                ])
-            );
-            expect(r.sinceAnalysis.levelsBroken).toHaveLength(2);
-            // The side comes from the price, never from the role: the broken support (125) is the
+            expect(r.sinceAnalysis.levelsBroken).toEqual([
+                { kind: 'resistance', price: 115 },
+            ]);
+            expect(r.notes).toEqual([ANALYSIS_RESULT_NOTES.levelsBroken]);
+            // The side comes from the price, never from the role: the support listed above the price (125) is the
             // nearest level ABOVE 120, the broken resistance (115) the nearest BELOW; the stop (90) is a rung too.
             expect(r.sinceAnalysis.levelLadder.above.map(l => l.price)).toEqual(
                 [125, 130, 140]
@@ -1402,6 +1401,93 @@ describe('getCachedAnalysisTool', () => {
                 };
             };
             expect(r.sinceAnalysis.planNow?.belowStopLoss).toBe(false);
+        });
+
+        describe('levelsBroken은 분석 뒤에 넘어간 레벨만 센다', () => {
+            const read = async (
+                analysisPrice: number | null,
+                priceNow: number,
+                keyLevels: Record<string, { price: number; reason: string }[]>
+            ) => {
+                getQuote.mockResolvedValue({ price: priceNow });
+                peekAnalysis.mockResolvedValue({
+                    result: {
+                        summary: 's',
+                        trend: 'bullish',
+                        riskLevel: 'low',
+                        keyLevels,
+                        priceTargets: {},
+                        analyzedAt: '2026-09-01T00:00:00.000Z',
+                        ...(analysisPrice === null
+                            ? {}
+                            : {
+                                  actionRecommendation: {
+                                      planCheck: {
+                                          currentPrice: analysisPrice,
+                                      },
+                                  },
+                              }),
+                    },
+                    lockedInfoDepth: [],
+                });
+                const r = (await getCachedAnalysisTool(
+                    { symbol: 'AAPL', tab: 'technical' },
+                    ctx,
+                    rt
+                )) as {
+                    sinceAnalysis: { levelsBroken: unknown[] };
+                    notes?: string[];
+                };
+                return [r.sinceAnalysis.levelsBroken, r.notes];
+            };
+            const support = { support: [{ price: 102, reason: 'r' }] };
+            const resistance = { resistance: [{ price: 98, reason: 'r' }] };
+            const broken = (kind: string, price: number) => [
+                [{ kind, price }],
+                [ANALYSIS_RESULT_NOTES.levelsBroken],
+            ];
+            const none = [[], undefined];
+
+            it.each([
+                ['현재가 위의 지지, 움직임 없음', 100, 100, support, none],
+                ['현재가 아래의 저항, 움직임 없음', 100, 100, resistance, none],
+                ['지지를 내려감', 103, 100, support, broken('support', 102)],
+                [
+                    '저항을 올라감',
+                    97,
+                    100,
+                    resistance,
+                    broken('resistance', 98),
+                ],
+                [
+                    '분석 때 가격이 지지와 같음',
+                    102,
+                    100,
+                    support,
+                    broken('support', 102),
+                ],
+                [
+                    '분석 때 가격이 저항과 같음',
+                    98,
+                    100,
+                    resistance,
+                    broken('resistance', 98),
+                ],
+                [
+                    '분석 가격을 모름',
+                    null,
+                    100,
+                    support,
+                    broken('support', 102),
+                ],
+            ])(
+                '%s',
+                async (_label, analysisPrice, priceNow, levels, expected) => {
+                    expect(await read(analysisPrice, priceNow, levels)).toEqual(
+                        expected
+                    );
+                }
+            );
         });
 
         it('planNow: actionRecommendation이 없으면 null', async () => {
@@ -1504,6 +1590,7 @@ describe('getCachedAnalysisTool', () => {
             );
             expect(r.sinceAnalysis.levelLadder.above).toEqual([]);
             expect(r.sinceAnalysis.levelsBroken).toEqual([]);
+            expect(r).not.toHaveProperty('notes');
         });
 
         it('analysisPrice(planCheck) 없으면 null, movePct도 null', async () => {

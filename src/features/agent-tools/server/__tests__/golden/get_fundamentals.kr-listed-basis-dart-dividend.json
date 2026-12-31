@@ -116,6 +116,12 @@
                 "totalLiabilities": 3118700000000,
                 "totalEquity": 6293600000000
             },
+            "netCash": {
+                "amount": 932800000000,
+                "position": "net cash",
+                "currency": "KRW",
+                "periodEnd": "2026-09-30"
+            },
             "health": {
                 "altmanZScore": 11.284,
                 "piotroskiScore": 7,
@@ -150,7 +156,8 @@
                     "period": "current_quarter"
                 },
                 "nextEarningsDate": null,
-                "daysToEarnings": null
+                "daysToEarnings": null,
+                "earningsWhen": null
             }
         },
         "charts": [],
@@ -265,6 +272,12 @@
                 "totalLiabilities": 3118700000000,
                 "totalEquity": 6293600000000
             },
+            "netCash": {
+                "amount": 932800000000,
+                "position": "net cash",
+                "currency": "KRW",
+                "periodEnd": "2026-09-30"
+            },
             "health": {
                 "altmanZScore": 11.284,
                 "piotroskiScore": 7,
@@ -294,7 +307,8 @@
                     "period": "current_quarter"
                 },
                 "nextEarningsDate": null,
-                "daysToEarnings": null
+                "daysToEarnings": null,
+                "earningsWhen": null
             }
         },
         "charts": [],

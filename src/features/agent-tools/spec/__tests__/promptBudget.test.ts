@@ -251,22 +251,33 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  * - 2026-12-31 (toolset 2026-12-31.6): `get_news` says which rows `matchedCategories` comes from,
  *   paid for with a shorter `digest` clause. Measured: ko guest 66,492 and en guest 66,871
  *   (unchanged); tool specs 87,997 -> 87,996. All budgets are unchanged.
- * - 2026-12-31 (toolset 2026-12-31.8): five new tools: `get_etf_profile`,
+ * - 2027-01-01 (toolset 2026-12-31.7): the results carry computed relations and the descriptions
+ *   name them: bar colour (`d`), `maPosition`, `maAlignment`, `volumeVsAvg20Completed`, `sessions`
+ *   and `instrument` in `get_bars_indicators`; `netCash` and `earningsWhen` in `get_fundamentals`;
+ *   `ranking` in the quote, price-statistics, theme and scan tools; `sameStart` in `show_chart`;
+ *   `sinceAnalysis` on a fresh analysis. The four ranking tools also carry one shared sentence on
+ *   ties. Measured: ko guest 66,492 -> 66,488; tool specs 87,996 ->
+ *   90,358 chars of JSON; longest description, now `get_bars_indicators`, 7,039 -> 7,692. Why raise
+ *   rather than cut: a relation the model is not told to copy is derived again from the numbers, the
+ *   error these fields remove. The clauses they replace (a negative `netDebt`, the partial week's
+ *   volume) are gone and repeated wording was trimmed; the rest of the text is rules. Tool specs
+ *   budget 88,000 -> 90,500, description limit 7,100 -> 7,700.
+ * - 2027-01-01 (toolset 2026-12-31.8): five new tools: `get_etf_profile`,
  *   `get_market_movers`, `get_market_calendar`, `get_intraday_window_stats` and
  *   `calculate`, with one routing row each, one rule line each for the last two and
- *   their names in the guest line. Measured: ko guest 66,492 -> 68,459, en guest
- *   66,871 -> 68,838; tool specs 87,996 -> 97,675 chars of JSON (the five
- *   descriptions are 769 to 1,184 chars, the rest is their argument schemas);
- *   longest description `get_fundamentals` 7,039 (unchanged). Why raise rather than
- *   cut: the user asked for these tools, no existing text covers what they answer
- *   (fund holdings and fees, market movers, dates across companies, part-of-day
- *   volume, exact arithmetic), and dropping other instructions to pay for them would
- *   change how existing questions are answered. System prompt budget 66,500 ->
- *   68,500, tool specs budget 88,000 -> 98,000; the description limit is unchanged.
+ *   their names in the guest line. Measured: ko guest 66,488 -> 68,455, en guest
+ *   68,834; tool specs 90,358 -> 100,147 chars of JSON (the five descriptions are
+ *   769 to 1,189 chars, the rest is their argument schemas); longest description
+ *   `get_bars_indicators` 7,692 (unchanged). Why raise rather than cut: the user
+ *   asked for these tools, no existing text covers what they answer (fund holdings
+ *   and fees, market movers, dates across companies, part-of-day volume, exact
+ *   arithmetic), and dropping other instructions to pay for them would change how
+ *   existing questions are answered. System prompt budget 66,500 -> 68,500, tool
+ *   specs budget 90,500 -> 100,500; the description limit is unchanged.
  */
 const SYSTEM_PROMPT_CHAR_BUDGET = 68_500;
-const TOOL_SPECS_JSON_CHAR_BUDGET = 98_000;
-const TOOL_DESCRIPTION_MAX_CHARS = 7_100;
+const TOOL_SPECS_JSON_CHAR_BUDGET = 100_500;
+const TOOL_DESCRIPTION_MAX_CHARS = 7_700;
 const FLOOR_SLACK = 2_000;
 
 const guestPrompt = (
