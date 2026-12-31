@@ -27,6 +27,7 @@ import {
 import {
     isMemberCaller,
     loadPublicAnalysis,
+    loadSinceAnalysisFields,
 } from '@/features/agent-tools/server/tools/getCachedAnalysis';
 import {
     loadSinceEarlier,
@@ -263,7 +264,11 @@ export function unwrap(
     timeframe: Timeframe | undefined,
     outcome: Outcome,
     /** technical 일봉 결과에만 — 이 대화의 이전 분석과의 차이(`sinceEarlier`). fit **전에** envelope에 합친다. */
-    sinceEarlier?: SinceEarlier
+    sinceEarlier?: SinceEarlier,
+    /** technical 결과에만 — 현재가와의 비교(`sinceAnalysis`)와 그 notes. `sinceEarlier`처럼 fit 전에 합친다. */
+    sinceAnalysisFields: Awaited<
+        ReturnType<typeof loadSinceAnalysisFields>
+    > = {}
 ): unknown {
     if (finishedResult(outcome) !== undefined) {
         const cached = outcome.status === 'cached';
@@ -295,6 +300,7 @@ export function unwrap(
             // loose `unknown` return type.
             return fitTechnicalAnalysis({
                 ...(envelope as { analysis: typeof projected }),
+                ...sinceAnalysisFields,
                 ...(sinceEarlier ? { sinceEarlier } : {}),
             });
         }
@@ -537,20 +543,33 @@ const runFreshAnalysisOnce: ToolExecutor = async (args, ctx, runtime) => {
                     );
                 // 이 대화의 이전 턴에 본 같은 종목 분석과의 차이 — 새 분석이 아니라 캐시 적중이어도
                 // 생성 시각이 더 늦으면 싣는다.
-                const sinceEarlier =
-                    analysis === undefined
-                        ? undefined
-                        : await loadSinceEarlier({
-                              earlierAnalyses: runtime.earlierAnalyses,
-                              symbol,
-                              timeframe,
-                              tier: ctx.tier,
-                              // 생성 시각을 모르면(`analyzedAt` 없음) 지금 시각으로 때우지 않고 비교하지 않는다.
-                              resultGeneratedAt: analysis.analyzedAt ?? null,
-                              fmpSymbol: asset?.fmpSymbol,
-                              marketProfile: profile,
-                          });
-                return unwrap(kind, timeframe, outcome, sinceEarlier);
+                if (analysis === undefined)
+                    return unwrap(kind, timeframe, outcome);
+                const [sinceEarlier, sinceAnalysisFields] = await Promise.all([
+                    loadSinceEarlier({
+                        earlierAnalyses: runtime.earlierAnalyses,
+                        symbol,
+                        timeframe,
+                        tier: ctx.tier,
+                        // 생성 시각을 모르면(`analyzedAt` 없음) 지금 시각으로 때우지 않고 비교하지 않는다.
+                        resultGeneratedAt: analysis.analyzedAt ?? null,
+                        fmpSymbol: asset?.fmpSymbol,
+                        marketProfile: profile,
+                    }),
+                    loadSinceAnalysisFields(
+                        analysis,
+                        symbol,
+                        timeframe,
+                        asset?.fmpSymbol
+                    ),
+                ]);
+                return unwrap(
+                    kind,
+                    timeframe,
+                    outcome,
+                    sinceEarlier,
+                    sinceAnalysisFields
+                );
             }
             // overall/news/options go through server actions shared with siglens.io's
             // user-chosen model paths, which must not fall back — no providerFallback there.

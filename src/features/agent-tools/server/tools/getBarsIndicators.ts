@@ -20,11 +20,14 @@ import {
     getDetectionBars,
     hasUsablePrices,
     PULLBACK_BASE_RATES,
+    readMaAlignment,
     rsiZone,
     scanLongTermMaCrosses,
     scoreConfluence,
     selectLastCandlePatternEntries,
+    summarizeIntradaySessions,
     type AgentBarsTimeframe,
+    type AnalysisInstrument,
     type Bar,
     type BarPeriod,
     type BarsData,
@@ -37,7 +40,9 @@ import {
     type FearGreedSnapshot,
     type IchimokuResult,
     type IndicatorResult,
+    type KrxTickTable,
     type MarketSessionSpec,
+    type MaAlignmentReading,
     type MaStackDirection,
     type MACDResult,
     type OscillatorKey,
@@ -72,11 +77,25 @@ import { listEarningsDates } from '@/entities/earnings-report/api';
 import { marketEventsLookback } from '@/entities/news-article/lib/marketEventsLookback';
 import { findMarketEventsForPrompt } from '@/entities/news-article/marketEventsRepository';
 import { staleKrListingDate } from '@/entities/ticker/lib/freshness';
+import { instrumentNoticeFor } from '@/entities/ticker/lib/instrumentNotice';
+import { resolveInstrumentProfile } from '@/entities/ticker/lib/instrumentProfile';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
 import {
     resolveAssetInfoOrNull,
     resolvedInstrumentFields,
 } from '@/entities/ticker/server/resolveAssetInfo';
+import { peekKrxTickTable } from '@/entities/ticker/server/resolveKrxTickTable';
+import {
+    barClockAt,
+    candleDirection,
+    finishedVolume,
+    isFinishedBar,
+    maPositionView,
+    type BarClock,
+    type CandleDirection,
+    type FinishedVolume,
+    type MaPositionView,
+} from '@/features/agent-tools/lib/barRelations';
 import {
     calendarChangeView,
     type CalendarChangeView,
@@ -88,7 +107,10 @@ import {
 } from '@/features/agent-tools/lib/rangeWindow';
 import { BARS_RESULT_MAX_CHARS } from '@/features/agent-tools/lib/truncate';
 import type { ToolExecutor } from '@/features/agent-tools/model';
-import { BARS_RESULT_NOTES } from '@/features/agent-tools/spec/resultNotes';
+import {
+    BARS_FUND_NOTES,
+    BARS_RESULT_NOTES,
+} from '@/features/agent-tools/spec/resultNotes';
 import { utcMidnightSeconds } from '@/shared/api/market/barsWindow';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
@@ -99,35 +121,22 @@ import type { Locale } from '@/shared/i18n/locales';
 import { toUtcIsoDate } from '@/shared/lib/isoDate';
 import { logToolDegrade } from '@/shared/lib/logToolDegrade';
 import { zonedDate } from '@/shared/lib/marketSessionDate';
+import type { AssetInfo } from '@/shared/lib/types';
 
 /**
  * Default bar count. This tool fits against its own bars cap
- * (`ToolRuntime.barsResultMaxChars`: 7,000 for the agent `BARS_RESULT_MAX_CHARS`
+ * (`ToolRuntime.barsResultMaxChars`: 9,000 for the agent `BARS_RESULT_MAX_CHARS`
  * and the public API `PUBLIC_API_RESULT_CAPS.bars`, not the shared
  * `TOOL_RESULT_MAX_CHARS` 4,000), and `fitBarsToBudget`'s trim loop guarantees
  * that ceiling for any `bars` the model requests, so the default does not have
  * to shrink to keep the common case under 4,000.
  *
- * Headroom at 30 bars (1Day, production-sized series: 500 bars, real
- * indicators, fear & greed, three signals, no MA cross, in the live
- * regular-session shape `lastBarInProgress` + `lastCompletedClose` that the
- * "기본 요청(30봉, 1Day)" test pins): ~6,155 chars with a typical oscillator
- * tally, ~6,330 with the longest. The tool fits against the calling executor's
- * cap minus `BARS_ANNOTATE_HEADROOM_CHARS` (100) = 6,900, leaving ~745 (~570
- * with the longest tally). Each listed cross adds ~35 chars, so ~16 crosses are
- * what the worst case absorbs before `fitBarsToBudget` starts trimming bars.
+ * The measured sizes of the default request are at `BARS_RESULT_MAX_CHARS`
+ * (`lib/truncate.ts`). Result `notes` (`spec/resultNotes.ts`) appear only when
+ * they apply, and sit inside `fitBarsToBudget`'s builder, so a long request
+ * trims bars rather than a note.
  *
- * Result `notes` (`BARS_RESULT_NOTES`, `spec/resultNotes.ts`) appear only where a field is null.
- * Measured at the default 30 bars on production-shaped series (2026-11-21):
- * 1Day with every field present 5,938 (no `notes` key); 1Day with 451 bars
- * (`maCrossShortHistory`, 260 chars) 6,230; 4Hour with `dailyOnlyFields`
- * (~470 chars, the longest note) 6,197; 1Week 5,463. The three 1Day notes
- * (245 + 260 + 235) only meet on a series so short that the rest of the
- * payload is mostly absent. The notes sit inside `fitBarsToBudget`'s builder,
- * so a long request trims bars rather than the note.
- *
- * Re-measure by serializing that test's result when a top-level or `derived`
- * field is added.
+ * Re-measure there when a top-level or `derived` field is added.
  */
 const DEFAULT_BARS = 30;
 /**
@@ -148,6 +157,8 @@ interface BarPoint {
     l: number;
     c: number;
     v: number;
+    /** 종가 대 시가. 마지막 봉이 진행 중이면 지금까지의 방향이다. */
+    d: CandleDirection | null;
 }
 
 /**
@@ -550,7 +561,8 @@ function pullbackView(
 async function loadPullbackCaveat(
     symbol: string,
     session: MarketSessionSpec,
-    bars: readonly Bar[]
+    bars: readonly Bar[],
+    now: Date
 ): Promise<string | null> {
     try {
         const { db } = getDatabaseClient();
@@ -561,7 +573,13 @@ async function loadPullbackCaveat(
             }),
             listEarningsDates(symbol, db),
         ]);
-        return pullbackEventCaveat({ events, earningsDates, bars });
+        return pullbackEventCaveat({
+            events,
+            earningsDates,
+            bars,
+            // 시계를 넘겨야 금요일 봉 뒤의 주말 뉴스와 마감 뒤 뉴스도 차트 분석의 판정과 같게 센다.
+            marketClock: { session, now },
+        });
     } catch (error) {
         logToolDegrade('get_bars_indicators', 'pullback caveat', error);
         return null;
@@ -766,10 +784,20 @@ interface DerivedView {
         '20bars': RangeWindow | null;
         '60bars': RangeWindow | null;
     };
+    /** 마지막 봉의 거래량 배수. 그 봉이 아직 차는 중이면 부분 값이라 `null`이다. */
     volumeVsAvg20: number | null;
+    /** 마지막 봉이 차는 중일 때만 싣는다: 마지막으로 끝난 봉의 배수와 그 봉의 시각. 끝난 봉이 없으면 `null`이다. */
+    volumeVsAvg20Completed?: { ratio: number | null; barAt: string } | null;
     atrPct: number | null;
     priceVsMa: Record<string, number | null>;
+    /** `priceVsMa`의 단순 이동평균 거리를 위·아래로 옮긴 것. */
+    maPosition: MaPositionView;
     maStack: MaStackDirection | null;
+    /** MA5·MA20·MA60의 배열과 대순환 단계(core `readMaAlignment`). 60봉 미만이거나 두 평균이 같으면 `null`이다. */
+    maAlignment: Pick<
+        MaAlignmentReading,
+        'order' | 'alignment' | 'stage'
+    > | null;
     /**
      * 50/200-bar SMA crossings over the last year of daily bars
      * (dev-2026-10-22 A5), oldest first — `[]` when the whole window was
@@ -874,6 +902,61 @@ function periodPctEntries(
 }
 
 /**
+ * 거래량 배수 두 필드. 차는 중인 봉의 거래량은 부분 값이라(막 시작한 봉은 0.03배로 읽힌다) 어느 봉 주기에서도 배수를 내지 않고,
+ * 마지막으로 끝난 봉의 배수를 그 봉의 시각과 함께 싣는다. 마지막 봉이 차는 중인지는 결과의 `lastBarInProgress`와 같은 값으로
+ * 정하고, 그때 어느 봉이 끝난 봉인지는 core가 정한다(`finishedVolume`). 주봉·월봉은 이 도구가 만든 봉이라 바로 앞 봉이다.
+ */
+function volumeFields(
+    bars: readonly Bar[],
+    timeframe: AgentBarsTimeframe,
+    lastBarInProgress: boolean,
+    lastBarRatio: number | null,
+    clock: BarClock
+): Pick<DerivedView, 'volumeVsAvg20' | 'volumeVsAvg20Completed'> {
+    if (!lastBarInProgress) return { volumeVsAvg20: roundOrNull(lastBarRatio) };
+    if (isAggregatedTimeframe(timeframe)) {
+        const bar = bars.at(-2);
+        const { volumeVsAvg20: ratio } = computeBarChangeStats(
+            bars.slice(0, -1),
+            { atr: [], ma: {}, ema: {} },
+            { barsBack: {}, partialPeriod: false }
+        );
+        return completedVolumeFields(
+            bar === undefined ? null : { ratio, bar },
+            timeframe
+        );
+    }
+    return completedVolumeFields(
+        finishedVolume(bars, timeframe, clock),
+        timeframe
+    );
+}
+
+function completedVolumeFields(
+    finished: FinishedVolume | null,
+    timeframe: AgentBarsTimeframe
+): Pick<DerivedView, 'volumeVsAvg20' | 'volumeVsAvg20Completed'> {
+    return {
+        volumeVsAvg20: null,
+        volumeVsAvg20Completed:
+            finished === null
+                ? null
+                : {
+                      ratio: roundOrNull(finished.ratio),
+                      barAt: isoTimestamp(finished.bar.time, timeframe),
+                  },
+    };
+}
+
+/** core의 배열 읽기에서 모델에 줄 세 값만. */
+function maAlignmentView(bars: readonly Bar[]): DerivedView['maAlignment'] {
+    const reading = readMaAlignment(bars);
+    if (reading === null) return null;
+    const { order, alignment, stage } = reading;
+    return { order, alignment, stage };
+}
+
+/**
  * Values the LLM used to compute itself from raw `bars`/`latest` — returns,
  * 52-week position (plus fixed 20/60-bar high/low windows — `ranges` — for
  * "N-day high/low" questions `range` alone can't answer), volume ratio,
@@ -886,18 +969,16 @@ function computeDerived(
     bars: readonly Bar[],
     indicators: IndicatorResult,
     timeframe: AgentBarsTimeframe,
-    lastBarInProgress: boolean
+    lastBarInProgress: boolean,
+    clock: BarClock
 ): DerivedView {
-    // A partial week or month holds only part of a period's volume, so its
-    // ratio to 20 full periods would read as a collapse for days; core then
-    // leaves `volumeVsAvg20` null.
-    const partialPeriod = isAggregatedTimeframe(timeframe) && lastBarInProgress;
     // Core returns every ratio unrounded and applies the null rule; the
     // percent scale, the significant-digit rounding and the key names
     // below are this tool's contract.
     const stats = computeBarChangeStats(bars, indicators, {
         barsBack: CHANGE_PCT_BARS_BACK,
-        partialPeriod,
+        // 차는 중인 봉의 거래량은 `volumeFields`가 모든 봉 주기에서 거른다.
+        partialPeriod: false,
     });
     const { lastClose, changeRatio } = stats;
     const changePct: DerivedView['changePct'] = {
@@ -926,9 +1007,6 @@ function computeDerived(
         ])
     ) as DerivedView['ranges'];
 
-    const volumeVsAvg20 =
-        stats.volumeVsAvg20 === null ? null : roundNumber(stats.volumeVsAvg20);
-
     // ATR is a ratio OF price (atr / price), not a percent DIFFERENCE from a
     // base like the other `...Pct` fields; core's `atrRatio` is that ratio.
     const atrPct = ratioToPct(stats.atrRatio);
@@ -954,10 +1032,22 @@ function computeDerived(
         calendarChange: timeframe === '1Day' ? calendarChangeView(bars) : null,
         range,
         ranges,
-        volumeVsAvg20,
+        ...volumeFields(
+            bars,
+            timeframe,
+            lastBarInProgress,
+            stats.volumeVsAvg20,
+            clock
+        ),
         atrPct,
         priceVsMa,
+        // `priceVsMa`와 같은 겹쳐쓰기: 설정된 기간에 50이 있으면 그 값이 이긴다.
+        maPosition: maPositionView({
+            50: stats.ma50DistanceRatio,
+            ...stats.maDistanceRatio,
+        }),
         maStack,
+        maAlignment: maAlignmentView(bars),
         maCross50_200: timeframe === '1Day' ? maCross50_200View(bars) : null,
         closeStreak: closeStreakView(bars, timeframe, lastBarInProgress),
     };
@@ -971,22 +1061,32 @@ function computeDerived(
  *
  * - Any timeframe but `1Day`: the daily-only fields are not computed, one note
  *   naming the requested timeframe (weekly and monthly included). The three
- *   notes below are never added next to it: on those timeframes the null is
+ *   1Day notes below are never added next to it: on those timeframes the null is
  *   expected, not a finding about the data.
  * - `1Day`: one note per null field (`closeStreak`, `maCross50_200` when the
  *   252-session scan is incomplete, `fearGreed`). The two scan and ranking
  *   notes do not name a cause: a short history and a failed computation print
  *   the same text, because the executor cannot tell them apart.
+ * - Any timeframe, last: the last bar is still filling (`partialVolume`), and
+ *   the symbol is a fund (`fund`).
  *
  * Empty when nothing applies; the caller then omits the key (no empty array).
  */
 function barsResultNotes(
     timeframe: AgentBarsTimeframe,
     derived: DerivedView,
-    fearGreed: SymbolFearGreedView | null
+    fearGreed: SymbolFearGreedView | null,
+    instrument: AnalysisInstrument | undefined
 ): string[] {
+    const notice = instrumentNoticeFor(instrument);
+    const anyTimeframe = [
+        ...(derived.volumeVsAvg20Completed === undefined
+            ? []
+            : [BARS_RESULT_NOTES.partialVolume]),
+        ...(notice === null ? [] : [BARS_FUND_NOTES[notice]]),
+    ];
     if (timeframe !== '1Day')
-        return [BARS_RESULT_NOTES.dailyOnlyFields(timeframe)];
+        return [BARS_RESULT_NOTES.dailyOnlyFields(timeframe), ...anyTimeframe];
     return [
         ...(derived.closeStreak === null
             ? [BARS_RESULT_NOTES.closeStreakUnavailable]
@@ -995,6 +1095,7 @@ function barsResultNotes(
             ? [BARS_RESULT_NOTES.maCrossShortHistory]
             : []),
         ...(fearGreed === null ? [BARS_RESULT_NOTES.fearGreedUnavailable] : []),
+        ...anyTimeframe,
     ];
 }
 
@@ -1152,17 +1253,19 @@ async function fearGreedView(
  * 완료 세션의 종가·날짜를 함께 실어 "가장 최근 종가" 질문이 그 값을 쓰게 한다. 모델이 두 필드를
  * 읽는 규칙은 core(2.25.2+)의 `get_bars_indicators` 도구 설명에 있다. 동작은 테스트
  * "진행 중인 마지막 봉" 블록이 고정한다.
+ *
+ * 시각은 지금이 아니라 데이터가 닿은 시각(`clock.now`)이다. 20분 지연되는 한국 시세의 마지막 봉은 15:30 마감 뒤 15:50까지 종가가
+ * 아니므로, 그동안 이 값, 거래량 notes, `sessions[].inProgress`가 모두 진행 중이라고 말한다.
  */
 function lastBarProgress(
     bars: readonly Bar[],
     timeframe: AgentBarsTimeframe,
-    session: MarketSessionSpec,
+    clock: BarClock,
     longDailyBars: readonly Bar[] | null
 ): {
     lastBarInProgress: boolean;
     lastCompletedClose?: { date: string; close: number } | null;
 } {
-    const now = new Date();
     if (isAggregatedTimeframe(timeframe))
         return {
             // `seriesFor` always supplies the daily source for aggregated
@@ -1170,18 +1273,12 @@ function lastBarProgress(
             // (never fall back to the weekly/monthly bars, the wrong granularity).
             lastBarInProgress:
                 longDailyBars !== null &&
-                aggregatedBarInProgress(
-                    bars,
-                    timeframe,
-                    longDailyBars,
-                    session,
-                    now
-                ),
+                aggregatedBarInProgress(bars, timeframe, longDailyBars, clock),
             // The tool description promises null here: a weekly/monthly read
             // has no single "previous session close".
             lastCompletedClose: null,
         };
-    const inProgress = lastBarIsForming(bars, session, now);
+    const inProgress = lastBarIsOpen(bars, timeframe, clock);
     const previous = bars.at(-2);
     if (!inProgress || timeframe !== '1Day' || previous === undefined)
         return { lastBarInProgress: inProgress };
@@ -1195,10 +1292,26 @@ function lastBarProgress(
 }
 
 /**
+ * 마지막 봉이 아직 확정되지 않았는가. 세션이 열려 있거나, 데이터가 닿은 시각으로 그 봉이 끝나지 않았으면 그렇다. 뒤의 조건은 지연
+ * 시세가 아직 개장 전인데 오늘 봉이 이미 온 때(09:00~09:20 KST)를 잡는다.
+ */
+function lastBarIsOpen(
+    bars: readonly Bar[],
+    timeframe: Timeframe,
+    clock: BarClock
+): boolean {
+    const last = bars.at(-1);
+    return (
+        lastBarIsForming(bars, clock.session, clock.now) ||
+        (last !== undefined && !isFinishedBar(last, timeframe, clock))
+    );
+}
+
+/**
  * A weekly or monthly bar is unfinished while its period still has trading
  * ahead: the market's own date today (exchange time zone; UTC for 24/7
  * markets) falls in the last bar's period, and either the session is under
- * way, or a trading day of that period has no daily bar yet (today before the
+ * way or its daily bar is not final at the data time, or a trading day of that period has no daily bar yet (today before the
  * open, or a later weekday). A US week read on Saturday, or a Korean week read
  * on Monday 08:00 KST (still Sunday in UTC), is therefore complete or a new
  * week respectively, not "in progress". Exchange holidays are not modelled: a
@@ -1210,9 +1323,9 @@ function aggregatedBarInProgress(
     bars: readonly Bar[],
     timeframe: AggregatedTimeframe,
     dailyBars: readonly Bar[],
-    session: MarketSessionSpec,
-    now: Date
+    clock: BarClock
 ): boolean {
+    const { session, now } = clock;
     const last = bars.at(-1);
     if (last === undefined) return false;
     const period = PERIOD[timeframe];
@@ -1223,7 +1336,7 @@ function aggregatedBarInProgress(
     );
     if (barPeriodStartSeconds(period, today) !== last.time) return false;
     if (session.kind === 'always-open') return true;
-    if (lastBarIsForming(dailyBars, session, now)) return true;
+    if (lastBarIsOpen(dailyBars, '1Day', clock)) return true;
     const lastDailyTime = dailyBars.at(-1)?.time ?? -Infinity;
     return remainingDaysOfPeriod(period, today).some(
         day =>
@@ -1286,6 +1399,89 @@ function seriesFor(
     return { bars, indicators: calculateIndicators(bars), longDailyBars };
 }
 
+/** 세션 합계를 싣는 봉 주기. 4시간봉은 한 세션이 봉 두 개라 합계가 줄 것이 없다. */
+const SESSION_TOTAL_TIMEFRAMES: ReadonlySet<AgentBarsTimeframe> = new Set([
+    '5Min',
+    '15Min',
+    '30Min',
+    '1Hour',
+]);
+const SESSION_TOTALS_SHOWN = 3;
+
+const hasSessionTotals = (timeframe: AgentBarsTimeframe): boolean =>
+    SESSION_TOTAL_TIMEFRAMES.has(timeframe);
+
+/** 한 세션의 합계. `inProgress`면 고가·저가·거래량은 지금까지의 값이다. */
+interface SessionTotalsView {
+    date: string;
+    open: number;
+    high: number;
+    low: number;
+    close: number;
+    /** 불러온 봉 전부가 0이면(거래량이 없는 지수 피드) `null`이다. 한 세션만 멈춘 종목의 그 세션은 0이다. */
+    volume: number | null;
+    firstBarAt: string;
+    lastBarAt: string;
+    inProgress: boolean;
+}
+
+/**
+ * 최근 세션의 시가·고가·저가·종가·거래량 합계(core `summarizeIntradaySessions`). "오늘 거래량", "어제 고가"를 모델이 봉을
+ * 더하고 견주어 답하던 것을 대신한다. 봉 수 요청과 무관하게 불러온 봉 전부에서 센다.
+ */
+function sessionTotals(
+    bars: readonly Bar[],
+    timeframe: AgentBarsTimeframe,
+    { session, now: dataAsOf }: BarClock,
+    now: Date
+): SessionTotalsView[] {
+    const hasVolume = bars.some(({ volume }) => volume > 0);
+    return summarizeIntradaySessions(bars, {
+        timeZone: session.kind === 'scheduled' ? session.timeZone : 'UTC',
+        sessions: SESSION_TOTALS_SHOWN,
+        now,
+        dataAsOf,
+        sessionSpec: session,
+    }).map(s => ({
+        date: s.date,
+        open: s.open,
+        high: s.high,
+        low: s.low,
+        close: s.close,
+        volume: hasVolume ? roundNumber(s.volume) : null,
+        firstBarAt: isoTimestamp(s.firstBarAt, timeframe),
+        lastBarAt: isoTimestamp(s.lastBarAt, timeframe),
+        inProgress: s.inProgress,
+    }));
+}
+
+/**
+ * 상품 종류. 모르면 `undefined`이고 필드를 싣지 않는다. 지수(`^`)도 싣지 않는다: 판별 함수는 캐시 키 때문에 지수를 `stock`으로
+ * 돌려주지만, 답변에서 지수는 주식이 아니다.
+ *
+ * 이 판별 때문에 시세 제공사를 더 부르지 않는다. `asset`은 도구가 심볼을 해석하려고 이미 읽은 값이다(그 조회는 캐시에 없으면
+ * 제공사까지 갈 수 있다). 더 읽는 것은 한국 종목의 상장 유형 캐시뿐이고(`peekKrxTickTable`), 캐시에 없어도 새로 구하지 않는다.
+ * 분석 캐시 키에 쓰는 값이 아니라서 공용 로더를 거치지 않는다.
+ */
+function instrumentOf(
+    symbol: string,
+    asset: AssetInfo | null,
+    krxTickTable: KrxTickTable | undefined
+): AnalysisInstrument | undefined {
+    const isIndex = [symbol, asset?.fmpSymbol].some(s => s?.startsWith('^'));
+    return isIndex
+        ? undefined
+        : resolveInstrumentProfile(symbol, asset, krxTickTable);
+}
+
+const instrumentView = ({
+    kind,
+    leverage,
+}: AnalysisInstrument): Pick<AnalysisInstrument, 'kind' | 'leverage'> => ({
+    kind,
+    ...(leverage !== undefined && { leverage }),
+});
+
 export const getBarsIndicatorsTool: ToolExecutor = async (
     args,
     ctx,
@@ -1298,14 +1494,18 @@ export const getBarsIndicatorsTool: ToolExecutor = async (
         ? '1Day'
         : timeframe;
     const count = clampBars(args.bars);
-    const [profile, asset] = await Promise.all([
+    const now = new Date();
+    const [profile, asset, krxTickTable] = await Promise.all([
         resolveMarketProfile(symbol),
         // `Promise.all` rejects as soon as ANY promise rejects, so an
         // unwrapped `getAssetInfo` would sink the sibling
         // `resolveMarketProfile` call too and fail bars+indicators outright
         // over a lookup whose only output here is `fmpSymbol`.
         resolveAssetInfoOrNull(symbol, 'get_bars_indicators'),
+        // 캐시만 읽고, 없거나 읽지 못하면 던지지 않고 `undefined`다.
+        peekKrxTickTable(symbol),
     ]);
+    const instrument = instrumentOf(symbol, asset, krxTickTable);
     const session = sessionSpecFor(profile);
     const provider = getCachedMarketDataProvider(session);
     const barsData = await getCachedBarsWithIndicators(
@@ -1341,8 +1541,11 @@ export const getBarsIndicatorsTool: ToolExecutor = async (
         l: b.low,
         c: b.close,
         v: b.volume,
+        d: candleDirection(b),
     }));
-    const currency = getDescriptor(profile).priceFormat.currency;
+    const { priceFormat, quoteDelayMinutes } = getDescriptor(profile);
+    const { currency } = priceFormat;
+    const clock = barClockAt(session, now, quoteDelayMinutes);
     const trend = classifyTrend(bars, indicators);
     // `evaluateConfluence`는 봉 주기 라벨로 분봉의 지지·저항 근접 규칙을 고르므로, 신호 목록도 같은 주기로 판정해야
     // 둘이 어긋나지 않는다. 주봉·월봉은 `1Day`로 넘긴다 — core는 일봉 이상에 모두 같은 규칙을 쓴다.
@@ -1358,7 +1561,7 @@ export const getBarsIndicatorsTool: ToolExecutor = async (
     // rejects (`loadPullbackCaveat` catches), so no unhandled-rejection guard is needed.
     const pullbackSnap = pullbackSnapshot(bars, timeframe);
     const caveatPromise = isPullbackLit(pullbackSnap)
-        ? loadPullbackCaveat(symbol, session, bars)
+        ? loadPullbackCaveat(symbol, session, bars, now)
         : Promise.resolve(null);
     const htf = await loadHigherTimeframe(
         provider,
@@ -1376,17 +1579,13 @@ export const getBarsIndicatorsTool: ToolExecutor = async (
     );
     const higherTimeframe = higherTimeframeView(htf);
     const pullback = pullbackView(pullbackSnap, await caveatPromise);
-    const lastBarState = lastBarProgress(
-        bars,
-        timeframe,
-        session,
-        longDailyBars
-    );
+    const lastBarState = lastBarProgress(bars, timeframe, clock, longDailyBars);
     const derived = computeDerived(
         bars,
         indicators,
         timeframe,
-        lastBarState.lastBarInProgress
+        lastBarState.lastBarInProgress,
+        clock
     );
     // Client-serialization-boundary rounding only, same as
     // `getBarsAction.ts` — the cache still holds full-precision values.
@@ -1415,7 +1614,10 @@ export const getBarsIndicatorsTool: ToolExecutor = async (
             ? (longDailyBars.findLast(hasUsablePrices)?.time ?? latestBar.time)
             : latestBar.time;
     const asOf = isoTimestamp(asOfTime, timeframe);
-    const notes = barsResultNotes(timeframe, derived, fearGreed);
+    const notes = barsResultNotes(timeframe, derived, fearGreed, instrument);
+    const sessions = hasSessionTotals(timeframe)
+        ? sessionTotals(bars, timeframe, clock, now)
+        : null;
 
     return fitBarsToBudget(
         (barsForOutput, barsTrimmed) => ({
@@ -1424,6 +1626,9 @@ export const getBarsIndicatorsTool: ToolExecutor = async (
             source: 'SIGLENS bars + indicators',
             symbol,
             ...resolvedInstrumentFields(asset),
+            ...(instrument !== undefined && {
+                instrument: instrumentView(instrument),
+            }),
             timeframe,
             currency,
             trend,
@@ -1435,6 +1640,7 @@ export const getBarsIndicatorsTool: ToolExecutor = async (
             latest,
             candlePatterns,
             fearGreed,
+            ...(sessions !== null && { sessions }),
             // Inside the builder so the fit counts it; absent (never `[]`) when no note applies.
             ...(notes.length > 0 && { notes }),
             barsReturned: barsForOutput.length,

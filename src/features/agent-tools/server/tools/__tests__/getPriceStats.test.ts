@@ -519,6 +519,50 @@ describe('getPriceStatsTool — failed subjects', () => {
         expect(subjects[2]).toHaveProperty('returnPct');
     });
 
+    describe('ranking', () => {
+        /** 마지막 종가만 `last`배로 바꾼 같은 이력. */
+        const scaled = (last: number) =>
+            US_CLOSES.map((row, i) =>
+                i === US_CLOSES.length - 1
+                    ? { ...row, close: row.close * last }
+                    : row
+            );
+        const serve = (lastOf: Record<string, number | null>) =>
+            loaders.symbol.mockImplementation(
+                async ({ symbol }: { symbol: string }) => {
+                    const last = lastOf[symbol] ?? null;
+                    return last === null ? null : loaded(scaled(last));
+                }
+            );
+
+        it('orders the subjects by returnPct and lists a failed one as unranked', async () => {
+            serve({ LOW: 0.5, HIGH: 2, ZZZ: null });
+            const result = await run({ symbols: ['LOW', 'ZZZ', 'HIGH'] });
+            expect(result).toMatchObject({
+                ranking: { byReturnPct: ['HIGH', 'LOW'], unranked: ['ZZZ'] },
+            });
+        });
+
+        it('keeps the asked order on a tie', async () => {
+            serve({ B: 1, A: 1 });
+            expect(await run({ symbols: ['B', 'A'] })).toMatchObject({
+                ranking: {
+                    byReturnPct: ['B', 'A'],
+                    tied: [['B', 'A']],
+                    unranked: [],
+                },
+            });
+        });
+
+        it('is absent for one subject and for a dates-only call, which has no return', async () => {
+            serve({ A: 1, B: 2 });
+            expect(await run({ symbols: ['A'] })).not.toHaveProperty('ranking');
+            expect(
+                await run({ symbols: ['A', 'B'], dates: ['2026-07-01'] })
+            ).not.toHaveProperty('ranking');
+        });
+    });
+
     it('a single computed subject among failures has no correlation', async () => {
         loaders.symbol.mockImplementation(
             async (input: (typeof seen.inputs)[number]) =>

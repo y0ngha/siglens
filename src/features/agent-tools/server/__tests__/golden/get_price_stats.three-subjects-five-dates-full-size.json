@@ -275,7 +275,11 @@
                 "VLMR: the data has no close for 2026-11-18 yet (status after_last_close); the latest close is from 2026-11-17. Say the data has no close for that date yet and name 2026-11-17; never say there was no session, and never use a live price as a close.",
                 "sp500: closes with status previous_session (2026-03-15 → 2026-03-13): the requested date had no session, so the close is from the last session before it. Name both dates.",
                 "sp500: the data has no close for 2026-11-18 yet (status after_last_close); the latest close is from 2026-11-17. Say the data has no close for that date yet and name 2026-11-17; never say there was no session, and never use a live price as a close."
-            ]
+            ],
+            "ranking": {
+                "byReturnPct": ["GLDNX", "sp500", "VLMR"],
+                "unranked": []
+            }
         },
         "charts": [],
         "refreshedSymbols": []
@@ -539,7 +543,11 @@
                 "VLMR: the data has no close for 2026-11-18 yet (status after_last_close); the latest close is from 2026-11-17. Say the data has no close for that date yet and name 2026-11-17; never say there was no session, and never use a live price as a close.",
                 "sp500: closes with status previous_session (2026-03-15 → 2026-03-13): the requested date had no session, so the close is from the last session before it. Name both dates.",
                 "sp500: the data has no close for 2026-11-18 yet (status after_last_close); the latest close is from 2026-11-17. Say the data has no close for that date yet and name 2026-11-17; never say there was no session, and never use a live price as a close."
-            ]
+            ],
+            "ranking": {
+                "byReturnPct": ["GLDNX", "sp500", "VLMR"],
+                "unranked": []
+            }
         },
         "charts": [],
         "refreshedSymbols": []

@@ -207,6 +207,12 @@
                 "totalLiabilities": 318765432109,
                 "totalEquity": 93580246792
             },
+            "netCash": {
+                "amount": 43333322233,
+                "position": "net debt",
+                "currency": "USD",
+                "periodEnd": "2026-09-27"
+            },
             "health": {
                 "altmanZScore": 11.284,
                 "piotroskiScore": 7,
@@ -246,7 +252,13 @@
                 "nextEarningsDate": "2027-01-28",
                 "earningsDateConfirmed": false,
                 "earningsDateNote": "Provider marks this date as an estimate; it may move. Session timing has not been announced while the date itself is unsettled; say so and do not search for it.",
-                "daysToEarnings": 71
+                "daysToEarnings": 71,
+                "earningsWhen": {
+                    "from": "2026-11-18",
+                    "day": "in 71 days",
+                    "tradingDay": null,
+                    "session": null
+                }
             },
             "notes": [
                 "A figure field of a recentQuarters row `sec` is null in this result: SIGLENS has no filed value for that figure. When the answer needs that figure, say it is not in the filing data SIGLENS has (for a fiscal Q4 derived from the 10-K, sec.epsDiluted is null: the quarterly EPS is not in the filing); never take it from the row fields and never compute it."
@@ -455,6 +467,12 @@
                 "totalLiabilities": 318765432109,
                 "totalEquity": 93580246792
             },
+            "netCash": {
+                "amount": 43333322233,
+                "position": "net debt",
+                "currency": "USD",
+                "periodEnd": "2026-09-27"
+            },
             "health": {
                 "altmanZScore": 11.284,
                 "piotroskiScore": 7,
@@ -486,7 +504,13 @@
                 "nextEarningsDate": "2027-01-28",
                 "earningsDateConfirmed": false,
                 "earningsDateNote": "Provider marks this date as an estimate; it may move. Session timing has not been announced while the date itself is unsettled; say so and do not search for it.",
-                "daysToEarnings": 71
+                "daysToEarnings": 71,
+                "earningsWhen": {
+                    "from": "2026-11-18",
+                    "day": "in 71 days",
+                    "tradingDay": null,
+                    "session": null
+                }
             },
             "notes": [
                 "A figure field of a recentQuarters row `sec` is null in this result: SIGLENS has no filed value for that figure. When the answer needs that figure, say it is not in the filing data SIGLENS has (for a fiscal Q4 derived from the 10-K, sec.epsDiluted is null: the quarterly EPS is not in the filing); never take it from the row fields and never compute it."

@@ -14,6 +14,8 @@ const {
     lookback,
     caveatSpy,
     forming,
+    tickTable,
+    quoteDelay,
 } = vi.hoisted(() => ({
     profile: vi.fn(),
     assetInfo: vi.fn(),
@@ -30,6 +32,8 @@ const {
     lookback: vi.fn(),
     caveatSpy: vi.fn(),
     forming: vi.fn(),
+    tickTable: vi.fn(),
+    quoteDelay: { minutes: 0 },
 }));
 vi.mock('@y0ngha/siglens-core', async importOriginal => {
     const actual =
@@ -89,18 +93,25 @@ vi.mock('@/entities/ticker/lib/resolveMarketProfile', () => ({
 vi.mock('@/shared/api/market/getCachedMarketDataProvider', () => ({
     getCachedMarketDataProvider: () => ({}),
 }));
+vi.mock('@/entities/ticker/server/resolveKrxTickTable', () => ({
+    peekKrxTickTable: tickTable,
+}));
 vi.mock('@/shared/api/market/sessionSpecFor', () => ({ sessionSpecFor: spec }));
 vi.mock('@/entities/bars/lib/quantizeBars', () => ({
     lastBarIsForming: forming,
 }));
 vi.mock('@/shared/config/marketProfile/registry', async importOriginal => ({
     ...(await importOriginal<object>()),
-    getDescriptor: () => ({ priceFormat: { currency: 'USD' } }),
+    getDescriptor: () => ({
+        priceFormat: { currency: 'USD' },
+        quoteDelayMinutes: quoteDelay.minutes,
+    }),
 }));
 
 import { calculateIndicators } from '@y0ngha/siglens-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AGENT_MODEL } from '@/entities/llm-provider/api/agent/router';
+import { BARS_RESULT_MAX_CHARS } from '@/features/agent-tools/lib/truncate';
 import { createToolExecutor } from '@/features/agent-tools/server/createToolExecutor';
 import { PUBLIC_API_RESULT_CAPS } from '@/shared/config/publicApi';
 
@@ -183,7 +194,9 @@ describe('공개 API의 get_bars_indicators 결과 상한', () => {
     });
 
     it('공개 상한은 에이전트 상한 이상이라 기본 요청이 그 안에 들어온다', () => {
-        expect(PUBLIC_API_RESULT_CAPS.bars).toBeGreaterThanOrEqual(7_000);
+        expect(PUBLIC_API_RESULT_CAPS.bars).toBeGreaterThanOrEqual(
+            BARS_RESULT_MAX_CHARS
+        );
     });
 
     it('기본 요청(30봉)은 잘리지 않은 온전한 결과이고 봉도 줄지 않는다', async () => {

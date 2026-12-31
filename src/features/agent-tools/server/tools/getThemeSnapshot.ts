@@ -8,6 +8,7 @@ import {
 } from '@y0ngha/siglens-core';
 import { lastBarIsForming } from '@/entities/bars/lib/quantizeBars';
 import { resolveAssetInfoOrNull } from '@/entities/ticker/server/resolveAssetInfo';
+import { rankingBy } from '@/features/agent-tools/lib/ranking';
 import type { ToolExecutor } from '@/features/agent-tools/model';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
@@ -127,9 +128,18 @@ export async function loadThemeSnapshot(
  * SIGLENS가 고른 테마 바스켓의 최근 흐름(core `summarizeTheme`). 종목별 완결 일봉 종가를 읽어 넘기고, 집계·정렬은
  * core가 한다({@link loadThemeSnapshot}).
  */
-export const getThemeSnapshotTool: ToolExecutor = args => {
+export const getThemeSnapshotTool: ToolExecutor = async args => {
     const theme =
         typeof args.theme === 'string' ? findAgentTheme(args.theme) : undefined;
-    if (theme === undefined) return Promise.resolve({ error: 'invalid_args' });
-    return loadThemeSnapshot(theme);
+    if (theme === undefined) return { error: 'invalid_args' };
+    const snapshot = await loadThemeSnapshot(theme);
+    if (!snapshot.available) return snapshot;
+    const ranking = rankingBy('byChangePct1d', [
+        ...snapshot.members.map(member => ({
+            name: member.symbol,
+            value: member.changePct['1d'],
+        })),
+        ...snapshot.missing.map(name => ({ name, value: null })),
+    ]);
+    return { ...snapshot, ...(ranking !== null && { ranking }) };
 };

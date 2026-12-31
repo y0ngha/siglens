@@ -11,6 +11,10 @@
         "result": {
             "asOf": "2026-11-18T15:30:00.000Z",
             "source": "market data provider (60s in-session cache)",
+            "ranking": {
+                "byChangePct": ["GLDIDX", "GLDNX", "QRTZ"],
+                "unranked": []
+            },
             "quotes": [
                 {
                     "symbol": "GLDNX",
@@ -73,6 +77,10 @@
         "result": {
             "asOf": "2026-11-18T15:30:00.000Z",
             "source": "market data provider (60s in-session cache)",
+            "ranking": {
+                "byChangePct": ["GLDIDX", "GLDNX", "QRTZ"],
+                "unranked": []
+            },
             "quotes": [
                 {
                     "symbol": "GLDNX",

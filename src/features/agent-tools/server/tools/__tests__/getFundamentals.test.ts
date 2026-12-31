@@ -687,8 +687,8 @@ describe('getFundamentalsTool', () => {
             expect(r.earningsReactions).toHaveLength(8);
             expect(JSON.stringify(r)).toContain('annualReported');
             expect(JSON.stringify(r)).toContain('"basis"');
-            // Pinned to the measured worst case (4,053 with the `peUntrusted` note; 4,320 since `balanceSheet` joined on 2026-12-16), not to `cap - n`: a cap change must not loosen it.
-            expect(JSON.stringify(r).length).toBeLessThan(4_420);
+            // Pinned to the measured worst case (4,053 with the `peUntrusted` note; 4,320 since `balanceSheet` joined on 2026-12-16; 4,437 with `netCash` and `earningsWhen`, 2027-01-01), not to `cap - n`: a cap change must not loosen it.
+            expect(JSON.stringify(r).length).toBeLessThan(4_500);
         });
 
         it('미국 종목은 상장주식수 조회도 DART 기준도 새 필드도 없다', async () => {
@@ -924,8 +924,20 @@ describe('getFundamentalsTool', () => {
                 { symbol: '005930.KS' },
                 ctx,
                 rt
-            )) as { analyst: { daysToEarnings: number | null } };
+            )) as {
+                analyst: {
+                    daysToEarnings: number | null;
+                    earningsWhen: unknown;
+                };
+            };
             expect(r.analyst.daysToEarnings).toBe(0);
+            // 2026-09-19는 토요일이다.
+            expect(r.analyst.earningsWhen).toEqual({
+                from: '2026-09-19',
+                day: 'today',
+                tradingDay: null,
+                session: null,
+            });
         } finally {
             vi.useRealTimers();
         }
@@ -952,6 +964,7 @@ describe('getFundamentalsTool', () => {
         expect(r.analyst.targetUpsidePct).toBeNull();
         expect(r.analyst.analystBuySharePct).toBeNull();
         expect(r.analyst.daysToEarnings).toBeNull();
+        expect(r.analyst).toHaveProperty('earningsWhen', null);
     });
 
     it('a quote that never settles is bounded by QUOTE_LOOKUP_TIMEOUT_MS — the tool still answers, with price null', async () => {
@@ -1597,8 +1610,8 @@ describe('getFundamentalsTool', () => {
         expect(tally.up).toBeGreaterThan(0);
         expect(tally.down).toBeGreaterThan(0);
         // The own cap, with room to spare: the tally pushed this worst case past the 4,000 default.
-        // Pinned to the measured worst case (4,026; 4,293 with `balanceSheet`, 2026-12-16), not to `cap - n`: a cap change must not loosen it.
-        expect(JSON.stringify(r).length).toBeLessThan(4_400);
+        // Pinned to the measured worst case (4,026; 4,293 with `balanceSheet`, 2026-12-16; 4,451 with `netCash` and `earningsWhen`), not to `cap - n`: a cap change must not loosen it.
+        expect(JSON.stringify(r).length).toBeLessThan(4_500);
         expect(JSON.stringify(r)).toContain('earningsSession');
     });
 
@@ -2942,6 +2955,94 @@ describe('getFundamentalsTool notes (FUNDAMENTALS_RESULT_NOTES)', () => {
         });
     });
 
+    describe('netCash and earningsWhen', () => {
+        interface Computed {
+            asOf: string;
+            netCash: unknown;
+            analyst: { daysToEarnings: number | null; earningsWhen: unknown };
+        }
+
+        it('states the side of netDebt in words, next to the row it was read from', async () => {
+            expect((await run()) as unknown as Computed).toMatchObject({
+                netCash: {
+                    amount: 35_000_000_000,
+                    position: 'net debt',
+                    currency: 'USD',
+                    periodEnd: '2026-09-27',
+                },
+            });
+            getBalanceSheets.mockResolvedValue([
+                { ...BALANCE_ROW, netDebt: -5_000, totalDebt: 0 },
+            ]);
+            expect((await run()) as unknown as Computed).toMatchObject({
+                netCash: { amount: 5_000, position: 'net cash' },
+            });
+            getBalanceSheets.mockResolvedValue([]);
+            expect((await run()) as unknown as Computed).toHaveProperty(
+                'netCash',
+                null
+            );
+        });
+
+        it.each([
+            // 2026-12-28 20:00 ET(월)는 한국에서 이미 29일이지만 기준은 거래소 날짜다.
+            ['2026-12-29T01:00:00Z', '2026-12-28', 'tomorrow', 'next'],
+            ['2026-12-29T05:00:00Z', '2026-12-29', 'today', null],
+            ['2026-12-30T05:00:00Z', '2026-12-30', '1 day ago', 'last'],
+        ])(
+            'at %s the 2026-12-29 report is counted from %s: %s',
+            async (now, from, day, tradingDay) => {
+                vi.useFakeTimers({ toFake: ['Date'] });
+                vi.setSystemTime(new Date(now));
+                try {
+                    getNextEarningsSchedule.mockResolvedValue({
+                        symbol: 'AAPL',
+                        earningsDate: '2026-12-29',
+                        dateConfirmed: null,
+                    });
+                    getAnalystViews.mockResolvedValue(
+                        yahooViews({
+                            date: '2026-12-29',
+                            isEstimate: false,
+                            session: 'after_market',
+                            callAt: null,
+                        })
+                    );
+                    const r = (await run()) as unknown as Computed;
+                    expect(r.asOf).toBe(new Date(now).toISOString());
+                    expect(r.analyst.earningsWhen).toMatchObject({
+                        from,
+                        day,
+                        tradingDay,
+                    });
+                } finally {
+                    vi.useRealTimers();
+                }
+            }
+        );
+
+        it('carries the report session when it is known', async () => {
+            getNextEarningsSchedule.mockResolvedValue({
+                symbol: 'AAPL',
+                earningsDate: FMP_DATE,
+                dateConfirmed: null,
+            });
+            getAnalystViews.mockResolvedValue(
+                yahooViews({
+                    date: FMP_DATE,
+                    isEstimate: false,
+                    session: 'before_market',
+                    callAt: null,
+                })
+            );
+            const r = (await run()) as unknown as Computed;
+            expect(r.analyst.earningsWhen).toMatchObject({
+                day: `in ${r.analyst.daysToEarnings} days`,
+                session: 'before_market',
+            });
+        });
+    });
+
     describe('indexMembershipUnknown', () => {
         it('a US stock whose list could not be read', async () => {
             loadIndexMemberships.mockResolvedValue(null);
@@ -3148,8 +3249,8 @@ describe('getFundamentalsTool notes (FUNDAMENTALS_RESULT_NOTES)', () => {
             peKnown: true,
         });
         expect(notes).toEqual([N.earningsSessionUnknown, N.secFieldMissing]);
-        // Measured 4,755; 5,092 with `balanceSheet` (2026-12-16).
-        expect(size).toBeLessThan(5_200);
+        // Measured 4,755; 5,092 with `balanceSheet` (2026-12-16); 5,239 with `netCash` and `earningsWhen`.
+        expect(size).toBeLessThan(5_300);
     });
 
     it('the true largest result: every block present, a latest ex-date with no trailing figures, no P/E, no memberships, plus both common notes', async () => {
@@ -3169,8 +3270,8 @@ describe('getFundamentalsTool notes (FUNDAMENTALS_RESULT_NOTES)', () => {
             N.peUntrusted,
             N.balanceSheetUnknown,
         ]);
-        // Measured 5,399; 5,833 with a null `balanceSheet` and its note (2026-12-16): the largest result the tool can make. The cap keeps >1,000 above it.
-        expect(size).toBeLessThan(5_950);
+        // Measured 5,399; 5,833 with a null `balanceSheet` and its note (2026-12-16); 5,940 with `earningsWhen`: the largest result the tool can make. The cap keeps >1,000 above it.
+        expect(size).toBeLessThan(5_990);
         expect(size).toBeLessThan(FUNDAMENTALS_RESULT_MAX_CHARS - 1_000);
     });
 
@@ -3191,8 +3292,8 @@ describe('getFundamentalsTool notes (FUNDAMENTALS_RESULT_NOTES)', () => {
             N.peUntrusted,
             N.balanceSheetUnknown,
         ]);
-        // Measured 5,166; 5,600 with the `balanceSheetUnknown` note (2026-12-16).
-        expect(size).toBeLessThan(5_700);
+        // Measured 5,166; 5,600 with the `balanceSheetUnknown` note (2026-12-16); 5,707 with `earningsWhen`.
+        expect(size).toBeLessThan(5_760);
         expect(size).toBeLessThan(FUNDAMENTALS_RESULT_MAX_CHARS);
     });
 });

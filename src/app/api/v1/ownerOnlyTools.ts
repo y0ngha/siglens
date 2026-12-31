@@ -63,6 +63,7 @@ const OWNER_ONLY_TOOL_TEXTS: Readonly<Record<string, PublicToolText>> = {
             '',
             '- The baskets are chosen by SIGLENS and are not official indexes. A theme that is not on the list has no basket.',
             '- Windows count trading sessions, so `20d` is about a month.',
+            '- `ranking.byChangePct1d` orders the members by the 1-day change, highest first. `tied` groups names with the same value, and `unranked` names those without one.',
             '- `missing` names the members whose prices could not be loaded. `available: false` means none could be.',
         ].join('\n'),
     },
@@ -95,6 +96,7 @@ const OWNER_ONLY_TOOL_TEXTS: Readonly<Record<string, PublicToolText>> = {
             '',
             '- Set the window with one of `period` (default 1y), `year`, or `from` with an optional `to`. `dates` adds the closes of single days. With `dates` and no window argument, only those closes come back.',
             '- Figures use daily closes of completed sessions, adjusted for splits and without dividends.',
+            '- `ranking.byReturnPct`, for two or more subjects, orders them by return, highest first. `tied` groups names with the same value, and `unranked` names those without one.',
             '- `cagrPct` is null for windows of a year or less.',
             '- `status` in `closes` says when the close comes from an earlier session or does not exist.',
             '- `notes` explain partial windows and replaced dates.',
@@ -111,6 +113,7 @@ const OWNER_ONLY_TOOL_TEXTS: Readonly<Record<string, PublicToolText>> = {
             '',
             `- \`universe\`: crypto_tracked (about ${CRYPTO_TRACKED_APPROX_COUNT} coins SIGLENS follows), popular (popular US stocks and ETFs), watchlist (the watchlist of the account, up to ${SCAN_WATCHLIST_MAX}) or custom (your \`symbols\`, up to ${SCAN_CUSTOM_MAX}).`,
             '- `sortBy` only orders the lines. To filter, for example RSI below 30, read all of them.',
+            '- `ranking` lists the highest and lowest few on the `sortBy` measure. `tied` groups names with the same value, `tiedMore` counts further symbols that share the last listed value, and `unranked` names those without a value.',
             '- `errors` lists symbols that could not be read, and `errorsOmitted` counts the ones beyond that list.',
         ].join('\n'),
         arguments: {

@@ -59,7 +59,11 @@
             ],
             "notes": [
                 "900110.KS: a session is in progress and is excluded; the last completed close is 2026-11-18. The live price is a quote, not a close of this window."
-            ]
+            ],
+            "ranking": {
+                "byReturnPct": ["900110.KS"],
+                "unranked": ["900220.KQ"]
+            }
         },
         "charts": [],
         "refreshedSymbols": []
@@ -115,7 +119,11 @@
             ],
             "notes": [
                 "900110.KS: a session is in progress and is excluded; the last completed close is 2026-11-18. The live price is a quote, not a close of this window."
-            ]
+            ],
+            "ranking": {
+                "byReturnPct": ["900110.KS"],
+                "unranked": ["900220.KQ"]
+            }
         },
         "charts": [],
         "refreshedSymbols": []

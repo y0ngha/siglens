@@ -488,6 +488,8 @@ export const MOCKED_MODULES: Readonly<Record<string, Record<string, unknown>>> =
         },
         '@/entities/ticker/server/resolveKrxTickTable': {
             resolveKrxTickTable: fakes.resolveKrxTickTable,
+            // `fakeInstrument`와 같은 값: 합성 시장의 국내 종목은 모두 주식이다.
+            peekKrxTickTable: async () => 'share',
         },
         '@/entities/news-article/server/ensureSymbolNewsFresh': {
             ensureSymbolNewsFresh: fakes.ensureSymbolNewsFresh,

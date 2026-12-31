@@ -17,6 +17,13 @@
             "timeframe": "1Day",
             "header": "Ranked by RSI(14), highest first. 5 of 6 symbols read on 1Day bars. A list of symbols as measured, not a recommendation.",
             "columns": "symbol name | trend | RSI(14) | sig +bullish/-bearish signal count | vol = last bar volume vs the prior 20-bar average (the last completed bar while the latest bar is still forming) | chg = change vs the previous bar",
+            "ranking": {
+                "byRsi": {
+                    "highest": ["ZETAUSD", "900110.KS", "GLDNX"],
+                    "lowest": ["QRTZ", "VLMR", "GLDNX"]
+                },
+                "unranked": []
+            },
             "lines": [
                 "ZETAUSD 제타코인 | uptrend | RSI 66.5 | sig +0/-1 | vol 0.79x | chg -0.12%",
                 "900110.KS 한빛정밀 | sideways | RSI 47.4 | sig +1/-2 | vol 0.76x | chg -1.89%",
@@ -37,6 +44,13 @@
             "timeframe": "1Day",
             "header": "Ranked by RSI(14), highest first. 5 of 6 symbols read on 1Day bars. A list of symbols as measured, not a recommendation.",
             "columns": "symbol name | trend | RSI(14) | sig +bullish/-bearish signal count | vol = last bar volume vs the prior 20-bar average (the last completed bar while the latest bar is still forming) | chg = change vs the previous bar",
+            "ranking": {
+                "byRsi": {
+                    "highest": ["ZETAUSD", "900110.KS", "GLDNX"],
+                    "lowest": ["QRTZ", "VLMR", "GLDNX"]
+                },
+                "unranked": []
+            },
             "lines": [
                 "ZETAUSD 제타코인 | uptrend | RSI 66.5 | sig +0/-1 | vol 0.79x | chg -0.12%",
                 "900110.KS 한빛정밀 | sideways | RSI 47.4 | sig +1/-2 | vol 0.76x | chg -1.89%",

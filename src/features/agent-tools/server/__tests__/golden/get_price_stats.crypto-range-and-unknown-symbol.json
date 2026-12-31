@@ -59,7 +59,11 @@
             ],
             "notes": [
                 "ZETAUSD: trades around the clock; the close dated D is the price at the end of that UTC date (00:00 UTC the next day), not an exchange close."
-            ]
+            ],
+            "ranking": {
+                "byReturnPct": ["ZETAUSD"],
+                "unranked": ["NOPEQ"]
+            }
         },
         "charts": [],
         "refreshedSymbols": []
@@ -114,7 +118,11 @@
             ],
             "notes": [
                 "ZETAUSD: trades around the clock; the close dated D is the price at the end of that UTC date (00:00 UTC the next day), not an exchange close."
-            ]
+            ],
+            "ranking": {
+                "byReturnPct": ["ZETAUSD"],
+                "unranked": ["NOPEQ"]
+            }
         },
         "charts": [],
         "refreshedSymbols": []

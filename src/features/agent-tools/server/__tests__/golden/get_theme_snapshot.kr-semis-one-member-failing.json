@@ -94,7 +94,11 @@
                     }
                 }
             },
-            "missing": ["005930.KS"]
+            "missing": ["005930.KS"],
+            "ranking": {
+                "byChangePct1d": ["042700.KS", "000660.KS"],
+                "unranked": ["005930.KS"]
+            }
         },
         "charts": [],
         "refreshedSymbols": []
@@ -186,7 +190,11 @@
                     }
                 }
             },
-            "missing": ["005930.KS"]
+            "missing": ["005930.KS"],
+            "ranking": {
+                "byChangePct1d": ["042700.KS", "000660.KS"],
+                "unranked": ["005930.KS"]
+            }
         },
         "charts": [],
         "refreshedSymbols": []

@@ -172,6 +172,80 @@
                     }
                 ]
             },
+            "sinceAnalysis": {
+                "analysisPrice": 244.87,
+                "priceNow": 244.85,
+                "movePct": -0.0081676,
+                "levelsBroken": [],
+                "levelLadder": {
+                    "referencePrice": 244.85,
+                    "above": [
+                        {
+                            "price": 248.07,
+                            "distancePct": 1.32,
+                            "sources": [
+                                "analysis resistance",
+                                "analysis target"
+                            ]
+                        },
+                        {
+                            "price": 248.96,
+                            "distancePct": 1.68,
+                            "sources": ["20-day high"]
+                        },
+                        {
+                            "price": 249.07,
+                            "distancePct": 1.72,
+                            "sources": [
+                                "analysis resistance",
+                                "analysis target"
+                            ]
+                        },
+                        {
+                            "price": 250,
+                            "distancePct": 2.1,
+                            "sources": [
+                                "analysis resistance",
+                                "analysis target"
+                            ]
+                        }
+                    ],
+                    "below": [
+                        {
+                            "price": 240.653,
+                            "distancePct": -1.71,
+                            "sources": ["20-day average"]
+                        },
+                        {
+                            "price": 240.63,
+                            "distancePct": -1.72,
+                            "sources": ["analysis support", "analysis target"]
+                        },
+                        {
+                            "price": 239.7,
+                            "distancePct": -2.1,
+                            "sources": ["analysis support", "analysis target"]
+                        },
+                        {
+                            "price": 236.57,
+                            "distancePct": -3.38,
+                            "sources": [
+                                "analysis support",
+                                "analysis target",
+                                "analysis stop"
+                            ]
+                        }
+                    ],
+                    "atPrice": [],
+                    "closer": "above",
+                    "summary": "Nearest above: 248.07 (+1.32%, analysis resistance, analysis target). Nearest below: 240.653 (-1.71%, 20-day average). The level above is closer."
+                },
+                "planNow": {
+                    "riskReward": 0.3888888888888887,
+                    "belowStopLoss": false,
+                    "exceedsEntryZone": true
+                }
+            },
             "sinceEarlier": {
                 "earlierGeneratedAt": "2026-11-09T22:05:00.000Z",
                 "fromSessionDate": "2026-11-09",
@@ -1338,6 +1412,80 @@
                         "summary": "**추세 필터**: 종가 244.87 vs MA(200) 223.71 — MA200을 9.46% 상회.\n\n**단기 과매도**: 윌리엄스 %R(14) -10.80으로 과매도가 아니며, Connors RSI 62.08도 중립입니다.\n\n**셋업 판정**: 미충족 — %R이 -90 이하의 과매도 영역에 있지 않아 되돌림 셋업이 아닙니다.\n\n**되돌림 기준**: MA(5) 242.47 — 종가가 MA5 위로 마감하거나 약 10거래일이 지나면 되돌림 국면이 해소된 것으로 봅니다.\n\n**지표 합의와의 관계**: 약세 합의(스토캐스틱 과매수)는 이 셋업의 정상 상태일 수 있으나, 셋업 자체가 충족되지 않아 해당 없음입니다.\n\n**상세 분석**: 현재는 과매도 되돌림 국면이 아니므로 평균 회귀 전략의 신호가 발생하지 않았습니다. 오히려 단기 과열 지표가 우세해, 조정이 나올 경우 MA200(223.71)까지의 하방 여지가 열려 있습니다. 다만 MA200 위에 있어 장기 상승 추세는 유효합니다."
                     }
                 ]
+            },
+            "sinceAnalysis": {
+                "analysisPrice": 244.87,
+                "priceNow": 244.85,
+                "movePct": -0.0081676,
+                "levelsBroken": [],
+                "levelLadder": {
+                    "referencePrice": 244.85,
+                    "above": [
+                        {
+                            "price": 248.07,
+                            "distancePct": 1.32,
+                            "sources": [
+                                "analysis resistance",
+                                "analysis target"
+                            ]
+                        },
+                        {
+                            "price": 248.96,
+                            "distancePct": 1.68,
+                            "sources": ["20-day high"]
+                        },
+                        {
+                            "price": 249.07,
+                            "distancePct": 1.72,
+                            "sources": [
+                                "analysis resistance",
+                                "analysis target"
+                            ]
+                        },
+                        {
+                            "price": 250,
+                            "distancePct": 2.1,
+                            "sources": [
+                                "analysis resistance",
+                                "analysis target"
+                            ]
+                        }
+                    ],
+                    "below": [
+                        {
+                            "price": 240.653,
+                            "distancePct": -1.71,
+                            "sources": ["20-day average"]
+                        },
+                        {
+                            "price": 240.63,
+                            "distancePct": -1.72,
+                            "sources": ["analysis support", "analysis target"]
+                        },
+                        {
+                            "price": 239.7,
+                            "distancePct": -2.1,
+                            "sources": ["analysis support", "analysis target"]
+                        },
+                        {
+                            "price": 236.57,
+                            "distancePct": -3.38,
+                            "sources": [
+                                "analysis support",
+                                "analysis target",
+                                "analysis stop"
+                            ]
+                        }
+                    ],
+                    "atPrice": [],
+                    "closer": "above",
+                    "summary": "Nearest above: 248.07 (+1.32%, analysis resistance, analysis target). Nearest below: 240.653 (-1.71%, 20-day average). The level above is closer."
+                },
+                "planNow": {
+                    "riskReward": 0.3888888888888887,
+                    "belowStopLoss": false,
+                    "exceedsEntryZone": true
+                }
             }
         },
         "charts": [],

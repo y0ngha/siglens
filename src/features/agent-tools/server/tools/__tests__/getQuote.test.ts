@@ -144,6 +144,41 @@ describe('getQuoteTool', () => {
         expect(r.quotes[0]).toEqual({ symbol: 'AAPL', found: false });
     });
 
+    describe('ranking', () => {
+        const run = async (changes: Record<string, number | null>) => {
+            profile.mockResolvedValue('us-equity');
+            getQuote.mockImplementation(async (symbol: string) =>
+                changes[symbol] === null
+                    ? null
+                    : { price: 100, changesPercentage: changes[symbol] }
+            );
+            return getQuoteTool({ symbols: Object.keys(changes) }, ctx, rt);
+        };
+
+        it('등락률이 큰 종목부터 적고, 시세가 없는 종목은 unranked다', async () => {
+            expect(await run({ A: -1, B: null, C: 2 })).toMatchObject({
+                ranking: { byChangePct: ['C', 'A'], unranked: ['B'] },
+            });
+        });
+
+        it('같은 등락률은 물은 순서를 지킨다', async () => {
+            expect(await run({ B: 1, A: 1 })).toMatchObject({
+                ranking: {
+                    byChangePct: ['B', 'A'],
+                    tied: [['B', 'A']],
+                    unranked: [],
+                },
+            });
+        });
+
+        it('한 종목이거나 시세가 하나도 없으면 싣지 않는다', async () => {
+            expect(await run({ A: 1 })).not.toHaveProperty('ranking');
+            expect(await run({ A: null, B: null })).not.toHaveProperty(
+                'ranking'
+            );
+        });
+    });
+
     describe('dayMarket — 데이장 시세', () => {
         /** 2026-12-30 13:41 KST: 데이장인데 23:30 개장만 답하던 시각. */
         const DAY_MARKET = '2026-12-30T04:41:00Z';

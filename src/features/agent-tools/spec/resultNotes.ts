@@ -1,7 +1,9 @@
+import type { InstrumentNotice } from '@y0ngha/siglens-core';
+
 /**
- * `get_bars_indicators`·`get_fundamentals` 결과의 `notes` 문구.
+ * 도구 결과의 `notes` 문구.
  *
- * 각 문장은 그 필드가 **이 결과에서** null일 때만 실행기가 결과의 `notes` 배열에 붙인다. 필드가 null일 때만
+ * 각 문장은 그 조건이 **이 결과에서** 맞을 때만(대부분 필드가 null일 때) 실행기가 결과의 `notes` 배열에 붙인다. 필드가 null일 때만
  * 필요한 문장을 매 턴 읽히는 도구 설명에 두지 않으려고 여기로 뺐고, 도구 설명은 null이 아닌 경우의 규칙과
  * "notes가 있으면 따르라"만 남긴다(시스템 프롬프트에도 같은 규칙이 한 줄 있다).
  *
@@ -28,7 +30,22 @@ export const BARS_RESULT_NOTES = {
     /** 1Day and `fearGreed` is null. */
     fearGreedUnavailable:
         "fearGreed is null in this result: SIGLENS could not compute this symbol's fear & greed reading from the loaded data. If the question asks about it, say it is not available; never estimate one and never substitute the market-wide index.",
+    /** The last bar is still filling, on any timeframe (`derived.volumeVsAvg20Completed` is present). */
+    partialVolume:
+        'The last bar in this result is still filling, so its volume is partial: never read it as low or as failing to confirm a move. Use derived.volumeVsAvg20Completed; a null there means it cannot be computed.',
 } as const;
+
+/**
+ * What the executor adds to a `get_bars_indicators` result's `notes` when the symbol is a fund, keyed by
+ * `instrumentNoticeFor(instrument)`.
+ */
+export const BARS_FUND_NOTES: Readonly<Record<InstrumentNotice, string>> = {
+    etf: 'This is a fund: its price follows what it holds, not a company. Say so once.',
+    leveraged_etf:
+        'This is a leveraged fund: its price follows what it holds and the multiple is reset daily, so long-range highs, lows and chart patterns mean little. Say so once.',
+    inverse_etf:
+        'This is an inverse fund: it moves against what it tracks and is reset daily, so long-range highs, lows and chart patterns mean little. Say so once.',
+};
 
 /**
  * Result-note texts the executor attaches to a `get_fundamentals` result.
@@ -64,6 +81,24 @@ export const FUNDAMENTALS_RESULT_NOTES = {
     /** `balanceSheet` is null (no latest quarterly balance-sheet row could be read). */
     balanceSheetUnknown:
         'balanceSheet is null in this result: SIGLENS has no balance-sheet figures for this stock here. For a question about cash on hand, debt or net cash, search and cite the publisher, the date and the period end when web_search is available, otherwise say it could not be confirmed; never answer from memory and never derive it from other fields.',
+} as const;
+
+/**
+ * Result-note texts the executor attaches to a technical `get_cached_analysis` or `run_fresh_analysis` result.
+ */
+export const ANALYSIS_RESULT_NOTES = {
+    /** `sinceAnalysis.levelsBroken` is not empty. */
+    levelsBroken:
+        'The levels in sinceAnalysis.levelsBroken are already behind the current price: say they have been passed, never as something to watch for ("if it breaks").',
+} as const;
+
+/**
+ * Result-note texts the executor attaches to a `show_chart` compare summary.
+ */
+export const COMPARE_CHART_NOTES = {
+    /** The series do not all start on the same date (`sameStart` false). */
+    differentStarts:
+        'The series start on different dates (each `from`), so this is not a comparison over the same period: say so, with the dates, before comparing the returns.',
 } as const;
 
 /**
