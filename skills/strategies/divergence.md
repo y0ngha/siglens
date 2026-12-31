@@ -1,228 +1,114 @@
 ---
 name: 다이버전스 전략
-description: 가격과 오실레이터(RSI, MACD, Stochastic)의 방향 불일치를 통해 추세 반전 또는 추세 지속을 예측하는 전략
+description: 가격과 RSI의 방향이 엇갈린 다이버전스 목록을 근거로 추세의 힘이 약해졌는지 읽는 전략
 type: strategy
 category: neutral
-indicators: ['rsi', 'macd', 'stochastic']
-confidence_weight: 0.78
+indicators: ['rsi']
+confidence_weight: 0.55
 overlay_kind: divergence
 gating:
   tier: gated
   signal_kind: event
-  triggers: [rsi_bullish_divergence, rsi_bearish_divergence, macd_histogram_bullish_convergence, macd_histogram_bearish_convergence]
-token_cost: 1097
-digest_hash: "5b5c63fd"
-digest_text_hash: "60136ff2"
+  triggers: [rsi_bullish_divergence, rsi_bearish_divergence]
+token_cost: 550
+digest_hash: "6d8d0f59"
+digest_text_hash: "dea819c6"
 ---
 
 ## Overview
 
-Divergence Trading identifies discrepancies between price action and oscillator readings to anticipate trend reversals or confirm trend continuations. When price makes a new high or low but the corresponding oscillator fails to confirm, the underlying momentum has shifted — signaling a potential change in direction.
+A divergence is a new price extreme that the oscillator does not confirm: momentum behind the latest swing is weaker than behind the one before. It is a warning about the running trend, not a timing signal.
 
-This strategy leverages oscillators already available in the system (RSI, MACD, Stochastic) without requiring additional indicators, maximizing the value of existing data.
+This guide reads divergences **from the computed list only**. The engine finds regular RSI(14) divergences with the same rule that opens this guide's gate and prints them under `### Divergences` in `## Chart Overlay Candidates (computed)`, one line each:
+
+`- id: div:rsi_… | skill: divergence | RSI bullish divergence: price <swing> → <swing>, RSI <value> → <value>` (or `RSI bearish divergence`).
+
+A divergence is stated only when it is in that list. It is never derived by eye from the MACD histogram, Stochastic, RSI or any other line: the prompt prints the latest value of each oscillator, not its value at earlier swings.
 
 ---
 
 ## Divergence Types
 
-### Regular Divergence (Trend Reversal Signals)
-
-Regular divergences signal that the current trend is losing momentum and a reversal is likely.
-
-| Type | Price Action | Oscillator Action | Signal | Reliability |
+| Type | Price | RSI | Meaning | Printed? |
 |---|---|---|---|---|
-| Regular Bullish | Lower Low | Higher Low | Downtrend weakening → potential reversal to upside | Note whether price is at a support level |
-| Regular Bearish | Higher High | Lower High | Uptrend weakening → potential reversal to downside | Note whether price is at a resistance level |
+| Regular bullish | Lower low | Higher low | Selling momentum is fading in a decline | Yes, when detected |
+| Regular bearish | Higher high | Lower high | Buying momentum is fading in an advance | Yes, when detected |
+| Hidden (bullish or bearish) | Holds its trend | Overshoots | Classically read as trend continuation | No: do not claim one |
 
-### Hidden Divergence (Trend Continuation Signals)
-
-Hidden divergences confirm that the current trend remains intact despite a temporary pullback.
-
-| Type | Price Action | Oscillator Action | Signal | Reliability |
-|---|---|---|---|---|
-| Hidden Bullish | Higher Low | Lower Low | Pullback within uptrend → continuation upward | High in strong uptrends |
-| Hidden Bearish | Lower High | Higher High | Bounce within downtrend → continuation downward | High in strong downtrends |
-
-### Key Distinction
-
-- **Regular divergence** = momentum is failing to confirm the new extreme → potential reversal
-- **Hidden divergence** = price is holding the trend while the oscillator overshoots → trend continuation
+**Not a divergence:** `macd_histogram_bullish_convergence` and `macd_histogram_bearish_convergence` in `### Indicator Agreement` mean the MACD histogram has been shrinking over the last bars. That is fading momentum, with no price swing compared.
 
 ---
 
-## Oscillator-Specific Guidelines
+## Reading a Listed Divergence
 
-### RSI Divergence
+1. Copy its id into `candidateIds` and quote both price swings and both RSI values as printed.
+2. **Confirmation** uses printed values only:
+   - bullish: the latest `RSI(14)` is back above 30 after the second swing was below it, or the close is above the swing high between the two lows when that price is printed;
+   - bearish: the latest `RSI(14)` is back below 70 after the second swing was above it, or the close is below the swing low between the two highs when that price is printed.
+   When neither can be judged, the state is "확인 대기 중".
+3. **Invalidation**: a close beyond the second swing of the pair (below the lower low for bullish, above the higher high for bearish).
+4. Note a nearby support or resistance level as an observation, without a reliability claim.
+5. This product is long-only: read a bearish divergence as a warning for holders.
 
-- Most effective when RSI is in extreme zones (below 30 or above 70)
-- Regular Bullish: price makes lower low while RSI makes higher low, especially if RSI was below 30 and is recovering
-- Regular Bearish: price makes higher high while RSI makes lower high, especially if RSI was above 70 and is declining
-- Hidden divergences are valid when RSI is in the neutral zone (40-60) during a strong trend
-
-### MACD Divergence
-
-- Use the MACD histogram for divergence detection (more sensitive than the MACD line)
-- Regular Bullish: price makes lower low while MACD histogram makes shallower negative bar
-- Regular Bearish: price makes higher high while MACD histogram makes shorter positive bar
-- MACD signal line crossover after divergence adds confirmation
-
-### Stochastic Divergence
-
-- Best used in ranging or moderately trending markets
-- Most effective when %K is in extreme zones (below 20 or above 80)
-- %K/%D crossover after divergence provides entry timing
-- Less reliable in strong trending markets where Stochastic can remain overbought/oversold for extended periods
-
-### Multi-Oscillator Confirmation
-
-When two or more oscillators show the same divergence at the same swings, report it as agreement among oscillators. RSI, MACD and Stochastic are all derived from the same price series, so agreement is corroboration, not independent confirmation.
-
----
-
-## Entry Rules
-
-### Regular Bullish Divergence Entry
-
-1. **Identify divergence**: Price makes lower low while oscillator makes higher low
-2. **Wait for confirmation**: Oscillator exits oversold zone (RSI crosses above 30, Stochastic %K crosses above 20, or MACD histogram turns positive)
-3. **Optional context**: Note whether price bounces from a known support level (an observation, no reliability claim)
-4. **Entry trigger**: Enter long when the confirmation candle closes
-5. **Stop loss**: Below the most recent swing low (the lower low in the divergence)
-6. **Target**: Previous swing high or resistance level
-
-### Regular Bearish Divergence Entry
-
-1. **Identify divergence**: Price makes higher high while oscillator makes lower high
-2. **Wait for confirmation**: Oscillator exits overbought zone (RSI crosses below 70, Stochastic %K crosses below 80, or MACD histogram turns negative)
-3. **Optional context**: Note whether price rejects from a known resistance level (an observation, no reliability claim)
-4. **Entry trigger**: Enter short when the confirmation candle closes
-5. **Stop loss**: Above the most recent swing high (the higher high in the divergence)
-6. **Target**: Previous swing low or support level
-
-### Hidden Bullish Divergence Entry
-
-1. **Prerequisite**: Confirmed uptrend (higher highs, higher lows, price above key moving averages)
-2. **Identify divergence**: Price makes higher low while oscillator makes lower low
-3. **Entry trigger**: Enter long when oscillator begins recovering from the lower low
-4. **Stop loss**: Below the higher low in the divergence
-5. **Target**: Retest of the most recent high or next resistance
-
-### Hidden Bearish Divergence Entry
-
-1. **Prerequisite**: Confirmed downtrend (lower highs, lower lows, price below key moving averages)
-2. **Identify divergence**: Price makes lower high while oscillator makes higher high
-3. **Entry trigger**: Enter short when oscillator begins declining from the higher high
-4. **Stop loss**: Above the lower high in the divergence
-5. **Target**: Retest of the most recent low or next support
-
----
-
-## Exit Rules
-
-- **Primary exit**: Target reached (prior swing or support/resistance level)
-- **Trailing stop**: Move stop to breakeven once price forms a new swing in the trade direction, then trail behind swing points
-- **Invalidation exit**: Close position if a new divergence forms in the opposite direction
-- **Time-based exit**: If price fails to move in the expected direction within 10-15 bars after entry, consider closing for a small loss or breakeven
+When the last bar is still forming, say that the reading can change until it closes.
 
 ---
 
 ## Confidence Weight Rationale
 
-confidence_weight: 0.78 — Divergence is a widely used momentum warning: it shows that the latest price extreme was not confirmed by momentum. It is a warning, not a timing signal — divergences can persist through several swings before resolving (especially in strong trends), so entry timing still requires additional confirmation such as an oscillator exit from the extreme zone, a candlestick pattern, or a support/resistance test.
-
-Factors that increase confidence (heuristics, not measured):
-- Multiple oscillators show the same divergence simultaneously (same price series, so corroboration only)
-- Divergence is observed near a known support/resistance level (state it as an observation)
-- Volume confirms the divergence (decreasing volume on the price extreme)
-- Divergence appears on a higher timeframe (daily or weekly)
-
-Factors that decrease confidence:
-- Only one oscillator shows divergence
-- Strong trending market (regular divergences can persist through multiple swings)
-- No nearby support/resistance level to cite
-- Divergence on very low timeframes (1-minute, 5-minute) — higher noise ratio
+confidence_weight: 0.55 — divergence is a widely used momentum warning, but no measurement supports it here: the divergence signals are anticipatory, so SIGLENS's signal base-rate table does not cover them. A divergence can persist through several swings before anything changes, especially in a strong trend.
 
 ---
 
 ## Limitations and Caveats
 
-- **Never trade divergence alone**: Divergence is a warning signal, not an entry signal by itself. Always require confirmation (oscillator exit from extreme zone, candlestick pattern, or support/resistance test)
-- **Strong trend danger**: In a powerful trend, regular divergence can appear at multiple consecutive swings before the trend actually reverses. This leads to premature entries and repeated stop-outs. Check the higher timeframe trend direction first
-- **Hidden divergence misconception**: Hidden divergence confirms trend continuation — it is NOT a reversal signal. Do not confuse hidden bullish (continuation) with regular bullish (reversal)
-- **Timeframe consistency**: The divergence and the entry confirmation should be observed on the same timeframe. Do not mix timeframes (e.g., divergence on daily, entry on 5-minute)
-- **Oscillator recalculation**: Oscillator values change with each new bar. A divergence visible on incomplete bars may disappear when the bar closes. Always confirm on closed bars
+- **Never read a divergence alone.** In a powerful trend, regular divergence can appear at several consecutive swings before the trend turns. Check `### Trend (computed)` and `### Higher Timeframe` first.
+- **Hidden divergence is not printed.** Do not claim one, and do not relabel a listed regular divergence as hidden.
+- **5- and 15-minute charts** are noisier; say so when the chart is one.
 
 ---
 
 ## AI Analysis Instructions
 
-Scan the most recent price data and available oscillator values (RSI, MACD histogram, Stochastic %K) for divergence patterns. Check both the most recent swing and the prior swing for comparison.
-
-For each divergence detected:
-1. Identify the type (Regular Bullish, Regular Bearish, Hidden Bullish, Hidden Bearish)
-2. Specify which oscillator(s) show the divergence
-3. Assess whether confirmation conditions have been met
-
 Return the summary in **this exact structured format** (one `**label**: value` pair per line):
 
 ```
-**감지된 다이버전스**: [Regular Bullish / Regular Bearish / Hidden Bullish / Hidden Bearish / 감지 없음]
-**관련 오실레이터**: [다이버전스를 보이는 오실레이터 목록, 예: "RSI + MACD 동시 다이버전스"]
-**가격 패턴**: [다이버전스 구성 설명, 예: "가격 Lower Low($142→$138) + RSI Higher Low(28→32)"]
-**확인 상태**: [확인 완료 / 확인 대기 중 / 미확인, 예: "RSI가 30선을 상향 돌파해 확인 조건을 충족했어요"]
-**신호 상태**: [다이버전스 신호의 방향과 확인 정도, 예: "Regular Bullish가 확인됐어요. RSI와 MACD에 동시에 다이버전스가 나와 상승 반전 신호의 신뢰도가 높아요" / "명확한 다이버전스 신호가 없어요"]
-**상세 분석**: [다이버전스 맥락, 지지/저항 수렴 여부, 멀티 오실레이터 일치 여부, 주의사항을 포함한 상세 분석 문단]
+**감지된 다이버전스**: [Regular Bullish / Regular Bearish / 감지 없음]
+**관련 오실레이터**: [RSI / 해당 없음]
+**가격 패턴**: [목록 줄의 두 스윙 가격과 두 RSI 값을 그대로 인용]
+**확인 상태**: [확인 완료 / 확인 대기 중 / 해당 없음 + 인쇄된 값으로 본 근거]
+**신호 상태**: [다이버전스의 방향과 확인 정도]
+**상세 분석**: [추세 맥락, 가까운 지지와 저항, 무효화 가격, 주의사항을 포함한 상세 분석 문단]
 ```
 
 Additional output rules:
-- If **multiple oscillators** show the same divergence, explicitly note the agreement (same price series, corroboration only)
-- If divergence is detected but **confirmation is pending**, state the specific condition needed (e.g., "RSI가 30선을 상향 돌파하면 확인 완료")
-- If **hidden divergence** is detected, emphasize that it is a continuation signal, not a reversal
-- If no divergence is found, state "현재 가격-오실레이터 간 다이버전스 미감지" and briefly describe the current momentum alignment
-- Set the `trend` field: `bullish` if regular bullish or hidden bullish divergence confirmed, `bearish` if regular bearish or hidden bearish divergence confirmed, `neutral` if no divergence or unconfirmed
+- If confirmation is pending, state the specific condition still missing.
+- With no listed divergence, answer "감지 없음" and briefly describe the current momentum. A shrinking MACD histogram alone is fading momentum, not divergence.
+- Set the `trend` field: `bullish` if a listed bullish divergence is confirmed, `bearish` if a listed bearish divergence is confirmed, `neutral` if none or unconfirmed.
 
 <!-- PROMPT_DIGEST:START -->
-다이버전스 전략 (confidence_weight 0.78)
-Discrepancy between price and oscillator (RSI, MACD histogram, Stochastic %K) anticipates reversal or confirms continuation.
+다이버전스 전략 (confidence_weight 0.55)
+Price makes a new extreme that RSI does not confirm: a warning that the running trend is losing momentum, not a timing signal.
+
+SOURCE RULE: a divergence exists only if `### Divergences` under ## Chart Overlay Candidates (computed) lists it (`RSI bullish divergence: price … → …, RSI … → …` or `RSI bearish divergence: …`). Copy its id into candidateIds and quote its two swing prices and two RSI values as printed. Never derive a divergence by eye from the MACD histogram, Stochastic, RSI or any other line: they are printed as latest values, not swing histories. A hidden divergence is not printed: do not claim one. With no listed divergence, answer "감지 없음".
+A shrinking MACD histogram alone (`macd_histogram_…_convergence`) is fading momentum, not divergence.
 
 ### Types
-Regular (reversal signals):
-- Regular Bullish: price Lower Low + oscillator Higher Low → downtrend weakening → reversal up. Note whether price is at support.
-- Regular Bearish: price Higher High + oscillator Lower High → uptrend weakening → reversal down. Note whether price is at resistance.
-Hidden (continuation signals):
-- Hidden Bullish: price Higher Low + oscillator Lower Low → pullback within uptrend → continuation up. Strong in uptrends.
-- Hidden Bearish: price Lower High + oscillator Higher High → bounce within downtrend → continuation down. Strong in downtrends.
-Distinction: Regular = momentum fails to confirm new extreme (reversal); Hidden = price holds trend while oscillator overshoots (continuation).
+- Regular Bullish: price Lower Low + RSI Higher Low → selling momentum fading in a decline.
+- Regular Bearish: price Higher High + RSI Lower High → buying momentum fading in an advance; treat as a warning for holders, never a short entry.
 
-### Oscillator guidelines
-- RSI: most effective in extremes (<30 or >70). Regular bullish esp. if RSI was <30 recovering; regular bearish esp. if RSI was >70 declining. Hidden valid in neutral 40-60 during strong trend.
-- MACD: use histogram (more sensitive than line). Regular bullish = price LL + histogram shallower negative bar; regular bearish = price HH + histogram shorter positive bar. Signal-line crossover after divergence adds confirmation.
-- Stochastic: best in ranging/moderate-trend markets; most effective %K in extremes (<20 or >80). %K/%D crossover after divergence = entry timing. Unreliable in strong trends.
-
-### Entry rules
-Regular Bullish: price LL + oscillator HL → wait confirmation (RSI crosses >30, Stoch %K >20, or MACD hist turns positive) → optional: price bounces off support → enter long on confirmation candle close. Stop below recent swing low (the LL). Target = prior swing high/resistance.
-Regular Bearish: price HH + oscillator LH → wait confirmation (RSI <70, Stoch %K <80, or MACD hist turns negative) → optional: reject at resistance → enter short on close. Stop above recent swing high (the HH). Target = prior swing low/support.
-Hidden Bullish: PREREQ confirmed uptrend (HH/HL, price above key MAs) → price HL + oscillator LL → enter long when oscillator recovers from LL. Stop below the HL. Target = retest recent high/next resistance.
-Hidden Bearish: PREREQ confirmed downtrend (LH/LL, price below key MAs) → price LH + oscillator HH → enter short when oscillator declines from HH. Stop above the LH. Target = retest recent low/next support.
-
-### Exit
-Primary: target reached. Trail: move stop to breakeven once price forms a new swing in the trade direction, then trail behind swing points. Invalidation: close if opposite-direction divergence forms. Time: if price fails to move as expected within 10-15 bars, close for small loss/breakeven.
-
-### Confidence
-Increase (heuristics, not measured): multiple oscillators same divergence (same price series — corroboration, not independent); observed near known S/R (state as observation); volume confirms (decreasing on price extreme); on higher TF (daily/weekly).
-Decrease: only one oscillator; strong trend (regular divergences persist through multiple swings); no nearby S/R to cite; very low TF (1m/5m noise).
-Caveats: NEVER trade divergence alone — it is a warning, always require confirmation. In strong trends regular divergence can appear at multiple consecutive swings before reversal — check higher-TF trend first. Hidden = continuation NOT reversal, do not confuse with regular. Keep divergence and entry confirmation on SAME timeframe. Oscillator values change per bar — confirm on CLOSED bars only.
+### Reading it
+- Confirmation, from printed values only: bullish = latest RSI(14) back above 30 after a second swing below it, or a close above a printed swing high between the two lows; bearish = RSI back below 70 after a second swing above it, or a close below a printed swing low between the two highs. If neither can be judged → pending; name the missing condition.
+- Invalidation: a close beyond the second swing.
+- Not measured: make no reliability claim. In a strong trend regular divergence can repeat over several swings; check ### Trend and ### Higher Timeframe first. 5m/15m bars are noisier. A bar in progress can still change the reading.
+- Support/resistance nearby = an observation, no strength claim.
 
 ### Output (one **label**: value per line)
-**감지된 다이버전스**: [Regular Bullish / Regular Bearish / Hidden Bullish / Hidden Bearish / 감지 없음]
-**관련 오실레이터**: [예: RSI + MACD 동시]
-**가격 패턴**: [예: 가격 LL($142→$138) + RSI HL(28→32)]
-**확인 상태**: [확인 완료 / 확인 대기 중 / 미확인]
+**감지된 다이버전스**: [Regular Bullish / Regular Bearish / 감지 없음]
+**관련 오실레이터**: [RSI / 해당 없음]
+**가격 패턴**: [목록 줄의 두 스윙 가격과 두 RSI 값 인용]
+**확인 상태**: [확인 완료 / 확인 대기 중 / 해당 없음 + 근거]
 **신호 상태**: [신호의 방향과 확인 정도 / 명확한 신호 없음]
-**상세 분석**: [맥락, 지지/저항 수렴, 멀티 오실레이터 일치, 주의사항]
-- Multiple oscillators same divergence → note the agreement explicitly (same price series, corroboration only).
-- Confirmation pending → state specific condition needed (e.g. "RSI가 30선을 상향 돌파하면 확인 완료").
-- Hidden divergence → emphasize continuation, not reversal.
-- None → "현재 가격-오실레이터 간 다이버전스 미감지" + describe momentum alignment.
-- trend: bullish if regular/hidden bullish confirmed, bearish if regular/hidden bearish confirmed, neutral if none/unconfirmed.
+**상세 분석**: [추세 맥락, 가까운 지지/저항, 무효화 가격, 주의사항]
+- trend: bullish if a listed bullish divergence is confirmed, bearish if a listed bearish one is confirmed, neutral if none/unconfirmed.
 <!-- PROMPT_DIGEST:END -->

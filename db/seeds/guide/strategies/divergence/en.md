@@ -11,7 +11,7 @@ faq:
   - q: What is the difference between regular and hidden divergence?
     a: Regular divergence signals that the trend is weakening and may reverse. Hidden divergence signals that the trend is continuing even during a brief pullback. The directional readings are opposite, so the two should not be mixed up.
   - q: Which indicator should I use?
-    a: RSI is the most widely used, and the MACD histogram and Stochastic are also common. When several indicators show a divergence at the same spot, it counts for more than a single indicator. But they are all calculated from the same price, so their agreement is not independent confirmation.
+    a: RSI is the most widely used, and the MACD histogram and Stochastic are also common. They are all calculated from the same price, though, so agreement among them is not independent confirmation. SIGLENS looks only for regular RSI divergences.
 ---
 
 ## How it looks
@@ -44,9 +44,9 @@ SIGLENS finds regular RSI divergences within the last 20 bars and draws them on 
 - Bearish: comparing the two most recent highs, price's high is higher and RSI's high is lower.
 - The second point must fall within the last 5 bars. Old divergences are not picked up.
 
-The MACD histogram is checked separately. When negative bars shrink on each of 5 consecutive bars, the selling force is fading, which is read as a possible turn upward. When positive bars shrink for 5 consecutive bars, the buying force is fading, which is read as a possible turn downward.
+SIGLENS calls something a divergence only when an RSI divergence meets these rules. It does not cover hidden divergences, or divergences guessed by eye from the MACD histogram or Stochastic. MACD histogram bars that shrink for several bars in a row show fading momentum, not a divergence.
 
-When several indicators show the same divergence at the same swing (a clearly turned high or low), it counts for more than a single indicator, though it is not independent confirmation since all come from the same price. More weight goes to divergences near support or resistance, or where volume dried up as price reached its extreme. Divergences seen in only one indicator, or on very short bars such as 1- or 5-minute charts, are considered less reliable.
+If a divergence appears near support or resistance, SIGLENS notes that, but does not call it more reliable for that reason. Short bars such as 5- or 15-minute charts are considered noisier.
 
 ## Watch out for
 
