@@ -47,7 +47,10 @@ vi.mock('@/shared/config/market', async importOriginal => ({
     ...(await importOriginal<typeof import('@/shared/config/market')>()),
     DEFAULT_TIMEFRAME: '1Day',
 }));
-vi.mock('@/entities/ticker/lib/assetClassification', () => ({
+vi.mock('@/entities/ticker/lib/assetClassification', async importOriginal => ({
+    ...(await importOriginal<
+        typeof import('@/entities/ticker/lib/assetClassification')
+    >()),
     buildAssetAboutNode: vi.fn().mockReturnValue(undefined),
     classifyAsset: vi.fn(() => 'stock'),
 }));
@@ -650,7 +653,7 @@ describe('Symbol page', () => {
                 undefined,
                 'ko',
                 // writer의 비교 지수와 같은 심볼 — core 캐시 키(`:bm=`).
-                { benchmarkSymbol: 'SPY' }
+                { benchmarkSymbol: 'SPY', instrumentKind: 'stock' }
             );
             expect(props.initialAnalysis).toMatchObject(cached.result);
         });
@@ -723,7 +726,7 @@ describe('Symbol page', () => {
                 undefined,
                 'ko',
                 // writer의 비교 지수와 같은 심볼 — core 캐시 키(`:bm=`).
-                { benchmarkSymbol: 'SPY' }
+                { benchmarkSymbol: 'SPY', instrumentKind: 'stock' }
             );
         });
 

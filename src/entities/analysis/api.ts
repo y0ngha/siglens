@@ -33,9 +33,10 @@ import { DrizzleNewsRepository } from '@/entities/news-article/api';
 import { buildAnalysisNewsItems } from '@/entities/news-article/lib/buildAnalysisNewsItems';
 import { cacheKeyedMarketEventsInput } from '@/entities/news-article/lib/marketEventsLookback';
 import { NEWS_ANALYSIS_LOOKBACK_MS } from '@/entities/news-article/lib/newsLookback';
-import { findMarketEventsForPrompt } from '@/entities/news-article/marketEventsRepository';
+import { findPromptMarketEvents } from '@/entities/news-article/marketEventsRepository';
 import { newsInstrumentKindFor } from '@/entities/ticker/lib/assetClassification';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
+import { loadInstrumentProfile } from '@/entities/ticker/server/loadInstrumentProfile';
 import { resolveKrxTickTable } from '@/entities/ticker/server/resolveKrxTickTable';
 import { getCongressTradesProvider } from '@/shared/api/fmp/getCongressTradesProvider';
 import { getFinancialStatementsProvider } from '@/shared/api/fmp/getFinancialStatementsProvider';
@@ -56,12 +57,14 @@ import {
     resolveGeneratedAt,
     type AnalysisHistoryTab,
 } from './analysisHistoryRepository';
+import { companyEarningsDates } from './lib/companyEarningsDates';
 import { fetchQuotePriceForAnalysis } from './server/fetchQuotePriceForAnalysis';
 import {
     isOptionsOiStale,
     loadFinancialsScorecardOrUndefined,
     loadOptionsSnapshotOrNull,
 } from './server/overallAxisInputs';
+import { loadTechnicalPromptInputs } from './server/technicalPromptInputs';
 
 /**
  * 이 파일의 모든 seam이 `modelId: DEEPSEEK_V4_1_FLASH_MODEL`을 직접 명시 전달하는
@@ -173,31 +176,21 @@ export async function prewarmTechnical(
     // 쌓이기 시작한 뒤 여기서 생략하면 같은 (symbol, timeframe, tab)에 대해 프리웜이
     // 비봇 SSE 경로와 **다른** 캐시 키를 계산해, 실제 방문자가 적중하도록 그 캐시 항목을
     // 데우는 목적 자체가 무너진다.
-    // 스트림 경로와 **같은** lookback을 써야 한다 — 창이 갈리면 두 경로가
-    // 서로 다른 이벤트 집합을 core에 넘기고, core가 그것을 캐시 키에 접으므로
+    // 스트림 경로와 **같은** 로더를 써야 한다 — 이벤트 창이나 상품 종류가 갈리면 core가 그것을 캐시 키에 접으므로
     // pre-warm이 채운 캐시를 방문자가 맞히지 못한다.
-    const prewarmDb = getDatabaseClient().db;
-    const [priorAnalyses, marketEvents, earningsDates, marketContext] =
-        await Promise.all([
-            new DrizzleAnalysisHistoryRepository(prewarmDb).findRecentForPrompt(
-                {
-                    symbol,
-                    timeframe,
-                    tab: 'technical',
-                    // core에 넘기는 것과 같은 세션 — 이력 경계가 core 캐시 키 경계와 맞는다.
-                    session,
-                }
-            ),
-            findMarketEventsForPrompt(
-                prewarmDb,
-                cacheKeyedMarketEventsInput(symbol, timeframe, session)
-            ),
-            // 이 회사의 실적 발표일 — 뉴스 이벤트가 회사 본인 실적인지 가리는 데 쓴다.
-            // 실패하면 `undefined`(캘린더 모름, 안전 쪽)이고 캐시 키에는 접히지 않는다.
-            resolveEarningsDates(symbol, prewarmDb),
-            // 방문자 경로(SSE)와 같은 값 — 빠지면 프리웜이 채운 캐시를 방문자가 못 맞힌다(스위치가 꺼지면 `undefined`).
-            resolveAnalysisMarketContext({ assetClass, symbol }),
-        ]);
+    const [promptInputs, marketContext] = await Promise.all([
+        loadTechnicalPromptInputs({
+            symbol,
+            timeframe,
+            // core에 넘기는 것과 같은 세션 — 이력 경계가 core 캐시 키 경계와 맞는다.
+            session,
+            krxTickTable,
+            // 방문자 경로와 달리 읽기 전에 실적 캘린더를 갱신한다(캐시 키에는 접히지 않는다).
+            readEarningsDates: resolveEarningsDates,
+        }),
+        // 방문자 경로(SSE)와 같은 값 — 빠지면 프리웜이 채운 캐시를 방문자가 못 맞힌다(스위치가 꺼지면 `undefined`).
+        resolveAnalysisMarketContext({ assetClass, symbol }),
+    ]);
 
     // core의 `onPromptAssembled`는 캐시 미스에서 정확히 한 번, 프로바이더
     // 호출 직전에 **동기로** 캡처만 한다(SSE 경로와 동일 계약 —
@@ -228,9 +221,7 @@ export async function prewarmTechnical(
             reasoning: false,
             providerFallback: PREWARM_PROVIDER_FALLBACK,
             positionBucket: undefined,
-            priorAnalyses,
-            marketEvents,
-            earningsDates,
+            ...promptInputs,
             ...(marketContext !== undefined ? { marketContext } : {}),
             onPromptAssembled: record => {
                 capturedPrompt = record;
@@ -395,8 +386,9 @@ export async function prewarmOverall(
         optionsSnapshot,
         financialsScorecard,
         investorFlowsScorecard,
-        earningsDates,
+        allEarningsDates,
         marketContext,
+        instrument,
     ] = await Promise.all([
         newsRepo.listBySymbol(symbol, NEWS_ANALYSIS_LOOKBACK_MS),
         nextEarningsPromise,
@@ -405,7 +397,12 @@ export async function prewarmOverall(
         investorFlowsScorecardPromise,
         earningsDatesPromise,
         marketContextPromise,
+        // 방문자 종합·technical 탭과 같은 로더(`:inst=` 키 정합).
+        krxTickTablePromise.then(krxTickTable =>
+            loadInstrumentProfile(symbol, krxTickTable)
+        ),
     ]);
+    const earningsDates = companyEarningsDates(instrument, allEarningsDates);
 
     const enrichedNews: ReadonlyArray<EnrichedNewsItem> =
         buildAnalysisNewsItems(rows);
@@ -430,10 +427,11 @@ export async function prewarmOverall(
     // (`app/api/analysis/stream/_lib/overallDispatch.ts`)와 같은 이유로, 하나의
     // 배열을 양쪽에 동시에 흘려보내면 한쪽이 틀린 창으로 읽은 이력을 갖게 된다.
     const historyRepo = new DrizzleAnalysisHistoryRepository(db);
+    const now = new Date();
     const [
         technicalPriorAnalyses,
         overallPriorAnalyses,
-        marketEvents,
+        { marketEvents, freshMarketEvents },
         macroCalendar,
     ] = await Promise.all([
         historyRepo.findRecentForPrompt({
@@ -454,9 +452,10 @@ export async function prewarmOverall(
             axis: 'overall',
             session,
         }),
-        findMarketEventsForPrompt(
+        findPromptMarketEvents(
             db,
-            cacheKeyedMarketEventsInput(symbol, timeframe, session)
+            cacheKeyedMarketEventsInput(symbol, timeframe, session, now),
+            now
         ),
         loadNewsMacroCalendar(),
     ]);
@@ -495,6 +494,8 @@ export async function prewarmOverall(
             tierContext: { userId: null, tier: 'free' },
             priorAnalyses: technicalPriorAnalyses,
             marketEvents,
+            freshMarketEvents,
+            instrument,
             earningsDates,
             // provider와 같은 세션 — technical 축 캐시 만료를 해당 시장의 다음 마감에 맞춘다.
             session,

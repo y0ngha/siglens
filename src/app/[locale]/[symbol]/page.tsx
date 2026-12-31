@@ -18,7 +18,9 @@ import { hasFormingBar } from '@/entities/bars/lib/quantizeBars';
 import { getQuantizedBarsStatic } from '@/entities/bars/server/barsStaticCache';
 import { countSkillFiles } from '@/entities/skill/api';
 import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
+import { instrumentNoticeFor } from '@/entities/ticker/lib/instrumentNotice';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
+import { loadPageInstrumentProfile } from '@/entities/ticker/server/loadPageInstrumentProfile';
 import { resolveKrxTickTableForDisplay } from '@/entities/ticker/server/resolveKrxTickTable';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
 import { assetInfoSeedUpdatedAt } from '@/shared/config/assetInfoSeed';
@@ -133,6 +135,8 @@ export default async function SymbolPage({ params }: Props) {
         ]);
     const marketProfile = marketProfileOf(assetInfo);
     const { assetClass } = getDescriptor(marketProfile);
+    // 분석을 쓰는 쪽(`loadInstrumentProfile`)과 같은 근거다. 국내 상장 종목만 상장 유형을 데이터 캐시로 읽는다.
+    const instrumentPromise = loadPageInstrumentProfile(ticker, assetInfo);
 
     // 분석 peek·호가표·희석 배지는 봉과 독립이라 봉을 기다리기 전에 시작한다 — ISR 캐시가 빈 cold
     // render(배포마다 캐시 prefix가 바뀌어 롱테일은 사실상 매 크롤이 cold다)에서 TTFB에 직렬로 더해지지
@@ -141,14 +145,18 @@ export default async function SymbolPage({ params }: Props) {
     // peek은 읽기 전용(enqueue·생성 없음)이고 MISS·손상·읽기 실패는 지난 분석으로, 그것도 없으면 폴백 분석으로 이어진다. 모델은
     // 익명·SSR 기본 방문자가 캐시를 쓰는 키(`SymbolModelContext` 기본값 DeepSeek flash)와 같아야 HIT한다.
     // `.catch`를 즉시 붙여 봉이 먼저 throw해도 미처리 rejection이 생기지 않는다.
-    const analysisSeedPromise = peekAnalysisStatic(
-        ticker,
-        DEFAULT_TIMEFRAME,
-        assetInfo.fmpSymbol,
-        DEEPSEEK_V4_1_FLASH_MODEL,
-        locale,
-        benchmarkFor(marketProfile, ticker)?.symbol
-    )
+    const analysisSeedPromise = instrumentPromise
+        .then(instrument =>
+            peekAnalysisStatic(
+                ticker,
+                DEFAULT_TIMEFRAME,
+                assetInfo.fmpSymbol,
+                DEEPSEEK_V4_1_FLASH_MODEL,
+                locale,
+                benchmarkFor(marketProfile, ticker)?.symbol,
+                instrument?.kind
+            )
+        )
         .catch((error: unknown) => {
             console.error(
                 '[SymbolPage] peekAnalysisStatic failed:',
@@ -237,6 +245,7 @@ export default async function SymbolPage({ params }: Props) {
         { seed: cachedAnalysis, isPast },
         headingBadge,
         krxTickTable,
+        instrument,
     ] = await Promise.all([
         seedChartBars(queryClient, {
             ticker,
@@ -248,6 +257,7 @@ export default async function SymbolPage({ params }: Props) {
         analysisSeedPromise,
         headingBadgePromise,
         krxTickTablePromise,
+        instrumentPromise,
     ]);
     // 폴백 요약도 요청 로케일로 번역한다 — 상수였다면 `/en/AAPL`이 분석 실패 시 한국어 요약을 그린다.
     const initialAnalysis = normalizeAnalysisResponse(
@@ -294,6 +304,9 @@ export default async function SymbolPage({ params }: Props) {
                                 // 위 재시도를 조용히 보낸다(`useAnalysis`의 `hasCachedSeed`). 폴백 seed는 거짓이다.
                                 hasCachedSeed={cachedAnalysis !== null}
                                 isPastSeed={cachedAnalysis !== null && isPast}
+                                fallbackInstrumentNotice={instrumentNoticeFor(
+                                    instrument
+                                )}
                                 indicatorCount={skillCounts.indicators}
                                 skillCount={chartSkillTotal(skillCounts)}
                                 marketProfile={marketProfile}

@@ -65,7 +65,10 @@ vi.mock('@/shared/config/market', async importOriginal => ({
     ...(await importOriginal<typeof import('@/shared/config/market')>()),
     DEFAULT_TIMEFRAME: '1Day',
 }));
-vi.mock('@/entities/ticker/lib/assetClassification', () => ({
+vi.mock('@/entities/ticker/lib/assetClassification', async importOriginal => ({
+    ...(await importOriginal<
+        typeof import('@/entities/ticker/lib/assetClassification')
+    >()),
     buildAssetAboutNode: vi.fn().mockReturnValue(undefined),
     classifyAsset: mockClassifyAsset,
 }));
@@ -357,8 +360,48 @@ describe('SymbolPage — FactLayer SSR integration', () => {
             expect.anything(),
             expect.anything(),
             'ko',
-            'SPY'
+            'SPY',
+            'stock'
         );
+    });
+
+    it('레버리지 ETF는 peek에 상품 종류를, 클라이언트에 안내 종류를 넘긴다', async () => {
+        mockBarsStatic.mockResolvedValue(ONE_BAR);
+        mockGetAssetInfoResilient.mockResolvedValueOnce({
+            assetInfo: {
+                symbol: 'FNGU',
+                name: 'MicroSectors FANG+ Index 3X Leveraged ETN',
+            },
+            degraded: false,
+        } as never);
+
+        const tree = await SymbolPage({
+            params: Promise.resolve({ locale: 'ko', symbol: 'fngu' }),
+        });
+
+        expect(vi.mocked(peekAnalysisStatic).mock.lastCall?.[6]).toBe('etn');
+        expect(findElementByType(tree, SymbolPageClient)?.props).toMatchObject({
+            fallbackInstrumentNotice: 'leveraged_etf',
+        });
+    });
+
+    it('자산 정보를 읽지 못한 폴백이면 종류도 안내도 넘기지 않는다', async () => {
+        mockBarsStatic.mockResolvedValue(ONE_BAR);
+        mockGetAssetInfoResilient.mockResolvedValueOnce({
+            assetInfo: { symbol: 'TQQQ', name: 'TQQQ' },
+            degraded: true,
+        } as never);
+
+        const tree = await SymbolPage({
+            params: Promise.resolve({ locale: 'ko', symbol: 'tqqq' }),
+        });
+
+        expect(
+            vi.mocked(peekAnalysisStatic).mock.lastCall?.[6]
+        ).toBeUndefined();
+        expect(findElementByType(tree, SymbolPageClient)?.props).toMatchObject({
+            fallbackInstrumentNotice: null,
+        });
     });
 
     it('SymbolPageClient를 Suspense로 감싸지 않는다(트리 어디에도 경계가 없다)', async () => {

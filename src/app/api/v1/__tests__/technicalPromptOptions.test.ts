@@ -14,15 +14,17 @@ import { US_EQUITY_SESSION } from '@y0ngha/siglens-core';
 import { loadTechnicalPromptOptions } from '@/app/api/v1/technicalPromptOptions';
 import { benchmarkFor } from '@/shared/config/marketProfile/benchmark';
 
-const history = {
+const promptInputs = {
     priorAnalyses: [{ trend: 'bullish' }],
     marketEvents: [{ category: 'earnings' }],
+    freshMarketEvents: [{ category: 'macro' }],
     earningsDates: ['2026-10-30'],
-    positionBucket: 'profit',
+    instrument: { kind: 'etf' },
 };
+const inputs = { promptInputs, positionBucket: 'profit' };
 const provider = { getBars: vi.fn(), getQuote: vi.fn() };
 const request: Parameters<typeof loadTechnicalPromptOptions>[0] = {
-    symbol: '005930.KS',
+    symbol: '122630.KS',
     timeframe: '1Day',
     locale: 'en',
     principal: {
@@ -34,7 +36,7 @@ const request: Parameters<typeof loadTechnicalPromptOptions>[0] = {
     },
     profile: 'kr-equity',
     fmpSymbol: 'FMP',
-    krxTickTable: 'share',
+    krxTickTable: 'etp',
     logTag: '[tag]',
 };
 
@@ -42,7 +44,7 @@ describe('loadTechnicalPromptOptions', () => {
     beforeEach(() => {
         mockProvider.mockReset().mockReturnValue(provider);
         mockLoadInputs.mockReset().mockResolvedValue({
-            ...history,
+            ...inputs,
             session: US_EQUITY_SESSION,
             marketContext: undefined,
         });
@@ -50,13 +52,14 @@ describe('loadTechnicalPromptOptions', () => {
 
     it('이력, 시장, 회원 입력을 빠짐없이 core 옵션으로 옮긴다', async () => {
         await expect(loadTechnicalPromptOptions(request)).resolves.toEqual({
-            ...history,
+            ...promptInputs,
+            positionBucket: 'profit',
             marketDataProvider: provider,
             session: US_EQUITY_SESSION,
             assetClass: 'equity',
             currency: 'KRW',
-            krxTickTable: 'share',
-            benchmark: benchmarkFor('kr-equity', '005930.KS'),
+            krxTickTable: 'etp',
+            benchmark: benchmarkFor('kr-equity', '122630.KS'),
             tierContext: { userId: 'user-7', tier: 'pro' },
             locale: 'en',
         });
@@ -69,7 +72,7 @@ describe('loadTechnicalPromptOptions', () => {
         );
         const marketContext = { events: [] };
         mockLoadInputs.mockResolvedValue({
-            ...history,
+            ...inputs,
             session: US_EQUITY_SESSION,
             marketContext,
         });
@@ -81,10 +84,11 @@ describe('loadTechnicalPromptOptions', () => {
     it('이력은 회원과 종목으로 읽고, 보유종목 로그에 호출부 이름을 붙인다', async () => {
         await loadTechnicalPromptOptions(request);
         expect(mockLoadInputs).toHaveBeenCalledExactlyOnceWith({
-            symbol: '005930.KS',
+            symbol: '122630.KS',
             timeframe: '1Day',
             profile: 'kr-equity',
             fmpSymbol: 'FMP',
+            krxTickTable: 'etp',
             userId: 'user-7',
             tier: 'pro',
             positionBucketLogTag:

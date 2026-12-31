@@ -460,25 +460,20 @@ const runFreshAnalysisOnce: ToolExecutor = async (args, ctx, runtime) => {
         const descriptor = getDescriptor(profile);
         switch (kind) {
             case 'technical': {
-                // Task S5 — history/events/positionBucket wiring shared with the
+                // Prompt inputs and positionBucket wiring shared with the
                 // SSE route and `get_cached_analysis` (see `freshAnalysisInputs`).
-                const {
-                    session,
-                    priorAnalyses,
-                    marketEvents,
-                    earningsDates,
-                    positionBucket,
-                    marketContext,
-                } = await loadTechnicalAnalysisInputs({
-                    symbol,
-                    timeframe,
-                    profile,
-                    fmpSymbol: asset?.fmpSymbol,
-                    userId: ctx.userId,
-                    tier: ctx.tier,
-                    positionBucketLogTag:
-                        '[AgentTool] run_fresh_analysis position bucket resolution failed, degrading to no-bucket:',
-                });
+                const { session, promptInputs, positionBucket, marketContext } =
+                    await loadTechnicalAnalysisInputs({
+                        symbol,
+                        timeframe,
+                        profile,
+                        fmpSymbol: asset?.fmpSymbol,
+                        krxTickTable,
+                        userId: ctx.userId,
+                        tier: ctx.tier,
+                        positionBucketLogTag:
+                            '[AgentTool] run_fresh_analysis position bucket resolution failed, degrading to no-bucket:',
+                    });
                 // 쓰는 쪽(`runAnalysis`)이 `benchmark.symbol`을 캐시 키(`:bm=`)에 접으므로, 작도를 다시 꺼내는
                 // 읽는 쪽(`peekChartDrawings`)도 같은 값을 써야 적중한다 — 한 번 구해 양쪽에 쓴다.
                 const benchmark = benchmarkFor(profile, symbol);
@@ -497,9 +492,7 @@ const runFreshAnalysisOnce: ToolExecutor = async (args, ctx, runtime) => {
                     skipEnqueueIfMiss: false,
                     // ai.siglens.io has no model picker: a DeepSeek outage retries once via core's provider fallback (DEEPSEEK_FALLBACK_MODEL, now gpt-6-luna).
                     providerFallback: true,
-                    priorAnalyses,
-                    marketEvents,
-                    earningsDates,
+                    ...promptInputs,
                     positionBucket,
                     ...(marketContext !== undefined ? { marketContext } : {}),
                 };
@@ -535,6 +528,8 @@ const runFreshAnalysisOnce: ToolExecutor = async (args, ctx, runtime) => {
                                         positionBucket,
                                         locale: ctx.locale,
                                         benchmarkSymbol: benchmark?.symbol,
+                                        instrumentKind:
+                                            promptInputs.instrument?.kind,
                                     },
                                     analysis
                                 ),
@@ -566,6 +561,7 @@ const runFreshAnalysisOnce: ToolExecutor = async (args, ctx, runtime) => {
                     technicalPriorAnalyses,
                     overallPriorAnalyses,
                     marketEvents,
+                    freshMarketEvents,
                 } = await loadOverallHistoryInputs({
                     symbol,
                     timeframe,
@@ -585,6 +581,7 @@ const runFreshAnalysisOnce: ToolExecutor = async (args, ctx, runtime) => {
                             priorAnalyses: overallPriorAnalyses,
                             technicalPriorAnalyses,
                             marketEvents,
+                            freshMarketEvents,
                         }
                     )) as Outcome
                 );

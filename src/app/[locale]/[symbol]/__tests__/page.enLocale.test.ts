@@ -10,7 +10,10 @@
 // 그래서 `koreanName`이 **있는** 종목이 핵심 케이스다 — 예전에는 차단 메타 경로
 // (`noindexSymbolMetadata`)가 빌더에 로케일·영문명을 넘기지 않아 `/en/AAPL` title이
 // `애플(AAPL) Stock Analysis`처럼 나갔는데, `koreanName: null`만 보던 이 테스트는 그걸 못 잡았다.
-vi.mock('@/entities/ticker/lib/assetClassification', () => ({
+vi.mock('@/entities/ticker/lib/assetClassification', async importOriginal => ({
+    ...(await importOriginal<
+        typeof import('@/entities/ticker/lib/assetClassification')
+    >()),
     buildAssetAboutNode: vi.fn().mockReturnValue(undefined),
     classifyAsset: vi.fn(() => 'stock'),
 }));

@@ -4,6 +4,7 @@ const REQUEST = {
     symbol: '005930.KS',
     locale: 'ko',
     marketProfile: 'kr-equity',
+    instrumentKind: 'etf',
 } as const;
 
 describe('fetchChartConclusionPeek', () => {
@@ -17,7 +18,7 @@ describe('fetchChartConclusionPeek', () => {
     });
     afterAll(() => fetchSpy.mockRestore());
 
-    it('종목·로케일·프로필을 GET 쿼리로 묻고 결과를 돌려준다', async () => {
+    it('종목·로케일·프로필·상품 종류를 GET 쿼리로 묻고 결과를 돌려준다', async () => {
         const peek = { trend: 'bearish', support: 70_000, resistance: null };
         fetchSpy.mockResolvedValueOnce(Response.json({ result: peek }));
         const signal = new AbortController().signal;
@@ -26,8 +27,21 @@ describe('fetchChartConclusionPeek', () => {
             fetchChartConclusionPeek(REQUEST, signal)
         ).resolves.toEqual(peek);
         expect(fetchSpy).toHaveBeenCalledWith(
-            '/api/analysis/chart-peek?symbol=005930.KS&locale=ko&profile=kr-equity',
+            '/api/analysis/chart-peek?symbol=005930.KS&locale=ko&profile=kr-equity&kind=etf',
             { signal }
+        );
+    });
+
+    it('상품 종류를 모르면 쿼리에 싣지 않는다', async () => {
+        fetchSpy.mockResolvedValueOnce(Response.json({ result: null }));
+
+        await fetchChartConclusionPeek({
+            ...REQUEST,
+            instrumentKind: undefined,
+        });
+        expect(fetchSpy).toHaveBeenCalledWith(
+            '/api/analysis/chart-peek?symbol=005930.KS&locale=ko&profile=kr-equity',
+            { signal: undefined }
         );
     });
 

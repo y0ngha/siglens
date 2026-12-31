@@ -2,6 +2,7 @@
 
 import type {
     AnalysisResponse,
+    InstrumentNotice,
     KrxTickTable,
     TierInfoDepth,
 } from '@y0ngha/siglens-core';
@@ -61,6 +62,8 @@ interface SymbolPageClientProps {
     hasCachedSeed?: boolean;
     /** seed가 지금 창의 분석이 아니라 지난 분석인가. 참이면 새 분석이 실패했을 때 알린다. 생략하면 `false`. */
     isPastSeed?: boolean;
+    /** 결과에 상품 안내 필드가 없을 때 쓰는 값(`ChartContent`의 같은 prop). 생략하면 안내가 없다. */
+    fallbackInstrumentNotice?: InstrumentNotice | null;
     /** 가입 유도 카드의 지표 수. */
     indicatorCount: number;
     /** 가입 유도 카드의 스킬 수. */
@@ -107,6 +110,7 @@ export function SymbolPageClient({
     initialAnalysisFailed,
     hasCachedSeed = false,
     isPastSeed = false,
+    fallbackInstrumentNotice = null,
     indicatorCount,
     skillCount,
     marketProfile,
@@ -302,6 +306,9 @@ export function SymbolPageClient({
                                     }
                                     hasCachedSeed={hasCachedSeed}
                                     isPastSeed={isPastSeed}
+                                    fallbackInstrumentNotice={
+                                        fallbackInstrumentNotice
+                                    }
                                     seedHasFormingBarTrimmed={
                                         seedHasFormingBarTrimmed
                                     }

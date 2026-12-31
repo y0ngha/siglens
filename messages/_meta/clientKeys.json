@@ -1152,6 +1152,8 @@
                 "widgets.analysis.conclusion.trendWordNeutral",
                 "widgets.analysis.duration.minutesSeconds",
                 "widgets.analysis.duration.seconds",
+                "widgets.analysis.instrumentNotice.etf",
+                "widgets.analysis.instrumentNotice.leveraged",
                 "widgets.analysis.panel.analyzing",
                 "widgets.analysis.panel.lockedSentences",
                 "widgets.analysis.panel.meter.exhaustedBody",

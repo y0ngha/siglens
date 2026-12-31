@@ -4613,6 +4613,10 @@
                 "upside": "- Upside: {v0} → {v1}",
                 "contextHeading": "Larger timeframe and market:"
             },
+            "instrumentNotice": {
+                "etf": "ETFs and ETNs move with the assets or index they follow. Treat the chart indicators and price levels as a reference.",
+                "leveraged": "Leveraged and inverse products reset their returns every day. Held for long, they drift from the stated multiple of the underlying asset, so price levels and patterns over long periods mean less."
+            },
             "panel": {
                 "analyzing": "Analyzing…",
                 "confidenceHigh": "High-weight technique",

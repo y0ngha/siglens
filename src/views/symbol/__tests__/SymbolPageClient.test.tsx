@@ -64,7 +64,10 @@ vi.mock('@/shared/hooks/useHydrated', () => ({
 
 vi.mock('@/views/symbol/ChartContent', () => ({
     ChartContent: (props: Record<string, unknown>) => (
-        <div data-testid="chart-content">
+        <div
+            data-testid="chart-content"
+            data-notice={props.fallbackInstrumentNotice as string | undefined}
+        >
             {props.symbol as string}
             <div data-testid="panel-end-slot">
                 {props.panelEndSlot as React.ReactNode}
@@ -129,6 +132,19 @@ describe('SymbolPageClient', () => {
             { name }
         );
         expect(bar.getAttribute('href')).toBe(panel.getAttribute('href'));
+    });
+
+    it('서버가 정한 상품 안내를 ChartContent에 넘긴다', () => {
+        render(
+            <SymbolPageClient
+                {...defaultProps}
+                fallbackInstrumentNotice="inverse_etf"
+            />
+        );
+        expect(screen.getByTestId('chart-content')).toHaveAttribute(
+            'data-notice',
+            'inverse_etf'
+        );
     });
 
     it('wraps content in SymbolPageProvider', () => {

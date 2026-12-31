@@ -86,6 +86,9 @@ vi.mock('@/entities/portfolio/server/resolveHoldingPositionBucket', () => ({
 vi.mock('@/entities/ticker/lib/resolveMarketProfile', () => ({
     resolveMarketProfile: vi.fn().mockResolvedValue('us-equity'),
 }));
+vi.mock('@/entities/ticker/server/loadInstrumentProfile', () => ({
+    loadInstrumentProfile: vi.fn(async () => undefined),
+}));
 vi.mock('@/shared/lib/byokGate', () => ({
     resolveReasoning: vi.fn(() => false),
 }));

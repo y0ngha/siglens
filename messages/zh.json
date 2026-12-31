@@ -4613,6 +4613,10 @@
                 "upside": "- 上行：{v0} → {v1}",
                 "contextHeading": "更大周期与市场："
             },
+            "instrumentNotice": {
+                "etf": "ETF 和 ETN 的价格跟随其追踪的资产或指数变动。图表指标和价位仅供参考。",
+                "leveraged": "杠杆和反向产品每天都会重新调整收益倍数。持有越久，越容易偏离标的资产的倍数，因此长周期的价位和形态参考意义较弱。"
+            },
             "panel": {
                 "analyzing": "分析中…",
                 "confidenceHigh": "权重高的方法",

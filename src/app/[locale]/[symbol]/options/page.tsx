@@ -18,6 +18,7 @@ import { isTabAllowedForSymbol } from '@/entities/ticker/api';
 import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
+import { loadPageInstrumentProfile } from '@/entities/ticker/server/loadPageInstrumentProfile';
 import { SymbolRouteParams } from '@/shared/config/market';
 import { ALWAYS_NOINDEX_TAB_ROBOTS } from '@/shared/lib/seo';
 import { buildSymbolOptionsSeoContent } from '@/shared/lib/seoSymbol';
@@ -207,6 +208,8 @@ export default async function OptionsPage({ params }: Props) {
         locale,
     });
 
+    const instrument = await loadPageInstrumentProfile(upper, assetInfo);
+
     return (
         <>
             <JsonLd data={jsonLd} />
@@ -232,6 +235,7 @@ export default async function OptionsPage({ params }: Props) {
                     symbol={upper}
                     // 옵션 탭은 미국 주식 전용이다(칩 줄과 같은 프로필).
                     marketProfile="us-equity"
+                    instrumentKind={instrument?.kind}
                 />
                 {/* AI 위젯은 클라 훅으로 데이터를 받아 ISR HTML에 골격만 남긴다 — 크롤러가 읽는 AI
                     문장은 이 산문뿐이다. 스냅샷이 없으면 null. */}

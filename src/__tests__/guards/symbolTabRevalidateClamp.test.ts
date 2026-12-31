@@ -25,6 +25,7 @@ import { PEEK_MARKET_CONTEXT_REVALIDATE_SECONDS } from '@/entities/market-expect
 import { ASSET_INFO_STATIC_REVALIDATE_SECONDS } from '@/entities/ticker/server/getAssetInfoStatic';
 import { PROFILE_REVALIDATE_SECONDS } from '@/entities/ticker/server/getProfileResilient';
 import { CRYPTO_MEMBERSHIP_REVALIDATE_SECONDS } from '@/entities/ticker/server/isCryptoSymbolStatic';
+import { KRX_TICK_TABLE_STATIC_REVALIDATE_SECONDS } from '@/entities/ticker/server/resolveKrxTickTable';
 import { GRADES_CONSENSUS_REVALIDATE_SECONDS } from '@/shared/api/fmp/loadPageGradesConsensus';
 import * as time from '@/shared/config/time';
 import { SYMBOL_SUB_TAB_KEYS } from '@/views/symbol/utils/symbolTabsConfig';
@@ -231,8 +232,15 @@ type PageRead = Omit<CacheRead, 'revalidate'> & {
     readonly revalidate: number | typeof PAGE;
 };
 
+/** 국내 상장 종목의 상장 유형(`resolveKrxTickTableStatic`) — 상품 종류를 정하는 탭이 읽는다. */
+const KRX_LISTING_READ: PageRead = {
+    token: 'loadPageInstrumentProfile',
+    revalidate: KRX_TICK_TABLE_STATIC_REVALIDATE_SECONDS,
+};
+
 const PAGE_READS: Readonly<Record<string, readonly PageRead[]>> = {
     'page.tsx': [
+        KRX_LISTING_READ,
         {
             token: 'getQuantizedBarsStatic',
             revalidate: BARS_STATIC_REVALIDATE_SECONDS,
@@ -258,6 +266,7 @@ const PAGE_READS: Readonly<Record<string, readonly PageRead[]>> = {
         },
     ],
     'news/page.tsx': [
+        KRX_LISTING_READ,
         // 공시 섹션(한국 종목도 읽는다): 정상 목록은 탭 선언과 같은 12h, 제목을 못 읽은 목록은 저장하지 않고
         // 그 렌더만 낮춘다(DegradedValueError). 1h로 두면 탭 전체가 1h마다 재생성된다(2026-11 실측).
         {
@@ -290,6 +299,7 @@ const PAGE_READS: Readonly<Record<string, readonly PageRead[]>> = {
         { token: 'getSeoSnapshotsStatic', revalidate: PAGE },
     ],
     'fundamental/page.tsx': [
+        KRX_LISTING_READ,
         {
             token: "'fundamental:profile'",
             revalidate: FUNDAMENTAL_SECTION_REVALIDATE_SECONDS,
@@ -337,6 +347,7 @@ const PAGE_READS: Readonly<Record<string, readonly PageRead[]>> = {
         },
     ],
     'financials/page.tsx': [
+        KRX_LISTING_READ,
         {
             token: 'getFinancialsSnapshot',
             revalidate: FINANCIALS_SNAPSHOT_REVALIDATE_SECONDS,
@@ -352,6 +363,7 @@ const PAGE_READS: Readonly<Record<string, readonly PageRead[]>> = {
         { token: 'getSeoSnapshotsStatic', revalidate: PAGE },
     ],
     'congress/page.tsx': [
+        KRX_LISTING_READ,
         {
             token: 'getProfileResilient',
             revalidate: PROFILE_REVALIDATE_SECONDS,
@@ -363,6 +375,7 @@ const PAGE_READS: Readonly<Record<string, readonly PageRead[]>> = {
         { token: 'getSeoSnapshotsStatic', revalidate: PAGE },
     ],
     'flows/page.tsx': [
+        KRX_LISTING_READ,
         // 점수표의 숏스퀴즈 입력 봉(getInvestorFlowsEvaluationOptions → getSessionBarsStatic, 세션 키)
         {
             token: 'getInvestorFlowsScorecard',
@@ -389,6 +402,7 @@ const PAGE_READS: Readonly<Record<string, readonly PageRead[]>> = {
         },
     ],
     'options/page.tsx': [
+        KRX_LISTING_READ,
         { token: "'options:has'", revalidate: OPTIONS_REVALIDATE_SECONDS },
         {
             token: "'options:snapshot-v2'",
@@ -412,6 +426,7 @@ const PAGE_READS: Readonly<Record<string, readonly PageRead[]>> = {
         },
     ],
     'fear-greed/page.tsx': [
+        KRX_LISTING_READ,
         // 본문·generateMetadata — 예전 getQuantizedBarsStatic(6h)
         {
             token: 'getSessionBarsStatic',
