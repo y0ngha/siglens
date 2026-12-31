@@ -11,8 +11,8 @@ gating:
   signal_kind: event
   triggers: [rsi_oversold, rsi_overbought, rsi_bullish_divergence, rsi_bearish_divergence]
 token_cost: 356
-digest_hash: "0108225a"
-digest_text_hash: "e44e0ec3"
+digest_hash: "14cf17e3"
+digest_text_hash: "1f7b9c76"
 ---
 
 ## Overview
@@ -42,7 +42,7 @@ RSI (Relative Strength Index) measures the ratio of average gains to average los
 
 - RSI + ADX/DMI: with ADX ≥ 25 and +DI leading, an overbought RSI shows trend strength, not a reversal.
 - RSI + Bollinger Bands: an extreme at the same band is the same stretch, not separate proof.
-- RSI, StochRSI and Connors RSI transform the same closes: one family, one vote.
+- RSI, StochRSI and Connors RSI transform the same closes: one group, one vote.
 
 ## Caveats
 
@@ -65,5 +65,5 @@ RSI (Relative Strength Index) measures the ratio of average gains to average los
 - Bearish: price higher high while RSI made a lower high = upward momentum fading. Bullish: price lower low while RSI made a higher low = downward momentum fading.
 - It is an early hint, not a completed reversal; against a strong trend it often fails. A structure break is what would confirm it.
 
-**Combos:** +ADX ≥ 25 with +DI leading: RSI overbought = trend strength. +Bollinger: an extreme at the same band = the same stretch, not separate proof. StochRSI and Connors RSI transform the same closes: one family, one vote.
+**Combos:** +ADX ≥ 25 with +DI leading: RSI overbought = trend strength. +Bollinger: an extreme at the same band = the same stretch, not separate proof. StochRSI and Connors RSI transform the same closes: one group, one vote.
 <!-- PROMPT_DIGEST:END -->

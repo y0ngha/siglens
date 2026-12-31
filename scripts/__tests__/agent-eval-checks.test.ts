@@ -1956,6 +1956,69 @@ describe('runChecks: mustCallAny and reviewIfCalled', () => {
     });
 });
 
+describe('runChecks: a required tool the loop refused', () => {
+    const testCase = { mustCall: ['scan_symbols'] };
+    const call = { id: '1', name: 'scan_symbols', args: {} };
+    const row = (content: unknown, toolName = 'scan_symbols') => ({
+        toolName,
+        content: JSON.stringify(content),
+    });
+    const refused = row({ error: 'quota', scope: 'per_turn_symbols' });
+
+    it('called and executed: no failure, also when another call was refused', () => {
+        const executed = row({ lines: [] });
+        expect(
+            runChecks(
+                testCase,
+                transcript({ toolCalls: [call], toolRows: [executed] })
+            ).fails
+        ).toEqual([]);
+        expect(
+            runChecks(
+                testCase,
+                transcript({ toolCalls: [call], toolRows: [refused, executed] })
+            ).fails
+        ).toEqual([]);
+    });
+
+    it('called and refused (a stored refusal, no tool_start): names the limit', () => {
+        expect(
+            runChecks(testCase, transcript({ toolRows: [refused] })).fails
+        ).toEqual([
+            'tool: scan_symbols was called but refused (quota per_turn_symbols)',
+        ]);
+    });
+
+    it('mustCallAny: a listed tool the loop refused is named with its limit', () => {
+        const anyCase = { mustCallAny: ['scan_symbols', 'get_my_watchlist'] };
+        expect(
+            runChecks(anyCase, transcript({ toolRows: [refused] })).fails
+        ).toEqual([
+            'tool: none of scan_symbols, get_my_watchlist was called; scan_symbols was called but refused (quota per_turn_symbols)',
+        ]);
+        expect(runChecks(anyCase, transcript({ toolRows: [] })).fails).toEqual([
+            'tool: none of scan_symbols, get_my_watchlist was called',
+        ]);
+    });
+
+    it('not called: a refusal of another tool or another error does not count', () => {
+        const notCalled = ['tool: scan_symbols was not called'];
+        for (const toolRows of [
+            [],
+            [
+                row(
+                    { error: 'quota', scope: 'per_turn_symbols' },
+                    'get_bars_indicators'
+                ),
+            ],
+            [row({ error: 'unknown_tool' })],
+        ])
+            expect(runChecks(testCase, transcript({ toolRows })).fails).toEqual(
+                notCalled
+            );
+    });
+});
+
 describe('runChecks: tools the server does not offer', () => {
     const turn = (called: string[], unofferedTools: string[]) =>
         transcript({

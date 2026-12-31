@@ -24,8 +24,10 @@ const SCANS_PER_TURN = 2;
  * `scan_symbols` 도구 명세: 모델이 읽는 설명과 인자 스키마.
  * 결과 필드를 바꾸면 같은 PR에서 이 설명도 고치고 `AGENT_TOOLSET_VERSION`을 올린다.
  *
- * 스캔은 도구 호출 한 번이라 core의 턴 도구 호출 수(`maxToolCalls`)를 한 번만 쓴다. 종목 수만큼 부르던 길(`get_quote`는
- * 3종목, `get_bars_indicators`는 1종목)을 대신하므로 core 쿼터 변경은 필요 없고, 스캔 횟수는 여기 `perTurn`이 묶는다.
+ * 스캔은 목록 하나를 도구 호출 한 번으로 읽는다. 그래서 턴의 도구 호출 수(`maxToolCalls`)는 한 번만 쓰고, `symbols`의
+ * 종목은 `distinctSymbols: 'uncounted'`로 턴의 서로 다른 종목 상한(`maxDistinctSymbols`)에 세지 않는다. 세면 그 상한을
+ * 넘는 목록이 실행 전에 거부되고, 스캔 뒤에 몇 종목만 깊게 보는 호출의 몫도 줄어든다. core는 목록 길이를 제한하지 않으므로
+ * 크기는 도구가 `SCAN_CUSTOM_MAX`로 자르고, 스캔 횟수는 `perTurn`이 묶는다.
  */
 export const SCAN_SYMBOLS_SPEC: AgentToolDefinition = {
     name: SCAN_SYMBOLS_TOOL,
@@ -61,6 +63,7 @@ export const SCAN_SYMBOLS_SPEC: AgentToolDefinition = {
         additionalProperties: false,
     },
     perTurn: { max: SCANS_PER_TURN },
+    distinctSymbols: 'uncounted',
 };
 
 /**
