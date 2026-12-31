@@ -34,6 +34,7 @@
                     "phase": "confirmed"
                 }
             ],
+            "divergences": [],
             "confluence": {
                 "score": 50,
                 "bullish": ["cci_bullish_cross"],
@@ -1483,6 +1484,7 @@
                     "phase": "confirmed"
                 }
             ],
+            "divergences": [],
             "confluence": {
                 "score": 50,
                 "bullish": ["cci_bullish_cross"],

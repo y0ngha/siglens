@@ -37,7 +37,7 @@ export const BARS_RESULT_NOTES = {
 
 /**
  * What the executor adds to a `get_bars_indicators` result's `notes` when the symbol is a fund, keyed by
- * `instrumentNoticeFor(instrument)`.
+ * core `instrumentNoticeOf(instrument)`.
  */
 export const BARS_FUND_NOTES: Readonly<Record<InstrumentNotice, string>> = {
     etf: 'This is a fund: its price follows what it holds, not a company. Say so once.',

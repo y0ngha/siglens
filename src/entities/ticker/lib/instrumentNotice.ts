@@ -1,33 +1,4 @@
-import type {
-    AnalysisInstrument,
-    InstrumentNotice,
-} from '@y0ngha/siglens-core';
-
-/**
- * 페이지가 아는 상품 종류로 정한 분석 화면의 안내. 결과의 `instrumentNotice`가 비었을 때 쓴다(값이 있으면 결과가 이긴다).
- *
- * core `instrumentNoticeOf`의 사본이다. core가 공개 export하지 않는다(`@internal`). `instrumentNotice.test.ts`가 core
- * `runAnalysis`의 결과와 대조한다.
- *
- * - `leveraged_etf`·`inverse_etf`는 그 종류 그대로다.
- * - 그 밖의 종류에 1이 아닌 배수가 있으면 부호로 정한다. 0과 유한하지 않은 배수는 모르는 것으로 본다.
- * - 배수 없는 `etf`·`etn`은 `etf`, 주식과 코인은 `null`이다.
- */
-export function instrumentNoticeFor(
-    instrument: AnalysisInstrument | undefined
-): InstrumentNotice | null {
-    if (instrument === undefined) return null;
-    const { kind, leverage } = instrument;
-    if (kind === 'leveraged_etf' || kind === 'inverse_etf') return kind;
-    if (
-        leverage !== undefined &&
-        Number.isFinite(leverage) &&
-        leverage !== 0 &&
-        leverage !== 1
-    )
-        return leverage < 0 ? 'inverse_etf' : 'leveraged_etf';
-    return kind === 'etf' || kind === 'etn' ? 'etf' : null;
-}
+import type { InstrumentNotice } from '@y0ngha/siglens-core';
 
 /**
  * 화면에 보일 안내를 분석 결과의 값과 페이지가 아는 값 가운데 고른다. 결과의 값이 있으면 그 값을 쓴다. 다만 결과는 일반

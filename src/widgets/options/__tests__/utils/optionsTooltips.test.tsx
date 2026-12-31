@@ -26,20 +26,19 @@ const mockUseHydrated = vi.mocked(useHydrated);
 
 describe('optionsTooltips', () => {
     describe('MaxPainTooltip', () => {
-        it('renders Max Pain explanation', () => {
+        it('정의와 예측이 아니라는 말만 한다', () => {
             render(<>{MaxPainTooltip}</>);
-            expect(
-                screen.getByText(/옵션 만기일이 가까워질수록/)
-            ).toBeInTheDocument();
+            const text = document.body.textContent ?? '';
+            expect(text).toContain('예측이 아니에요');
+            expect(text).not.toMatch(/끌리|자석|경향/);
         });
     });
 
     describe('PutCallRatioTooltip', () => {
-        it('renders P/C ratio explanation', () => {
+        it('거래량이 아니라 미결제약정의 비율이라고 설명한다', () => {
             render(<>{PutCallRatioTooltip}</>);
-            expect(
-                screen.getByText(/풋옵션 거래량을 콜옵션 거래량으로/)
-            ).toBeInTheDocument();
+            expect(document.body.textContent).toContain('미결제약정');
+            expect(document.body.textContent).not.toContain('거래량');
         });
     });
 

@@ -262,6 +262,11 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   error these fields remove. The clauses they replace (a negative `netDebt`, the partial week's
  *   volume) are gone and repeated wording was trimmed; the rest of the text is rules. Tool specs
  *   budget 88,000 -> 90,500, description limit 7,100 -> 7,700.
+ * - 2027-01-01 (toolset 2026-12-31.9): `get_bars_indicators` lists the RSI divergences
+ *   (`divergences`: kind and both swings) and the model names one only from that list. Paid for by
+ *   dropping repeated wording in the same description (the daily-history source of the weekly bars,
+ *   the 20/60-bar window). Measured: ko guest 66,488 (unchanged); tool specs 90,358 -> 90,365 chars
+ *   of JSON; longest description `get_bars_indicators` 7,692 -> 7,699. All budgets are unchanged.
  */
 const SYSTEM_PROMPT_CHAR_BUDGET = 66_500;
 const TOOL_SPECS_JSON_CHAR_BUDGET = 90_500;

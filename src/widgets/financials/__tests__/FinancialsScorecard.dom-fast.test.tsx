@@ -1,5 +1,10 @@
 import { render, screen } from '@testing-library/react';
-import type { AxisScore, FinancialsScorecard } from '@y0ngha/siglens-core';
+import {
+    computeFinancialsScorecard,
+    type AxisScore,
+    type FinancialsScorecard,
+    type FinancialsSnapshot,
+} from '@y0ngha/siglens-core';
 import { catalogMessage, koMessage } from '@/shared/test-utils/koMessage';
 import { renderWithIntl } from '@/shared/test-utils/renderWithIntl';
 import { FinancialsScorecard as FinancialsScorecardWidget } from '@/widgets/financials/FinancialsScorecard';
@@ -313,5 +318,44 @@ describe('FinancialsScorecard widget (hand-built scorecard)', () => {
                 koMessage('widgets.financials.signalType.fcfSolid')
             )
         ).toBeInTheDocument();
+    });
+
+    describe('이익의 질(core 계산값)', () => {
+        const renderWithNetIncome = (netIncome: number) => {
+            const snapshot = {
+                income: [{ netIncome, netMargin: 0.1, operatingMargin: 0.2 }],
+                balance: [],
+                cashFlow: [{ operatingCashFlow: 120 }],
+                incomeGrowth: [],
+                financialGrowth: [],
+                cashFlowGrowth: [],
+            } as unknown as FinancialsSnapshot;
+            render(
+                <FinancialsScorecardWidget
+                    scorecard={computeFinancialsScorecard(snapshot)}
+                />
+            );
+            const label = screen.getByText(
+                koMessage('widgets.financials.metricLabel.accrualRatio')
+            );
+            return label.nextElementSibling?.textContent;
+        };
+        const good = koMessage(
+            'widgets.financials.signalType.earningsQualityGood'
+        );
+        const caution = koMessage(
+            'widgets.financials.signalType.accrualWarning'
+        );
+
+        it('적자 기업은 비율이 비고 이익의 질 신호도 없다', () => {
+            expect(renderWithNetIncome(-100)).toBe('-');
+            expect(screen.queryByText(good)).not.toBeInTheDocument();
+            expect(screen.queryByText(caution)).not.toBeInTheDocument();
+        });
+
+        it('흑자 기업은 비율과 신호를 보인다', () => {
+            expect(renderWithNetIncome(100)).toBe('1.20x');
+            expect(screen.getByText(good)).toBeInTheDocument();
+        });
     });
 });

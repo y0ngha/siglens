@@ -1,6 +1,6 @@
 ---
 title: "RSI"
-aliases: [RSI, 相対力指数, Relative Strength Index, RSI 14, RSIダイバージェンス]
+aliases: [RSI, 相対力指数, Relative Strength Index, RSI 14]
 summary: "一定期間の上げ幅と下げ幅の比率を0〜100に変換し、買われすぎや売られすぎを測るモメンタム指標です。"
 seoTitle: "RSIとは？見方、70と30の意味"
 seoDescription: RSI 14の計算の仕組み、70と30の基準、50ラインの突破、ダイバージェンスとフェイラースイングの読み方、トレンド相場でRSIにだまされるケースを見ていきます。

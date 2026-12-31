@@ -27,6 +27,7 @@
                     "phase": "expected"
                 }
             ],
+            "divergences": [],
             "confluence": {
                 "score": 45,
                 "bullish": [],
@@ -1325,6 +1326,7 @@
                     "phase": "expected"
                 }
             ],
+            "divergences": [],
             "confluence": {
                 "score": 45,
                 "bullish": [],

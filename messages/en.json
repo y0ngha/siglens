@@ -806,7 +806,7 @@
                 "nvda": {
                     "newsSummary1": "Reports say the company lifted its quarterly outlook as data-center demand continued.",
                     "newsSummary2": "An industry analysis says supply bottlenecks are easing.",
-                    "options": "Calls have outtraded puts into the nearby expiration, which points to a mildly upbeat tone among options traders.",
+                    "options": "Call open interest exceeds put open interest for the nearby expiration, which points to a mildly upbeat tone among options traders.",
                     "pattern": "Highs and lows have both been rising inside an upward channel for about six weeks.",
                     "plain": "The stock has climbed steadily over the past four months and is trading above its 20-day and 60-day moving averages. The 20-day line sits above the 60-day line, and both are pointing up.",
                     "technical": "Price sits above both the 20-day and 60-day moving averages, and both are rising. MACD recently crossed up. RSI is near overbought territory, so short-term volatility may rise."
@@ -3890,8 +3890,8 @@
                 "q": "Is NVIDIA expensive right now?"
             },
             "nvdaPro": {
-                "a1": "NVDA options start with whether calls or puts trade more.",
-                "a2": "A low put/call ratio means calls dominate.",
+                "a1": "NVDA options start with whether calls or puts have more open interest.",
+                "a2": "The lower the put/call ratio, the larger the calls' share of open interest.",
                 "a3": "ATM IV is the move the market expects: higher means bigger moves priced in.",
                 "a4": "Open interest by expiry and strike, plus max pain, comes too.",
                 "a5": "Some read a low ratio as overheating, so it's hard to read one way.",
@@ -5771,10 +5771,6 @@
                 "tableScrollHint": "{v0} (scrolls horizontally)"
             },
             "tooltip": {
-                "accruals": [
-                    "It checks how well reported net income is backed by actual operating cash flow.",
-                    "When operating cash flow exceeds net income (a ratio above 1), earnings quality is considered good."
-                ],
                 "capex": [
                     "Money invested in the future, such as plants and equipment.",
                     "Too large relative to revenue is a cash burden; at a sensible level it reads as growth investment."
@@ -7134,8 +7130,7 @@
             "tooltip": {
                 "callOpenInterest": [
                     "How many call (upside) options contracts buyers still hold at a given strike.",
-                    "Heavy call open interest here means many participants have bet that price goes above this level.",
-                    "When the trend is intact and resistance breaks, it can act like a magnet pulling price higher."
+                    "Heavy call open interest here means many participants have bet that price goes above this level."
                 ],
                 "callVolume": [
                     "The number of call options contracts newly traded today.",
@@ -7143,24 +7138,21 @@
                     "Read it with open interest: volume up with open interest up means new money and a strengthening trend; volume up with open interest down means positions closing and a weakening trend; low volume against heavy open interest means settled bets simply staying put."
                 ],
                 "maxPain": [
-                    "The price the stock tends to gravitate toward as expiry approaches.",
-                    "It is where option sellers (mostly institutions) lose the least, so price often drifts there near expiry.",
-                    "It is not a hard rule. Treat it as a reference level."
+                    "The strike at which the total payout to option buyers at that expiry is smallest.",
+                    "It is not a forecast that the price will move there."
                 ],
                 "openInterest": [
                     "The number of contracts still open (not yet closed) on a given option.",
                     "Heavy open interest at one strike means many people have bet on that price."
                 ],
                 "putCallRatio": [
-                    "Put options volume divided by call options volume.",
-                    "Above 1 means more puts (downside bets) and a cautious market; below 1 means more calls (upside bets).",
-                    "At extremes it is often read as a contrarian signal instead.",
-                    "The bottom sometimes arrives exactly when everyone is afraid."
+                    "Total open interest in put options divided by total open interest in call options for the selected expiry.",
+                    "Above 1 means more put contracts are open; below 1 means more call contracts are open.",
+                    "Some read an extreme value as a contrarian signal."
                 ],
                 "putOpenInterest": [
                     "How many put (downside) options contracts buyers still hold at a given strike.",
-                    "Heavy put open interest here is a pile of insurance bets that price will not fall below this level.",
-                    "As price approaches, it often behaves like support."
+                    "Heavy put open interest here is a pile of insurance bets that price will not fall below this level."
                 ],
                 "putVolume": [
                     "The number of put options contracts newly traded today.",

@@ -33,6 +33,7 @@
                     "phase": "confirmed"
                 }
             ],
+            "divergences": [],
             "confluence": {
                 "score": 43,
                 "bullish": [],
@@ -1390,6 +1391,7 @@
                     "phase": "confirmed"
                 }
             ],
+            "divergences": [],
             "confluence": {
                 "score": 43,
                 "bullish": [],

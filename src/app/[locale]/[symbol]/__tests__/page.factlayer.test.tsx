@@ -40,7 +40,11 @@ vi.mock('@/shared/ui/JsonLd', () => ({ JsonLd: () => null }));
 vi.mock('@/entities/analysis/lib/fallbackAnalysis', () => ({
     buildFallbackAnalysis: () => ({ summary: 'fallback' }),
 }));
-vi.mock('@y0ngha/siglens-core', () => ({
+vi.mock('@y0ngha/siglens-core', async importOriginal => ({
+    // 상품 종류로 안내를 고르는 규칙은 실제 구현을 쓴다.
+    instrumentNoticeOf: (
+        await importOriginal<typeof import('@y0ngha/siglens-core')>()
+    ).instrumentNoticeOf,
     isClaudeAdaptiveModelSpec: (s: { thinkingApi?: string }) =>
         s.thinkingApi === 'adaptive',
     isClaudeBudgetModelSpec: (s: { thinkingApi?: string }) =>

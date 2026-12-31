@@ -41,6 +41,7 @@
                     "phase": "confirmed"
                 }
             ],
+            "divergences": [],
             "confluence": null,
             "pullback": null,
             "higherTimeframe": null,
@@ -819,6 +820,7 @@
                     "phase": "confirmed"
                 }
             ],
+            "divergences": [],
             "confluence": null,
             "pullback": null,
             "higherTimeframe": null,
