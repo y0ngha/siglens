@@ -203,10 +203,8 @@ const KNOWN_ETF_TICKERS: ReadonlySet<string> = new Set([
  * `KNOWN_ETF_TICKERS`는 미국 티커 allowlist라 KODEX/TIGER가 들어오면 `stock`으로
  * 떨어져 `Corporation` 노드가 붙는다 — 이 함수의 JSDoc이 막으려던 바로 그 오분류다.
  * 지금 `POPULAR_TICKERS`에는 국내 ETF가 없어 발현되지 않지만, 하나 추가되는 순간 샌다.
- *
- * 상품 종류 판별(`instrumentProfile.ts`)도 이 목록을 쓴다.
  */
-export const KR_ETF_BRAND_PREFIXES: readonly string[] = [
+const KR_ETF_BRAND_PREFIXES = [
     'KODEX',
     'TIGER',
     'KBSTAR',

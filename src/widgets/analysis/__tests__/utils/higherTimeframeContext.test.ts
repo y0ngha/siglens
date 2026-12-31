@@ -91,6 +91,14 @@ describe('buildAnalysisContextModel', () => {
         });
     });
 
+    it('저장된 결과의 상위 시간대 읽기가 null이어도 던지지 않고 줄을 만들지 않는다', () => {
+        // 타입은 null을 허용하지 않지만 저장된 JSON에는 null이 올 수 있다.
+        const stored = null as unknown as HigherTimeframeReading;
+        expect(
+            buildAnalysisContextModel({ higherTimeframe: stored })
+        ).toBeNull();
+    });
+
     it('판단하지 못한 추세(null)는 보합으로 바꾸지 않고 null로 둔다', () => {
         const model = buildAnalysisContextModel({
             higherTimeframe: htf({ trend: null, alignment: null }),

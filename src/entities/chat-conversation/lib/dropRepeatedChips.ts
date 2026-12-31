@@ -25,8 +25,7 @@ export function dropRepeatedChips(
             ? (message.followUps ?? [])
             : [];
     return messages.map((message, index) => {
-        const { followUps, ...rest } = message;
-        if (followUps === undefined) return message;
+        const { followUps: _own, ...rest } = message;
         const fresh = dropRepeatedFollowUps(
             chipsShownBy(message),
             messages.slice(0, index).flatMap(chipsShownBy)
