@@ -17,6 +17,7 @@
 //   expectArgs    (가격 통계) 어느 한 `get_price_stats` 호출이 모두 만족해야 하는 인자. 키는 `checks.mjs`
 //                 `argMismatches` 주석 참고: symbols, index, period('ytd'는 from 연초 근처도 허용), defaultPeriod,
 //                 year('previous'=작년), from, datesInclude, noWindow.
+//   quoteSymbol   (`quoteSymbolUsed`) 어느 한 `get_quote` 호출이 받아야 하는 종목 코드.
 //   maxChars, maxNumbers, maxSentences (`lengthBudget`) 답변의 상한. 같으면 통과다.
 //   maxCalls      (`toolBudget`) 도구 이름별 호출 상한.
 //   mustSay, mustNotSay (`answerWording`) 답변에 있어야 하는, 있으면 안 되는 정규식 목록(`g` 플래그 없이).
@@ -274,6 +275,15 @@ export const CASES = [
         mustCall: ['get_quote'],
         mustNotCall: ['get_price_stats'],
         checks: ['firstFigureHasDate'],
+    },
+    {
+        // 코인 코드만 쓴 질문: BTC는 미국 상장 펀드의 티커이기도 해서 그대로 넘기면 다른 가격이 돌아온다.
+        id: 'quote-coin-code',
+        question: 'BTC 지금 얼마야?',
+        mustCall: ['get_quote'],
+        mustNotCall: [],
+        quoteSymbol: 'BTCUSD',
+        checks: ['quoteSymbolUsed'],
     },
     // WP-09 notes: null 규칙이 도구 설명에서 결과 `notes`로 옮겨 갔다. 두 변형(OLD 설명 규칙 / NEW notes)에 같은 질문을 던져 퇴행이 없는지 본다.
     // 기존 div-1..3(`dividendVerbatim`)도 같은 목적으로 함께 돈다. 아래 케이스의 종목 전제(상장이 짧음, 비배당)는 오래된 기억에

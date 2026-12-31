@@ -2,16 +2,22 @@
  * `resolveAskAiPrefill` — 프리필 질문 출처(`name`/`question`)별 분기.
  */
 import { describe, it, expect, vi } from 'vitest';
-import { askAiTabOf, resolveAskAiPrefill } from '../utils/askAiPrefill';
+import {
+    askAiSubject,
+    askAiTabOf,
+    resolveAskAiPrefill,
+} from '../utils/askAiPrefill';
 
 describe('resolveAskAiPrefill', () => {
-    it('name을 주면 문구 생성 콜백에 종목명을 넘긴 결과를 쓴다', () => {
-        const format = vi.fn((name: string) => `${name} 지금 어때?`);
-
-        expect(resolveAskAiPrefill({ name: '애플' }, format)).toBe(
-            '애플 지금 어때?'
+    it('name을 주면 문구 생성 콜백에 종목명과 티커를 넘긴 결과를 쓴다', () => {
+        const format = vi.fn(
+            (name: string, ticker: string) => `${name}/${ticker} 지금 어때?`
         );
-        expect(format).toHaveBeenCalledExactlyOnceWith('애플');
+
+        expect(
+            resolveAskAiPrefill({ name: '애플', ticker: 'AAPL' }, format)
+        ).toBe('애플/AAPL 지금 어때?');
+        expect(format).toHaveBeenCalledExactlyOnceWith('애플', 'AAPL');
     });
 
     it('question을 주면 그 문장을 그대로 쓰고 콜백을 부르지 않는다', () => {
@@ -28,6 +34,25 @@ describe('resolveAskAiPrefill', () => {
 
         expect(resolveAskAiPrefill({ question: '' }, format)).toBe('');
         expect(format).not.toHaveBeenCalled();
+    });
+});
+
+describe('askAiSubject', () => {
+    const format = ({ name, ticker }: { name: string; ticker: string }) =>
+        `${name}(${ticker})`;
+
+    it('이름 뒤에 티커를 싣는다', () => {
+        expect(askAiSubject('삼성전자', '005930.KS', format)).toBe(
+            '삼성전자(005930.KS)'
+        );
+    });
+
+    it.each([
+        ['AAPL', 'AAPL'],
+        [' aapl ', 'AAPL'],
+        ['BTCUSD', 'btcusd'],
+    ])('이름(%s)이 곧 티커(%s)면 티커만 쓴다', (name, ticker) => {
+        expect(askAiSubject(name, ticker, format)).toBe(ticker);
     });
 });
 

@@ -2,10 +2,13 @@ import { useTranslations } from 'next-intl';
 import { aiAskUrl } from '@/shared/config/aiHost';
 import { BUTTON_CHIP } from '@/shared/lib/buttonStyles';
 import { cn } from '@/shared/lib/cn';
+import { askAiSubject } from '../utils/askAiPrefill';
 
 interface AskAiQuestionChipsProps {
     /** 질문에 끼울 종목 표시명. */
     name: string;
+    /** 이름 뒤 괄호에 싣는 티커(`askAiSubject`). */
+    ticker: string;
     /** `aiAskUrl`에 넘길 로케일 접두 경로(`localePath(locale, '/')`). */
     localePrefix: string;
 }
@@ -29,13 +32,17 @@ const CHIP_CLASS_NAME = cn(
  */
 export function AskAiQuestionChips({
     name,
+    ticker,
     localePrefix,
 }: AskAiQuestionChipsProps) {
     const t = useTranslations('widgets.ask-ai-fab');
+    const subject = askAiSubject(name, ticker, values =>
+        t('nameWithTicker', values)
+    );
     const questions = [
-        t('chipSupportBreak', { name }),
-        t('chipNews', { name }),
-        t('chipPeers', { name }),
+        t('chipSupportBreak', { name: subject }),
+        t('chipNews', { name: subject }),
+        t('chipPeers', { name: subject }),
     ];
     return (
         <div

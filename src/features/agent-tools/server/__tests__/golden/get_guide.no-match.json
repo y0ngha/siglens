@@ -12,7 +12,10 @@
             "asOf": "2026-11-21T16:00:00.000Z",
             "source": "siglens-guide",
             "found": false,
-            "others": []
+            "others": [],
+            "notes": [
+                "No entry for this query. Explain the general concept in plain words without a web search, and without mentioning the guide unless the user asked whether it has an article. If it is a label on a SIGLENS screen, do not say how SIGLENS computes it. Do not call get_guide again for this concept."
+            ]
         },
         "charts": [],
         "refreshedSymbols": []
@@ -22,7 +25,10 @@
             "asOf": "2026-11-21T16:00:00.000Z",
             "source": "siglens-guide",
             "found": false,
-            "others": []
+            "others": [],
+            "notes": [
+                "No entry for this query. Explain the general concept in plain words without a web search, and without mentioning the guide unless the user asked whether it has an article. If it is a label on a SIGLENS screen, do not say how SIGLENS computes it. Do not call get_guide again for this concept."
+            ]
         },
         "charts": [],
         "refreshedSymbols": []

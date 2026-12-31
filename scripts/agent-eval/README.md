@@ -96,6 +96,7 @@ documented at `argMismatches` in `checks.mjs`). Judged from stored rows; a check
 
 | Check | Cases | Fails when |
 |---|---|---|
+| `quoteSymbolUsed` | quote-coin-code (`quoteSymbol`) | the first three symbols of a `get_quote` call (all the tool reads) lack that symbol, or also hold the bare code (`BTC` is a US-listed fund, not the coin) |
 | `priceStatsSelection` | ps-* with `expectArgs` | no single `get_price_stats` call matches `expectArgs` (three single-symbol calls for a three-symbol comparison fail). The tool-name conditions (`mustCall`, `mustCallAny`, `mustNotCall`) are reported by `runChecks`. This is the primary metric |
 | `priceFigures` | ps-* | a percent in a sentence about returns, drops or annual rates is none of `returnPct`, `cagrPct`, `fromHighestClosePct`, `maxDrawdown.pct` (0.01, sign-insensitive); a close quoted next to a date differs from `closes[].close`. An answer with no stored result of its own is judged against `--reference` |
 | `priceStatsDates` | ps-date-* | a `previous_session` date is answered without naming the session date; an `after_last_close` date is given a close (unless the sentence says there is none) |

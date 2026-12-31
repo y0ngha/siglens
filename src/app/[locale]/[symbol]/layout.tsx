@@ -100,6 +100,7 @@ export default async function SymbolLayout({
                             assetInfo.symbol,
                             locale
                         )}
+                        ticker={assetInfo.symbol}
                         localePrefix={localePath(locale, '/')}
                     />
                 </SymbolBottomAdProvider>

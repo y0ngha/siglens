@@ -583,6 +583,17 @@ export const newsCases: GoldenCase[] = [
     },
     {
         tool: 'get_news',
+        name: 'query-only-searches-every-feed',
+        now: CLOCKS.weekend,
+        args: { query: '실적', limit: 2 },
+        arrange: () =>
+            repos.marketNews.methods.searchCards.mockResolvedValue({
+                items: newsRows(CLOCKS.weekend, 2, true),
+                sentinels: ['__NEWS_KR__', '__NEWS_GENERAL__'],
+            }),
+    },
+    {
+        tool: 'get_news',
         name: 'invalid-args-unknown-category-and-since',
         now: CLOCKS.weekend,
         args: { category: 'gossip' },

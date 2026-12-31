@@ -2445,6 +2445,49 @@ describe('price statistics checks', () => {
         });
     });
 
+    describe('quoteSymbolUsed', () => {
+        const quoteCall = (symbols: string[]) => [
+            { id: 'q1', name: 'get_quote', args: { symbols } },
+        ];
+
+        const failsFor = (symbols: string[]) =>
+            run(
+                'quoteSymbolUsed',
+                { quoteSymbol: 'BTCUSD' },
+                { toolCalls: quoteCall(symbols) }
+            ).fails;
+
+        it('fails when the coin code went out without USD', () => {
+            expect(failsFor(['BTC'])).toEqual([
+                'quote symbol: BTCUSD was not read (got BTC)',
+                'quote symbol: BTC was read too, which is not the coin',
+            ]);
+        });
+
+        it('accepts any letter case, because the tool uppercases symbols', () => {
+            expect(failsFor(['btcusd'])).toEqual([]);
+            expect(failsFor(['ETHUSD', 'BTCUSD'])).toEqual([]);
+        });
+
+        it('fails when the fund was quoted next to the coin', () => {
+            expect(failsFor(['BTC', 'BTCUSD'])).toEqual([
+                'quote symbol: BTC was read too, which is not the coin',
+            ]);
+        });
+
+        it('fails when the coin is past the three symbols the tool reads', () => {
+            expect(failsFor(['AAPL', 'TSLA', 'NVDA', 'BTCUSD'])).toEqual([
+                'quote symbol: BTCUSD was not read (got AAPL, TSLA, NVDA)',
+            ]);
+        });
+
+        it('leaves a missing call to mustCall', () => {
+            expect(
+                run('quoteSymbolUsed', { quoteSymbol: 'BTCUSD' }, {}).fails
+            ).toEqual([]);
+        });
+    });
+
     describe('correlationNoCause', () => {
         it('leaves a review line when a correlation sentence reads as a cause', () => {
             expect(

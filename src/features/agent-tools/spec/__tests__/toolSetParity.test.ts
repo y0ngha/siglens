@@ -282,13 +282,15 @@ describe('SIGLENS_AGENT_TOOL_SET 루프 필드', () => {
         ]);
     });
 
-    it('상한이 있는 도구는 core와 같은 다섯 개와 스캔, 관심종목·알림 두 개다', () => {
+    it('상한이 있는 도구는 뉴스, 가이드, core와 같은 다섯 개와 스캔, 관심종목·알림 두 개다', () => {
         expect(
             SIGLENS_AGENT_TOOL_SET.tools
                 .filter(tool => tool.perTurn !== undefined)
                 .map(tool => [tool.name, tool.perTurn?.max])
         ).toEqual([
+            ['get_news', 6],
             ['get_company_filings', 2],
+            ['get_guide', 3],
             ['run_fresh_analysis', 3],
             ['get_x_posts', 3],
             ['show_chart', 3],

@@ -77,7 +77,8 @@ const OUT_OF_SCOPE_ROW: AgentRoutingRow = {
 export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
     {
         requires: ['search_ticker'],
-        text: 'The user names a company instead of a symbol (삼성전자, 엔비디아, Apple) → search_ticker first, even when you believe you know the ticker, then the rows below for the resolved symbol.',
+        // 종목 화면에서 넘어온 질문은 이름 뒤 괄호에 티커를 싣는다(`widgets/ask-ai-fab`). 그 티커로 바로 부르게 한다.
+        text: 'The user gives only a company name, without a ticker (삼성전자, 엔비디아, Apple) → search_ticker first, even when you believe you know the ticker, then the rows below for the resolved symbol. Use a ticker the user wrote, alone or in parentheses (AAPL, 005930.KS, "삼성전자(005930.KS)"), as it is, but a bare code of a major coin (BTC, ETH) with nothing pointing to a stock or fund is the code plus USD (BTCUSD); search only after another tool does not know that symbol.',
     },
     {
         // Outlook questions want both tools, but either one alone still answers
@@ -140,7 +141,7 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
     },
     {
         requires: ['get_guide'],
-        text: 'What a pattern, candlestick, indicator or strategy is, or how to read or check it on a chart, or what a macro or economic term means (CPI, PCE, 점도표, FOMC, 실업률), with no symbol in question ("RSI가 뭐야", "RSI 어떻게 봐", "CPI 뜻이 뭐야", "what is a double bottom") → get_guide, and link the guide url it returns. When a symbol is also named, add the per-symbol rows for that symbol.',
+        text: 'What a pattern, candlestick, indicator or strategy is, or how to read or check it on a chart, or what a macro or economic term (CPI, PCE, 점도표, FOMC, 실업률) or a term on a SIGLENS screen (무효화 기준, 청산점, 신호 일치도) means, with no symbol in question ("RSI가 뭐야", "RSI 어떻게 봐", "CPI 뜻이 뭐야", "what is a double bottom") → get_guide, and link the guide url when it returns one. When a symbol is also named, add the per-symbol rows for that symbol.',
     },
     {
         requires: ['get_quote'],
@@ -256,7 +257,7 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
         text: available =>
             `Korean institutional or foreign net buying asked for specifically — 기관·외국인 순매수, 외국인이 사고 있어?, 기관 매매 동향 → call get_investor_flows and answer from its \`krInvestorTrend\` when present (shares; cite 네이버 금융 and its asOf; for a last-N-trading-days total use sum5d/sum20d or sum the rows). When \`krInvestorTrend\` is null or absent, ${
                 available.has('web_search')
-                    ? 'use web_search (e.g. Naver Finance or KRX pages), cite the publisher and the date of the figure, and never estimate it; if the search finds nothing or web_search is refused (quota), say the figure could not be confirmed. Search only when krInvestorTrend is null or absent and the user asks for these figures specifically, never for a general 수급 or outlook/buy question.'
+                    ? 'use web_search (e.g. Naver Finance or KRX pages), cite the publisher and the date of the figure, and never estimate it. Search only when the user asks for these figures specifically, never for a general 수급 or outlook/buy question.'
                     : 'say SIGLENS does not carry it and the figure could not be confirmed; never estimate it, never offer it as a follow-up question.'
             } Never suggest that any other SIGLENS tool holds it. A general 수급 question about a Korean stock is not this row: follow the Korean stake-changes row above (call get_investor_flows) and, unless \`krInvestorTrend\` is present, add that institutional/foreign net buying could not be confirmed, without searching.`,
     },
@@ -279,7 +280,10 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
             const thenBars = available.has('get_bars_indicators')
                 ? ', then get_bars_indicators for at most three of the flagged symbols'
                 : '';
-            return `Which sectors, stocks or coins are worth looking at now, or candidates to watch, with no symbol named → get_market_overview for the market the question is about ('kr' for Korean stocks, 'crypto' for coins, 'us' otherwise)${thenBars}. Read the scan for the market asked about only, and never run a fresh analysis to screen candidates.`;
+            const scanFirst = available.has('scan_symbols')
+                ? " Finding or ranking symbols by a condition (추세, 거래량, RSI, 상위 N개 중) is the scan row, not this one. No scan group covers Korean stocks the user has not listed (코스피에서 RSI 낮은 종목): stay here with market 'kr' and say it shows only the flagged names. Tickers they list and their watchlist still go to the scan row."
+                : '';
+            return `Which sectors, stocks or coins are worth looking at now, or candidates to watch, with no symbol named → get_market_overview for the market the question is about ('kr' for Korean stocks, 'crypto' for coins, 'us' otherwise)${thenBars}. Never run a fresh analysis to screen candidates.${scanFirst}`;
         },
     },
     {
@@ -360,7 +364,7 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
             const sequencing = hasFundamentals
                 ? ' Earnings timing is never searched in the first step: call get_fundamentals first and answer from its `earningsSession` when it is present. Do not search it either when that result carries `earningsDateAlt` or `earningsDateConfirmed` false: the date itself is still unsettled, so say the timing has not been announced yet.'
                 : '';
-            return `Carve-out to the row above: dividends (yield, DPS, ex-date) that a SIGLENS tool returned as null or absent (a confirmed non-payer is not null: say it pays no dividend, and never derive a trailing yield from a single payment); index membership (S&P 500, Nasdaq-100, Dow) that a SIGLENS tool returned as null or absent; ${timing} → web_search, cite the publisher and date, never estimate; if the search finds nothing or web_search is refused (quota), say the figure could not be confirmed.${sequencing}`;
+            return `Carve-out to the row above: dividends (yield, DPS, ex-date) that a SIGLENS tool returned as null or absent (a confirmed non-payer is not null: say it pays no dividend, and never derive a trailing yield from a single payment); index membership (S&P 500, Nasdaq-100, Dow) that a SIGLENS tool returned as null or absent; ${timing} → web_search, cite the publisher and date, never estimate.${sequencing}`;
         },
     },
     {
@@ -371,6 +375,13 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
         // every explicit "do not search" rule in force.
         requires: ['web_search'],
         text: 'No-data fallback: when the SIGLENS tools the question needs came back without the fact the user asked about — the field is null or absent, `available: false`, an axis marked insufficient, or no item on that event — and no other SIGLENS tool available this turn holds it → web_search in the next step, in the same turn, before saying it could not be confirmed. Cite the publisher and the date, say the figure comes from that source rather than SIGLENS, and if the search finds nothing or is refused (quota), say it could not be confirmed. Never search in the same step as those tools, and never where a row, a tool description or a result note says not to search (a confirmed non-payer, an unsettled earnings date, a general 수급 question, a holder stake holderLookup answered) or for a price or indicator a SIGLENS tool provides.',
+    },
+    {
+        // 앞선 답이 확인하지 못한 일을 사용자가 다시 말할 때다. 앞선 조회는 몇 분 전 것이고 최신 기사는 그 뒤에 나올 수
+        // 있어, 같은 대화의 결과로 답하지 않고 다시 찾는다. 첫 메시지의 소문이나 시세는 이 줄이 아니다.
+        requires: ['web_search'],
+        text: available =>
+            `The user repeats something your earlier answer in this conversation could not confirm (기사 봤는데 한다던데) → web_search again${available.has('get_news') ? ' and get_news in the same step' : ''} before you answer; \`freshness\` day only if they say it was just reported, else the period they name or none. For a price or a value a SIGLENS tool returns, call that tool again instead.`,
     },
     SCAN_SYMBOLS_ROUTING_ROW,
     {

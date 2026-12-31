@@ -12,6 +12,7 @@ import { AiSparkIcon } from '@/shared/ui/AiSparkIcon';
 import { FunnelPathArea } from '@/shared/ui/FunnelPathArea';
 import { AskAiFabLink } from './ui/AskAiFabLink';
 import {
+    askAiSubject,
     resolveAskAiPrefill,
     type AskAiFabSource,
     type AskAiTab,
@@ -72,10 +73,17 @@ const LABEL_ICON_ONLY_MOBILE = 'max-sm:sr-only';
  */
 export async function AskAiFab(props: AskAiFabProps) {
     const t = await getTranslations('widgets.ask-ai-fab');
-    const prefill = resolveAskAiPrefill(props, name => t('question', { name }));
+    const subjectOf = (name: string, ticker: string) =>
+        askAiSubject(name, ticker, values => t('nameWithTicker', values));
+    const prefill = resolveAskAiPrefill(props, (name, ticker) =>
+        t('question', { name: subjectOf(name, ticker) })
+    );
     // 종목 페이지(`name`)는 탭마다 묻는 것이 다르다 — 뉴스 탭이면 뉴스를, 재무제표 탭이면 재무를 묻는다.
     // 키를 리터럴로 적는다(extract.mjs가 정적으로 수집한다).
-    const name = props.name;
+    const name =
+        props.name === undefined
+            ? undefined
+            : subjectOf(props.name, props.ticker);
     const ask = (question: string) =>
         aiAskUrl(props.localePrefix, question, { sendOnArrival: true });
     const hrefByTab: Partial<Record<AskAiTab, string>> | undefined =

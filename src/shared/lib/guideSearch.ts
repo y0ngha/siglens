@@ -7,8 +7,23 @@ export interface GuideSearchable {
 }
 
 /** 대소문자·유니코드 정규형 차이를 없앤다(NFC + 소문자 + 앞뒤 공백 제거). */
-function normalize(text: string): string {
+export function normalizeGuideText(text: string): string {
     return text.normalize('NFC').toLowerCase().trim();
+}
+
+/**
+ * 항목을 부르는 이름: 제목, 다른 이름, slug, 하이픈을 띄어쓰기로 바꾼 slug("double top" ↔ double-top). 정규화해서 돌려준다.
+ * 허브 검색과 에이전트 도구가 무엇을 이름으로 치는지 갈라지지 않도록 여기서만 정한다.
+ */
+export function guideNamesOf(
+    entry: Pick<GuideSearchable, 'slug' | 'title' | 'aliases'>
+): string[] {
+    return [
+        entry.title,
+        ...entry.aliases,
+        entry.slug,
+        entry.slug.replaceAll('-', ' '),
+    ].map(normalizeGuideText);
 }
 
 const RANK = {
@@ -19,23 +34,19 @@ const RANK = {
 } as const;
 
 function rankOf(entry: GuideSearchable, query: string): number | null {
-    // slug의 하이픈은 띄어쓰기와 같게 본다("double top" ↔ double-top).
-    const names = [
-        entry.title,
-        ...entry.aliases,
-        entry.slug,
-        entry.slug.replaceAll('-', ' '),
-    ].map(normalize);
+    const names = guideNamesOf(entry);
 
     if (names.some(name => name === query)) return RANK.exact;
     if (names.some(name => name.startsWith(query))) return RANK.prefix;
     if (names.some(name => name.includes(query))) return RANK.nameSubstring;
-    if (normalize(entry.summary).includes(query)) return RANK.summarySubstring;
+    if (normalizeGuideText(entry.summary).includes(query))
+        return RANK.summarySubstring;
     return null;
 }
 
 /**
- * 가이드 항목 검색 — 허브 UI와 에이전트 도구가 같은 함수를 쓴다.
+ * 가이드 허브의 항목 검색. 첫 결과가 곧 답인 에이전트 도구는 더 엄격한 순서로 따로 찾고
+ * (`features/agent-tools/lib/guideNames`), 이름의 정의({@link guideNamesOf})만 함께 쓴다.
  *
  * 순위: 제목·다른 이름·slug 완전 일치 > 접두 일치 > 제목·다른 이름·slug 부분 일치 > 요약 부분
  * 일치. 같은 순위 안에서는 입력 순서를 지킨다(카탈로그의 카테고리/order 순). 빈 질의는 결과가
@@ -46,7 +57,7 @@ export function searchGuide<T extends GuideSearchable>(
     query: string,
     limit: number
 ): T[] {
-    const normalized = normalize(query);
+    const normalized = normalizeGuideText(query);
     if (normalized === '' || limit <= 0) return [];
 
     return entries

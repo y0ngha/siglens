@@ -249,7 +249,10 @@ describe('SymbolPageClient', () => {
 
             const question = catalogTranslator('widgets.ask-ai-fab', 'ko')(
                 'chartQuestion',
-                { name: '애플', timeframe: timeframeLabel('1Day', 'ko') }
+                {
+                    name: '애플(AAPL)',
+                    timeframe: timeframeLabel('1Day', 'ko'),
+                }
             );
             expect(askLink()).toHaveAttribute(
                 'href',
@@ -265,7 +268,10 @@ describe('SymbolPageClient', () => {
 
             const question = catalogTranslator('widgets.ask-ai-fab', 'en')(
                 'chartQuestion',
-                { name: 'Apple Inc.', timeframe: timeframeLabel('1Day', 'en') }
+                {
+                    name: 'Apple Inc. (AAPL)',
+                    timeframe: timeframeLabel('1Day', 'en'),
+                }
             );
             expect(askLink()).toHaveAttribute(
                 'href',

@@ -522,6 +522,7 @@ describe('SymbolLayout — AskAiFab 배선 (인라인, Suspense 없음)', () => 
 
         expect(fabElement?.props).toEqual({
             name: 'Apple Inc.',
+            ticker: 'AAPL',
             localePrefix: '/',
         });
     });

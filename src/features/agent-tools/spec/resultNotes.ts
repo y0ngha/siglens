@@ -67,6 +67,15 @@ export const FUNDAMENTALS_RESULT_NOTES = {
 } as const;
 
 /**
+ * Result-note texts the executor attaches to a `get_guide` result.
+ */
+export const GUIDE_RESULT_NOTES = {
+    /** Neither the guide nor the screen glossary has an entry for the query. */
+    noEntry:
+        'No entry for this query. Explain the general concept in plain words without a web search, and without mentioning the guide unless the user asked whether it has an article. If it is a label on a SIGLENS screen, do not say how SIGLENS computes it. Do not call get_guide again for this concept.',
+} as const;
+
+/**
  * Result-note texts the executor attaches to a `get_market_report` result.
  */
 export const MARKET_REPORT_RESULT_NOTES = {

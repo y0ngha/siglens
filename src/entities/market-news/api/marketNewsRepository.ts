@@ -5,10 +5,12 @@ import {
     desc,
     eq,
     gte,
+    ilike,
     inArray,
     isNotNull,
     isNull,
     max,
+    or,
     sql,
     type SQL,
 } from 'drizzle-orm';
@@ -17,13 +19,18 @@ import { displayOutletOfArticle } from '@/entities/market-issue/lib/normalizeOut
 import { getDatabaseClient } from '@/shared/db/client';
 import { TRANSLATABLE_ENTITY } from '@/shared/db/contentTranslationFields';
 import { DB_TRANSIENT_RETRY } from '@/shared/db/isTransientDbError';
+import { escapeLikePattern } from '@/shared/db/likePattern';
 import { marketNews } from '@/shared/db/schema';
 import type { SiglensDatabase } from '@/shared/db/types';
 import { DEFAULT_LOCALE, type Locale } from '@/shared/i18n/locales';
-import { toLocalizedDisplayItems } from '@/shared/lib/news/toLocalizedDisplayItems';
+import {
+    toLocalizedDisplayItems,
+    type NewsCardDbRow,
+} from '@/shared/lib/news/toLocalizedDisplayItems';
 import { readErrorCode } from '@/shared/lib/readErrorCode';
 import { withRetry } from '@/shared/lib/withRetry';
 import { KR_NEWS_SENTINEL } from '../lib/categoryConfig';
+import { dedupeStories } from '../lib/dedupeStories';
 import { dropSolicitations } from '../lib/dropSolicitations';
 import { krTickersInTitle } from '../lib/krTickersInTitle';
 import type { MarketNewsItem } from '../lib/marketNewsClientPort';
@@ -50,6 +57,78 @@ function inBucketWindow(sentinel: string, cutoff: Date): SQL | undefined {
  * 블롭이 흔들린다.
  */
 const NEWEST_FIRST = [desc(marketNews.publishedAt), desc(marketNews.id)];
+
+/**
+ * 검색이 요청 건수에 더해 읽는 행 수. 읽은 뒤 빠지는 행(로펌 원고 모집 광고, 여러 피드에 실린 같은 기사)을 메운다.
+ */
+const SEARCH_SPARE_ROWS = 40;
+/** 빠지는 행이 여유분보다 많을 때 한 번 더 읽는 행 수. 그래도 모자라면 모자란 대로 답한다. */
+const SEARCH_RETRY_ROWS = 200;
+/** 검색이 쓰는 낱말 수. 낱말마다 조건이 세 개씩 붙는다. */
+const SEARCH_MAX_WORDS = 10;
+
+/**
+ * 읽은 행을 카드로 만든다. 카드 투영·해석은 종목 뉴스와 같은 함수를 쓴다 — 컬럼도 소비자도 같은데 슬라이스마다 따로
+ * 구현하면 한쪽만 고쳐진다. 두 배열의 길이·순서가 같아야 하므로 거르는 일은 이 함수 앞에서 끝낸다.
+ */
+async function toCardItems(
+    rows: readonly (NewsCardDbRow & { symbol: string; tickers: string[] })[],
+    locale: Locale
+): Promise<MarketNewsCardItem[]> {
+    const localized = await toLocalizedDisplayItems(
+        rows,
+        locale,
+        TRANSLATABLE_ENTITY.marketNews
+    );
+    return localized.map((item, index) => {
+        const row = rows[index];
+        if (row === undefined) {
+            throw new Error(
+                `localized item ${index} has no matching market news row`
+            );
+        }
+        // 한국어 화면은 영어 브랜드(`Naver News`) 대신 실제 매체 이름을 보인다. 다른 로케일은 원본 그대로다.
+        const source =
+            locale === DEFAULT_LOCALE
+                ? displayOutletOfArticle(item.source, item.url)
+                : item.source;
+        // 한국 피드는 관련 종목을 주지 않는다 — 원문 제목에서 이름이 나온 종목을 찾아 채운다.
+        const tickers =
+            row.symbol === KR_NEWS_SENTINEL && row.tickers.length === 0
+                ? krTickersInTitle(row.titleKo ?? row.titleEn)
+                : row.tickers;
+        return { ...item, source, tickers };
+    });
+}
+
+/** 낱말이 제목이나 요약에 들어 있는 행. 낱말은 글자 그대로 찾는다. */
+function mentionsWord(word: string): SQL | undefined {
+    const pattern = `%${escapeLikePattern(word)}%`;
+    return or(
+        ilike(marketNews.titleEn, pattern),
+        ilike(marketNews.titleKo, pattern),
+        ilike(marketNews.summaryKo, pattern)
+    );
+}
+
+/** {@link DrizzleMarketNewsRepository.searchCards}의 입력. */
+export interface MarketNewsSearch {
+    /** 찾을 버킷들. */
+    sentinels: readonly string[];
+    /** 모두 들어 있어야 하는 낱말. 겹치는 낱말을 뺀 앞의 {@link SEARCH_MAX_WORDS}개만 쓴다. */
+    words: readonly string[];
+    sinceMs: number;
+    /** 돌려줄 최대 건수. */
+    limit: number;
+    locale: Locale;
+}
+
+export interface MarketNewsSearchResult {
+    /** 최신순. 원문이든 번역이든 본문이 없다. */
+    items: MarketNewsCardItem[];
+    /** 읽은 행이 나온 버킷(중복 제거). 같은 기사가 여러 버킷에 있으면 모두 담는다. */
+    sentinels: string[];
+}
 
 /**
  * `market_news` 테이블 접근. 적재 경로(`ingestMarketNewsCategory`)와 읽기 경로
@@ -271,32 +350,79 @@ export class DrizzleMarketNewsRepository {
         // 길이·순서가 같아야 한다.
         const visibleRows = dropSolicitations(rows);
 
-        // 카드 투영·해석은 종목 뉴스와 같은 함수를 쓴다 — 컬럼도 소비자도
-        // 같은데 슬라이스마다 따로 구현하면 한쪽만 고쳐진다.
-        const localized = await toLocalizedDisplayItems(
-            visibleRows,
-            locale,
-            TRANSLATABLE_ENTITY.marketNews
+        return toCardItems(
+            visibleRows.map(row => ({ ...row, symbol: sentinel })),
+            locale
         );
-        return localized.map((item, index) => {
-            const row = visibleRows[index];
-            if (row === undefined) {
-                throw new Error(
-                    `localized item ${index} has no matching market news row`
-                );
-            }
-            // 한국어 화면은 영어 브랜드(`Naver News`) 대신 실제 매체 이름을 보인다. 다른 로케일은 원본 그대로다.
-            const source =
-                locale === DEFAULT_LOCALE
-                    ? displayOutletOfArticle(item.source, item.url)
-                    : item.source;
-            // 한국 피드는 관련 종목을 주지 않는다 — 원문 제목에서 이름이 나온 종목을 찾아 채운다.
-            const tickers =
-                sentinel === KR_NEWS_SENTINEL && row.tickers.length === 0
-                    ? krTickersInTitle(row.titleKo ?? row.titleEn)
-                    : row.tickers;
-            return { ...item, source, tickers };
-        });
+    }
+
+    /**
+     * 여러 버킷에서 모든 낱말이 제목이나 요약에 있는 기사를 최신순으로 찾는다.
+     *
+     * 낱말 비교와 건수 상한을 SQL이 맡고 본문 컬럼은 읽지 않는다. 버킷마다 창 전체를 받아 메모리에서 거르면 한 번의 검색이
+     * 최대 30일치 여섯 피드를 본문까지 옮긴다. 광고와 중복 기사를 뺀 뒤 남은 `limit`건만 지역화한다.
+     */
+    async searchCards({
+        sentinels,
+        words,
+        sinceMs,
+        limit,
+        locale,
+    }: MarketNewsSearch): Promise<MarketNewsSearchResult> {
+        if (sentinels.length === 0 || words.length === 0 || limit <= 0)
+            return { items: [], sentinels: [] };
+        const cutoff = new Date(Date.now() - sinceMs);
+        const conditions = [...new Set(words)]
+            .slice(0, SEARCH_MAX_WORDS)
+            .map(mentionsWord);
+        const read = (maxRows: number) =>
+            withRetry(
+                () =>
+                    this.db
+                        .select({
+                            id: marketNews.id,
+                            symbol: marketNews.symbol,
+                            source: marketNews.source,
+                            url: marketNews.url,
+                            publishedAt: marketNews.publishedAt,
+                            titleEn: marketNews.titleEn,
+                            titleKo: marketNews.titleKo,
+                            summaryKo: marketNews.summaryKo,
+                            sentiment: marketNews.sentiment,
+                            category: marketNews.category,
+                            priceImpact: marketNews.priceImpact,
+                            tickers: marketNews.tickers,
+                        })
+                        .from(marketNews)
+                        .where(
+                            and(
+                                inArray(marketNews.symbol, [...sentinels]),
+                                gte(marketNews.publishedAt, cutoff),
+                                ...conditions
+                            )
+                        )
+                        .orderBy(...NEWEST_FIRST)
+                        .limit(maxRows),
+                DB_TRANSIENT_RETRY
+            );
+        const firstRows = await read(limit + SEARCH_SPARE_ROWS);
+        const isShort =
+            firstRows.length === limit + SEARCH_SPARE_ROWS &&
+            dedupeStories(dropSolicitations(firstRows)).length < limit;
+        const visibleRows = dropSolicitations(
+            isShort ? await read(SEARCH_RETRY_ROWS) : firstRows
+        );
+        const items = await toCardItems(
+            dedupeStories(visibleRows)
+                .slice(0, limit)
+                .map(row => ({ ...row, bodyKo: null })),
+            locale
+        );
+        return {
+            // 번역 저장소는 읽지 않은 본문의 번역도 붙인다.
+            items: items.map(item => ({ ...item, bodyLocalized: undefined })),
+            sentinels: [...new Set(visibleRows.map(row => row.symbol))],
+        };
     }
 
     /**

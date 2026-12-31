@@ -240,7 +240,9 @@ describe('publicApiToolSpecs', () => {
             PUBLIC_TOOL_TEXTS.get_news?.arguments?.since
         );
         expect(overridden('get_news', 'since')).not.toContain('## Now');
-        expect(agentQuery).toBe('Keyword filter on title/summary');
+        expect(agentQuery).toBe(
+            'Keep items whose title/summary has every word'
+        );
         expect(overridden('get_news', 'query')).toBe(agentQuery);
     });
 
