@@ -468,6 +468,7 @@ const runFreshAnalysisOnce: ToolExecutor = async (args, ctx, runtime) => {
                         timeframe,
                         profile,
                         fmpSymbol: asset?.fmpSymbol,
+                        krxTickTable,
                         userId: ctx.userId,
                         tier: ctx.tier,
                         positionBucketLogTag:

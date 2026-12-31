@@ -132,6 +132,7 @@ vi.mock('@/entities/portfolio/server/resolveHoldingPositionBucket', () => ({
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { marketEventsLookback } from '@/entities/news-article/lib/marketEventsLookback';
+import { resolveKrxTickTable } from '@/entities/ticker/server/resolveKrxTickTable';
 import type { ChartAnalysisSource } from '@/features/agent-tools/lib/chartBlock';
 import {
     CACHED_ANALYSIS_MAX_CHARS,
@@ -397,24 +398,29 @@ describe('runFreshAnalysisTool', () => {
         const loaded = captureLoad();
         const instrument = { kind: 'leveraged_etf', leverage: 3 };
         m.loadInstrument.mockResolvedValueOnce(instrument);
+        vi.mocked(resolveKrxTickTable).mockResolvedValueOnce('etp');
         m.runAnalysis.mockResolvedValue({
             status: 'cached',
             result: { summary: 's', chartOverlays: [] },
         });
-        await runFreshAnalysisTool({ symbol: 'SOXL', kind: 'technical' }, ctx, {
-            ...rt,
-            emitChart: vi.fn(),
-        });
+        await runFreshAnalysisTool(
+            { symbol: '122630.KS', kind: 'technical' },
+            ctx,
+            {
+                ...rt,
+                emitChart: vi.fn(),
+            }
+        );
         await loaded.input?.loadAnalysis();
 
-        expect(m.loadInstrument).toHaveBeenCalledWith('SOXL');
+        expect(m.loadInstrument).toHaveBeenCalledWith('122630.KS', 'etp');
         const options = m.runAnalysis.mock.calls.find(
-            ([symbol]) => symbol === 'SOXL'
+            ([symbol]) => symbol === '122630.KS'
         )?.[5];
         expect(options.instrument).toBe(instrument);
         expect(chart.peekDrawings).toHaveBeenCalledWith(
             expect.objectContaining({
-                symbol: 'SOXL',
+                symbol: '122630.KS',
                 instrumentKind: options.instrument.kind,
             }),
             expect.anything()

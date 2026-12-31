@@ -226,17 +226,18 @@ describe('executeOverallAnalysis — technical 축의 상품 종류와 최신 �
             } as const,
         ];
         mockLoadInstrument.mockResolvedValueOnce(instrument);
+        vi.mocked(resolveKrxTickTable).mockResolvedValueOnce('etp');
         vi.mocked(listEarningsDates).mockResolvedValue(['2026-07-30']);
 
         await executeOverallAnalysis({
             ...base,
-            symbol: 'SOXL',
+            symbol: '122630.KS',
             caller: byokCaller,
             modelId: BYOK_MODEL,
             options: { freshMarketEvents },
         });
 
-        expect(mockLoadInstrument).toHaveBeenCalledWith('SOXL');
+        expect(mockLoadInstrument).toHaveBeenCalledWith('122630.KS', 'etp');
         const technical = callFor(BYOK_MODEL)?.technical;
         expect(technical?.instrument).toBe(instrument);
         expect(technical?.freshMarketEvents).toBe(freshMarketEvents);

@@ -92,12 +92,12 @@ describe('useChartConclusionPeek', () => {
         await waitFor(() => expect(result.current.status).toBe('ready'));
         expect(
             client.getQueryData(
-                QUERY_KEYS.chartConclusionPeek('AAPL', 'ko', 'member')
+                QUERY_KEYS.chartConclusionPeek('AAPL', 'ko', 'member', 'etf')
             )
         ).toEqual(PEEK);
         expect(
             client.getQueryData(
-                QUERY_KEYS.chartConclusionPeek('AAPL', 'ko', 'free')
+                QUERY_KEYS.chartConclusionPeek('AAPL', 'ko', 'free', 'etf')
             )
         ).toBeUndefined();
     });

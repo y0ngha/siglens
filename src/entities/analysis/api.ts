@@ -184,6 +184,7 @@ export async function prewarmTechnical(
             timeframe,
             // core에 넘기는 것과 같은 세션 — 이력 경계가 core 캐시 키 경계와 맞는다.
             session,
+            krxTickTable,
             // 방문자 경로와 달리 읽기 전에 실적 캘린더를 갱신한다(캐시 키에는 접히지 않는다).
             readEarningsDates: resolveEarningsDates,
         }),
@@ -397,7 +398,9 @@ export async function prewarmOverall(
         earningsDatesPromise,
         marketContextPromise,
         // 방문자 종합·technical 탭과 같은 로더(`:inst=` 키 정합).
-        loadInstrumentProfile(symbol),
+        krxTickTablePromise.then(krxTickTable =>
+            loadInstrumentProfile(symbol, krxTickTable)
+        ),
     ]);
     const earningsDates = companyEarningsDates(instrument, allEarningsDates);
 

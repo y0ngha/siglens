@@ -1,13 +1,15 @@
-import type { AnalysisInstrument } from '@y0ngha/siglens-core';
+import type { AnalysisInstrument, KrxTickTable } from '@y0ngha/siglens-core';
 import { resolveInstrumentProfile } from '@/entities/ticker/lib/instrumentProfile';
 import type { AssetInfo } from '@/shared/lib/types';
 
+/** 국내 상장 심볼은 따로 적지 않으면 상장 유형이 ETF·ETN(`etp`)이다. */
 const profileOf = (
     symbol: string,
     name: string,
-    over: Partial<AssetInfo> = {}
+    over: Partial<AssetInfo> = {},
+    krxTickTable: KrxTickTable | undefined = 'etp'
 ): AnalysisInstrument | undefined =>
-    resolveInstrumentProfile(symbol, { symbol, name, ...over });
+    resolveInstrumentProfile(symbol, { symbol, name, ...over }, krxTickTable);
 
 const SP500 = 'S&P 500';
 const etf = (tracks?: string): AnalysisInstrument =>
@@ -104,7 +106,6 @@ describe('resolveInstrumentProfile — 대표 상품', () => {
         ['360750.KS', 'TIGER 미국S&P500', etf(SP500)],
         ['371460.KS', 'TIGER 차이나전기차SOLACTIVE', etf()],
         ['AAPL', 'Apple Inc.', { kind: 'stock' }],
-        ['005930.KS', '삼성전자', { kind: 'stock' }],
     ])('%s "%s"', (symbol, name, expected) => {
         expect(profileOf(symbol, name)).toStrictEqual(expected);
     });
@@ -169,12 +170,6 @@ describe('resolveInstrumentProfile — 배수와 방향', () => {
             expect(profileOf('ZZZT', name)).not.toHaveProperty('tracks');
     });
 
-    it('배수 없이 "베어"로 시작하는 운용사 이름은 하락 방향이 아니다', () => {
-        expect(profileOf('ZZZT', '베어링 고배당 ETF')).toStrictEqual({
-            kind: 'etf',
-        });
-    });
-
     it('서로 다른 배수가 적혀 있으면 배수를 싣지 않는다', () => {
         expect(
             profileOf('ZZZT', 'Sample 2X or 3X Leveraged ETF')
@@ -183,16 +178,14 @@ describe('resolveInstrumentProfile — 배수와 방향', () => {
         });
     });
 
-    it('한글 이름의 배수와 방향을 읽고, "배당"은 배수로 읽지 않는다', () => {
+    it('국내 상장 상품의 한글 배수와 방향을 읽고, "배당"은 배수로 읽지 않는다', () => {
         const korean = (koreanName: string) =>
-            profileOf('NVDL', 'NVDL', { koreanName });
-        expect(
-            korean('그래닛셰어스 2배 레버리지 NVDA 데일리 ETF')
-        ).toStrictEqual({
+            profileOf('100000.KS', 'Sample', { koreanName });
+        expect(korean('샘플 나스닥 2배 레버리지 ETF')).toStrictEqual({
             kind: 'leveraged_etf',
             leverage: 2,
         });
-        expect(korean('나스닥 3배 숏')).toStrictEqual({
+        expect(korean('샘플 나스닥 3배 숏 ETF')).toStrictEqual({
             kind: 'inverse_etf',
             leverage: -3,
         });
@@ -200,6 +193,7 @@ describe('resolveInstrumentProfile — 배수와 방향', () => {
             kind: 'inverse_etf',
         });
         expect(korean('상위 5배당 ETF')).toStrictEqual({ kind: 'etf' });
+        expect(korean('KODEX 미국레버리지론')).toStrictEqual({ kind: 'etf' });
     });
 });
 
@@ -227,14 +221,6 @@ describe('resolveInstrumentProfile — 방향만 아는 ETN과 롱숏', () => {
         ['ZZZT', 'Innovator U.S. Equity Power Buffer ETF - January', etf()],
 
         ['152100.KS', 'ARIRANG 코스피200', etf('KOSPI 200')],
-        ['TQQQ', '프로셰어즈 울트라프로 QQQ', { kind: 'leveraged_etf' }],
-        ['SQQQ', '프로셰어즈 울트라프로 숏 QQQ', { kind: 'inverse_etf' }],
-        ['VIXY', '프로셰어즈 VIX 숏텀 퓨처스 ETF', etf()],
-        [
-            'TZA',
-            '디렉션 데일리 스몰캡 베어 3X 셰어즈',
-            { kind: 'inverse_etf', leverage: -3 },
-        ],
     ])('%s "%s"', (symbol, name, expected) => {
         expect(profileOf(symbol, name)).toStrictEqual(expected);
     });
@@ -248,9 +234,6 @@ describe('resolveInstrumentProfile — 확실하지 않으면 stock/etf', () => 
         expect(profileOf('ZZZT', '3X Capital')).toStrictEqual({
             kind: 'stock',
         });
-        expect(profileOf('088800.KQ', 'ACE TECHNOLOGIES CORP')).toStrictEqual({
-            kind: 'stock',
-        });
         for (const name of [
             'Ultra Clean Holdings',
             'Bull Horn Holdings',
@@ -260,6 +243,31 @@ describe('resolveInstrumentProfile — 확실하지 않으면 stock/etf', () => 
             expect(profileOf('ZZZT', name)).toStrictEqual({ kind: 'stock' });
     });
 
+    it.each<[string, AnalysisInstrument]>([
+        ['United States Brent Oil Fund, LP', etf()],
+        ['Invesco CurrencyShares Euro Trust', etf()],
+        ['DB Gold Double Long Exchange Traded Notes', { kind: 'etn' }],
+        ['GraniteShares Gold Trust', etf('Gold')],
+        ['T-REX Bitcoin ETF', etf('Bitcoin')],
+    ])('%s 는 유형어나 브랜드로 펀드다', (name, expected) => {
+        expect(profileOf('ZZZT', name)).toStrictEqual(expected);
+    });
+
+    it('유형어나 브랜드가 있어도 회사명으로 끝나면 stock이다', () => {
+        for (const name of [
+            'Direxion Holdings Corp.',
+            'Sample ETF Managers Group, Inc.',
+            'Sample ETN Services Ltd',
+        ])
+            expect(profileOf('ZZZT', name)).toStrictEqual({ kind: 'stock' });
+    });
+
+    it('Trust만 붙은 이름은 펀드 표지가 아니다', () => {
+        expect(profileOf('ZZZT', 'Grayscale Bitcoin Trust')).toStrictEqual({
+            kind: 'stock',
+        });
+    });
+
     it('이름만으로는 회사 같아도 큐레이션 목록에 있으면 펀드다', () => {
         expect(profileOf('DXYZ', 'Destiny Tech100 Inc.')).toStrictEqual({
             kind: 'etf',
@@ -267,14 +275,19 @@ describe('resolveInstrumentProfile — 확실하지 않으면 stock/etf', () => 
     });
 
     it('자산 정보가 없으면(null) undefined다', () => {
-        expect(resolveInstrumentProfile('TQQQ', null)).toBeUndefined();
+        expect(
+            resolveInstrumentProfile('TQQQ', null, undefined)
+        ).toBeUndefined();
     });
 
-    it('이름이 티커뿐이면 undefined이고, 한글명이 있거나 코인이면 그대로 판별한다', () => {
+    it('읽을 이름이 티커뿐이면 undefined이고, 국내 상장의 한글명과 코인은 그대로 판별한다', () => {
         expect(profileOf('SPY', 'spy')).toBeUndefined();
-        expect(profileOf('SPY', 'SPY', { koreanName: 'SPY' })).toStrictEqual({
-            kind: 'etf',
-        });
+        expect(
+            profileOf('SPY', 'SPY', { koreanName: 'SPDR S&P 500 ETF' })
+        ).toBeUndefined();
+        expect(
+            profileOf('069500.KS', '069500.KS', { koreanName: 'KODEX 200' })
+        ).toStrictEqual({ kind: 'etf' });
         expect(
             profileOf('BTCUSD', 'BTCUSD', { marketProfile: 'crypto' })
         ).toStrictEqual({ kind: 'crypto' });
@@ -285,17 +298,235 @@ describe('resolveInstrumentProfile — 확실하지 않으면 stock/etf', () => 
         expect(profileOf('TQQQ', ' ')).toBeUndefined();
     });
 
-    it('표시 이름(koreanName ?? name) 하나만 읽는다', () => {
-        expect(
-            profileOf('ZZZT', 'Direxion Daily AAPL Bull 2X Shares', {
-                koreanName: '샘플 ETF',
-            })
-        ).toStrictEqual({ kind: 'etf' });
-    });
-
     it('지수는 stock이다', () => {
         expect(
             profileOf('SPX', 'S&P 500 Index', { fmpSymbol: '^SPX' })
         ).toStrictEqual({ kind: 'stock' });
+    });
+});
+
+describe('resolveInstrumentProfile — 번역된 이름이 도착해도 값이 같다', () => {
+    const TLT_INDEX = '20+ year US Treasury bonds';
+
+    it.each<[string, string, string, AnalysisInstrument]>([
+        [
+            'SDS',
+            'ProShares UltraShort S&P500',
+            '프로셰어즈 울트라숏 S&P500',
+            { kind: 'inverse_etf', tracks: SP500 },
+        ],
+        [
+            'SH',
+            'ProShares Short S&P500',
+            '프로셰어즈 숏 S&P500',
+            { kind: 'inverse_etf', tracks: SP500 },
+        ],
+        [
+            'PSQ',
+            'ProShares Short QQQ',
+            '프로셰어즈 숏 QQQ',
+            { kind: 'inverse_etf' },
+        ],
+        [
+            'TBT',
+            'ProShares UltraShort 20+ Year Treasury',
+            '프로셰어즈 울트라숏 20년 이상 국채',
+            { kind: 'inverse_etf', tracks: TLT_INDEX },
+        ],
+        [
+            'FAS',
+            'Direxion Daily Financial Bull 3X Shares',
+            '디렉시온 데일리 금융 강세 3X',
+            { kind: 'leveraged_etf', leverage: 3 },
+        ],
+        [
+            'FAZ',
+            'Direxion Daily Financial Bear 3X Shares',
+            '디렉시온 데일리 금융 약세 3X',
+            { kind: 'inverse_etf', leverage: -3 },
+        ],
+        [
+            'LABD',
+            'Direxion Daily S&P Biotech Bear 3X Shares',
+            '디렉시온 데일리 S&P 바이오테크 약세 3X',
+            { kind: 'inverse_etf', leverage: -3 },
+        ],
+        [
+            'SSO',
+            'ProShares Ultra S&P500',
+            '프로셰어즈 울트라 S&P500',
+            { kind: 'leveraged_etf', tracks: SP500 },
+        ],
+        [
+            'KOLD',
+            'ProShares UltraShort Bloomberg Natural Gas',
+            '프로셰어즈 울트라숏 블룸버그 천연가스',
+            { kind: 'inverse_etf' },
+        ],
+        [
+            'YINN',
+            'Direxion Daily FTSE China Bull 3X Shares',
+            '디렉시온 데일리 FTSE 중국 강세 3X',
+            { kind: 'leveraged_etf', leverage: 3 },
+        ],
+        ['AAPL', 'Apple Inc.', '애플', { kind: 'stock' }],
+    ])('%s "%s"', (symbol, name, koreanName, expected) => {
+        expect(profileOf(symbol, name)).toStrictEqual(expected);
+        expect(profileOf(symbol, name, { koreanName })).toStrictEqual(expected);
+    });
+});
+
+describe('resolveInstrumentProfile — 국내 상장', () => {
+    const KR = '100000.KS';
+
+    it.each([
+        'ACE BED',
+        'KIWOOM 제8호스팩',
+        'Kiwoom Securities Co., Ltd.',
+        'Macquarie Korea Infrastructure Fund',
+        'KODEX 레버리지',
+    ])('상장 유형이 주식이면 이름이 %s 여도 stock이다', name => {
+        expect(profileOf(KR, name, {}, 'share')).toStrictEqual({
+            kind: 'stock',
+        });
+        expect(
+            profileOf(KR, 'Sample', { koreanName: name }, 'share')
+        ).toStrictEqual({ kind: 'stock' });
+    });
+
+    it('상장 유형이 주식이면 자산 정보가 없어도 stock이다', () => {
+        expect(resolveInstrumentProfile(KR, null, 'share')).toStrictEqual({
+            kind: 'stock',
+        });
+    });
+
+    it('상장 유형을 모르면 이름이 펀드 같아도 undefined다', () => {
+        expect(
+            resolveInstrumentProfile(
+                KR,
+                { symbol: KR, name: 'KODEX 레버리지' },
+                undefined
+            )
+        ).toBeUndefined();
+    });
+
+    it('ETF·ETN인데 읽을 이름이 없으면 방향 없는 etf다', () => {
+        expect(resolveInstrumentProfile(KR, null, 'etp')).toStrictEqual(etf());
+        expect(profileOf(KR, KR)).toStrictEqual(etf());
+        expect(profileOf(KR, '', { koreanName: KR })).toStrictEqual(etf());
+    });
+
+    it('영문명의 Ultrashort는 초단기 채권이지 역방향이 아니다', () => {
+        const english = 'Hanwha ARIRANG Ultrashort-Term Bond ETF';
+        expect(profileOf(KR, english)).toStrictEqual(etf());
+        expect(
+            profileOf(KR, english, { koreanName: 'ARIRANG 단기채권액티브' })
+        ).toStrictEqual(etf());
+    });
+
+    it('숏텀은 만기를 말하므로 매도 방향으로 읽지 않는다', () => {
+        for (const name of ['샘플 VIX 숏텀 2X ETN', '샘플 VIX 숏 텀 2X ETN'])
+            expect(profileOf(KR, name)).toStrictEqual({
+                kind: 'etn',
+                leverage: 2,
+            });
+    });
+
+    it('ETN 여부와 추종 대상이 한 이름에만 있으면 그 이름이 저장될 때 값이 바뀐다', () => {
+        expect(profileOf(KR, 'Sample Treasury')).toStrictEqual(etf());
+        expect(
+            profileOf(KR, 'Sample Treasury', { koreanName: '샘플 국채 ETN' })
+        ).toStrictEqual({ kind: 'etn' });
+        expect(
+            profileOf(KR, 'Sample Large Cap', { koreanName: '샘플 코스피200' })
+        ).toStrictEqual(etf('KOSPI 200'));
+    });
+
+    it.each<[string, string, AnalysisInstrument]>([
+        [
+            'Samsung KODEX Leverage',
+            '삼성 KODEX 레버리지',
+            { kind: 'leveraged_etf' },
+        ],
+        ['KODEX Inverse', 'KODEX 인버스', { kind: 'inverse_etf' }],
+        [
+            'KIWOOM 200 Futures Inverse 2X',
+            'KIWOOM 200선물인버스2X',
+            { kind: 'inverse_etf', leverage: -2 },
+        ],
+        [
+            'Sample Inverse 2X WTI Futures ETN',
+            '샘플 인버스 2X WTI원유 선물 ETN',
+            { kind: 'etn', leverage: -2 },
+        ],
+        ['TIGER BANKS', 'TIGER 은행', etf()],
+        ['Sample Treasury ETN', '샘플 국채 ETN', { kind: 'etn' }],
+    ])(
+        '%s / %s: 영문만, 둘 다, 한글만 있을 때 값이 같다',
+        (english, koreanName, expected) => {
+            expect(profileOf(KR, english)).toStrictEqual(expected);
+            expect(profileOf(KR, english, { koreanName })).toStrictEqual(
+                expected
+            );
+            expect(profileOf(KR, KR, { koreanName })).toStrictEqual(expected);
+        }
+    );
+
+    it('한 이름에만 적힌 방향, 배수, ETN 여부도 읽는다', () => {
+        expect(
+            profileOf(KR, 'Sample Energy', { koreanName: '샘플 에너지 곱버스' })
+        ).toStrictEqual({ kind: 'inverse_etf' });
+        expect(
+            profileOf(KR, 'Sample 2X', { koreanName: '샘플 레버리지 ETN' })
+        ).toStrictEqual({ kind: 'etn', leverage: 2 });
+    });
+
+    it('배수가 한 이름에, 역방향이 다른 이름에 있어도 역방향이다', () => {
+        expect(
+            profileOf(KR, 'Sample 200 2X', { koreanName: '샘플 200 인버스' })
+        ).toStrictEqual({ kind: 'inverse_etf', leverage: -2 });
+        expect(
+            profileOf(KR, 'Sample 200 Inverse', { koreanName: '샘플 200 2X' })
+        ).toStrictEqual({ kind: 'inverse_etf', leverage: -2 });
+    });
+
+    it('두 이름이 다른 추종 대상을 말하면 영문이 이긴다', () => {
+        expect(
+            profileOf(KR, 'TIGER S&P 500', { koreanName: 'TIGER 코스피200' })
+        ).toStrictEqual(etf(SP500));
+    });
+});
+
+describe('resolveInstrumentProfile — 매일 다시 맞춘다고 말하지 않는 이름', () => {
+    it.each<[string, AnalysisInstrument]>([
+        ['Fidelity Leveraged Company Stock Fund', etf()],
+        ['AdvisorShares Ranger Equity Bear ETF', etf()],
+        [
+            'ETRACS Monthly Pay 1.5X Leveraged Closed-End Fund Index ETN',
+            { kind: 'etn' },
+        ],
+        ['Sample Quarterly 2X Leveraged Gold ETF', etf()],
+        ['Tradr 2X Long SPY Weekly ETF', etf()],
+        ['Tradr 1.75X Long NVDA Weekly ETF', etf()],
+        ['ETRACS 2x Leveraged US Value Factor TR ETN', { kind: 'etn' }],
+        ['ProShares Decline of the Retail Store ETF', etf()],
+        ['Defiance Leveraged Long + Income MSTR ETF', etf()],
+        ['Sample Inverse Volatility ETN', { kind: 'etn' }],
+    ])('%s 는 방향을 내지 않는다', (name, expected) => {
+        expect(profileOf('ZZZT', name)).toStrictEqual(expected);
+    });
+
+    it.each<[string, AnalysisInstrument]>([
+        ['Sample Daily Inverse Volatility ETN', { kind: 'inverse_etf' }],
+        ['Sample Short Innovation Daily ETF', { kind: 'inverse_etf' }],
+        ['Sample Daily Leveraged Gold ETF', { kind: 'leveraged_etf' }],
+        [
+            'Sample Daily 2X Monthly Income ETF',
+            { kind: 'leveraged_etf', leverage: 2 },
+        ],
+        ['Sample Daily Income ETF', etf()],
+        ['ETRACS Daily 2X Gold ETN', { kind: 'etn', leverage: 2 }],
+    ])('%s 는 Daily가 있어 이름의 방향대로다', (name, expected) => {
+        expect(profileOf('ZZZT', name)).toStrictEqual(expected);
     });
 });

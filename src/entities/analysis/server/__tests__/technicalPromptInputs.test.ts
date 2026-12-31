@@ -38,6 +38,7 @@ const REQUEST = {
     symbol: 'AAPL',
     timeframe: '1Day',
     session: US_EQUITY_SESSION,
+    krxTickTable: 'share',
 } as const;
 
 const eventAt = (publishedAt: string): MarketEvent => ({
@@ -79,14 +80,24 @@ describe('loadTechnicalPromptInputs', () => {
             earningsDates: ['2026-10-29'],
             instrument: { kind: 'stock' },
         });
-        expect(m.loadInstrument).toHaveBeenCalledWith('AAPL');
         expect(m.listEarningsDates).toHaveBeenCalledWith('AAPL', 'db-handle');
+    });
+
+    it('호출부가 구한 상장 유형을 상품 종류 로더에 그대로 넘긴다', async () => {
+        await loadTechnicalPromptInputs({
+            ...REQUEST,
+            symbol: '252670.KS',
+            krxTickTable: 'etp',
+        });
+        expect(m.loadInstrument).toHaveBeenCalledWith('252670.KS', 'etp');
     });
 
     it('이력은 technical 탭과 core에 넘기는 세션으로 읽는다', async () => {
         await loadTechnicalPromptInputs(REQUEST);
         expect(m.findRecentForPrompt).toHaveBeenCalledWith({
-            ...REQUEST,
+            symbol: 'AAPL',
+            timeframe: '1Day',
+            session: US_EQUITY_SESSION,
             tab: 'technical',
         });
     });

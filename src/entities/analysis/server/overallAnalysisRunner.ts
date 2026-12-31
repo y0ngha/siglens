@@ -232,7 +232,9 @@ export async function executeOverallAnalysis({
         loadNewsMacroCalendar(),
         earningsDatesPromise,
         // technical 탭과 같은 로더 — `kind`가 technical 축의 캐시 키(`:inst=`)에 접힌다.
-        loadInstrumentProfile(symbol),
+        krxTickTablePromise.then(krxTickTable =>
+            loadInstrumentProfile(symbol, krxTickTable)
+        ),
     ]);
     const earningsDates = companyEarningsDates(instrument, allEarningsDates);
 

@@ -1,6 +1,7 @@
 import 'server-only';
 import type {
     AnalysisInstrument,
+    KrxTickTable,
     MarketSessionSpec,
     PriorAnalysis,
     Timeframe,
@@ -32,6 +33,8 @@ export interface LoadTechnicalPromptInputsParams {
     timeframe: Timeframe;
     /** core에 넘기는 것과 **같은 값**이어야 한다. 이력 경계와 이벤트 창이 core 캐시 키·만료 경계와 맞는다. */
     session: MarketSessionSpec;
+    /** core에 넘기는 것과 같은 호가표(`resolveKrxTickTable`). 국내 상장 종목이 펀드인지를 이것으로 정한다. */
+    krxTickTable: KrxTickTable | undefined;
     /** 실적일을 읽는 법. 기본은 DB만 읽는다. 프리웜만 읽기 전에 갱신하는 `resolveEarningsDates`를 넘긴다. */
     readEarningsDates?: typeof listEarningsDates;
 }
@@ -68,6 +71,7 @@ export async function loadTechnicalPromptInputs({
     symbol,
     timeframe,
     session,
+    krxTickTable,
     readEarningsDates = listEarningsDates,
 }: LoadTechnicalPromptInputsParams): Promise<TechnicalPromptInputs> {
     const now = new Date();
@@ -101,7 +105,7 @@ export async function loadTechnicalPromptInputs({
                 undefined,
                 db => readEarningsDates(symbol, db)
             ),
-            loadInstrumentProfile(symbol),
+            loadInstrumentProfile(symbol, krxTickTable),
         ]);
     return {
         priorAnalyses,

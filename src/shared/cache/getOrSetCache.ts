@@ -210,6 +210,24 @@ export async function getOrSetCache<T>(
     }
 }
 
+/**
+ * `getOrSetCache`가 저장한 값만 읽는다. 없으면 만들지 않고 `undefined`다. Redis 미설정·장애도 `undefined`다.
+ */
+export async function peekCacheValue<T>(key: string): Promise<T | undefined> {
+    const redis = getRedisClient();
+    if (redis === null) return undefined;
+    try {
+        const hit = await decodeCacheValue(await redis.get<unknown>(key));
+        return isCacheEnvelope<T>(hit) ? hit.data : undefined;
+    } catch (error) {
+        console.error(
+            `[peekCacheValue] get failed: ${key}`,
+            redactDbErrorForLog(error)
+        );
+        return undefined;
+    }
+}
+
 /** in-flight 맵을 비운다(테스트 격리용). */
 export function __resetInFlightForTests(): void {
     inFlight.clear();

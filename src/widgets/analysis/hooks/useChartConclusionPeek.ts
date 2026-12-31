@@ -36,7 +36,12 @@ export function useChartConclusionPeek(
     const locale = useCurrentLocale();
     const { tier, isLoading: isTierLoading } = useUserTier();
     const query = useQuery({
-        queryKey: QUERY_KEYS.chartConclusionPeek(symbol, locale, tier),
+        queryKey: QUERY_KEYS.chartConclusionPeek(
+            symbol,
+            locale,
+            tier,
+            instrumentKind
+        ),
         queryFn: ({ signal }) =>
             fetchChartConclusionPeek(
                 { symbol, locale, marketProfile, instrumentKind },

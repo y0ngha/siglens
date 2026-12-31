@@ -251,9 +251,26 @@ describe('ChartContent 결론 카드 배치', () => {
             expect(screen.getByText(ETF)).toBeInTheDocument();
         });
 
-        it('결과가 안내 없음(null)이라고 하면 페이지 값이 있어도 보이지 않는다', () => {
+        it('자산 정보를 읽지 못한 채 만든 결과(null)도 페이지가 아는 안내를 보인다', () => {
             renderChart({ ...REAL, instrumentNotice: null }, {}, 'etf');
+            expect(screen.getByText(ETF)).toBeInTheDocument();
+        });
+
+        it('결과는 일반 펀드인데 페이지가 인버스를 알면 페이지의 안내를 보인다', () => {
+            renderChart(
+                { ...REAL, instrumentNotice: 'etf' },
+                {},
+                'inverse_etf'
+            );
+            expect(screen.getByText(LEVERAGED)).toBeInTheDocument();
             expect(screen.queryByText(ETF)).toBeNull();
+        });
+
+        it('결과도 페이지도 안내가 없으면 보이지 않는다', () => {
+            renderChart({ ...REAL, instrumentNotice: null }, {}, null);
+            expect(
+                document.querySelector('[data-instrument-notice]')
+            ).toBeNull();
         });
 
         it('주식(안내 없음)에는 보이지 않는다', () => {

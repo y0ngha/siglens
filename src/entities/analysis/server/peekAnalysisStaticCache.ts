@@ -39,8 +39,8 @@ export const PEEK_ANALYSIS_STATIC_REVALIDATE_SECONDS = SECONDS_PER_QUARTER_DAY;
  * `benchmarkSymbol`은 writer가 `runAnalysis`에 넘긴 `benchmark.symbol`이다(`benchmarkFor`). core가 이를 캐시 키
  * (`:bm=`)에 접으므로 어긋나면 항상 미스이고, 종목의 시장이 바뀌면 다른 항목이라 `unstable_cache` 키에도 넣는다.
  *
- * `instrumentKind`도 같다(`:inst=`). 페이지가 이미 읽은 자산 정보로 `resolveInstrumentProfile`이 정한 종류이고, writer의
- * `loadInstrumentProfile`과 같은 캐시 엔트리에서 나온다. 모르면 `undefined`다.
+ * `instrumentKind`도 같다(`:inst=`). 페이지의 `loadPageInstrumentProfile`이 writer의
+ * `loadInstrumentProfile`과 같은 근거로 정한 종류다. 모르면 `undefined`다.
  *
  * 아래 세 값은 항상 상수라 `unstable_cache` 키에 넣지 않는다. 이 peek은 익명/봇
  * 방문자가 보는 초기 셸이고, 그 writer(익명·free 방문자의 SSE 분석 요청)가 쓰는 키에

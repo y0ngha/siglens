@@ -183,7 +183,9 @@ vi.mock('@/features/ad-slot/ui/AdSlot', () => ({
     ),
 }));
 vi.mock('@/widgets/analysis/ui/ChartConclusionStrip', () => ({
-    ChartConclusionStrip: () => <div data-testid="strip" />,
+    ChartConclusionStrip: ({ instrumentKind }: { instrumentKind?: string }) => (
+        <div data-testid="strip" data-kind={instrumentKind} />
+    ),
 }));
 vi.mock('@/widgets/fear-greed/FearGreedPageError', () => ({
     FearGreedPageError: () => null,
@@ -292,6 +294,25 @@ describe('SymbolFearGreedPage — SSR factor summary wiring', () => {
         expect(seededKeys).not.toContain('bars');
         expect(mockGetSeedBarsStatic).not.toHaveBeenCalled();
         expect(mockGetQuantizedBarsSixHour).not.toHaveBeenCalled();
+    });
+
+    it('결론 띠에 자산 정보로 정한 상품 종류를 넘긴다(펀드)', async () => {
+        mockGetAssetInfoResilient.mockResolvedValue({
+            assetInfo: { symbol: 'SDS', name: 'ProShares UltraShort S&P500' },
+            degraded: false,
+        });
+        mockGetQuantizedBarsStatic.mockResolvedValue(BARS_WITH_DATA);
+
+        render(
+            await SymbolFearGreedPage({
+                params: Promise.resolve({ locale: 'ko', symbol: 'sds' }),
+            })
+        );
+
+        expect(screen.getByTestId('strip')).toHaveAttribute(
+            'data-kind',
+            'inverse_etf'
+        );
     });
 
     /**

@@ -313,6 +313,19 @@ describe('flows page 본문', () => {
         ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
+    it('결론 띠에 자산 정보로 정한 상품 종류를 넘긴다(펀드)', async () => {
+        arrange({});
+        vi.mocked(getAssetInfoResilient).mockResolvedValue({
+            assetInfo: { symbol: 'SDS', name: 'ProShares UltraShort S&P500' },
+            degraded: false,
+        });
+        render(await FlowsPage({ params: params('SDS') }));
+        expect(screen.getByTestId('strip')).toHaveAttribute(
+            'data-kind',
+            'inverse_etf'
+        );
+    });
+
     it('데이터 없음(정상)은 빈 상태 + 크로스링크이고 AI를 부르지 않는다', async () => {
         arrange({});
         render(await FlowsPage({ params: params() }));

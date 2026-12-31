@@ -24,7 +24,7 @@ const promptInputs = {
 const inputs = { promptInputs, positionBucket: 'profit' };
 const provider = { getBars: vi.fn(), getQuote: vi.fn() };
 const request: Parameters<typeof loadTechnicalPromptOptions>[0] = {
-    symbol: '005930.KS',
+    symbol: '122630.KS',
     timeframe: '1Day',
     locale: 'en',
     principal: {
@@ -36,7 +36,7 @@ const request: Parameters<typeof loadTechnicalPromptOptions>[0] = {
     },
     profile: 'kr-equity',
     fmpSymbol: 'FMP',
-    krxTickTable: 'share',
+    krxTickTable: 'etp',
     logTag: '[tag]',
 };
 
@@ -58,8 +58,8 @@ describe('loadTechnicalPromptOptions', () => {
             session: US_EQUITY_SESSION,
             assetClass: 'equity',
             currency: 'KRW',
-            krxTickTable: 'share',
-            benchmark: benchmarkFor('kr-equity', '005930.KS'),
+            krxTickTable: 'etp',
+            benchmark: benchmarkFor('kr-equity', '122630.KS'),
             tierContext: { userId: 'user-7', tier: 'pro' },
             locale: 'en',
         });
@@ -84,10 +84,11 @@ describe('loadTechnicalPromptOptions', () => {
     it('이력은 회원과 종목으로 읽고, 보유종목 로그에 호출부 이름을 붙인다', async () => {
         await loadTechnicalPromptOptions(request);
         expect(mockLoadInputs).toHaveBeenCalledExactlyOnceWith({
-            symbol: '005930.KS',
+            symbol: '122630.KS',
             timeframe: '1Day',
             profile: 'kr-equity',
             fmpSymbol: 'FMP',
+            krxTickTable: 'etp',
             userId: 'user-7',
             tier: 'pro',
             positionBucketLogTag:

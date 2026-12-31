@@ -17,8 +17,8 @@ import { findSnapshotForLocale } from '@/entities/seo-snapshot/lib/findSnapshotF
 import { hasNewsProse } from '@/entities/seo-snapshot/lib/newsContent';
 import { getSeoSnapshotsStatic } from '@/entities/seo-snapshot/server/getSnapshotStatic';
 import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
-import { resolveInstrumentProfile } from '@/entities/ticker/lib/instrumentProfile';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
+import { loadPageInstrumentProfile } from '@/entities/ticker/server/loadPageInstrumentProfile';
 import { SuppressSymbolBottomAd } from '@/features/ad-slot/model/SymbolBottomAdContext';
 import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import { SymbolRouteParams } from '@/shared/config/market';
@@ -220,6 +220,8 @@ export default async function NewsPage({ params }: Props) {
         locale
     );
 
+    const instrument = await loadPageInstrumentProfile(upper, assetInfo);
+
     return (
         <>
             <JsonLd data={jsonLd} />
@@ -246,9 +248,7 @@ export default async function NewsPage({ params }: Props) {
                 <ChartConclusionStrip
                     symbol={upper}
                     marketProfile={marketProfile}
-                    instrumentKind={
-                        resolveInstrumentProfile(upper, assetInfo)?.kind
-                    }
+                    instrumentKind={instrument?.kind}
                 />
                 {/* 스냅샷 산문은 SSR sibling이다. 아래 AI 위젯은 클라 훅으로 데이터를 받아 ISR HTML에
                     골격만 남기므로, 크롤러가 읽는 AI 문장은 이 산문뿐이다. 스냅샷이 없으면 null. */}

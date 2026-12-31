@@ -21,6 +21,7 @@ import { useBars } from '@/entities/bars/hooks/useBars';
 import { hasFormingBar } from '@/entities/bars/lib/quantizeBars';
 import { buildTechnicalFacts } from '@/entities/bars/lib/technicalFacts';
 import { useExtendedBars } from '@/entities/extended-bars/hooks/useExtendedBars';
+import { pickInstrumentNotice } from '@/entities/ticker/lib/instrumentNotice';
 import { SuppressSymbolBottomAd } from '@/features/ad-slot/model/SymbolBottomAdContext';
 import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import { useAnonAnalysisNudge } from '@/features/analysis-nudge/hooks/useAnonAnalysisNudge';
@@ -167,7 +168,8 @@ interface ChartContentProps {
     /** seed가 지금 창의 분석이 아니라 지난 분석인가. 참이면 새 분석이 실패했을 때 알린다. 생략하면 `false`. */
     isPastSeed?: boolean;
     /**
-     * 분석 결과에 `instrumentNotice`가 없을 때(첫 분석을 기다리는 동안, 필드가 생기기 전에 만든 결과) 쓰는 상품 안내.
+     * 분석 결과의 `instrumentNotice`가 비었을 때(첫 분석을 기다리는 동안, 필드가 생기기 전이나 자산 정보를 읽지 못한 채
+     * 만든 결과) 쓰는 상품 안내.
      * 서버 페이지가 자산 정보로 정한다. 생략하면 안내가 없다.
      */
     fallbackInstrumentNotice?: InstrumentNotice | null;
@@ -628,11 +630,10 @@ export function ChartContent({
     );
 
     const currentPrice = bars.at(-1)?.close;
-    // `null`은 "안내 없음"이라는 결과의 판정이라 그대로 따른다. 필드가 아예 없을 때만 페이지 값을 쓴다.
-    const instrumentNotice =
-        analysis.instrumentNotice === undefined
-            ? fallbackInstrumentNotice
-            : analysis.instrumentNotice;
+    const instrumentNotice = pickInstrumentNotice(
+        analysis.instrumentNotice,
+        fallbackInstrumentNotice
+    );
 
     const analysisContent = useMemo(() => {
         const hasNarrative = hasNarrativeForNotice;
@@ -654,21 +655,21 @@ export function ChartContent({
                     그대로 값만 채워져 아래 내용이 밀리지 않는다. 입력을 기다리는 중이거나 오류일 때는
                     보여 줄 결과도 곧 올 결과도 없으므로 카드를 두지 않는다. */}
                 {displayAnalyzing && (
-                    <InstrumentNoticeLine notice={instrumentNotice} />
-                )}
-                {displayAnalyzing && (
-                    <AnalysisConclusionCard
-                        status="pending"
-                        analysis={analysis}
-                        keyLevels={clusteredKeyLevels}
-                        lockedInfoDepth={lockedInfoDepth}
-                        symbol={symbol}
-                        krxTickTable={krxTickTable}
-                        meter={meter}
-                        reserveLockedNotice={isGuest}
-                        currentPrice={currentPrice}
-                        summaryShownAbove
-                    />
+                    <>
+                        <InstrumentNoticeLine notice={instrumentNotice} />
+                        <AnalysisConclusionCard
+                            status="pending"
+                            analysis={analysis}
+                            keyLevels={clusteredKeyLevels}
+                            lockedInfoDepth={lockedInfoDepth}
+                            symbol={symbol}
+                            krxTickTable={krxTickTable}
+                            meter={meter}
+                            reserveLockedNotice={isGuest}
+                            currentPrice={currentPrice}
+                            summaryShownAbove
+                        />
+                    </>
                 )}
                 {/* 첫 분석(서사 없음) 중에는 작은 텍스트 배너 대신, 캐시된 분석
                     재분석 시 AnalysisPanel이 쓰는 것과 동일한 AnalysisProgress(스피너·

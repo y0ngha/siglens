@@ -2186,14 +2186,26 @@ describe('POST /api/analysis/stream', () => {
             const instrument = { kind: 'leveraged_etf', leverage: 3 };
             mockLoadInstrumentProfile.mockResolvedValueOnce(instrument);
             mockListEarningsDates.mockResolvedValue(['2026-07-30']);
+            vi.mocked(resolveKrxTickTable).mockResolvedValue('etp');
+            const body = JSON.stringify({
+                type: 'technical',
+                params: {
+                    symbol: '122630.KS',
+                    companyName: 'KODEX 레버리지',
+                    timeframe: '1Day',
+                },
+            });
 
-            await collectSseEvents(await POST(makeRequest()));
+            await collectSseEvents(await POST(makeRequest(undefined, body)));
 
-            expect(mockLoadInstrumentProfile).toHaveBeenCalledWith('AAPL');
+            expect(mockLoadInstrumentProfile).toHaveBeenCalledWith(
+                '122630.KS',
+                'etp'
+            );
             const opts = vi
                 .mocked(runAnalysis)
                 .mock.calls.find(
-                    ([symbol]) => symbol === 'AAPL'
+                    ([symbol]) => symbol === '122630.KS'
                 )?.[5] as Record<string, unknown>;
             expect(opts?.instrument).toBe(instrument);
             expect(opts?.freshMarketEvents).toBe(FRESH_EVENTS);

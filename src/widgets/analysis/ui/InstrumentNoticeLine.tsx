@@ -6,7 +6,7 @@ import { cn } from '@/shared/lib/cn';
 import { SURFACE_NESTED } from '@/shared/lib/surfaceStyles';
 
 interface InstrumentNoticeLineProps {
-    /** 분석 결과의 `instrumentNotice`, 없는 옛 결과면 페이지가 정한 값. `null`이면 그리지 않는다(주식·코인). */
+    /** 분석 결과의 `instrumentNotice`, 비었으면 페이지가 정한 값. `null`이면 그리지 않는다(주식·코인). */
     notice: InstrumentNotice | null;
 }
 

@@ -45,17 +45,18 @@ const MARKET_PROFILES: ReadonlySet<string> = new Set<MarketProfileId>([
     'crypto',
 ]);
 
-const INSTRUMENT_KINDS: ReadonlySet<string> = new Set<InstrumentKind>([
-    'stock',
-    'etf',
-    'leveraged_etf',
-    'inverse_etf',
-    'etn',
-    'crypto',
-]);
+/** `Record`라 core에 종류가 늘면 타입 오류가 난다(빠뜨리면 그 종류의 요청이 조용히 거절된다). */
+const INSTRUMENT_KINDS: Readonly<Record<InstrumentKind, true>> = {
+    stock: true,
+    etf: true,
+    leveraged_etf: true,
+    inverse_etf: true,
+    etn: true,
+    crypto: true,
+};
 
 const isInstrumentKind = (value: unknown): value is InstrumentKind =>
-    typeof value === 'string' && INSTRUMENT_KINDS.has(value);
+    typeof value === 'string' && Object.hasOwn(INSTRUMENT_KINDS, value);
 
 /**
  * 클라이언트가 보낸 시장 프로필이 알려진 값이고 심볼 형식과 맞는가. 한국 종목 형식(`005930.KS`)은 `kr-equity`만,

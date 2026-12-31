@@ -30,6 +30,7 @@ export async function loadTechnicalPromptOptions(
             timeframe,
             profile,
             fmpSymbol,
+            krxTickTable: request.krxTickTable,
             userId: principal.userId,
             tier: principal.tier,
             positionBucketLogTag: `${request.logTag} position bucket resolution failed, degrading to no-bucket:`,

@@ -385,6 +385,14 @@ export const fakes = {
     },
 };
 
+/** 상품 종류. 합성 시장의 국내 종목은 모두 주식이다. */
+const fakeInstrument = async (symbol: string) =>
+    resolveInstrumentProfile(
+        symbol,
+        await fakes.getAssetInfo(symbol).catch(() => null),
+        'share'
+    );
+
 /**
  * 목할 모듈 → 그 모듈에서 바꿔 끼우는 이름. `toolGolden.test.ts`가 경로마다 `importOriginal` 위에 이 값을 덮는다
  * (TESTING.md#TE-3 — 나머지 export는 실물로 남는다).
@@ -492,11 +500,8 @@ export const MOCKED_MODULES: Readonly<Record<string, Record<string, unknown>>> =
         },
         // 실제 로더는 Next 데이터 캐시를 거친다. 같은 가짜 자산 정보로 같은 판별 함수를 부른다.
         '@/entities/ticker/server/loadInstrumentProfile': {
-            loadInstrumentProfile: async (symbol: string) =>
-                resolveInstrumentProfile(
-                    symbol,
-                    await fakes.getAssetInfo(symbol).catch(() => null)
-                ),
+            loadInstrumentProfile: fakeInstrument,
+            loadInstrumentProfileForPeek: fakeInstrument,
         },
         '@/entities/news-article/actions/submitNewsAnalysisAction': {
             submitNewsAnalysisAction: fakes.submitNewsAnalysisAction,

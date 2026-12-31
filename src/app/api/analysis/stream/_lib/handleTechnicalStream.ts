@@ -282,7 +282,12 @@ async function streamTechnical(
         // `withDeadline`이 `(async () => run(signal))()`로 부르므로 첫 `await`까지 동기 실행된다 —
         // `withDeadline` 호출 자체는 여전히 동기로 돌아와 검사와 스트림 등록 사이에 양보가 없다.
         const [inputs, marketContext] = await Promise.all([
-            loadTechnicalPromptInputs({ symbol, timeframe, session }),
+            loadTechnicalPromptInputs({
+                symbol,
+                timeframe,
+                session,
+                krxTickTable,
+            }),
             // 스위치가 꺼져 있거나 읽기가 실패하면 `undefined` — 옵션을 생략해 프롬프트·캐시 키가 그대로다.
             resolveAnalysisMarketContext({
                 assetClass: descriptor.assetClass,

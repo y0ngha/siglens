@@ -24,7 +24,7 @@ interface ChartConclusionStripProps {
      * 서버가 공개 입력으로 프로필을 다시 찾지 않게 페이지가 넘긴다(`peekChartConclusionForCaller`).
      */
     marketProfile: MarketProfileId;
-    /** 페이지가 자산 정보로 정한 상품 종류(`resolveInstrumentProfile`). 캐시 키(`:inst=`)를 맞춘다. 모르면 `undefined`. */
+    /** 페이지가 정한 상품 종류(`loadPageInstrumentProfile`). 캐시 키(`:inst=`)를 맞춘다. 모르면 `undefined`. */
     instrumentKind: InstrumentKind | undefined;
 }
 

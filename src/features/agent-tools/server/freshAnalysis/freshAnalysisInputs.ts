@@ -1,6 +1,7 @@
 import 'server-only';
 import type {
     AnalysisMarketContext,
+    KrxTickTable,
     PriorAnalysis,
     MarketSessionSpec,
     Timeframe,
@@ -84,6 +85,7 @@ export async function loadTechnicalAnalysisInputs(input: {
     readonly timeframe: Timeframe;
     readonly profile: MarketProfile;
     readonly fmpSymbol: string | undefined;
+    readonly krxTickTable: KrxTickTable | undefined;
     readonly userId: string;
     readonly tier: Tier;
     readonly positionBucketLogTag: string;
@@ -92,7 +94,12 @@ export async function loadTechnicalAnalysisInputs(input: {
     const session = sessionSpecFor(profile);
     const [promptInputs, positionBucket, marketContext] = await Promise.all([
         // 사용자 대면 경로라 실적일은 DB만 읽는다(FMP 갱신 없음) — 실적 테이블은 종합·프리웜 경로가 갱신한다.
-        loadTechnicalPromptInputs({ symbol, timeframe, session }),
+        loadTechnicalPromptInputs({
+            symbol,
+            timeframe,
+            session,
+            krxTickTable: input.krxTickTable,
+        }),
         freshRunPositionBucket(
             input.userId,
             input.tier,

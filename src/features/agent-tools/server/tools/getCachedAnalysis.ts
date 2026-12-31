@@ -32,7 +32,7 @@ import { DrizzleSeoSnapshotRepository } from '@/entities/seo-snapshot/api';
 import { filterWithinMaxAge } from '@/entities/seo-snapshot/lib/snapshotRows';
 import type { SeoAnalysisSnapshot } from '@/entities/seo-snapshot/model';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
-import { loadInstrumentProfile } from '@/entities/ticker/server/loadInstrumentProfile';
+import { loadInstrumentProfileForPeek } from '@/entities/ticker/server/loadInstrumentProfile';
 import { resolveAssetInfoOrNull } from '@/entities/ticker/server/resolveAssetInfo';
 import type { ChartAnalysisSource } from '@/features/agent-tools/lib/chartBlock';
 import {
@@ -685,7 +685,7 @@ export async function peekTechnicalCacheHit(
             ? undefined
             : positionBucketFor(ctx.userId, ctx.tier, symbol, fmpSymbol),
         resolveMarketProfileOrUndefined(symbol),
-        loadInstrumentProfile(symbol),
+        loadInstrumentProfileForPeek(symbol),
     ]);
     // Without the profile the benchmark (hence the `:bm=` cache key) is unknown: any peek would read the wrong key,
     // so this is a miss, not a throw. The caller then reports "not found" and may run a fresh analysis.

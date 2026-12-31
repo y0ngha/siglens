@@ -1009,7 +1009,7 @@ function buildAnalysisPrompt(
 | `marketEvents` | 지금 캐시 창이 시작되기 전에 발행되고 분류된 high·medium 영향 기사(분류와 원제목 한 줄) | 들어간다(제목은 제외) |
 | `freshMarketEvents` | 그 뒤에 발행됐거나 분류된 기사. 장중 기사와 주말, 휴장일 기사가 여기 든다 | 들어가지 않는다 |
 | `earningsDates` | 회사의 지난 실적 발표일과 예정일. 펀드와 코인에는 넘기지 않는다 | 들어가지 않는다 |
-| `instrument` | 상품 종류와 배수, 추종 대상. 표시 이름으로 판별하고(`resolveInstrumentProfile`) 이름을 모르면 넘기지 않는다 | 종류(`kind`)만 들어간다 |
+| `instrument` | 상품 종류와 배수, 추종 대상. 미국 상장은 영문 이름으로 판별한다. 국내 상장은 펀드인지를 상장 유형(`resolveKrxTickTable`)으로 정하고, 이름에서는 ETN 여부, 방향, 배수, 추종 대상만 읽는다(`resolveInstrumentProfile`). 그래서 이 중 하나가 영문명이나 한글명 한쪽에만 적힌 국내 상품은 그 이름이 저장될 때 값이 바뀔 수 있다. ETN 여부, 방향, 배수는 종류까지 바꾸고 추종 대상은 바꾸지 않는다. 모르면 넘기지 않는다 | 종류(`kind`)만 들어간다 |
 
 `freshMarketEvents`는 분석을 실제로 만드는 요청에만 실린다. 같은 창의 다른 요청은 만들어진 분석을 그대로 받는다. 이 기사들을 `marketEvents`로 옮기면 새 기사마다 분석을 다시 만들게 된다.
 

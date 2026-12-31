@@ -8,8 +8,8 @@
  * 읽기(`peekAnalysisStatic`, `isCryptoSymbolStatic`, `getAssetInfoStatic`)를 거치면 보낸 심볼마다 캐시 핸들러(Upstash)에
  * 새 항목이 생겨 저장소가 끝없이 늘 수 있다. 그래서 분석은 core `peekAnalysisCache`(Redis 읽기만)로 직접 읽고, 시장 판정은
  * 형상과 이미 캐시된 FMP 크립토 전체 목록(인스턴스 메모리와 Redis 한 키, `fmpCryptoMembership`)으로 하고, 시장 기대
- * 맥락은 시장을 넘겨 전역 사본 하나만 읽게 한다(`resolvePeekMarketOptions`). 상품 종류도 저장된 이름만 읽는
- * `loadStoredInstrumentProfile`로 정한다.
+ * 맥락은 시장을 넘겨 전역 사본 하나만 읽게 한다(`resolvePeekMarketOptions`). 상품 종류도 저장된 이름과 캐시된
+ * 상장 유형만 읽는 `loadStoredInstrumentProfile`로 정한다.
  */
 
 import {

@@ -437,12 +437,13 @@ describe('prewarmTechnical', () => {
         mockLoadInstrument.mockResolvedValueOnce(instrument);
         mockEvents.mockResolvedValueOnce(events);
         vi.mocked(resolveEarningsDates).mockResolvedValueOnce(['2026-07-30']);
+        mockResolveKrxTickTable.mockResolvedValueOnce('etp');
 
-        await prewarmTechnical('SOXL', 'Direxion', undefined, false);
+        await prewarmTechnical('122630.KS', 'KODEX 레버리지', undefined, false);
 
-        expect(mockLoadInstrument).toHaveBeenCalledWith('SOXL');
+        expect(mockLoadInstrument).toHaveBeenCalledWith('122630.KS', 'etp');
         const options = mockRunAnalysis.mock.calls.find(
-            ([symbol]) => symbol === 'SOXL'
+            ([symbol]) => symbol === '122630.KS'
         )?.[5];
         expect(options).toMatchObject({ ...events, instrument });
         expect(options?.earningsDates).toBeUndefined();
@@ -1039,12 +1040,13 @@ describe('prewarmOverall', () => {
         mockLoadInstrument.mockResolvedValueOnce(instrument);
         mockEvents.mockResolvedValueOnce(events);
         vi.mocked(listEarningsDates).mockResolvedValueOnce(['2026-07-30']);
+        mockResolveKrxTickTable.mockResolvedValueOnce('etp');
 
-        await prewarmOverall('SOXL', 'Direxion', false);
+        await prewarmOverall('122630.KS', 'KODEX 레버리지', false);
 
-        expect(mockLoadInstrument).toHaveBeenCalledWith('SOXL');
+        expect(mockLoadInstrument).toHaveBeenCalledWith('122630.KS', 'etp');
         const technical = mockRunOverallAnalysis.mock.calls.find(
-            ([input]) => input.symbol === 'SOXL'
+            ([input]) => input.symbol === '122630.KS'
         )?.[0].technical;
         expect(technical).toMatchObject({ ...events, instrument });
         expect(technical?.earningsDates).toBeUndefined();

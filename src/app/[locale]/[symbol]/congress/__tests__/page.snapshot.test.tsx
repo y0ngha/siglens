@@ -94,6 +94,7 @@ import CongressPage from '@/app/[locale]/[symbol]/congress/page';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { getProfileResilient } from '@/entities/ticker/server/getProfileResilient';
 import { CongressSnapshotProse } from '@/views/symbol/snapshot/renderers/CongressSnapshotProse';
+import { ChartConclusionStrip } from '@/widgets/analysis/ui/ChartConclusionStrip';
 import { CongressTrendSummary } from '@/widgets/congress/CongressTrendSummary';
 
 const mockGetAssetInfoResilient = vi.mocked(getAssetInfoResilient);
@@ -183,6 +184,22 @@ describe('CongressPage — SEO snapshot prose (Task 7b)', () => {
         });
 
         expectNoFaq(tree);
+    });
+
+    it('결론 띠에 자산 정보로 정한 상품 종류를 넘긴다(펀드)', async () => {
+        mockGetAssetInfoResilient.mockResolvedValue({
+            assetInfo: { symbol: 'SDS', name: 'ProShares UltraShort S&P500' },
+            degraded: false,
+        });
+        mockGetSeoSnapshotsStatic.mockResolvedValue([]);
+
+        const tree = await CongressPage({
+            params: Promise.resolve({ locale: 'ko', symbol: 'sds' }),
+        });
+
+        expect(
+            findElementByType(tree, ChartConclusionStrip)?.props
+        ).toMatchObject({ symbol: 'SDS', instrumentKind: 'inverse_etf' });
     });
 
     /**

@@ -64,7 +64,7 @@ const { loadInstrument } = vi.hoisted(() => ({
     loadInstrument: vi.fn(async (): Promise<unknown> => undefined),
 }));
 vi.mock('@/entities/ticker/server/loadInstrumentProfile', () => ({
-    loadInstrumentProfile: loadInstrument,
+    loadInstrumentProfileForPeek: loadInstrument,
 }));
 vi.mock('@/shared/api/market/getCachedMarketDataProvider', () => ({
     getCachedMarketDataProvider: () => ({ getQuote }),

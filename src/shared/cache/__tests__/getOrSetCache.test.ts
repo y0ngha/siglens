@@ -9,6 +9,7 @@ import {
 } from '@/shared/cache/cacheValueCodec';
 import {
     getOrSetCache,
+    peekCacheValue,
     setCacheValue,
     __resetInFlightForTests,
 } from '@/shared/cache/getOrSetCache';
@@ -476,5 +477,39 @@ describe('setCacheValue 함수는', () => {
         mockedGetRedisClient.mockReturnValue(redis as never);
         await expect(setCacheValue('k', 1, 60)).resolves.toBe(false);
         expect(console.error).toHaveBeenCalled();
+    });
+});
+
+describe('peekCacheValue 함수는', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        __resetInFlightForTests();
+    });
+
+    it('getOrSetCache가 저장한 값을 돌려주고 없으면 undefined다', async () => {
+        const redis = createRedisStub();
+        mockedGetRedisClient.mockReturnValue(redis as never);
+
+        expect(await peekCacheValue('k')).toBeUndefined();
+        await getOrSetCache('k', 60, async () => 'stored');
+        expect(await peekCacheValue('k')).toBe('stored');
+        expect(redis.set).toHaveBeenCalledTimes(1);
+    });
+
+    it('envelope이 아닌 값, Redis 미설정, 읽기 실패는 undefined다', async () => {
+        const redis = createRedisStub();
+        redis.store.set('raw', 'legacy');
+        mockedGetRedisClient.mockReturnValue(redis as never);
+        expect(await peekCacheValue('raw')).toBeUndefined();
+
+        mockedGetRedisClient.mockReturnValue(null);
+        expect(await peekCacheValue('raw')).toBeUndefined();
+
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        redis.get.mockRejectedValue(new Error('down'));
+        mockedGetRedisClient.mockReturnValue(redis as never);
+        expect(await peekCacheValue('raw')).toBeUndefined();
+        expect(error).toHaveBeenCalledTimes(1);
+        error.mockRestore();
     });
 });
