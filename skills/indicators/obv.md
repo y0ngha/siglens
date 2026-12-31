@@ -8,9 +8,9 @@ usage_roles: [confirmation, measurement]
 computed_card: obv
 gating:
   tier: always_on
-token_cost: 302
-digest_hash: "fa18e10c"
-digest_text_hash: "b8c72e88"
+token_cost: 312
+digest_hash: "4c39fe12"
+digest_text_hash: "e2c8ed41"
 ---
 
 ## Overview
@@ -19,13 +19,13 @@ OBV (On-Balance Volume), popularized by Joe Granville in 1963, is a cumulative v
 
 ## Signal Interpretation
 
-### Reading the Tag
+### Reading the Direction
 
-The prompt prints the latest OBV and a rising / falling / flat tag over the last several bars.
+The prompt prints the latest OBV and whether it is rising, falling or flat over the last several bars.
 
 - OBV rising with price rising: volume leans to up bars; the move has volume participation.
 - OBV falling with price falling: volume leans to down bars.
-- Tag against the price direction: volume does not back the latest move — a caution, not a reversal signal.
+- OBV direction against the price direction: volume does not back the latest move — a caution, not a reversal signal.
 - Flat: no lean.
 
 ### What Cannot Be Read
@@ -48,18 +48,18 @@ The prompt prints the latest OBV and a rising / falling / flat tag over the last
 ### OBV (On-Balance Volume): cumulative volume indicator
 
 Adds the bar's volume on an up close, subtracts it on a down close. Its absolute value means nothing; only direction matters.
-- Only the latest OBV and its short-window tag are printed. You may say whether the tag agrees with the recent price direction. Do not claim an OBV divergence, new high/low or trendline break: the OBV history is not in the prompt.
+- Only the latest OBV and its direction over the last several bars are printed. You may say whether OBV agrees with the recent price direction. Do not claim an OBV divergence, new high/low or trendline break: the OBV history is not in the prompt.
 
-Reading the tag:
+Reading the direction:
 - OBV [rising] + price rising = volume leans to up bars; the move has volume participation.
 - OBV [falling] + price falling = volume leans to down bars; the decline has volume participation.
-- Tag against the price direction = volume does not back the latest move; say it once as a caution, not as a reversal signal.
+- OBV direction against the price direction = volume does not back the latest move; say it once as a caution, not as a reversal signal.
 - [flat] = no lean.
 
 Combinations:
 - + CMF / MFI: other volume totals built differently; say whether they agree in direction.
 - + `- Volume:` line of ## Indicator State: size of the last finished bar against its 20-bar average. OBV gives direction, that line gives size.
 
-Caveats: counts all of a bar's volume whatever the size of the price move; noisy in thinly traded symbols and on short bars. A tag covers only the last several bars, not the whole trend.
+Caveats: counts all of a bar's volume whatever the size of the price move; noisy in thinly traded symbols and on short bars. The direction covers only the last several bars, not the whole trend.
 <!-- PROMPT_DIGEST:END -->
 

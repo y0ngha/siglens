@@ -10,9 +10,9 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [cmf_bullish_flip, cmf_bearish_flip]
-token_cost: 397
+token_cost: 400
 digest_hash: "a4f98cef"
-digest_text_hash: "5316fbca"
+digest_text_hash: "61d23f6e"
 ---
 
 ## Overview
@@ -55,7 +55,7 @@ CMF (Chaikin Money Flow), developed by Marc Chaikin, measures the accumulation/d
 
 <!-- PROMPT_DIGEST:START -->
 ### CMF Signal Guide
-- Chaikin Money Flow, range −1 to +1: close position inside each bar × volume, summed over 21 bars. Close near high → positive, near low → negative. Printed with a [rising]/[falling]/[flat] tag.
+- Chaikin Money Flow, range −1 to +1: close position inside each bar × volume, summed over 21 bars. Close near high → positive, near low → negative. Printed with its direction: [rising], [falling] or [flat].
 - Only CMF(21) is printed: about one month on daily bars, five months on weekly, under two hours on 5-minute.
 
 Level:

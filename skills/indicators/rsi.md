@@ -10,9 +10,9 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [rsi_oversold, rsi_overbought, rsi_bullish_divergence, rsi_bearish_divergence]
-token_cost: 352
-digest_hash: "f2bedf38"
-digest_text_hash: "a68412d2"
+token_cost: 356
+digest_hash: "0108225a"
+digest_text_hash: "e44e0ec3"
 ---
 
 ## Overview
@@ -29,7 +29,7 @@ RSI (Relative Strength Index) measures the ratio of average gains to average los
 
 ### Mid-line (50)
 
-- RSI above 50: momentum leans up. Below 50: it leans down. The prompt prints the latest value with a trend tag, not the moment of a cross.
+- RSI above 50: momentum leans up. Below 50: it leans down. The prompt prints the latest value with its recent direction, not the moment of a cross.
 
 ### Divergence Signals
 
@@ -59,7 +59,7 @@ RSI (Relative Strength Index) measures the ratio of average gains to average los
 - RSI > 80 / < 20: extreme.
 - Measured on daily bars (55 U.S. + 10 Korean symbols, 2018-2026, pooled): after RSI > 70, price was lower 20 bars later about as often as on matched dates (n=2,677). Treat it as a description of momentum, not a bearish signal. RSI < 30 has no confirmed edge either. Not measured on other timeframes.
 
-**50 line:** above = momentum leans up, below = leans down. Only the latest value and a tag are printed: do not say it just crossed 50, and do not claim a failure swing.
+**50 line:** above = momentum leans up, below = leans down. Only the latest value and its recent direction are printed: do not say it just crossed 50, and do not claim a failure swing.
 
 **Divergence:** claim one only when it is listed under `### Divergences` or as `rsi_bullish_divergence` / `rsi_bearish_divergence`.
 - Bearish: price higher high while RSI made a lower high = upward momentum fading. Bullish: price lower low while RSI made a higher low = downward momentum fading.

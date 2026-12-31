@@ -12,9 +12,9 @@ gating:
   state:
     feature: ewma
     predicate: level
-token_cost: 330
-digest_hash: "6bf282ff"
-digest_text_hash: "4175c370"
+token_cost: 339
+digest_hash: "157c42fb"
+digest_text_hash: "6debf37e"
 ---
 
 ## Overview
@@ -29,7 +29,7 @@ EWMA (exponentially weighted moving average) volatility is the RiskMetrics estim
 EWMA is **pure measurement: it has no direction.**
 
 - The **state gate fires at two extremes** against the 20-bar mean of σ: at least 1.5× (a volatility spike) or at most 0.85× (an unusually calm stretch). With λ = 0.94, σ can fall only about 3% per bar, so the low side needs its own, reachable threshold.
-- The mean is not printed, so the model uses the trend tag to tell the two cases apart and stays general when it cannot.
+- The mean is not printed, so the model uses the printed rising or falling direction to tell the two cases apart and stays general when it cannot.
 - Intraday, the first bar of a session includes the overnight gap, so a spike there may only be the open (not on 24-hour crypto).
 - The printed σ is per bar of the chart, in percent, not annualized.
 
@@ -51,12 +51,12 @@ Confidence weight **0.3** — measurement, **directional weight 0**. There is no
 <!-- PROMPT_DIGEST:START -->
 ### EWMA Volatility (RiskMetrics, λ = 0.94): MEASUREMENT ONLY, NO DIRECTION
 
-Reactive volatility estimate from past close-to-close returns; recent bars weigh more (half-life about 11 bars). Printed per bar of this chart in percent on the `- Volatility (per-bar σ)` line, with a tag; not annualized.
+Reactive volatility estimate from past close-to-close returns; recent bars weigh more (half-life about 11 bars). Printed per bar of this chart in percent on the `- Volatility (per-bar σ)` line, which also shows whether it is rising, falling or flat; not annualized.
 
 This guide appears at a volatility extreme against its 20-bar mean:
 - σ at least 1.5× the mean: a volatility spike.
 - σ at most 0.85× the mean: an unusually calm stretch.
-The mean is not printed. A [rising] tag fits the first case, a [falling] tag the second; when tag and context do not settle it, say only that volatility is away from its recent average.
+The mean is not printed. [rising] fits the first case, [falling] the second; when direction and context do not settle it, say only that volatility is away from its recent average.
 
 Interpretation (never bullish or bearish):
 - Spike = wider swings in either direction; calm = narrower swings, which can end abruptly.

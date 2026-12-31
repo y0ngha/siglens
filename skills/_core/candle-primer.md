@@ -7,9 +7,9 @@ indicators: []
 confidence_weight: 1.0
 gating:
   tier: always_on
-token_cost: 736
-digest_hash: "29775cf3"
-digest_text_hash: "f1c018b6"
+token_cost: 739
+digest_hash: "01b67805"
+digest_text_hash: "8ce8c276"
 ---
 
 ## Candle Reading Primer (compressed)
@@ -54,7 +54,7 @@ OHLC. A fuller per-pattern guide is injected only when that pattern is detected.
 ### Indecision / neutral family (wait)
 
 - **Doji** (standard, long-legged, dragonfly, gravestone): open≈close = balance; meaningful only at a trend extreme, noise in a range.
-- **Spinning Top:** small body, wicks both sides = indecision; lowers conviction in either direction. It appears only as a bar tag, never as a detected pattern.
+- **Spinning Top:** small body, wicks both sides = indecision; lowers conviction in either direction. It is named only in the bar rows, never as a detected pattern.
 
 <!-- PROMPT_DIGEST:START -->
 Candle Reading Primer — compact map of candlestick families.
@@ -77,5 +77,5 @@ Candle Reading Primer — compact map of candlestick families.
   - Rising/Falling Three Methods: 3-bar pause inside a long candle's range, then a long candle in the first one's direction.
 - **Indecision/neutral family** (wait):
   - Doji (standard, long-legged, dragonfly, gravestone): open≈close = balance; meaningful only at a trend extreme, noise in a range.
-  - Spinning Top: small body, wicks both sides = indecision; lowers conviction either direction. A bar tag only, never a detected pattern.
+  - Spinning Top: small body, wicks both sides = indecision; lowers conviction either direction. Named only in the bar rows, never a detected pattern.
 <!-- PROMPT_DIGEST:END -->
