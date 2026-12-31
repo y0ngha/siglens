@@ -557,6 +557,22 @@ describe('DrizzleMarketNewsRepository.listCardsByCategory는', () => {
         expect(result[0]?.tickers).toEqual(['005930.KS']);
     });
 
+    it('관련 종목이 이미 있는 한국 기사는 제목에 다른 종목 이름이 나와도 그대로 둔다', async () => {
+        const { db } = makeSelectDb([
+            {
+                ...cardDbRow,
+                titleEn: '삼성전자, 신제품 공개',
+                titleKo: null,
+                tickers: ['000660.KS'],
+            },
+        ]);
+        const result = await new DrizzleMarketNewsRepository(
+            db
+        ).listCardsByCategory('__NEWS_KR__', 1000, 'ko');
+
+        expect(result[0]?.tickers).toEqual(['000660.KS']);
+    });
+
     it('정상 기사는 titleKo에 영어 광고 문구가 섞여 있어도 남긴다 (판정은 titleEn 기준)', async () => {
         const { db } = makeSelectDb([
             {
