@@ -1826,7 +1826,11 @@ describe('계산된 관계 값의 설명', () => {
         ],
         [
             'get_fundamentals',
-            '({amount, position, currency, periodEnd}; for a US stock amount leaves out short-term investments)',
+            '`position` is the answer (null: neither) and counts cash plus short-term investments, or what `counts` says (`provider net debt`: for a US stock, cash alone)',
+        ],
+        [
+            'get_fundamentals',
+            'When `cashOnly` ({amount, position}) is present, counting cash alone gives a different side: say `position` first',
         ],
         ['get_quote', 'it does not rank day-market moves'],
         ['get_quote', RANKING_TIE_RULE],

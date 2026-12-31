@@ -86,81 +86,166 @@ describe('netCashView', () => {
 
     /** 금액의 통화와 기준일은 잔고 행의 것이다. */
     const basis = { currency: 'USD', periodEnd: '2026-09-27' };
+    const counted = { counts: 'cash and short-term investments', ...basis };
 
     it('상장 통화가 아니라 보고 통화를 싣는다', () => {
-        expect(viewOf({ reportedCurrency: 'TWD' })).toMatchObject({
+        expect(viewOf({ reportedCurrency: 'TWD' })).toEqual({
+            amount: 36_133_000_000,
+            position: 'net debt',
+            ...counted,
             currency: 'TWD',
-            periodEnd: '2026-09-27',
         });
     });
 
-    it('netDebt가 양수면 순부채, 음수면 순현금이고 금액에는 부호가 없다', () => {
+    it('두 읽기가 같은 쪽이면 단기 투자까지 센 금액만 부호 없이 싣는다', () => {
         expect(viewOf({})).toEqual({
-            amount: 47_476_000_000,
+            amount: 36_133_000_000,
             position: 'net debt',
-            ...basis,
+            ...counted,
         });
         expect(
-            viewOf({ netDebt: -30_000_000_000, totalDebt: 35_171_000_000 })
+            viewOf({ netDebt: -10_000_000_000, totalDebt: 35_171_000_000 })
         ).toEqual({
             amount: 30_000_000_000,
             position: 'net cash',
-            ...basis,
+            ...counted,
         });
     });
 
-    it('0이면 어느 쪽도 아니다', () => {
-        expect(viewOf({ netDebt: 0, totalDebt: 65_171_000_000 })).toEqual({
-            amount: 0,
-            position: null,
-            ...basis,
-        });
-    });
-
-    it('단기 투자를 넣으면 쪽이 바뀔 때만 그 값을 함께 싣는다', () => {
+    it('현금만 세면 쪽이 바뀔 때 그 값을 cashOnly에 싣는다', () => {
         expect(viewOf({ netDebt: 12, totalDebt: 40_000_000_000 })).toEqual({
-            amount: 12,
-            position: 'net debt',
-            ...basis,
-            withShortTermInvestments: {
-                amount: 25_171_000_000,
-                position: 'net cash',
-            },
-        });
-        expect(viewOf({ netDebt: 12, totalDebt: 65_171_000_000 })).toEqual({
-            amount: 12,
-            position: 'net debt',
-            ...basis,
-            withShortTermInvestments: { amount: 0, position: null },
+            amount: 25_171_000_000,
+            position: 'net cash',
+            ...counted,
+            cashOnly: { amount: 12, position: 'net debt' },
         });
     });
 
-    it('공급자의 netDebt가 이미 단기 투자를 뺀 값이면 두 번째 읽기를 싣지 않는다', () => {
-        // 한국 종목의 공급자는 netDebt를 총부채 - (현금 + 단기 투자)로 준다. 두 읽기가 같은 값이다.
+    it.each([
+        [
+            '현금 칸이 0으로 채워진 행',
+            {
+                cashAndShortTermInvestments: 0,
+                totalDebt: 10_000_000_000,
+                netDebt: -30_000_000_000,
+            },
+            { amount: 30_000_000_000, position: 'net cash' },
+        ],
+        [
+            '총부채 칸이 0으로 채워진 행',
+            {
+                cashAndShortTermInvestments: 50_000_000_000,
+                totalDebt: 0,
+                netDebt: 20_000_000_000,
+            },
+            { amount: 20_000_000_000, position: 'net debt' },
+        ],
+        [
+            '현금이 현금과 단기 투자의 합보다 1 많은 행',
+            { totalDebt: 100_000_000_000, netDebt: 34_828_999_999 },
+            { amount: 34_828_999_999, position: 'net debt' },
+        ],
+        [
+            '현금이 -1인 행',
+            { totalDebt: 100_000_000_000, netDebt: 100_000_000_001 },
+            { amount: 100_000_000_001, position: 'net debt' },
+        ],
+    ])(
+        '세 금액이 서로 어긋나면 공급자의 값으로 답한다: %s',
+        (_row, overrides, reading) => {
+            expect(viewOf(overrides)).toEqual({
+                ...reading,
+                counts: 'provider net debt',
+                ...basis,
+            });
+        }
+    );
+
+    it('현금이 정확히 0이거나 단기 투자가 없어 합과 같으면 어긋난 행이 아니다', () => {
         expect(
-            viewOf({
-                totalDebt: 100_000_000_000,
-                netDebt: 100_000_000_000 - 65_171_000_000,
-            })
+            viewOf({ totalDebt: 40_000_000_000, netDebt: 40_000_000_000 })
+        ).toEqual({
+            amount: 25_171_000_000,
+            position: 'net cash',
+            ...counted,
+            cashOnly: { amount: 40_000_000_000, position: 'net debt' },
+        });
+        expect(
+            viewOf({ totalDebt: 100_000_000_000, netDebt: 34_829_000_000 })
         ).toEqual({
             amount: 34_829_000_000,
             position: 'net debt',
-            ...basis,
+            ...counted,
         });
     });
 
-    it('현금이나 총부채를 모르면 netDebt만으로 말한다', () => {
-        const own = {
-            amount: 47_476_000_000,
-            position: 'net debt',
-            ...basis,
-        };
-        expect(viewOf({ cashAndShortTermInvestments: null })).toEqual(own);
-        expect(viewOf({ totalDebt: null })).toEqual(own);
+    it('한쪽만 정확히 0이면 쪽이 다른 것이고, 둘 다 0이면 같은 것이다', () => {
+        expect(viewOf({ netDebt: 12, totalDebt: 65_171_000_000 })).toEqual({
+            amount: 0,
+            position: null,
+            ...counted,
+            cashOnly: { amount: 12, position: 'net debt' },
+        });
+        expect(viewOf({ netDebt: 0, totalDebt: 40_000_000_000 })).toEqual({
+            amount: 25_171_000_000,
+            position: 'net cash',
+            ...counted,
+            cashOnly: { amount: 0, position: null },
+        });
+        expect(viewOf({ netDebt: 0, totalDebt: 65_171_000_000 })).toEqual({
+            amount: 0,
+            position: null,
+            ...counted,
+        });
     });
 
-    it('netDebt나 잔고를 모르면 다른 칸으로 대신 계산하지 않고 null이다', () => {
-        expect(viewOf({ netDebt: null })).toBeNull();
+    it('한국 종목처럼 공급자의 netDebt가 이미 단기 투자를 뺀 값이면 cashOnly가 없다', () => {
+        expect(
+            viewOf({
+                reportedCurrency: 'KRW',
+                cashAndShortTermInvestments: 1_845_200_000_000,
+                totalDebt: 912_400_000_000,
+                netDebt: 912_400_000_000 - 1_845_200_000_000,
+            })
+        ).toEqual({
+            amount: 932_800_000_000,
+            position: 'net cash',
+            ...counted,
+            currency: 'KRW',
+        });
+    });
+
+    it('현금이나 총부채를 모르면 공급자의 netDebt로 답하고 그렇다고 밝힌다', () => {
+        const provider = {
+            amount: 47_476_000_000,
+            position: 'net debt',
+            counts: 'provider net debt',
+            ...basis,
+        };
+        expect(viewOf({ cashAndShortTermInvestments: null })).toEqual(provider);
+        expect(viewOf({ totalDebt: null })).toEqual(provider);
+    });
+
+    it('netDebt만 모르면 현금과 총부채로 답하고 cashOnly는 없다', () => {
+        expect(viewOf({ netDebt: null })).toEqual({
+            amount: 36_133_000_000,
+            position: 'net debt',
+            ...counted,
+        });
+    });
+
+    it('netDebt도 모르고 현금이나 총부채도 모르거나, 잔고가 없으면 null이다', () => {
+        expect(
+            viewOf({ netDebt: null, cashAndShortTermInvestments: null })
+        ).toBeNull();
+        expect(viewOf({ netDebt: null, totalDebt: null })).toBeNull();
+        expect(
+            viewOf({
+                netDebt: null,
+                totalDebt: null,
+                cashAndShortTermInvestments: null,
+            })
+        ).toBeNull();
         expect(netCashView(null)).toBeNull();
     });
 });

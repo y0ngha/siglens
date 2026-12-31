@@ -687,7 +687,7 @@ describe('getFundamentalsTool', () => {
             expect(r.earningsReactions).toHaveLength(8);
             expect(JSON.stringify(r)).toContain('annualReported');
             expect(JSON.stringify(r)).toContain('"basis"');
-            // Pinned to the measured worst case (4,053 with the `peUntrusted` note; 4,320 since `balanceSheet` joined on 2026-12-16; 4,437 with `netCash` and `earningsWhen`, 2027-01-01), not to `cap - n`: a cap change must not loosen it.
+            // Pinned to the measured worst case (4,053 with the `peUntrusted` note; 4,320 since `balanceSheet` joined on 2026-12-16; 4,480 with `netCash` and `earningsWhen`, 2027-01-01), not to `cap - n`: a cap change must not loosen it.
             expect(JSON.stringify(r).length).toBeLessThan(4_500);
         });
 
@@ -1610,8 +1610,8 @@ describe('getFundamentalsTool', () => {
         expect(tally.up).toBeGreaterThan(0);
         expect(tally.down).toBeGreaterThan(0);
         // The own cap, with room to spare: the tally pushed this worst case past the 4,000 default.
-        // Pinned to the measured worst case (4,026; 4,293 with `balanceSheet`, 2026-12-16; 4,451 with `netCash` and `earningsWhen`), not to `cap - n`: a cap change must not loosen it.
-        expect(JSON.stringify(r).length).toBeLessThan(4_500);
+        // Pinned to the measured worst case (4,026; 4,293 with `balanceSheet`, 2026-12-16; 4,536 with `netCash` and `earningsWhen`, 2027-01-01), not to `cap - n`: a cap change must not loosen it.
+        expect(JSON.stringify(r).length).toBeLessThan(4_600);
         expect(JSON.stringify(r)).toContain('earningsSession');
     });
 
@@ -2962,20 +2962,25 @@ describe('getFundamentalsTool notes (FUNDAMENTALS_RESULT_NOTES)', () => {
             analyst: { daysToEarnings: number | null; earningsWhen: unknown };
         }
 
-        it('states the side of netDebt in words, next to the row it was read from', async () => {
+        it('states net cash or net debt in words, short-term investments counted, next to the row it was read from', async () => {
             expect((await run()) as unknown as Computed).toMatchObject({
                 netCash: {
                     amount: 35_000_000_000,
                     position: 'net debt',
+                    counts: 'cash and short-term investments',
                     currency: 'USD',
                     periodEnd: '2026-09-27',
                 },
             });
             getBalanceSheets.mockResolvedValue([
-                { ...BALANCE_ROW, netDebt: -5_000, totalDebt: 0 },
+                { ...BALANCE_ROW, totalDebt: 40_000_000_000, netDebt: 5_000 },
             ]);
             expect((await run()) as unknown as Computed).toMatchObject({
-                netCash: { amount: 5_000, position: 'net cash' },
+                netCash: {
+                    amount: 25_000_000_000,
+                    position: 'net cash',
+                    cashOnly: { amount: 5_000, position: 'net debt' },
+                },
             });
             getBalanceSheets.mockResolvedValue([]);
             expect((await run()) as unknown as Computed).toHaveProperty(
@@ -3139,9 +3144,12 @@ describe('getFundamentalsTool notes (FUNDAMENTALS_RESULT_NOTES)', () => {
         membershipsKnown: boolean;
         peKnown: boolean;
         balanceKnown?: boolean;
+        balance?: Partial<BalanceSheetRow>;
     }) => {
         getBalanceSheets.mockResolvedValue(
-            over.balanceKnown === false ? [] : [BALANCE_ROW]
+            over.balanceKnown === false
+                ? []
+                : [{ ...BALANCE_ROW, ...over.balance }]
         );
         getIncomeStatements.mockResolvedValue(
             Array.from({ length: 8 }, (_, i) => ({
@@ -3232,12 +3240,17 @@ describe('getFundamentalsTool notes (FUNDAMENTALS_RESULT_NOTES)', () => {
         );
         const r = (await run()) as {
             notes?: string[];
+            netCash: unknown;
             recentQuarters: unknown[];
             earningsReactions: unknown[];
         };
         expect(r.recentQuarters).toHaveLength(5);
         expect(r.earningsReactions).toHaveLength(8);
-        return { notes: r.notes ?? [], size: JSON.stringify(r).length };
+        return {
+            notes: r.notes ?? [],
+            netCash: r.netCash,
+            size: JSON.stringify(r).length,
+        };
     };
 
     it('the two notes a US filer carries most often (no confirmed session, a fiscal Q4 row without EPS) on the fully loaded result keep the cap margin', async () => {
@@ -3249,8 +3262,33 @@ describe('getFundamentalsTool notes (FUNDAMENTALS_RESULT_NOTES)', () => {
             peKnown: true,
         });
         expect(notes).toEqual([N.earningsSessionUnknown, N.secFieldMissing]);
-        // Measured 4,755; 5,092 with `balanceSheet` (2026-12-16); 5,239 with `netCash` and `earningsWhen`.
-        expect(size).toBeLessThan(5_300);
+        // Measured 4,755; 5,092 with `balanceSheet` (2026-12-16); 5,324 with `netCash` and `earningsWhen` (2027-01-01).
+        expect(size).toBeLessThan(5_400);
+    });
+
+    it('a net-cash company whose cash alone is below its debt keeps both readings on the fully loaded result', async () => {
+        const { netCash, size } = await heavy({
+            sec: { epsDiluted: null },
+            earningsDate: true,
+            dividends: PAYER,
+            membershipsKnown: true,
+            peKnown: true,
+            balance: {
+                cashAndShortTermInvestments: 123_456_789_012,
+                totalDebt: 40_123_456_789,
+                netDebt: 12_345_678_901,
+            },
+        });
+        expect(netCash).toEqual({
+            amount: 83_333_332_223,
+            position: 'net cash',
+            counts: 'cash and short-term investments',
+            currency: 'USD',
+            periodEnd: '2026-09-27',
+            cashOnly: { amount: 12_345_678_901, position: 'net debt' },
+        });
+        // Measured 5,380 (2027-01-01).
+        expect(size).toBeLessThan(5_450);
     });
 
     it('the true largest result: every block present, a latest ex-date with no trailing figures, no P/E, no memberships, plus both common notes', async () => {

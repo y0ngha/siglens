@@ -280,6 +280,11 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   the 20/60-bar window). Measured: ko guest 68,455 (unchanged); tool specs 100,147 -> 100,154
  *   chars of JSON; longest description `get_bars_indicators` 7,692 -> 7,699. All budgets are
  *   unchanged.
+ * - 2027-01-01 (toolset 2026-12-31.10): `get_fundamentals` answers net cash or net debt from
+ *   `netCash.position`, which now counts short-term investments, and gives `cashOnly` as a note
+ *   when cash alone falls on a different side. Measured: ko guest 68,455 (unchanged); tool specs
+ *   100,154 -> 100,448 chars of JSON (`get_fundamentals` 7,384 -> 7,678); longest description
+ *   `get_bars_indicators` 7,699 (unchanged). All budgets are unchanged.
  */
 const SYSTEM_PROMPT_CHAR_BUDGET = 68_500;
 const TOOL_SPECS_JSON_CHAR_BUDGET = 100_500;

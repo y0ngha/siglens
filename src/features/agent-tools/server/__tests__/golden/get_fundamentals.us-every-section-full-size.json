@@ -210,6 +210,7 @@
             "netCash": {
                 "amount": 43333322233,
                 "position": "net debt",
+                "counts": "cash and short-term investments",
                 "currency": "USD",
                 "periodEnd": "2026-09-27"
             },
@@ -470,6 +471,7 @@
             "netCash": {
                 "amount": 43333322233,
                 "position": "net debt",
+                "counts": "cash and short-term investments",
                 "currency": "USD",
                 "periodEnd": "2026-09-27"
             },

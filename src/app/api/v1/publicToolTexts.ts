@@ -110,7 +110,7 @@ export const PUBLIC_TOOL_TEXTS: Readonly<Record<string, PublicToolText>> = {
             '- `recentQuarters` is newest first. A `sec` block on a row is the figure as filed with the SEC and takes precedence over the EPS and revenue of that row.',
             '- `analystEstimate.period` says whether the estimate covers the fiscal year or a quarter.',
             '- `earningsDateConfirmed` is null when no source says whether the date is confirmed.',
-            '- `balanceSheet` is as of `periodEnd`. Its cash includes short-term investments. `netCash` says which side `netDebt` is on, in its own `currency` as of `periodEnd`, and carries `withShortTermInvestments` when counting those investments changes the side.',
+            '- `balanceSheet` is as of `periodEnd`. Its cash includes short-term investments. `netCash.position` says net cash or net debt with short-term investments counted, unless `counts` is `provider net debt`: that is the figure as the provider gives it, which for a US stock counts cash alone. `netCash` is in its own `currency` as of `periodEnd`. `cashOnly` appears when counting cash alone gives a different side. Each `amount` is the gap between debt and cash, not a cash balance.',
             '- `earningsWhen` puts the next report date in words, counted from `from`, the current date at the exchange.',
             '- `dividends.trailing12mAmount` can include special dividends. For Korean stocks, `annualReported` is the annual dividend reported to DART and `yieldOnLastClosePct` is its yield on the last close.',
             '- For Korean stocks, `valuation.basis` says which statements and share counts P/E and P/B use.',

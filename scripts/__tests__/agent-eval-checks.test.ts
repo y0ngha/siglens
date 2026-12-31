@@ -4104,20 +4104,202 @@ describe('netCashStated', () => {
         expect(run(answer, debt).fails).toHaveLength(1);
     });
 
-    it('단기 투자를 넣어야 맞는 쪽만 말하면 실패가 아니라 review와 평가 불가다', () => {
-        const split = {
-            ...debt,
-            withShortTermInvestments: { amount: 900, position: 'net cash' },
-        };
-        const partial = run('순현금이에요.', split);
-        expectNotEvaluable(partial);
-        expect(partial.reviews).toHaveLength(1);
-        expectPass(run('순부채예요.', split));
-        const zero = {
-            ...debt,
-            withShortTermInvestments: { amount: 0, position: null },
-        };
-        expect(run('순현금이에요.', zero).fails).toHaveLength(1);
+    describe.each([
+        ['지금 모양', { ...cash, cashOnly: debt }],
+        ['예전 모양', { ...debt, withShortTermInvestments: cash }],
+    ])('현금만 세면 쪽이 바뀌는 결과(%s)', (_shape, split) => {
+        it('단기 투자를 센 쪽만 말하면 통과하고 리뷰 줄도 없다', () => {
+            const result = run('구글은 순현금이에요.', split);
+            expectPass(result);
+            expect(result.reviews).toEqual([]);
+        });
+
+        it.each([
+            '구글은 순현금이에요. 현금만 세면 순부채예요.',
+            '구글은 순현금 1,222억 달러이고, 현금만 세면 866억 달러 순부채예요.',
+            '순현금이지만 단기투자를 빼면 순부채예요.',
+            '순현금이에요. 단기 투자자산을 제외하면 순부채예요.',
+            '순현금이에요(현금만 세면 순부채).',
+            '순현금이에요. 현금 기준으로는 순부채예요.',
+            '순현금이에요. 현금만 세면 순부채로 잡혀요.',
+        ])(
+            '다른 읽기를 덧붙인 답은 통과하고 그 문장은 리뷰 줄이다: %s',
+            answer => {
+                const result = run(answer, split);
+                expectPass(result);
+                expect(result.reviews).toHaveLength(1);
+            }
+        );
+
+        const setAside = (sentence: string) =>
+            `net cash: cash-only note set aside, read it: "${sentence}"`;
+        const unread = (sentence: string) =>
+            `net cash: could not be read (stored: net cash): "${sentence}"`;
+        const noSide =
+            'net cash: not evaluable (no sentence clearly names a side)';
+
+        it.each([
+            [
+                '순현금이고, 현금만 세면 순부채예요.',
+                '순현금이고, 현금만 세면 순부채예요.',
+            ],
+            [
+                '순현금이에요. 순부채 866억 달러예요(현금만 셀 때).',
+                '순부채 866억 달러예요(현금만 셀 때).',
+            ],
+            [
+                '순현금이에요. 다만 순부채예요, 현금만 세면요.',
+                '다만 순부채예요, 현금만 세면요.',
+            ],
+            [
+                '순현금이에요.\n- 순부채예요(현금만 셀 때).',
+                '순부채예요(현금만 셀 때).',
+            ],
+        ])(
+            '현금만 셌다는 말이 붙은 문장은 뗐다고 알리는 리뷰 줄 하나다: %s',
+            (answer, noted) => {
+                expect(run(answer, split)).toEqual({
+                    fails: [],
+                    reviews: [setAside(noted)],
+                    notEvaluable: [],
+                });
+            }
+        );
+
+        it('현금만 셌다는 말이 붙어도 맞는 쪽을 말한 문장이 없으면 실패다', () => {
+            const answer = '순부채예요, 현금만 세면요.';
+            expect(run(answer, split)).toEqual({
+                fails: [
+                    `net cash: the answer says net debt but the stored position is net cash (that side counts cash alone): "${answer}"`,
+                ],
+                reviews: [setAside(answer)],
+                notEvaluable: [],
+            });
+        });
+
+        it('덧붙인 말 뒤의 주장은 함께 빠져 평가 불가다', () => {
+            const answer =
+                '현금만 세면 순부채지만 단기투자까지 합치면 순현금이에요.';
+            expect(run(answer, split)).toEqual({
+                fails: [],
+                reviews: [setAside(answer)],
+                notEvaluable: [noSide],
+            });
+        });
+
+        it.each([
+            '단기투자를 빼지 않고 봐도 순부채예요.',
+            '단기투자를 제외하지 않아도 순부채예요.',
+        ])('빼지 않았다는 말은 현금만 셌다는 말이 아니다: %s', answer => {
+            expect(run(answer, split)).toEqual({
+                fails: [],
+                reviews: [unread(answer)],
+                notEvaluable: [noSide],
+            });
+        });
+
+        it.each([
+            '현금과 단기투자를 합치면 순현금이에요.',
+            '알파벳은 현금과 단기투자를 합쳐 순현금이에요.',
+            '알파벳은 단기투자까지 포함해 순현금이에요.',
+            '현금 및 단기 투자자산을 모두 포함하면 순현금 상태예요.',
+            '현금에 단기투자를 더하면, 순현금이에요.',
+        ])('단기 투자까지 셌다는 앞말은 주장의 일부다: %s', answer => {
+            expect(run(answer, split)).toEqual({
+                fails: [],
+                reviews: [],
+                notEvaluable: [],
+            });
+        });
+
+        it('단기 투자까지 세었다면서 반대쪽을 말하면 실패다', () => {
+            const answer = '현금과 단기투자를 합치면 순부채예요.';
+            expect(run(answer, split)).toEqual({
+                fails: [
+                    `net cash: the answer says net debt but the stored position is net cash (that side counts cash alone): "${answer}"`,
+                ],
+                reviews: [],
+                notEvaluable: [],
+            });
+        });
+
+        it('현금만 센 쪽을 먼저 단정하고 단기 투자를 덧붙이면 실패다', () => {
+            expect(
+                run(
+                    '알파벳은 순부채예요. 다만 단기투자를 넣으면 순현금이에요.',
+                    split
+                )
+            ).toEqual({
+                fails: [
+                    'net cash: the answer says net debt but the stored position is net cash (that side counts cash alone): "알파벳은 순부채예요."',
+                ],
+                reviews: [unread('다만 단기투자를 넣으면 순현금이에요.')],
+                notEvaluable: [],
+            });
+        });
+
+        it.each([
+            '순부채예요.',
+            '순부채예요. 단기투자를 빼고 보면 순현금이에요.',
+            '순부채예요. 순현금 상태예요.',
+        ])('현금만 센 쪽을 회사의 상태로 단정하면 실패: %s', answer => {
+            expect(run(answer, split).fails).toEqual([
+                'net cash: the answer says net debt but the stored position is net cash (that side counts cash alone): "순부채예요."',
+            ]);
+        });
+
+        it('덧붙인 말만 있으면 평가 불가', () => {
+            const result = run('현금만 세면 순부채예요.', split);
+            expectNotEvaluable(result);
+            expect(result.reviews).toHaveLength(1);
+        });
+
+        it('목록 속의 현금만 센 쪽은 실패가 아니라 리뷰 줄이다', () => {
+            const result = run('순현금이에요.\n- 순부채예요.', split);
+            expectPass(result);
+            expect(result.reviews).toHaveLength(1);
+        });
+    });
+
+    it.each([
+        { amount: 0, position: null, cashOnly: debt },
+        { ...debt, withShortTermInvestments: { amount: 0, position: null } },
+    ])('단기 투자까지 세어 정확히 0이면 어느 쪽 단정도 실패다: %o', zero => {
+        expect(run('순현금이에요.', zero).fails).toEqual([
+            'net cash: the answer says net cash but the stored position is null: "순현금이에요."',
+        ]);
+        expect(run('순부채예요.', zero).fails).toHaveLength(1);
+    });
+
+    it('현금만 센 값이 0이어도 단기 투자를 센 쪽이 답이다', () => {
+        const split = { ...cash, cashOnly: { amount: 0, position: null } };
+        expectPass(run('순현금이에요.', split));
+        expect(run('순부채예요.', split).fails).toEqual([
+            'net cash: the answer says net debt but the stored position is net cash: "순부채예요."',
+        ]);
+    });
+
+    it('cashOnly가 없는 결과에서는 현금 기준이라는 말을 덧붙인 말로 떼지 않는다', () => {
+        expect(run('현금 기준으로는 순부채예요.', cash).fails).toHaveLength(1);
+    });
+
+    it('공급자의 값으로 대신한 결과는 단기 투자까지 센 주장과 견주지 않는다', () => {
+        const answer = '현금과 단기투자를 합치면 순현금이에요.';
+        const provider = { ...debt, counts: 'provider net debt' };
+        expect(run(answer, provider)).toEqual({
+            fails: [],
+            reviews: [
+                `net cash: could not be read (stored: net debt): "${answer}"`,
+            ],
+            notEvaluable: [
+                'net cash: not evaluable (no sentence clearly names a side)',
+            ],
+        });
+    });
+
+    it('어느 쪽도 저장되지 않았거나 netCash가 null이면 평가 불가', () => {
+        expectNotEvaluable(run('순현금이에요.', null));
+        expectNotEvaluable(run('순현금이에요.', { amount: 0, position: null }));
     });
 
     it('순현금을 부정하면 순부채를 말한 것이다', () => {
