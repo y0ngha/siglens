@@ -4,7 +4,7 @@ order: 80
 related: [breakout, gap-continuation, gap-two-crows-rabbits, atr]
 signals: [gap_up, gap_down]
 title: 갭 분석
-aliases: [갭 상승, 갭 하락, 브레이크어웨이 갭, 런어웨이 갭, 이그조스천 갭, Gap Analysis]
+aliases: [갭 상승, 갭 하락, 상승갭, 하락갭, 브레이크어웨이 갭, 런어웨이 갭, 이그조스천 갭, Gap Analysis]
 summary: 앞 봉과 가격이 겹치지 않고 떨어진 갭을 위치와 추세 맥락에 따라 네 가지로 나눠 읽는 방법이에요.
 seoTitle: 갭 상승, 갭 하락 종류와 의미
 seoDescription: 일반, 돌파, 진행, 소멸 갭을 맥락으로 구분하는 법과 시그렌즈의 갭 감지 기준, 갭은 반드시 메워진다는 속설이 왜 틀릴 수 있는지 설명해요.

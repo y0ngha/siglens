@@ -1,5 +1,5 @@
 import {
-    computeRelativeVolume,
+    finishedBarVolume,
     type Bar,
     type MarketSessionSpec,
     type Timeframe,
@@ -75,37 +75,6 @@ export const barClockAt = (
     now: new Date(now.getTime() - quoteDelayMinutes * MS_PER_MINUTE),
 });
 
-/** core `computeRelativeVolume`의 평균 기간. {@link isFinishedBar}의 앞자리 봉 수에만 쓴다. */
-const RELATIVE_VOLUME_WINDOW = 20;
-
-/**
- * 봉이 `clock.now`에 끝났는가. core는 이 판정(반장·휴장일·24시간 시장 포함)을 `computeRelativeVolume` 안에서만 쓰고 내보내지
- * 않으므로, 끝난 봉 20개 뒤에 이 봉을 놓고 배수가 나오는지로 묻는다: 끝나지 않았으면 core가 그 봉을 건너뛰어, 남은 봉의 앞이 20개에
- * 못 미쳐 `null`이다. 규칙을 여기에 다시 적으면 core와 어긋난다.
- *
- * 임시 우회다: core가 `finishedBarVolume`(배수와 그 봉의 시각)을 공개 export하면 이 함수를 지우고 그것을 쓴다.
- */
-export function isFinishedBar(
-    bar: Bar,
-    timeframe: Timeframe,
-    clock: BarClock
-): boolean {
-    const finished: Bar = { ...bar, time: 0, volume: 1 };
-    return (
-        computeRelativeVolume(
-            [
-                ...Array.from(
-                    { length: RELATIVE_VOLUME_WINDOW },
-                    () => finished
-                ),
-                { ...bar, volume: 1 },
-            ],
-            timeframe,
-            clock
-        ) !== null
-    );
-}
-
 /** 마지막으로 끝난 봉의 거래량 배수와 그 봉. */
 export interface FinishedVolume {
     /** 그 앞 20개 봉의 평균 거래량에 대한 배수(반올림 전). 봉이 모자라면 `null`이다. */
@@ -113,14 +82,16 @@ export interface FinishedVolume {
     bar: Bar;
 }
 
-/** 마지막으로 끝난 봉을 뒤에서부터 찾아 거래량 배수를 읽는다. 끝난 봉이 하나도 없으면 `null`이다. */
+/**
+ * 마지막으로 끝난 봉과 그 거래량 배수(core `finishedBarVolume`). 끝난 봉이 하나도 없으면 `null`이다. 도구가 읽는 분봉은 정규장
+ * 봉뿐이라(확장 시간 봉은 화면 표시용으로만 받는다) core의 `includesExtendedHours`를 넘기지 않는다.
+ */
 export function finishedVolume(
     bars: readonly Bar[],
     timeframe: Timeframe,
     clock: BarClock
 ): FinishedVolume | null {
-    const bar = bars.findLast(b => isFinishedBar(b, timeframe, clock));
-    return bar === undefined
-        ? null
-        : { ratio: computeRelativeVolume(bars, timeframe, clock), bar };
+    const { ratio, barTime } = finishedBarVolume(bars, timeframe, clock);
+    const bar = bars.findLast(({ time }) => time === barTime);
+    return bar === undefined ? null : { ratio, bar };
 }

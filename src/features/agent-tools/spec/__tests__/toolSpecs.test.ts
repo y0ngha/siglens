@@ -1810,6 +1810,10 @@ describe('get_market_issue 명세', () => {
 
 describe('계산된 관계 값의 설명', () => {
     it.each([
+        [
+            'get_bars_indicators',
+            '`divergences` ({kind, first, second}, each swing {date, price, rsi}; null: too few bars): name an RSI divergence only when it lists one, and quote both swings',
+        ],
         // 상한가에 묶인 봉도 시가와 종가가 같다: 도지라고 부르지 않는다.
         ['get_bars_indicators', 'flat open equals close'],
         [

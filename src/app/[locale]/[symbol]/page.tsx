@@ -3,7 +3,10 @@ import {
     HydrationBoundary,
     QueryClient,
 } from '@tanstack/react-query';
-import { DEEPSEEK_V4_1_FLASH_MODEL } from '@y0ngha/siglens-core';
+import {
+    DEEPSEEK_V4_1_FLASH_MODEL,
+    instrumentNoticeOf,
+} from '@y0ngha/siglens-core';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { loadDilutionHeadingBadge } from '@/app/[locale]/[symbol]/dilutionHeadingBadge';
@@ -18,7 +21,6 @@ import { hasFormingBar } from '@/entities/bars/lib/quantizeBars';
 import { getQuantizedBarsStatic } from '@/entities/bars/server/barsStaticCache';
 import { countSkillFiles } from '@/entities/skill/api';
 import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
-import { instrumentNoticeFor } from '@/entities/ticker/lib/instrumentNotice';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
 import { loadPageInstrumentProfile } from '@/entities/ticker/server/loadPageInstrumentProfile';
 import { resolveKrxTickTableForDisplay } from '@/entities/ticker/server/resolveKrxTickTable';
@@ -304,7 +306,7 @@ export default async function SymbolPage({ params }: Props) {
                                 // 위 재시도를 조용히 보낸다(`useAnalysis`의 `hasCachedSeed`). 폴백 seed는 거짓이다.
                                 hasCachedSeed={cachedAnalysis !== null}
                                 isPastSeed={cachedAnalysis !== null && isPast}
-                                fallbackInstrumentNotice={instrumentNoticeFor(
+                                fallbackInstrumentNotice={instrumentNoticeOf(
                                     instrument
                                 )}
                                 indicatorCount={skillCounts.indicators}

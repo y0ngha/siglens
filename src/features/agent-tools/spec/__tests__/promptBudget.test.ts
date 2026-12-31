@@ -274,6 +274,12 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   arithmetic), and dropping other instructions to pay for them would change how
  *   existing questions are answered. System prompt budget 66,500 -> 68,500, tool
  *   specs budget 90,500 -> 100,500; the description limit is unchanged.
+ * - 2027-01-01 (toolset 2026-12-31.9): `get_bars_indicators` lists the RSI divergences
+ *   (`divergences`: kind and both swings) and the model names one only from that list. Paid for by
+ *   dropping repeated wording in the same description (the daily-history source of the weekly bars,
+ *   the 20/60-bar window). Measured: ko guest 68,455 (unchanged); tool specs 100,147 -> 100,154
+ *   chars of JSON; longest description `get_bars_indicators` 7,692 -> 7,699. All budgets are
+ *   unchanged.
  */
 const SYSTEM_PROMPT_CHAR_BUDGET = 68_500;
 const TOOL_SPECS_JSON_CHAR_BUDGET = 100_500;
