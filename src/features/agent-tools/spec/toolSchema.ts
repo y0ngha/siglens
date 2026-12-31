@@ -21,3 +21,7 @@ export const SYMBOL_PROP = {
     description:
         'Ticker symbol as used on SIGLENS (e.g. AAPL, 005930.KS, BTCUSD). Use search_ticker first when unsure.',
 } as const;
+
+/** `ranking.tied`를 읽는 규칙. 순위를 싣는 도구 설명이 모두 같은 문장을 쓴다. */
+export const RANKING_TIE_RULE =
+    'Names in one `tied` group have the same value: never call one of them higher or lower.';

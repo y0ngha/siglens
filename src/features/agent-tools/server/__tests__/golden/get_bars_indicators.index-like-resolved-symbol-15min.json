@@ -99,6 +99,10 @@
                     }
                 },
                 "volumeVsAvg20": null,
+                "volumeVsAvg20Completed": {
+                    "ratio": null,
+                    "barAt": "2026-11-18T15:15:00.000Z"
+                },
                 "atrPct": 0.955536,
                 "priceVsMa": {
                     "ma50Pct": -0.081082,
@@ -112,7 +116,17 @@
                     "ema21Pct": 0.182738,
                     "ema60Pct": -0.190161
                 },
+                "maPosition": {
+                    "above": ["MA5", "MA20"],
+                    "below": ["MA50", "MA60", "MA120", "MA200"],
+                    "at": []
+                },
                 "maStack": "mixed",
+                "maAlignment": {
+                    "order": ["MA60", "MA5", "MA20"],
+                    "alignment": "mixed",
+                    "stage": 5
+                },
                 "maCross50_200": null,
                 "closeStreak": null
             },
@@ -191,8 +205,44 @@
                 }
             ],
             "fearGreed": null,
+            "sessions": [
+                {
+                    "date": "2026-11-16",
+                    "open": 8431.4,
+                    "high": 8445.56,
+                    "low": 8406.15,
+                    "close": 8409.9,
+                    "volume": null,
+                    "firstBarAt": "2026-11-16T14:30:00.000Z",
+                    "lastBarAt": "2026-11-16T20:45:00.000Z",
+                    "inProgress": false
+                },
+                {
+                    "date": "2026-11-17",
+                    "open": 8370.69,
+                    "high": 8397.54,
+                    "low": 8312.03,
+                    "close": 8349.56,
+                    "volume": null,
+                    "firstBarAt": "2026-11-17T14:30:00.000Z",
+                    "lastBarAt": "2026-11-17T20:45:00.000Z",
+                    "inProgress": false
+                },
+                {
+                    "date": "2026-11-18",
+                    "open": 8395.41,
+                    "high": 8501.19,
+                    "low": 8326.68,
+                    "close": 8380.26,
+                    "volume": null,
+                    "firstBarAt": "2026-11-18T14:30:00.000Z",
+                    "lastBarAt": "2026-11-18T15:30:00.000Z",
+                    "inProgress": true
+                }
+            ],
             "notes": [
-                "This result is on timeframe 15Min: calendarChange, closeStreak, maCross50_200, pullback, fearGreed and lastCompletedClose are not computed for it (null or absent). When the question needs one of them, call get_bars_indicators with timeframe 1Day and say the figure is on daily bars; if you cannot, say it is not available on this timeframe. Never fill one from these bars, from your own count or from memory. When the question does not need them, do not mention them."
+                "This result is on timeframe 15Min: calendarChange, closeStreak, maCross50_200, pullback, fearGreed and lastCompletedClose are not computed for it (null or absent). When the question needs one of them, call get_bars_indicators with timeframe 1Day and say the figure is on daily bars; if you cannot, say it is not available on this timeframe. Never fill one from these bars, from your own count or from memory. When the question does not need them, do not mention them.",
+                "The last bar in this result is still filling, so its volume is partial: never read it as low or as failing to confirm a move. Use derived.volumeVsAvg20Completed; a null there means it cannot be computed."
             ],
             "barsReturned": 8,
             "barsTrimmed": 0,
@@ -203,7 +253,8 @@
                     "h": 8373.31,
                     "l": 8318.26,
                     "c": 8349.07,
-                    "v": 0
+                    "v": 0,
+                    "d": "up"
                 },
                 {
                     "t": "2026-11-17T20:30:00.000Z",
@@ -211,7 +262,8 @@
                     "h": 8365.46,
                     "l": 8312.03,
                     "c": 8333.37,
-                    "v": 0
+                    "v": 0,
+                    "d": "up"
                 },
                 {
                     "t": "2026-11-17T20:45:00.000Z",
@@ -219,7 +271,8 @@
                     "h": 8378.1,
                     "l": 8326.81,
                     "c": 8349.56,
-                    "v": 0
+                    "v": 0,
+                    "d": "down"
                 },
                 {
                     "t": "2026-11-18T14:30:00.000Z",
@@ -227,7 +280,8 @@
                     "h": 8485.09,
                     "l": 8337.28,
                     "c": 8363.03,
-                    "v": 0
+                    "v": 0,
+                    "d": "down"
                 },
                 {
                     "t": "2026-11-18T14:45:00.000Z",
@@ -235,7 +289,8 @@
                     "h": 8462,
                     "l": 8326.68,
                     "c": 8341.82,
-                    "v": 0
+                    "v": 0,
+                    "d": "down"
                 },
                 {
                     "t": "2026-11-18T15:00:00.000Z",
@@ -243,7 +298,8 @@
                     "h": 8494.58,
                     "l": 8346.23,
                     "c": 8380.91,
-                    "v": 0
+                    "v": 0,
+                    "d": "down"
                 },
                 {
                     "t": "2026-11-18T15:15:00.000Z",
@@ -251,7 +307,8 @@
                     "h": 8486.27,
                     "l": 8338.5,
                     "c": 8365.45,
-                    "v": 0
+                    "v": 0,
+                    "d": "down"
                 },
                 {
                     "t": "2026-11-18T15:30:00.000Z",
@@ -259,7 +316,8 @@
                     "h": 8501.19,
                     "l": 8345.9,
                     "c": 8380.26,
-                    "v": 0
+                    "v": 0,
+                    "d": "down"
                 }
             ]
         },
@@ -1339,6 +1397,10 @@
                     }
                 },
                 "volumeVsAvg20": null,
+                "volumeVsAvg20Completed": {
+                    "ratio": null,
+                    "barAt": "2026-11-18T15:15:00.000Z"
+                },
                 "atrPct": 0.955536,
                 "priceVsMa": {
                     "ma50Pct": -0.081082,
@@ -1352,7 +1414,17 @@
                     "ema21Pct": 0.182738,
                     "ema60Pct": -0.190161
                 },
+                "maPosition": {
+                    "above": ["MA5", "MA20"],
+                    "below": ["MA50", "MA60", "MA120", "MA200"],
+                    "at": []
+                },
                 "maStack": "mixed",
+                "maAlignment": {
+                    "order": ["MA60", "MA5", "MA20"],
+                    "alignment": "mixed",
+                    "stage": 5
+                },
                 "maCross50_200": null,
                 "closeStreak": null
             },
@@ -1431,8 +1503,44 @@
                 }
             ],
             "fearGreed": null,
+            "sessions": [
+                {
+                    "date": "2026-11-16",
+                    "open": 8431.4,
+                    "high": 8445.56,
+                    "low": 8406.15,
+                    "close": 8409.9,
+                    "volume": null,
+                    "firstBarAt": "2026-11-16T14:30:00.000Z",
+                    "lastBarAt": "2026-11-16T20:45:00.000Z",
+                    "inProgress": false
+                },
+                {
+                    "date": "2026-11-17",
+                    "open": 8370.69,
+                    "high": 8397.54,
+                    "low": 8312.03,
+                    "close": 8349.56,
+                    "volume": null,
+                    "firstBarAt": "2026-11-17T14:30:00.000Z",
+                    "lastBarAt": "2026-11-17T20:45:00.000Z",
+                    "inProgress": false
+                },
+                {
+                    "date": "2026-11-18",
+                    "open": 8395.41,
+                    "high": 8501.19,
+                    "low": 8326.68,
+                    "close": 8380.26,
+                    "volume": null,
+                    "firstBarAt": "2026-11-18T14:30:00.000Z",
+                    "lastBarAt": "2026-11-18T15:30:00.000Z",
+                    "inProgress": true
+                }
+            ],
             "notes": [
-                "This result is on timeframe 15Min: calendarChange, closeStreak, maCross50_200, pullback, fearGreed and lastCompletedClose are not computed for it (null or absent). When the question needs one of them, call get_bars_indicators with timeframe 1Day and say the figure is on daily bars; if you cannot, say it is not available on this timeframe. Never fill one from these bars, from your own count or from memory. When the question does not need them, do not mention them."
+                "This result is on timeframe 15Min: calendarChange, closeStreak, maCross50_200, pullback, fearGreed and lastCompletedClose are not computed for it (null or absent). When the question needs one of them, call get_bars_indicators with timeframe 1Day and say the figure is on daily bars; if you cannot, say it is not available on this timeframe. Never fill one from these bars, from your own count or from memory. When the question does not need them, do not mention them.",
+                "The last bar in this result is still filling, so its volume is partial: never read it as low or as failing to confirm a move. Use derived.volumeVsAvg20Completed; a null there means it cannot be computed."
             ],
             "barsReturned": 8,
             "barsTrimmed": 0,
@@ -1443,7 +1551,8 @@
                     "h": 8373.31,
                     "l": 8318.26,
                     "c": 8349.07,
-                    "v": 0
+                    "v": 0,
+                    "d": "up"
                 },
                 {
                     "t": "2026-11-17T20:30:00.000Z",
@@ -1451,7 +1560,8 @@
                     "h": 8365.46,
                     "l": 8312.03,
                     "c": 8333.37,
-                    "v": 0
+                    "v": 0,
+                    "d": "up"
                 },
                 {
                     "t": "2026-11-17T20:45:00.000Z",
@@ -1459,7 +1569,8 @@
                     "h": 8378.1,
                     "l": 8326.81,
                     "c": 8349.56,
-                    "v": 0
+                    "v": 0,
+                    "d": "down"
                 },
                 {
                     "t": "2026-11-18T14:30:00.000Z",
@@ -1467,7 +1578,8 @@
                     "h": 8485.09,
                     "l": 8337.28,
                     "c": 8363.03,
-                    "v": 0
+                    "v": 0,
+                    "d": "down"
                 },
                 {
                     "t": "2026-11-18T14:45:00.000Z",
@@ -1475,7 +1587,8 @@
                     "h": 8462,
                     "l": 8326.68,
                     "c": 8341.82,
-                    "v": 0
+                    "v": 0,
+                    "d": "down"
                 },
                 {
                     "t": "2026-11-18T15:00:00.000Z",
@@ -1483,7 +1596,8 @@
                     "h": 8494.58,
                     "l": 8346.23,
                     "c": 8380.91,
-                    "v": 0
+                    "v": 0,
+                    "d": "down"
                 },
                 {
                     "t": "2026-11-18T15:15:00.000Z",
@@ -1491,7 +1605,8 @@
                     "h": 8486.27,
                     "l": 8338.5,
                     "c": 8365.45,
-                    "v": 0
+                    "v": 0,
+                    "d": "down"
                 },
                 {
                     "t": "2026-11-18T15:30:00.000Z",
@@ -1499,7 +1614,8 @@
                     "h": 8501.19,
                     "l": 8345.9,
                     "c": 8380.26,
-                    "v": 0
+                    "v": 0,
+                    "d": "down"
                 }
             ]
         },

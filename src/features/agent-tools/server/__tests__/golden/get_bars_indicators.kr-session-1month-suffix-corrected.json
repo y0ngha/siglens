@@ -18,6 +18,9 @@
             "source": "SIGLENS bars + indicators",
             "symbol": "900110.KS",
             "resolvedName": "Hanbit Precision",
+            "instrument": {
+                "kind": "stock"
+            },
             "timeframe": "1Month",
             "currency": "KRW",
             "trend": "uptrend",
@@ -97,6 +100,10 @@
                     }
                 },
                 "volumeVsAvg20": null,
+                "volumeVsAvg20Completed": {
+                    "ratio": 0.958774,
+                    "barAt": "2026-10-01"
+                },
                 "atrPct": 9.75452,
                 "priceVsMa": {
                     "ma50Pct": 41.6683,
@@ -110,7 +117,17 @@
                     "ema21Pct": 19.2649,
                     "ema60Pct": 49.3522
                 },
+                "maPosition": {
+                    "above": ["MA5", "MA20", "MA50", "MA60"],
+                    "below": [],
+                    "at": []
+                },
                 "maStack": "bullish",
+                "maAlignment": {
+                    "order": ["MA5", "MA20", "MA60"],
+                    "alignment": "bullish",
+                    "stage": 1
+                },
                 "maCross50_200": null,
                 "closeStreak": null
             },
@@ -194,7 +211,8 @@
             ],
             "fearGreed": null,
             "notes": [
-                "This result is on timeframe 1Month: calendarChange, closeStreak, maCross50_200, pullback, fearGreed and lastCompletedClose are not computed for it (null or absent). When the question needs one of them, call get_bars_indicators with timeframe 1Day and say the figure is on daily bars; if you cannot, say it is not available on this timeframe. Never fill one from these bars, from your own count or from memory. When the question does not need them, do not mention them."
+                "This result is on timeframe 1Month: calendarChange, closeStreak, maCross50_200, pullback, fearGreed and lastCompletedClose are not computed for it (null or absent). When the question needs one of them, call get_bars_indicators with timeframe 1Day and say the figure is on daily bars; if you cannot, say it is not available on this timeframe. Never fill one from these bars, from your own count or from memory. When the question does not need them, do not mention them.",
+                "The last bar in this result is still filling, so its volume is partial: never read it as low or as failing to confirm a move. Use derived.volumeVsAvg20Completed; a null there means it cannot be computed."
             ],
             "barsReturned": 6,
             "barsTrimmed": 0,
@@ -205,7 +223,8 @@
                     "h": 116385,
                     "l": 107673,
                     "c": 113725,
-                    "v": 44980427
+                    "v": 44980427,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-01",
@@ -213,7 +232,8 @@
                     "h": 114823,
                     "l": 93842,
                     "c": 94812,
-                    "v": 45050327
+                    "v": 45050327,
+                    "d": "down"
                 },
                 {
                     "t": "2026-08-01",
@@ -221,7 +241,8 @@
                     "h": 104828,
                     "l": 93402,
                     "c": 103500,
-                    "v": 40218586
+                    "v": 40218586,
+                    "d": "up"
                 },
                 {
                     "t": "2026-09-01",
@@ -229,7 +250,8 @@
                     "h": 106157,
                     "l": 99062,
                     "c": 101822,
-                    "v": 37492314
+                    "v": 37492314,
+                    "d": "down"
                 },
                 {
                     "t": "2026-10-01",
@@ -237,7 +259,8 @@
                     "h": 123714,
                     "l": 101827,
                     "c": 123206,
-                    "v": 42405412
+                    "v": 42405412,
+                    "d": "up"
                 },
                 {
                     "t": "2026-11-01",
@@ -245,7 +268,8 @@
                     "h": 126228,
                     "l": 119039,
                     "c": 120523,
-                    "v": 24708365
+                    "v": 24708365,
+                    "d": "down"
                 }
             ]
         },
@@ -772,6 +796,9 @@
             "source": "SIGLENS bars + indicators",
             "symbol": "900110.KS",
             "resolvedName": "Hanbit Precision",
+            "instrument": {
+                "kind": "stock"
+            },
             "timeframe": "1Month",
             "currency": "KRW",
             "trend": "uptrend",
@@ -851,6 +878,10 @@
                     }
                 },
                 "volumeVsAvg20": null,
+                "volumeVsAvg20Completed": {
+                    "ratio": 0.958774,
+                    "barAt": "2026-10-01"
+                },
                 "atrPct": 9.75452,
                 "priceVsMa": {
                     "ma50Pct": 41.6683,
@@ -864,7 +895,17 @@
                     "ema21Pct": 19.2649,
                     "ema60Pct": 49.3522
                 },
+                "maPosition": {
+                    "above": ["MA5", "MA20", "MA50", "MA60"],
+                    "below": [],
+                    "at": []
+                },
                 "maStack": "bullish",
+                "maAlignment": {
+                    "order": ["MA5", "MA20", "MA60"],
+                    "alignment": "bullish",
+                    "stage": 1
+                },
                 "maCross50_200": null,
                 "closeStreak": null
             },
@@ -948,7 +989,8 @@
             ],
             "fearGreed": null,
             "notes": [
-                "This result is on timeframe 1Month: calendarChange, closeStreak, maCross50_200, pullback, fearGreed and lastCompletedClose are not computed for it (null or absent). When the question needs one of them, call get_bars_indicators with timeframe 1Day and say the figure is on daily bars; if you cannot, say it is not available on this timeframe. Never fill one from these bars, from your own count or from memory. When the question does not need them, do not mention them."
+                "This result is on timeframe 1Month: calendarChange, closeStreak, maCross50_200, pullback, fearGreed and lastCompletedClose are not computed for it (null or absent). When the question needs one of them, call get_bars_indicators with timeframe 1Day and say the figure is on daily bars; if you cannot, say it is not available on this timeframe. Never fill one from these bars, from your own count or from memory. When the question does not need them, do not mention them.",
+                "The last bar in this result is still filling, so its volume is partial: never read it as low or as failing to confirm a move. Use derived.volumeVsAvg20Completed; a null there means it cannot be computed."
             ],
             "barsReturned": 6,
             "barsTrimmed": 0,
@@ -959,7 +1001,8 @@
                     "h": 116385,
                     "l": 107673,
                     "c": 113725,
-                    "v": 44980427
+                    "v": 44980427,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-01",
@@ -967,7 +1010,8 @@
                     "h": 114823,
                     "l": 93842,
                     "c": 94812,
-                    "v": 45050327
+                    "v": 45050327,
+                    "d": "down"
                 },
                 {
                     "t": "2026-08-01",
@@ -975,7 +1019,8 @@
                     "h": 104828,
                     "l": 93402,
                     "c": 103500,
-                    "v": 40218586
+                    "v": 40218586,
+                    "d": "up"
                 },
                 {
                     "t": "2026-09-01",
@@ -983,7 +1028,8 @@
                     "h": 106157,
                     "l": 99062,
                     "c": 101822,
-                    "v": 37492314
+                    "v": 37492314,
+                    "d": "down"
                 },
                 {
                     "t": "2026-10-01",
@@ -991,7 +1037,8 @@
                     "h": 123714,
                     "l": 101827,
                     "c": 123206,
-                    "v": 42405412
+                    "v": 42405412,
+                    "d": "up"
                 },
                 {
                     "t": "2026-11-01",
@@ -999,7 +1046,8 @@
                     "h": 126228,
                     "l": 119039,
                     "c": 120523,
-                    "v": 24708365
+                    "v": 24708365,
+                    "d": "down"
                 }
             ]
         },

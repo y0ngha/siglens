@@ -14,6 +14,8 @@ const {
     lookback,
     caveatSpy,
     forming,
+    tickTable,
+    quoteDelay,
 } = vi.hoisted(() => ({
     profile: vi.fn(),
     assetInfo: vi.fn(),
@@ -30,6 +32,8 @@ const {
     lookback: vi.fn(),
     caveatSpy: vi.fn(),
     forming: vi.fn(),
+    tickTable: vi.fn(),
+    quoteDelay: { minutes: 0 },
 }));
 vi.mock('@y0ngha/siglens-core', async importOriginal => {
     const actual =
@@ -89,12 +93,19 @@ vi.mock('@/entities/ticker/lib/resolveMarketProfile', () => ({
 vi.mock('@/shared/api/market/getCachedMarketDataProvider', () => ({
     getCachedMarketDataProvider: () => ({}),
 }));
+vi.mock('@/entities/ticker/server/resolveKrxTickTable', () => ({
+    peekKrxTickTable: tickTable,
+}));
 vi.mock('@/shared/api/market/sessionSpecFor', () => ({ sessionSpecFor: spec }));
 vi.mock('@/entities/bars/lib/quantizeBars', () => ({
     lastBarIsForming: forming,
 }));
-vi.mock('@/shared/config/marketProfile/registry', () => ({
-    getDescriptor: () => ({ priceFormat: { currency: 'USD' } }),
+vi.mock('@/shared/config/marketProfile/registry', async importOriginal => ({
+    ...(await importOriginal<object>()),
+    getDescriptor: () => ({
+        priceFormat: { currency: 'USD' },
+        quoteDelayMinutes: quoteDelay.minutes,
+    }),
 }));
 
 import {
@@ -105,6 +116,7 @@ import {
     classifyOscillatorZones,
     CONFLUENCE_MIN_BARS,
     CONFLUENCE_TREND_MA_PERIOD,
+    CRYPTO_SESSION,
     evaluateConfluence,
     LONG_TERM_MA_CROSS,
     PULLBACK_BASE_RATES,
@@ -116,6 +128,7 @@ import { pctVs } from '@/entities/bars/lib/percent';
 import { roundNumber } from '@/entities/bars/lib/roundIndicators';
 import { chartReferenceLevels } from '@/features/agent-tools/lib/levelCandidates';
 import {
+    BARS_ANNOTATE_HEADROOM_CHARS,
     BARS_RESULT_MAX_CHARS,
     TOOL_RESULT_MAX_CHARS,
     truncateToolResult,
@@ -124,7 +137,10 @@ import {
     buildFearGreedHistoryView,
     getBarsIndicatorsTool,
 } from '@/features/agent-tools/server/tools/getBarsIndicators';
-import { BARS_RESULT_NOTES } from '@/features/agent-tools/spec/resultNotes';
+import {
+    BARS_FUND_NOTES,
+    BARS_RESULT_NOTES,
+} from '@/features/agent-tools/spec/resultNotes';
 
 /**
  * The fixed SMA period behind `priceVsMa.ma50Pct` (core's
@@ -184,6 +200,9 @@ describe('getBarsIndicatorsTool', () => {
         resolveEarnings.mockResolvedValue(undefined);
         lookback.mockReturnValue({ lookbackDays: 60 });
         forming.mockReturnValue(false);
+        spec.mockReturnValue(US_EQUITY_SESSION);
+        tickTable.mockResolvedValue('share');
+        quoteDelay.minutes = 0;
     });
 
     it('쓴 봉 그대로 작도 없는 차트 블록을 낸다', async () => {
@@ -247,7 +266,7 @@ describe('getBarsIndicatorsTool', () => {
         });
 
         it('캐시된 전체 봉과 그 종목의 세션 규격으로 판정한다', async () => {
-            const SESSION = { id: 'session-sentinel' };
+            const SESSION = { ...US_EQUITY_SESSION };
             spec.mockReturnValueOnce(SESSION);
             await load('1Day');
             expect(forming).toHaveBeenCalledWith(
@@ -478,7 +497,11 @@ describe('getBarsIndicatorsTool', () => {
 
     it('N봉 절단 + trend/signals 포함, fmpSymbol이 캐시 조회에 전달된다', async () => {
         profile.mockResolvedValue('us-equity');
-        assetInfo.mockResolvedValue({ symbol: 'BRK.A', fmpSymbol: 'BRK-A' });
+        assetInfo.mockResolvedValue({
+            symbol: 'BRK.A',
+            name: 'Berkshire Hathaway',
+            fmpSymbol: 'BRK-A',
+        });
         const bars = Array.from({ length: 50 }, (_, i) =>
             bar(1_700_000_000 + i * 86_400, 100 + i)
         );
@@ -516,7 +539,7 @@ describe('getBarsIndicatorsTool', () => {
             'BRK.A',
             '1Day',
             'BRK-A',
-            undefined
+            US_EQUITY_SESSION
         );
     });
 
@@ -718,7 +741,7 @@ describe('getBarsIndicatorsTool', () => {
             'AAPL',
             '1Day',
             undefined,
-            undefined
+            US_EQUITY_SESSION
         );
     });
 
@@ -912,11 +935,11 @@ describe('getBarsIndicatorsTool', () => {
             ctx,
             rt
         );
-        // `fitBarsToBudget` itself must target `BARS_RESULT_MAX_CHARS`
-        // (7,000), not the shared `TOOL_RESULT_MAX_CHARS` (4,000) — the raw
+        // `fitBarsToBudget` itself must target `BARS_RESULT_MAX_CHARS`,
+        // not the shared `TOOL_RESULT_MAX_CHARS` — the raw
         // (pre-registry) result should already sit close to the LARGER
         // ceiling, strictly above the smaller one, proving the fit ran
-        // against 7,000 rather than silently trimming to 4,000.
+        // against the bars cap rather than silently trimming to the default.
         const rawSerializedLength = JSON.stringify(raw).length;
         expect(rawSerializedLength).toBeLessThanOrEqual(BARS_RESULT_MAX_CHARS);
         expect(rawSerializedLength).toBeGreaterThan(TOOL_RESULT_MAX_CHARS);
@@ -2023,7 +2046,8 @@ describe('getBarsIndicatorsTool', () => {
                 const events = [guidanceEvent(bars)];
                 findEvents.mockResolvedValue(events);
                 resolveEarnings.mockResolvedValue(['2024-01-02']);
-                spec.mockReturnValueOnce({ tag: 'session' });
+                const session = { ...US_EQUITY_SESSION };
+                spec.mockReturnValueOnce(session);
 
                 const r = await pullbackFor(bars);
 
@@ -2032,11 +2056,10 @@ describe('getBarsIndicatorsTool', () => {
                     events,
                     earningsDates: ['2024-01-02'],
                     bars,
+                    marketClock: { session, now: expect.any(Date) },
                 });
                 // 이벤트 창은 분석 경로와 같은 1Day 룩백 + 같은 세션이다.
-                expect(lookback).toHaveBeenCalledWith('1Day', {
-                    tag: 'session',
-                });
+                expect(lookback).toHaveBeenCalledWith('1Day', session);
                 expect(findEvents).toHaveBeenCalledWith(
                     { tag: 'db' },
                     expect.objectContaining({
@@ -2269,7 +2292,7 @@ describe('getBarsIndicatorsTool', () => {
                 'AAPL',
                 '4Hour',
                 undefined,
-                undefined
+                US_EQUITY_SESSION
             );
             const htfSnapshot = evaluateConfluence(htfBars, {
                 timeframe: '4Hour',
@@ -2807,6 +2830,7 @@ describe('getBarsIndicatorsTool', () => {
             bars: { t: string; c: number; v: number }[];
             pullback: unknown;
             fearGreed: unknown;
+            notes?: string[];
             higherTimeframe: { timeframe: string } | null;
             derived: {
                 calendarChange: unknown;
@@ -2957,6 +2981,45 @@ describe('getBarsIndicatorsTool', () => {
                 expect((await call('1Week')).lastBarInProgress).toBe(false);
             });
 
+            it.each([20, 0])(
+                '한국: 금요일 09:10 KST에 금요일 봉이 이미 있으면 지연 %d분이어도 이번 주·이번 달은 진행 중이다',
+                async delay => {
+                    const { lastBarIsForming } = await vi.importActual<
+                        typeof import('@/entities/bars/lib/quantizeBars')
+                    >('@/entities/bars/lib/quantizeBars');
+                    forming.mockImplementation(lastBarIsForming);
+                    spec.mockReturnValue(KR);
+                    quoteDelay.minutes = delay;
+                    // 마지막 봉은 2025-02-07(금)이다.
+                    getCachedBars.mockResolvedValue({
+                        bars: daily(404),
+                        indicators,
+                    });
+                    at('2025-02-07T00:10:00Z');
+                    const week = await call('1Week');
+                    expect(week.lastBarInProgress).toBe(true);
+                    expect(week.derived.volumeVsAvg20).toBeNull();
+                    expect(week.notes).toContain(
+                        BARS_RESULT_NOTES.partialVolume
+                    );
+                    // 마감 뒤 지연까지 지나면 끝난 주다.
+                    at('2025-02-07T06:50:00Z');
+                    expect((await call('1Week')).lastBarInProgress).toBe(false);
+                }
+            );
+
+            it('한국 월봉: 달의 마지막 거래일 09:10 KST에도 그날 봉이 확정되기 전이면 진행 중이다', async () => {
+                spec.mockReturnValue(KR);
+                quoteDelay.minutes = 20;
+                // 397번째 봉은 2025-01-31(금)이다.
+                getCachedBars.mockResolvedValue({
+                    bars: daily(397),
+                    indicators,
+                });
+                at('2025-01-31T00:10:00Z');
+                expect((await call('1Month')).lastBarInProgress).toBe(true);
+            });
+
             it('크립토(상시 개장)는 주말에도 이번 주 봉이 진행 중이다', async () => {
                 spec.mockReturnValue(CRYPTO);
                 getCachedBars.mockResolvedValue({
@@ -3081,6 +3144,637 @@ describe('getBarsIndicatorsTool', () => {
             expect(chart.sma50).toBe(102.988);
             // And the 252-bar window mattered: the full series' highest high is older than the window.
             expect(chart.high52w).toBeLessThan(500);
+        });
+    });
+
+    describe('계산된 관계 값', () => {
+        afterEach(() => vi.useRealTimers());
+
+        /** 2026-12-30(수) 11:10 ET, 정규장 중. */
+        const OPEN_NOW = '2026-12-30T16:10:00Z';
+        const at = (iso: string) => Date.parse(iso) / 1000;
+        type Shaped = {
+            t: string;
+            d: string | null;
+        };
+        interface RelationResult {
+            lastBarInProgress: boolean;
+            instrument?: unknown;
+            sessions?: Record<string, unknown>[];
+            notes?: string[];
+            bars: Shaped[];
+            barsTrimmed: number;
+            barsReturned: number;
+            derived: {
+                priceVsMa: Record<string, number | null>;
+                maPosition: Record<'above' | 'below' | 'at', string[]>;
+                maAlignment: unknown;
+                volumeVsAvg20: number | null;
+                volumeVsAvg20Completed?: {
+                    ratio: number | null;
+                    barAt: string;
+                } | null;
+            };
+        }
+        type TestBar = ReturnType<typeof bar>;
+        const run = async (
+            bars: TestBar[],
+            timeframe: string,
+            {
+                now = OPEN_NOW,
+                count = 30,
+                symbol = 'AAPL',
+                signals = [],
+                withFlow = false,
+            }: {
+                now?: string;
+                count?: number;
+                symbol?: string;
+                signals?: unknown[];
+                withFlow?: boolean;
+            } = {}
+        ): Promise<RelationResult> => {
+            vi.useFakeTimers({ toFake: ['Date'] });
+            vi.setSystemTime(new Date(now));
+            profile.mockResolvedValue('us-equity');
+            classify.mockReturnValue('uptrend');
+            detect.mockReturnValue(signals);
+            getCachedBars.mockResolvedValue({
+                bars,
+                indicators: {
+                    ...calculateIndicators(bars),
+                    ...(withFlow && {
+                        buySellVolume: bars.map((b, i) => ({
+                            buyVolume:
+                                b.volume * (0.45 + ((i * 13) % 10) / 100),
+                            sellVolume:
+                                b.volume * (0.45 + ((i * 7) % 10) / 100),
+                        })),
+                    }),
+                },
+            });
+            return (await getBarsIndicatorsTool(
+                { symbol, timeframe, bars: count },
+                ctx,
+                rt
+            )) as RelationResult;
+        };
+        const DAY = 86_400;
+        /** `last`에서 끝나는 일봉. 종가는 순서대로 주고 거래량은 100이다. */
+        const dailyBars = (closes: readonly number[], last = '2026-12-30') =>
+            closes.map((close, i) =>
+                bar(at(last) - (closes.length - 1 - i) * DAY, close)
+            );
+
+        it('봉마다 종가 대 시가의 방향을 싣는다', async () => {
+            const opens = [9, 11, 10];
+            const r = await run(
+                dailyBars([10, 10, 10]).map((b, i) => ({
+                    ...b,
+                    open: opens[i] ?? 0,
+                })),
+                '1Day'
+            );
+            expect(r.bars.map(({ d }) => d)).toEqual(['up', 'down', 'flat']);
+        });
+
+        it('maPosition은 priceVsMa의 부호와 같고, 봉이 모자란 평균은 빠진다', async () => {
+            // 90일 오르고 마지막 날 급락: 단기 평균 아래, 60일 평균 위.
+            const closes = Array.from({ length: 90 }, (_, i) =>
+                i === 89 ? 175 : 100 + i
+            );
+            const { derived } = await run(dailyBars(closes), '1Day');
+            expect(derived.maPosition).toEqual({
+                above: ['MA50', 'MA60'],
+                below: ['MA5', 'MA20'],
+                at: [],
+            });
+            for (const [names, sign] of [
+                [derived.maPosition.above, 1],
+                [derived.maPosition.below, -1],
+            ] as const)
+                for (const name of names)
+                    expect(
+                        Math.sign(
+                            derived.priceVsMa[
+                                `${name.toLowerCase()}Pct`
+                            ] as number
+                        )
+                    ).toBe(sign);
+            expect(derived.priceVsMa.ma120Pct).toBeNull();
+        });
+
+        it('가격이 평균과 정확히 같으면 at이다', async () => {
+            const { derived } = await run(
+                dailyBars(Array.from({ length: 60 }, () => 10.1)),
+                '1Day'
+            );
+            expect(derived.maPosition).toEqual({
+                above: [],
+                below: [],
+                at: ['MA5', 'MA20', 'MA50', 'MA60'],
+            });
+            // 세 평균이 같으면 배열도 단계도 없다.
+            expect(derived.maAlignment).toBeNull();
+        });
+
+        it('maAlignment는 세 평균의 순서와 대순환 단계다', async () => {
+            const rising = Array.from({ length: 80 }, (_, i) => 100 + i);
+            expect(
+                (await run(dailyBars(rising), '1Day')).derived.maAlignment
+            ).toEqual({
+                order: ['MA5', 'MA20', 'MA60'],
+                alignment: 'bullish',
+                stage: 1,
+            });
+            expect(
+                (await run(dailyBars(rising.toReversed()), '1Day')).derived
+                    .maAlignment
+            ).toEqual({
+                order: ['MA60', 'MA20', 'MA5'],
+                alignment: 'bearish',
+                stage: 4,
+            });
+            expect(
+                (await run(dailyBars(rising.slice(0, 59)), '1Day')).derived
+                    .maAlignment
+            ).toBeNull();
+        });
+
+        describe('volumeVsAvg20과 volumeVsAvg20Completed', () => {
+            /** 거래량 100인 봉들 뒤에 250, 그리고 막 시작한 봉의 3. */
+            const withVolumes = (bars: TestBar[]) =>
+                bars.map((b, i) => ({
+                    ...b,
+                    volume:
+                        { [bars.length - 2]: 250, [bars.length - 1]: 3 }[i] ??
+                        100,
+                }));
+            const daily = withVolumes(
+                dailyBars(Array.from({ length: 22 }, () => 10))
+            );
+
+            it('일봉: 정규장 중이면 null이고 끝난 봉의 배수와 날짜, notes를 싣는다', async () => {
+                forming.mockReturnValue(true);
+                const { derived, notes } = await run(daily, '1Day');
+                expect(derived.volumeVsAvg20).toBeNull();
+                expect(derived.volumeVsAvg20Completed).toEqual({
+                    ratio: 2.5,
+                    barAt: '2026-12-29',
+                });
+                expect(notes).toContain(BARS_RESULT_NOTES.partialVolume);
+            });
+
+            it('일봉: 마감 뒤에는 마지막 봉의 배수이고 Completed도 notes도 없다', async () => {
+                const { derived, notes } = await run(daily, '1Day', {
+                    now: '2026-12-30T21:00:00Z',
+                });
+                // 3 ÷ ((19 × 100 + 250) / 20)
+                expect(derived.volumeVsAvg20).toBe(roundNumber(3 / 107.5));
+                expect(derived).not.toHaveProperty('volumeVsAvg20Completed');
+                expect(notes ?? []).not.toContain(
+                    BARS_RESULT_NOTES.partialVolume
+                );
+            });
+
+            it('지연 시세는 마감 뒤에도 지연만큼은 부분 값으로 본다', async () => {
+                quoteDelay.minutes = 20;
+                const early = await run(daily, '1Day', {
+                    now: '2026-12-30T21:19:00Z',
+                });
+                expect(early.derived.volumeVsAvg20).toBeNull();
+                expect(early.derived.volumeVsAvg20Completed?.barAt).toBe(
+                    '2026-12-29'
+                );
+                const settled = await run(daily, '1Day', {
+                    now: '2026-12-30T21:20:00Z',
+                });
+                expect(settled.derived.volumeVsAvg20).toBe(
+                    roundNumber(3 / 107.5)
+                );
+            });
+
+            it('15:40 KST: 마감 뒤라도 지연 시세가 다 차기 전이면 진행 표시, notes, 세션이 모두 진행 중이라고 말한다', async () => {
+                quoteDelay.minutes = 20;
+                const { KR_EQUITY_SESSION } = await vi.importActual<
+                    typeof import('@/shared/api/market/sessionSpecFor')
+                >('@/shared/api/market/sessionSpecFor');
+                const { lastBarIsForming } = await vi.importActual<
+                    typeof import('@/entities/bars/lib/quantizeBars')
+                >('@/entities/bars/lib/quantizeBars');
+                spec.mockReturnValue(KR_EQUITY_SESSION);
+                forming.mockImplementation(lastBarIsForming);
+                const start = at('2026-12-30T00:00:00Z');
+                const halfHours = Array.from({ length: 13 }, (_, i) =>
+                    bar(start + i * 1_800, 10)
+                );
+                const flagsAt = async (now: string) => {
+                    const day = await run(daily, '1Day', { now });
+                    const half = await run(halfHours, '30Min', { now });
+                    const isPartial = (r: RelationResult) =>
+                        r.notes?.includes(BARS_RESULT_NOTES.partialVolume) ??
+                        false;
+                    return [
+                        day.lastBarInProgress,
+                        isPartial(day),
+                        half.lastBarInProgress,
+                        isPartial(half),
+                        half.sessions?.at(-1)?.inProgress,
+                    ];
+                };
+                expect(await flagsAt('2026-12-30T06:40:00Z')).toEqual([
+                    true,
+                    true,
+                    true,
+                    true,
+                    true,
+                ]);
+                expect(await flagsAt('2026-12-30T06:50:00Z')).toEqual([
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                ]);
+                // 09:10 KST: 데이터는 아직 개장 전이어도 오늘 봉은 끝난 봉이 아니다.
+                const early = await run(daily, '1Day', {
+                    now: '2026-12-30T00:10:00Z',
+                });
+                expect(early.lastBarInProgress).toBe(true);
+                expect(early.derived.volumeVsAvg20).toBeNull();
+            });
+
+            it('분봉: 차는 중인 봉을 건너뛰고 barAt은 그 봉의 시각이다', async () => {
+                forming.mockReturnValue(true);
+                const start = at('2026-12-30T14:30:00Z');
+                const intraday = withVolumes(
+                    Array.from({ length: 22 }, (_, i) =>
+                        bar(start + i * 300, 10)
+                    )
+                );
+                const { derived } = await run(intraday, '5Min', {
+                    now: '2026-12-30T16:17:00Z',
+                });
+                expect(derived.volumeVsAvg20).toBeNull();
+                expect(derived.volumeVsAvg20Completed).toEqual({
+                    ratio: 2.5,
+                    barAt: '2026-12-30T16:10:00.000Z',
+                });
+            });
+
+            it('끝난 봉이 모자라면 ratio만 null이고, 끝난 봉이 없으면 통째로 null이다', async () => {
+                forming.mockReturnValue(true);
+                const few = await run(daily.slice(-3), '1Day');
+                expect(few.derived.volumeVsAvg20Completed).toEqual({
+                    ratio: null,
+                    barAt: '2026-12-29',
+                });
+                const none = await run(daily.slice(-1), '1Day');
+                expect(none.derived.volumeVsAvg20Completed).toBeNull();
+                expect(none.notes).toContain(BARS_RESULT_NOTES.partialVolume);
+            });
+
+            it('주봉: 이번 주가 진행 중이면 지난주의 배수를 싣는다', async () => {
+                forming.mockReturnValue(true);
+                // 24주치 매일 거래량 100, 지난주만 하루 200. 2026-12-28이 이번 주 월요일이다.
+                const days = dailyBars(
+                    Array.from({ length: 24 * 7 + 3 }, () => 10)
+                ).map(b => ({
+                    ...b,
+                    volume:
+                        b.time >= at('2026-12-21') && b.time < at('2026-12-28')
+                            ? 200
+                            : 100,
+                }));
+                const running = await run(days, '1Week');
+                expect(running.derived.volumeVsAvg20).toBeNull();
+                expect(running.derived.volumeVsAvg20Completed).toEqual({
+                    ratio: 2,
+                    barAt: '2026-12-21',
+                });
+                forming.mockReturnValue(false);
+                const over = await run(days, '1Week', {
+                    now: '2027-01-05T12:00:00Z',
+                });
+                expect(over.derived.volumeVsAvg20).not.toBeNull();
+                expect(over.derived).not.toHaveProperty(
+                    'volumeVsAvg20Completed'
+                );
+            });
+        });
+
+        describe('sessions', () => {
+            /** 정규장 1시간봉 7개(09:30 ET부터, 마지막은 30분). 겨울 시간이라 14:30Z에 연다. */
+            const hourlyDay = (date: string, base: number, count = 7) =>
+                Array.from({ length: count }, (_, i) => ({
+                    time: at(`${date}T14:30:00Z`) + i * 3_600,
+                    open: base + i,
+                    high: base + i + 2,
+                    low: base + i - 1,
+                    close: base + i + 1,
+                    volume: 1_000 + i,
+                }));
+            const bars = [
+                ...hourlyDay('2026-12-24', 90, 4),
+                ...hourlyDay('2026-12-28', 100),
+                ...hourlyDay('2026-12-29', 200),
+                ...hourlyDay('2026-12-30', 300, 2),
+            ];
+
+            it('최근 세 세션을 오래된 것부터, 요청한 봉 수와 무관하게 합한다', async () => {
+                forming.mockReturnValue(true);
+                const r = await run(bars, '1Hour', { count: 10 });
+                expect(r.barsReturned).toBe(10);
+                expect(r.sessions).toEqual([
+                    {
+                        date: '2026-12-28',
+                        open: 100,
+                        high: 108,
+                        low: 99,
+                        close: 107,
+                        volume: 7_021,
+                        firstBarAt: '2026-12-28T14:30:00.000Z',
+                        lastBarAt: '2026-12-28T20:30:00.000Z',
+                        inProgress: false,
+                    },
+                    {
+                        date: '2026-12-29',
+                        open: 200,
+                        high: 208,
+                        low: 199,
+                        close: 207,
+                        volume: 7_021,
+                        firstBarAt: '2026-12-29T14:30:00.000Z',
+                        lastBarAt: '2026-12-29T20:30:00.000Z',
+                        inProgress: false,
+                    },
+                    {
+                        date: '2026-12-30',
+                        open: 300,
+                        high: 303,
+                        low: 299,
+                        close: 302,
+                        volume: 2_001,
+                        firstBarAt: '2026-12-30T14:30:00.000Z',
+                        lastBarAt: '2026-12-30T15:30:00.000Z',
+                        inProgress: true,
+                    },
+                ]);
+            });
+
+            it('지연 시세의 오늘 세션은 마감 뒤에도 지연만큼 진행 중이다', async () => {
+                quoteDelay.minutes = 20;
+                const lastInProgress = async (now: string) =>
+                    (await run(bars, '1Hour', { now })).sessions?.at(-1)
+                        ?.inProgress;
+                expect(await lastInProgress('2026-12-30T21:19:00Z')).toBe(true);
+                expect(await lastInProgress('2026-12-30T21:20:00Z')).toBe(
+                    false
+                );
+            });
+
+            it('24시간 시장은 UTC 날짜로 나누고, 거래량의 부동소수 잡음을 지운다', async () => {
+                spec.mockReturnValue(CRYPTO_SESSION);
+                const r = await run(
+                    [
+                        { ...bar(at('2026-12-29T23:00:00Z'), 10), volume: 0.1 },
+                        { ...bar(at('2026-12-30T00:00:00Z'), 11), volume: 0.1 },
+                        { ...bar(at('2026-12-30T01:00:00Z'), 12), volume: 0.2 },
+                    ],
+                    '1Hour'
+                );
+                expect(
+                    r.sessions?.map(({ date, volume }) => [date, volume])
+                ).toEqual([
+                    ['2026-12-29', 0.1],
+                    ['2026-12-30', 0.3],
+                ]);
+            });
+
+            it('불러온 봉 전부가 0이면(지수 피드) null이고, 한 세션만 0이면(거래정지) 그 세션은 0이다', async () => {
+                const volumes = async (volumeOf: (b: TestBar) => number) =>
+                    (
+                        await run(
+                            bars.map(b => ({ ...b, volume: volumeOf(b) })),
+                            '1Hour'
+                        )
+                    ).sessions?.map(({ volume }) => volume);
+                expect(await volumes(() => 0)).toEqual([null, null, null]);
+                const halted = at('2026-12-29');
+                expect(
+                    await volumes(b =>
+                        b.time >= halted && b.time < halted + DAY ? 0 : 5
+                    )
+                ).toEqual([35, 0, 10]);
+                // 보여 주는 세 세션 밖에만 거래량이 있어도 거래량이 있는 종목이다.
+                expect(
+                    await volumes(b => (b.time < at('2026-12-28') ? 5 : 0))
+                ).toEqual([0, 0, 0]);
+            });
+
+            it.each(['5Min', '15Min', '30Min', '1Hour'])(
+                '%s에는 싣는다',
+                async timeframe => {
+                    expect((await run(bars, timeframe)).sessions).toHaveLength(
+                        3
+                    );
+                }
+            );
+
+            it.each(['4Hour', '1Day', '1Week', '1Month'])(
+                '%s에는 키가 없다',
+                async timeframe => {
+                    expect(await run(bars, timeframe)).not.toHaveProperty(
+                        'sessions'
+                    );
+                }
+            );
+        });
+
+        describe('instrument', () => {
+            const bars = dailyBars([10, 11]);
+            const load = async (asset: Record<string, unknown> | null) => {
+                assetInfo.mockResolvedValue(asset);
+                return run(bars, '1Day', { symbol: asset?.symbol as string });
+            };
+
+            it.each([
+                ['SPY', 'SPDR S&P 500 ETF', { kind: 'etf' }, 'etf'],
+                [
+                    'SOXL',
+                    'Direxion Daily Semiconductor Bull 3X Shares',
+                    { kind: 'leveraged_etf', leverage: 3 },
+                    'leveraged_etf',
+                ],
+                [
+                    'SPDN',
+                    'Direxion Daily S&P 500 Bear 1X Shares',
+                    { kind: 'inverse_etf', leverage: -1 },
+                    'inverse_etf',
+                ],
+                [
+                    'FNGO',
+                    'MicroSectors FANG+ Index 2X Leveraged ETNs',
+                    { kind: 'etn', leverage: 2 },
+                    'leveraged_etf',
+                ],
+            ] as const)(
+                '펀드는 종류와 배수, notes 한 줄을 싣는다: %s',
+                async (symbol, name, expected, notice) => {
+                    const r = await load({ symbol, name });
+                    expect(r.instrument).toEqual(expected);
+                    expect(r.notes?.at(-1)).toBe(BARS_FUND_NOTES[notice]);
+                }
+            );
+
+            it.each([
+                [{ symbol: 'AAPL', name: 'Apple Inc.' }, 'stock'],
+                [
+                    {
+                        symbol: 'BTCUSD',
+                        name: 'Bitcoin',
+                        marketProfile: 'crypto',
+                    },
+                    'crypto',
+                ],
+            ])(
+                '주식과 코인은 종류만 싣고 펀드 notes가 없다: %j',
+                async (asset, kind) => {
+                    const r = await load(asset);
+                    expect(r.instrument).toEqual({ kind });
+                    for (const note of Object.values(BARS_FUND_NOTES))
+                        expect(r.notes ?? []).not.toContain(note);
+                }
+            );
+
+            it.each([
+                { symbol: 'VIX', name: 'VIX', fmpSymbol: '^VIX' },
+                { symbol: '^GSPC', name: 'S&P 500' },
+            ])('지수는 주식이 아니므로 싣지 않는다: %j', async asset => {
+                const r = await load(asset);
+                expect(r.barsReturned).toBe(2);
+                expect(r).not.toHaveProperty('instrument');
+            });
+
+            it('자산 정보는 한 번만 읽고, 모르는 종목이면 키가 없다', async () => {
+                expect(await load(null)).not.toHaveProperty('instrument');
+                expect(assetInfo).toHaveBeenCalledTimes(1);
+            });
+
+            it('국내 상장은 캐시된 상장 유형으로 정하고, 없으면 싣지 않는다', async () => {
+                const kodex = { symbol: '069500.KS', name: 'KODEX 200' };
+                tickTable.mockResolvedValue('etp');
+                expect((await load(kodex)).instrument).toEqual({ kind: 'etf' });
+                expect(tickTable).toHaveBeenLastCalledWith('069500.KS');
+                tickTable.mockResolvedValue(undefined);
+                expect(await load(kodex)).not.toHaveProperty('instrument');
+            });
+        });
+
+        /** 급한 움직임이 있는 날의 신호 수. */
+        const SIGNALS = [
+            ['golden_cross', 'bullish', 'confirmed'],
+            ['macd_bullish_cross', 'bullish', 'confirmed'],
+            ['bollinger_upper_breakout', 'bullish', 'confirmed'],
+            ['rsi_bearish_divergence', 'bearish', 'expected'],
+            ['bollinger_squeeze_bearish', 'bearish', 'expected'],
+        ].map(([type, direction, phase]) => ({
+            type,
+            direction,
+            phase,
+            detectedAt: 0,
+        }));
+
+        it.each([
+            ['1Day', DAY, 7_400],
+            ['1Hour', 3_600, 8_100],
+            ['5Min', 300, 8_100],
+        ])(
+            '크기: 장중의 레버리지 펀드 %s 기본 요청도 30봉이 다 실린다',
+            async (timeframe, step, maxChars) => {
+                forming.mockReturnValue(true);
+                assetInfo.mockResolvedValue({
+                    symbol: 'SOXL',
+                    name: 'Direxion Daily Semiconductor Bull 3X Shares',
+                });
+                const start = at(OPEN_NOW) - 499 * step;
+                const realistic = Array.from({ length: 500 }, (_, i) => {
+                    const close =
+                        Math.round(
+                            (420 + Math.sin(i / 25) * 35 + i * 0.09) * 100
+                        ) / 100;
+                    return {
+                        time: start + i * step,
+                        open: Math.round((close - 1.37) * 100) / 100,
+                        high: Math.round((close + 3.21) * 100) / 100,
+                        low: Math.round((close - 4.08) * 100) / 100,
+                        close,
+                        volume: 31_000_000 + ((i * 7_919) % 2_345_678),
+                    };
+                });
+                const r = await run(realistic, timeframe, {
+                    symbol: 'SOXL',
+                    signals: SIGNALS,
+                });
+                expect(r.barsReturned).toBe(30);
+                expect(r.barsTrimmed).toBe(0);
+                const size = JSON.stringify(r).length;
+                expect(size).toBeLessThan(maxChars);
+                expect(maxChars).toBeLessThan(
+                    BARS_RESULT_MAX_CHARS - BARS_ANNOTATE_HEADROOM_CHARS
+                );
+            }
+        );
+
+        it('크기: 급락 판독과 뉴스 단서, 공포·탐욕까지 실린 장중 1Day 최악도 30봉이 다 실린다', async () => {
+            forming.mockReturnValue(true);
+            assetInfo.mockResolvedValue({
+                symbol: 'SOXL',
+                name: 'Direxion Daily Semiconductor Bull 3X Shares',
+            });
+            const today = at('2026-12-30');
+            // 긴 상승 추세 끝의 사흘 급락. 200일 평균보다는 위다.
+            const washout = Array.from({ length: 1_250 }, (_, i) => {
+                const drop = Math.max(0, i - 1_246) * 11.37;
+                const close =
+                    Math.round(
+                        (120 + i * 0.27 + Math.sin(i / 25 + 2) * 35 - drop) *
+                            100
+                    ) / 100;
+                return {
+                    time: today - (1_249 - i) * DAY,
+                    open: Math.round((close + 1.37) * 100) / 100,
+                    high: Math.round((close + 3.21) * 100) / 100,
+                    low: Math.round((close - 1.08) * 100) / 100,
+                    close,
+                    volume: 31_000_000 + ((i * 7_919) % 2_345_678),
+                };
+            });
+            findEvents.mockResolvedValue([
+                {
+                    publishedAt: new Date((today - DAY + 72_000) * 1_000),
+                    category: 'guidance',
+                    sentiment: 'bearish',
+                    impact: 'high',
+                },
+            ]);
+            const r = (await run(washout, '1Day', {
+                symbol: 'SOXL',
+                signals: SIGNALS,
+                withFlow: true,
+            })) as RelationResult & {
+                pullback: { reading: string; caveat: string | null } | null;
+                fearGreed: unknown;
+            };
+            expect(r.pullback?.reading).toBe('washoutInUptrend');
+            expect(r.pullback?.caveat).toEqual(expect.any(String));
+            expect(r.fearGreed).not.toBeNull();
+            expect(r.barsReturned).toBe(30);
+            expect(r.barsTrimmed).toBe(0);
+            expect(JSON.stringify(r).length).toBeLessThan(8_700);
+            expect(8_700).toBeLessThan(
+                BARS_RESULT_MAX_CHARS - BARS_ANNOTATE_HEADROOM_CHARS
+            );
         });
     });
 });

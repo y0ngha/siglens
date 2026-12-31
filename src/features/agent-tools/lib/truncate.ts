@@ -22,17 +22,14 @@ export const NEWS_ANNOTATE_HEADROOM_CHARS = 100;
  * `truncateToolResult(..., TOOL_RESULT_MAX_CHARS)` re-cuts the already-fit
  * result down to 4,000 and collapses it into a front-cut preview blob.
  *
- * Basis for 7,000: the default 30-bar 1Day request in the live regular-session
- * shape (`lastBarInProgress` + `lastCompletedClose`) measures ~6,155 chars with
- * a typical oscillator tally and ~6,330 with the longest one ("… not
- * available: CCI" tail, four "just below its overbought line" suffixes). The
- * tool fits against this cap minus `BARS_ANNOTATE_HEADROOM_CHARS`, i.e. 6,900,
- * so the worst case keeps ~570 chars — room for ~16 MA crosses (~35 chars each)
- * before `fitBarsToBudget` starts trimming bars. Re-measure by serializing the
- * "기본 요청(30봉, 1Day)" result in `getBarsIndicators.test.ts` whenever a
- * top-level or `derived` field is added; see `DEFAULT_BARS` for the fixture.
+ * Basis for 9,000 (2027-01-01): the default 30-bar request must not lose bars. The "크기" tests in
+ * `getBarsIndicators.test.ts` run production-sized series in session for a leveraged fund with five signals, and pin
+ * the result under 7,400 chars on 1Day, 8,100 on intraday timeframes (`sessions`, longer timestamps) and 8,700 on a
+ * 1Day result that also carries the sell-off reading with its news caveat and the fear & greed block. The tool fits
+ * against this cap minus `BARS_ANNOTATE_HEADROOM_CHARS`. Re-measure there whenever a top-level or `derived` field is
+ * added.
  */
-export const BARS_RESULT_MAX_CHARS = 7_000;
+export const BARS_RESULT_MAX_CHARS = 9_000;
 
 /**
  * Chars the executor reserves under a `get_bars_indicators` cap for what `annotate` prepends after the tool has fit
@@ -84,8 +81,9 @@ export const AGGREGATE_RESULT_MAX_CHARS = 6_000;
  * `getFundamentals.test.ts` "notes") the two notes a US filer carries most often (`earningsSessionUnknown`,
  * `secFieldMissing`: every five-quarter window holds a fiscal Q4 row without EPS) measure 5,092, and all six US notes
  * at once 5,600. The largest result the tool can make (every block present, a latest ex-date with no trailing figures,
- * no P/E, no memberships, both common notes and `balanceSheetUnknown`) measures 5,833 (2026-12-16; the size bounds in
- * `getFundamentals.test.ts` re-measure it). 7,000 keeps ~1,150 above that.
+ * no P/E, no memberships, both common notes and `balanceSheetUnknown`) measured 5,833 (2026-12-16) and
+ * stays under 5,990 with `netCash` and `earningsWhen` (2027-01-01; pinned in `getFundamentals.test.ts`). 7,000 keeps
+ * ~1,000 above that.
  */
 export const FUNDAMENTALS_RESULT_MAX_CHARS = 7_000;
 

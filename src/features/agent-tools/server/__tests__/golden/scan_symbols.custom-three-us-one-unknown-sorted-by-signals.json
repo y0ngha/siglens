@@ -18,6 +18,13 @@
             "timeframe": "1Day",
             "header": "Ranked by net signals (bullish minus bearish count), highest first. 3 of 4 symbols read on 1Day bars. A list of symbols as measured, not a recommendation.",
             "columns": "symbol name | trend | RSI(14) | sig +bullish/-bearish signal count | vol = last bar volume vs the prior 20-bar average (the last completed bar while the latest bar is still forming) | chg = change vs the previous bar",
+            "ranking": {
+                "byNetSignals": {
+                    "highest": ["GLDNX", "VLMR", "QRTZ"],
+                    "lowest": ["QRTZ", "VLMR", "GLDNX"]
+                },
+                "unranked": []
+            },
             "lines": [
                 "GLDNX 골든로드 시스템즈 | sideways | RSI 52.1 | sig +4/-1 | vol 1.48x | chg -0.78%",
                 "VLMR 벨모라 테라퓨틱스 | sideways | RSI 47.5 | sig +0/-2 | vol 1.54x | chg +0.09%",
@@ -36,6 +43,13 @@
             "timeframe": "1Day",
             "header": "Ranked by net signals (bullish minus bearish count), highest first. 3 of 4 symbols read on 1Day bars. A list of symbols as measured, not a recommendation.",
             "columns": "symbol name | trend | RSI(14) | sig +bullish/-bearish signal count | vol = last bar volume vs the prior 20-bar average (the last completed bar while the latest bar is still forming) | chg = change vs the previous bar",
+            "ranking": {
+                "byNetSignals": {
+                    "highest": ["GLDNX", "VLMR", "QRTZ"],
+                    "lowest": ["QRTZ", "VLMR", "GLDNX"]
+                },
+                "unranked": []
+            },
             "lines": [
                 "GLDNX 골든로드 시스템즈 | sideways | RSI 52.1 | sig +4/-1 | vol 1.48x | chg -0.78%",
                 "VLMR 벨모라 테라퓨틱스 | sideways | RSI 47.5 | sig +0/-2 | vol 1.54x | chg +0.09%",

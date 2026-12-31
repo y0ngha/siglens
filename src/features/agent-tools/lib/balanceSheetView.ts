@@ -60,3 +60,46 @@ export function latestBalanceSheet(
     ];
     return amounts.every(amount => amount === null) ? null : view;
 }
+
+/** 순현금·순부채 한쪽과 그 크기. `amount`는 부호 없는 금액이고, 0이면 어느 쪽도 아니라 `position`이 `null`이다. */
+interface NetPosition {
+    amount: number;
+    position: 'net cash' | 'net debt' | null;
+}
+
+/**
+ * `get_fundamentals`의 `netCash`: `balanceSheet.netDebt`의 부호를 말로 옮긴 것. 통화와 기준일을 함께 싣는다: 보고 통화는 상장 통화와
+ * 다를 수 있어(TSM은 TWD) 금액만으로는 달러로 읽힌다.
+ *
+ * 미국 종목의 `netDebt`는 공급자가 단기 투자를 빼고 센다. 단기 투자를 넣으면 쪽이 바뀌는 회사(현금 대부분을 단기 채권으로 갖는
+ * 대형 기술주)에는 같은 결과의 `cashAndShortTermInvestments`로 센 값을 `withShortTermInvestments`에 함께 싣는다. 한쪽만
+ * 실으면 결과 안의 두 숫자와 어긋나는 말이 된다.
+ */
+export interface NetCashView extends NetPosition {
+    currency: string;
+    periodEnd: string;
+    withShortTermInvestments?: NetPosition;
+}
+
+function netPosition(netDebt: number): NetPosition {
+    if (netDebt === 0) return { amount: 0, position: null };
+    return {
+        amount: Math.abs(netDebt),
+        position: netDebt < 0 ? 'net cash' : 'net debt',
+    };
+}
+
+/** 잔고가 없거나 `netDebt`를 모르면 `null`이다. 다른 칸으로 대신 계산하지 않는다. */
+export function netCashView(
+    balanceSheet: BalanceSheetView | null
+): NetCashView | null {
+    if (balanceSheet === null || balanceSheet.netDebt === null) return null;
+    const { netDebt, cashAndShortTermInvestments, totalDebt } = balanceSheet;
+    const { currency, periodEnd } = balanceSheet;
+    const own = { ...netPosition(netDebt), currency, periodEnd };
+    if (cashAndShortTermInvestments === null || totalDebt === null) return own;
+    const wider = netPosition(totalDebt - cashAndShortTermInvestments);
+    return wider.position === own.position
+        ? own
+        : { ...own, withShortTermInvestments: wider };
+}

@@ -1,10 +1,10 @@
 import 'server-only';
 import { fetchBarsWithIndicators, type Timeframe } from '@y0ngha/siglens-core';
-import { lastBarIsForming } from '@/entities/bars/lib/quantizeBars';
 import { staleKrListingDate } from '@/entities/ticker/lib/freshness';
 import { marketProfileForAssetInfo } from '@/entities/ticker/lib/resolveMarketProfile';
 import { resolveAssetInfoOrNull } from '@/entities/ticker/server/resolveAssetInfo';
 import { DrizzleWatchlistRepository } from '@/entities/watchlist/api';
+import { barClockAt } from '@/features/agent-tools/lib/barRelations';
 import {
     computeScanMetrics,
     formatScanLine,
@@ -13,6 +13,7 @@ import {
     SCAN_DEFAULT_SORT,
     SCAN_SORT_BASIS,
     SCAN_SORT_KEYS,
+    scanRanking,
     type ScanRow,
     type ScanSortKey,
 } from '@/features/agent-tools/lib/scanRows';
@@ -29,6 +30,7 @@ import type { ToolExecutor } from '@/features/agent-tools/model';
 import { TIMEFRAME_ENUM } from '@/features/agent-tools/spec/toolSchema';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
+import { getDescriptor } from '@/shared/config/marketProfile/registry';
 import { MS_PER_SECOND } from '@/shared/config/time';
 import { getDatabaseClient } from '@/shared/db/client';
 import { isGuestSubject } from '@/shared/lib/guestSubject';
@@ -113,7 +115,11 @@ async function readSymbol(
                     bars,
                     indicators,
                     timeframe,
-                    lastBarIsForming(bars, session, now)
+                    barClockAt(
+                        session,
+                        now,
+                        getDescriptor(profile).quoteDelayMinutes
+                    )
                 ),
             },
         };
@@ -287,6 +293,7 @@ export const scanSymbolsTool: ToolExecutor = async (args, ctx) => {
     const rows = outcomes.flatMap(o => (o.ok ? [o.row] : []));
     const failed = outcomes.flatMap(o => (o.ok ? [] : [o]));
 
+    const ranking = scanRanking(rows, sort);
     return {
         asOf: new Date().toISOString(),
         source: SOURCE,
@@ -294,6 +301,7 @@ export const scanSymbolsTool: ToolExecutor = async (args, ctx) => {
         timeframe,
         header: `Ranked by ${SCAN_SORT_BASIS[sort]}. ${rows.length} of ${symbols.length} symbols read on ${timeframe} bars. A list of symbols as measured, not a recommendation.`,
         columns: SCAN_COLUMNS_NOTE,
+        ...(ranking !== null && { ranking }),
         lines: rankScanRows(rows, sort).map(formatScanLine),
         ...(failed.length > 0 ? errorsView(failed) : {}),
         ...(resolved.target.notes.length > 0

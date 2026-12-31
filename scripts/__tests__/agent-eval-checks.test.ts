@@ -4,6 +4,8 @@
  * builds from the SSE frames and the stored rows.
  */
 import { buildAgentTurnContext } from '@y0ngha/siglens-core';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { CASES } from '../agent-eval/cases.mjs';
 import {
@@ -4086,7 +4088,7 @@ describe('netCashStated', () => {
             })
         );
     const cash = { amount: 100, position: 'net cash' };
-    const debt = { amount: -100, position: 'net debt' };
+    const debt = { amount: 100, position: 'net debt' };
 
     it('저장된 쪽과 같으면 통과', () => {
         expectPass(run('순현금이에요.', cash));
@@ -4100,6 +4102,22 @@ describe('netCashStated', () => {
     ])('부정은 반대쪽을 말한 것으로 읽는다: %s', answer => {
         expectPass(run(answer, cash));
         expect(run(answer, debt).fails).toHaveLength(1);
+    });
+
+    it('단기 투자를 넣어야 맞는 쪽만 말하면 실패가 아니라 review와 평가 불가다', () => {
+        const split = {
+            ...debt,
+            withShortTermInvestments: { amount: 900, position: 'net cash' },
+        };
+        const partial = run('순현금이에요.', split);
+        expectNotEvaluable(partial);
+        expect(partial.reviews).toHaveLength(1);
+        expectPass(run('순부채예요.', split));
+        const zero = {
+            ...debt,
+            withShortTermInvestments: { amount: 0, position: null },
+        };
+        expect(run('순현금이에요.', zero).fails).toHaveLength(1);
     });
 
     it('순현금을 부정하면 순부채를 말한 것이다', () => {
@@ -4901,5 +4919,58 @@ describe('케이스 목록의 모양', () => {
         ].forEach(chip => expect(blocked(chip)).toBe(true));
         expect(blocked('가격 알림 설정해줘')).toBe(true);
         expect(blocked('저항선도 알려줘')).toBe(false);
+    });
+});
+
+/**
+ * 관계 검사 셋이 읽는 필드 이름을 실제 도구 결과에 묶는다. 실행기 고정 스냅샷의 결과를 그대로 저장된 행으로 넣는다: 도구의 필드
+ * 이름이 바뀌면 검사는 "평가 불가"로 조용히 비켜 가므로, 여기서 판정이 나오는지로 확인한다.
+ */
+describe('관계 검사와 실제 도구 결과', () => {
+    const golden = (name: string) => {
+        const file = JSON.parse(
+            readFileSync(
+                resolve(
+                    __dirname,
+                    `../../src/features/agent-tools/server/__tests__/golden/${name}.json`
+                ),
+                'utf8'
+            )
+        ) as { tool: string; agent: { result: Record<string, unknown> } };
+        return { toolName: file.tool, result: file.agent.result };
+    };
+    const bars = golden('get_bars_indicators.us-open-1day-forming-default-30');
+    const cash = golden('get_fundamentals.us-every-section-full-size');
+    const judge = (
+        check: 'maPositionStated' | 'candleColorStated' | 'netCashStated',
+        { toolName, result }: ReturnType<typeof golden>,
+        answer: string
+    ) =>
+        CHECKS[check](
+            {},
+            transcript({ answer, toolRows: [row(toolName, result)] })
+        );
+
+    it('maPosition: 스냅샷은 MA20 위, MA5 아래다', () => {
+        expectPass(
+            judge('maPositionStated', bars, 'MA20 위에 있고 MA5 아래에 있어요.')
+        );
+        expect(
+            judge('maPositionStated', bars, 'MA5 위에 있어요.').fails
+        ).toHaveLength(1);
+    });
+
+    it('d: 진행 중인 마지막 봉이 아니라 마지막으로 끝난 봉(음봉)과 견준다', () => {
+        expectPass(judge('candleColorStated', bars, '음봉이에요.'));
+        expect(
+            judge('candleColorStated', bars, '양봉이에요.').fails
+        ).toHaveLength(1);
+    });
+
+    it('netCash: 스냅샷은 순부채다', () => {
+        expectPass(judge('netCashStated', cash, '순부채예요.'));
+        expect(
+            judge('netCashStated', cash, '순현금이에요.').fails
+        ).toHaveLength(1);
     });
 });

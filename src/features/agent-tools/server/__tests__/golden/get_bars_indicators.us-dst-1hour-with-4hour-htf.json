@@ -16,6 +16,9 @@
             "source": "SIGLENS bars + indicators",
             "symbol": "GLDNX",
             "resolvedName": "Goldenrod Systems Inc.",
+            "instrument": {
+                "kind": "stock"
+            },
             "timeframe": "1Hour",
             "currency": "USD",
             "trend": "uptrend",
@@ -102,7 +105,11 @@
                         "fromLowClosePct": 10.8008
                     }
                 },
-                "volumeVsAvg20": 0.985933,
+                "volumeVsAvg20": null,
+                "volumeVsAvg20Completed": {
+                    "ratio": 0.906798,
+                    "barAt": "2026-07-14T19:30:00.000Z"
+                },
                 "atrPct": 1.20785,
                 "priceVsMa": {
                     "ma50Pct": 3.84967,
@@ -116,7 +123,17 @@
                     "ema21Pct": 1.69633,
                     "ema60Pct": 4.22478
                 },
+                "maPosition": {
+                    "above": ["MA5", "MA20", "MA50", "MA60", "MA120", "MA200"],
+                    "below": [],
+                    "at": []
+                },
                 "maStack": "mixed",
+                "maAlignment": {
+                    "order": ["MA5", "MA20", "MA60"],
+                    "alignment": "bullish",
+                    "stage": 1
+                },
                 "maCross50_200": null,
                 "closeStreak": null
             },
@@ -195,8 +212,44 @@
                 }
             ],
             "fearGreed": null,
+            "sessions": [
+                {
+                    "date": "2026-07-13",
+                    "open": 216.11,
+                    "high": 216.89,
+                    "low": 214.22,
+                    "close": 215.25,
+                    "volume": 71678740,
+                    "firstBarAt": "2026-07-13T13:30:00.000Z",
+                    "lastBarAt": "2026-07-13T19:30:00.000Z",
+                    "inProgress": false
+                },
+                {
+                    "date": "2026-07-14",
+                    "open": 216.41,
+                    "high": 220,
+                    "low": 214.09,
+                    "close": 219.82,
+                    "volume": 60091794,
+                    "firstBarAt": "2026-07-14T13:30:00.000Z",
+                    "lastBarAt": "2026-07-14T19:30:00.000Z",
+                    "inProgress": false
+                },
+                {
+                    "date": "2026-07-15",
+                    "open": 218.55,
+                    "high": 219.31,
+                    "low": 218.11,
+                    "close": 218.61,
+                    "volume": 9291022,
+                    "firstBarAt": "2026-07-15T13:30:00.000Z",
+                    "lastBarAt": "2026-07-15T13:30:00.000Z",
+                    "inProgress": true
+                }
+            ],
             "notes": [
-                "This result is on timeframe 1Hour: calendarChange, closeStreak, maCross50_200, pullback, fearGreed and lastCompletedClose are not computed for it (null or absent). When the question needs one of them, call get_bars_indicators with timeframe 1Day and say the figure is on daily bars; if you cannot, say it is not available on this timeframe. Never fill one from these bars, from your own count or from memory. When the question does not need them, do not mention them."
+                "This result is on timeframe 1Hour: calendarChange, closeStreak, maCross50_200, pullback, fearGreed and lastCompletedClose are not computed for it (null or absent). When the question needs one of them, call get_bars_indicators with timeframe 1Day and say the figure is on daily bars; if you cannot, say it is not available on this timeframe. Never fill one from these bars, from your own count or from memory. When the question does not need them, do not mention them.",
+                "The last bar in this result is still filling, so its volume is partial: never read it as low or as failing to confirm a move. Use derived.volumeVsAvg20Completed; a null there means it cannot be computed."
             ],
             "barsReturned": 24,
             "barsTrimmed": 0,
@@ -207,7 +260,8 @@
                     "h": 208.41,
                     "l": 207.26,
                     "c": 208.22,
-                    "v": 7596706
+                    "v": 7596706,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-09T19:30:00.000Z",
@@ -215,7 +269,8 @@
                     "h": 208.09,
                     "l": 206.92,
                     "c": 207.59,
-                    "v": 7596706
+                    "v": 7596706,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-10T13:30:00.000Z",
@@ -223,7 +278,8 @@
                     "h": 211.1,
                     "l": 208.17,
                     "c": 208.62,
-                    "v": 9450197
+                    "v": 9450197,
+                    "d": "down"
                 },
                 {
                     "t": "2026-07-10T14:30:00.000Z",
@@ -231,7 +287,8 @@
                     "h": 211.08,
                     "l": 207.94,
                     "c": 208.95,
-                    "v": 9450197
+                    "v": 9450197,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-10T15:30:00.000Z",
@@ -239,7 +296,8 @@
                     "h": 212.2,
                     "l": 209.14,
                     "c": 211.19,
-                    "v": 9450197
+                    "v": 9450197,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-10T16:30:00.000Z",
@@ -247,7 +305,8 @@
                     "h": 211.75,
                     "l": 208.53,
                     "c": 209.35,
-                    "v": 9450197
+                    "v": 9450197,
+                    "d": "down"
                 },
                 {
                     "t": "2026-07-10T17:30:00.000Z",
@@ -255,7 +314,8 @@
                     "h": 212.38,
                     "l": 209.09,
                     "c": 211.54,
-                    "v": 9450197
+                    "v": 9450197,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-10T18:30:00.000Z",
@@ -263,7 +323,8 @@
                     "h": 213.05,
                     "l": 210.23,
                     "c": 212.88,
-                    "v": 9450197
+                    "v": 9450197,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-10T19:30:00.000Z",
@@ -271,7 +332,8 @@
                     "h": 212.36,
                     "l": 209.12,
                     "c": 211.5,
-                    "v": 9450197
+                    "v": 9450197,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-13T13:30:00.000Z",
@@ -279,7 +341,8 @@
                     "h": 216.89,
                     "l": 215.17,
                     "c": 216.64,
-                    "v": 10239820
+                    "v": 10239820,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-13T14:30:00.000Z",
@@ -287,7 +350,8 @@
                     "h": 216.24,
                     "l": 214.66,
                     "c": 215.34,
-                    "v": 10239820
+                    "v": 10239820,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-13T15:30:00.000Z",
@@ -295,7 +359,8 @@
                     "h": 216.12,
                     "l": 214.47,
                     "c": 215.1,
-                    "v": 10239820
+                    "v": 10239820,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-13T16:30:00.000Z",
@@ -303,7 +368,8 @@
                     "h": 216.1,
                     "l": 214.62,
                     "c": 215.06,
-                    "v": 10239820
+                    "v": 10239820,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-13T17:30:00.000Z",
@@ -311,7 +377,8 @@
                     "h": 216.74,
                     "l": 215.01,
                     "c": 215.81,
-                    "v": 10239820
+                    "v": 10239820,
+                    "d": "down"
                 },
                 {
                     "t": "2026-07-13T18:30:00.000Z",
@@ -319,7 +386,8 @@
                     "h": 215.71,
                     "l": 214.22,
                     "c": 214.29,
-                    "v": 10239820
+                    "v": 10239820,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-13T19:30:00.000Z",
@@ -327,7 +395,8 @@
                     "h": 216.38,
                     "l": 214.74,
                     "c": 215.25,
-                    "v": 10239820
+                    "v": 10239820,
+                    "d": "down"
                 },
                 {
                     "t": "2026-07-14T13:30:00.000Z",
@@ -335,7 +404,8 @@
                     "h": 218.29,
                     "l": 215.06,
                     "c": 216.07,
-                    "v": 8584542
+                    "v": 8584542,
+                    "d": "down"
                 },
                 {
                     "t": "2026-07-14T14:30:00.000Z",
@@ -343,7 +413,8 @@
                     "h": 217.63,
                     "l": 214.09,
                     "c": 214.15,
-                    "v": 8584542
+                    "v": 8584542,
+                    "d": "down"
                 },
                 {
                     "t": "2026-07-14T15:30:00.000Z",
@@ -351,7 +422,8 @@
                     "h": 218,
                     "l": 214.78,
                     "c": 215.83,
-                    "v": 8584542
+                    "v": 8584542,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-14T16:30:00.000Z",
@@ -359,7 +431,8 @@
                     "h": 218.04,
                     "l": 214.75,
                     "c": 215.47,
-                    "v": 8584542
+                    "v": 8584542,
+                    "d": "down"
                 },
                 {
                     "t": "2026-07-14T17:30:00.000Z",
@@ -367,7 +440,8 @@
                     "h": 219.1,
                     "l": 215.59,
                     "c": 218.04,
-                    "v": 8584542
+                    "v": 8584542,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-14T18:30:00.000Z",
@@ -375,7 +449,8 @@
                     "h": 219.85,
                     "l": 216.69,
                     "c": 219.35,
-                    "v": 8584542
+                    "v": 8584542,
+                    "d": "down"
                 },
                 {
                     "t": "2026-07-14T19:30:00.000Z",
@@ -383,7 +458,8 @@
                     "h": 220,
                     "l": 216.9,
                     "c": 219.82,
-                    "v": 8584542
+                    "v": 8584542,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-15T13:30:00.000Z",
@@ -391,7 +467,8 @@
                     "h": 219.31,
                     "l": 218.11,
                     "c": 218.61,
-                    "v": 9291022
+                    "v": 9291022,
+                    "d": "up"
                 }
             ]
         },
@@ -1388,6 +1465,9 @@
             "source": "SIGLENS bars + indicators",
             "symbol": "GLDNX",
             "resolvedName": "Goldenrod Systems Inc.",
+            "instrument": {
+                "kind": "stock"
+            },
             "timeframe": "1Hour",
             "currency": "USD",
             "trend": "uptrend",
@@ -1474,7 +1554,11 @@
                         "fromLowClosePct": 10.8008
                     }
                 },
-                "volumeVsAvg20": 0.985933,
+                "volumeVsAvg20": null,
+                "volumeVsAvg20Completed": {
+                    "ratio": 0.906798,
+                    "barAt": "2026-07-14T19:30:00.000Z"
+                },
                 "atrPct": 1.20785,
                 "priceVsMa": {
                     "ma50Pct": 3.84967,
@@ -1488,7 +1572,17 @@
                     "ema21Pct": 1.69633,
                     "ema60Pct": 4.22478
                 },
+                "maPosition": {
+                    "above": ["MA5", "MA20", "MA50", "MA60", "MA120", "MA200"],
+                    "below": [],
+                    "at": []
+                },
                 "maStack": "mixed",
+                "maAlignment": {
+                    "order": ["MA5", "MA20", "MA60"],
+                    "alignment": "bullish",
+                    "stage": 1
+                },
                 "maCross50_200": null,
                 "closeStreak": null
             },
@@ -1567,8 +1661,44 @@
                 }
             ],
             "fearGreed": null,
+            "sessions": [
+                {
+                    "date": "2026-07-13",
+                    "open": 216.11,
+                    "high": 216.89,
+                    "low": 214.22,
+                    "close": 215.25,
+                    "volume": 71678740,
+                    "firstBarAt": "2026-07-13T13:30:00.000Z",
+                    "lastBarAt": "2026-07-13T19:30:00.000Z",
+                    "inProgress": false
+                },
+                {
+                    "date": "2026-07-14",
+                    "open": 216.41,
+                    "high": 220,
+                    "low": 214.09,
+                    "close": 219.82,
+                    "volume": 60091794,
+                    "firstBarAt": "2026-07-14T13:30:00.000Z",
+                    "lastBarAt": "2026-07-14T19:30:00.000Z",
+                    "inProgress": false
+                },
+                {
+                    "date": "2026-07-15",
+                    "open": 218.55,
+                    "high": 219.31,
+                    "low": 218.11,
+                    "close": 218.61,
+                    "volume": 9291022,
+                    "firstBarAt": "2026-07-15T13:30:00.000Z",
+                    "lastBarAt": "2026-07-15T13:30:00.000Z",
+                    "inProgress": true
+                }
+            ],
             "notes": [
-                "This result is on timeframe 1Hour: calendarChange, closeStreak, maCross50_200, pullback, fearGreed and lastCompletedClose are not computed for it (null or absent). When the question needs one of them, call get_bars_indicators with timeframe 1Day and say the figure is on daily bars; if you cannot, say it is not available on this timeframe. Never fill one from these bars, from your own count or from memory. When the question does not need them, do not mention them."
+                "This result is on timeframe 1Hour: calendarChange, closeStreak, maCross50_200, pullback, fearGreed and lastCompletedClose are not computed for it (null or absent). When the question needs one of them, call get_bars_indicators with timeframe 1Day and say the figure is on daily bars; if you cannot, say it is not available on this timeframe. Never fill one from these bars, from your own count or from memory. When the question does not need them, do not mention them.",
+                "The last bar in this result is still filling, so its volume is partial: never read it as low or as failing to confirm a move. Use derived.volumeVsAvg20Completed; a null there means it cannot be computed."
             ],
             "barsReturned": 24,
             "barsTrimmed": 0,
@@ -1579,7 +1709,8 @@
                     "h": 208.41,
                     "l": 207.26,
                     "c": 208.22,
-                    "v": 7596706
+                    "v": 7596706,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-09T19:30:00.000Z",
@@ -1587,7 +1718,8 @@
                     "h": 208.09,
                     "l": 206.92,
                     "c": 207.59,
-                    "v": 7596706
+                    "v": 7596706,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-10T13:30:00.000Z",
@@ -1595,7 +1727,8 @@
                     "h": 211.1,
                     "l": 208.17,
                     "c": 208.62,
-                    "v": 9450197
+                    "v": 9450197,
+                    "d": "down"
                 },
                 {
                     "t": "2026-07-10T14:30:00.000Z",
@@ -1603,7 +1736,8 @@
                     "h": 211.08,
                     "l": 207.94,
                     "c": 208.95,
-                    "v": 9450197
+                    "v": 9450197,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-10T15:30:00.000Z",
@@ -1611,7 +1745,8 @@
                     "h": 212.2,
                     "l": 209.14,
                     "c": 211.19,
-                    "v": 9450197
+                    "v": 9450197,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-10T16:30:00.000Z",
@@ -1619,7 +1754,8 @@
                     "h": 211.75,
                     "l": 208.53,
                     "c": 209.35,
-                    "v": 9450197
+                    "v": 9450197,
+                    "d": "down"
                 },
                 {
                     "t": "2026-07-10T17:30:00.000Z",
@@ -1627,7 +1763,8 @@
                     "h": 212.38,
                     "l": 209.09,
                     "c": 211.54,
-                    "v": 9450197
+                    "v": 9450197,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-10T18:30:00.000Z",
@@ -1635,7 +1772,8 @@
                     "h": 213.05,
                     "l": 210.23,
                     "c": 212.88,
-                    "v": 9450197
+                    "v": 9450197,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-10T19:30:00.000Z",
@@ -1643,7 +1781,8 @@
                     "h": 212.36,
                     "l": 209.12,
                     "c": 211.5,
-                    "v": 9450197
+                    "v": 9450197,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-13T13:30:00.000Z",
@@ -1651,7 +1790,8 @@
                     "h": 216.89,
                     "l": 215.17,
                     "c": 216.64,
-                    "v": 10239820
+                    "v": 10239820,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-13T14:30:00.000Z",
@@ -1659,7 +1799,8 @@
                     "h": 216.24,
                     "l": 214.66,
                     "c": 215.34,
-                    "v": 10239820
+                    "v": 10239820,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-13T15:30:00.000Z",
@@ -1667,7 +1808,8 @@
                     "h": 216.12,
                     "l": 214.47,
                     "c": 215.1,
-                    "v": 10239820
+                    "v": 10239820,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-13T16:30:00.000Z",
@@ -1675,7 +1817,8 @@
                     "h": 216.1,
                     "l": 214.62,
                     "c": 215.06,
-                    "v": 10239820
+                    "v": 10239820,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-13T17:30:00.000Z",
@@ -1683,7 +1826,8 @@
                     "h": 216.74,
                     "l": 215.01,
                     "c": 215.81,
-                    "v": 10239820
+                    "v": 10239820,
+                    "d": "down"
                 },
                 {
                     "t": "2026-07-13T18:30:00.000Z",
@@ -1691,7 +1835,8 @@
                     "h": 215.71,
                     "l": 214.22,
                     "c": 214.29,
-                    "v": 10239820
+                    "v": 10239820,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-13T19:30:00.000Z",
@@ -1699,7 +1844,8 @@
                     "h": 216.38,
                     "l": 214.74,
                     "c": 215.25,
-                    "v": 10239820
+                    "v": 10239820,
+                    "d": "down"
                 },
                 {
                     "t": "2026-07-14T13:30:00.000Z",
@@ -1707,7 +1853,8 @@
                     "h": 218.29,
                     "l": 215.06,
                     "c": 216.07,
-                    "v": 8584542
+                    "v": 8584542,
+                    "d": "down"
                 },
                 {
                     "t": "2026-07-14T14:30:00.000Z",
@@ -1715,7 +1862,8 @@
                     "h": 217.63,
                     "l": 214.09,
                     "c": 214.15,
-                    "v": 8584542
+                    "v": 8584542,
+                    "d": "down"
                 },
                 {
                     "t": "2026-07-14T15:30:00.000Z",
@@ -1723,7 +1871,8 @@
                     "h": 218,
                     "l": 214.78,
                     "c": 215.83,
-                    "v": 8584542
+                    "v": 8584542,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-14T16:30:00.000Z",
@@ -1731,7 +1880,8 @@
                     "h": 218.04,
                     "l": 214.75,
                     "c": 215.47,
-                    "v": 8584542
+                    "v": 8584542,
+                    "d": "down"
                 },
                 {
                     "t": "2026-07-14T17:30:00.000Z",
@@ -1739,7 +1889,8 @@
                     "h": 219.1,
                     "l": 215.59,
                     "c": 218.04,
-                    "v": 8584542
+                    "v": 8584542,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-14T18:30:00.000Z",
@@ -1747,7 +1898,8 @@
                     "h": 219.85,
                     "l": 216.69,
                     "c": 219.35,
-                    "v": 8584542
+                    "v": 8584542,
+                    "d": "down"
                 },
                 {
                     "t": "2026-07-14T19:30:00.000Z",
@@ -1755,7 +1907,8 @@
                     "h": 220,
                     "l": 216.9,
                     "c": 219.82,
-                    "v": 8584542
+                    "v": 8584542,
+                    "d": "up"
                 },
                 {
                     "t": "2026-07-15T13:30:00.000Z",
@@ -1763,7 +1916,8 @@
                     "h": 219.31,
                     "l": 218.11,
                     "c": 218.61,
-                    "v": 9291022
+                    "v": 9291022,
+                    "d": "up"
                 }
             ]
         },

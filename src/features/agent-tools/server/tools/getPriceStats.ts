@@ -19,6 +19,7 @@ import {
     resolveAssetLookup,
     resolvedInstrumentFields,
 } from '@/entities/ticker/server/resolveAssetInfo';
+import { rankingBy } from '@/features/agent-tools/lib/ranking';
 import type { ToolExecutor } from '@/features/agent-tools/model';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
 import {
@@ -268,9 +269,21 @@ export const getPriceStatsTool: ToolExecutor = async args => {
     const viewOf = new Map(
         (computed?.subjects ?? []).map(view => [view.subject, view])
     );
+    // 날짜별 종가만 물은 호출(`none`)에는 견줄 수익률이 없다.
+    const ranking =
+        request.window.kind === 'none'
+            ? null
+            : rankingBy(
+                  'byReturnPct',
+                  loaded.map(({ subject }) => ({
+                      name: subject.label,
+                      value: viewOf.get(subject.label)?.returnPct,
+                  }))
+              );
     return {
         source: SOURCE,
         ...computed,
+        ...(ranking !== null && { ranking }),
         subjects: loaded.map(item => {
             if (!item.ok) return item.failure;
             const view = viewOf.get(item.subject.label);

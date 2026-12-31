@@ -23,6 +23,12 @@ const m = vi.hoisted(() => ({
     resolveHoldingPositionBucket: vi.fn(
         async (): Promise<string | undefined> => undefined
     ),
+    // `sinceAnalysis`의 현재가와 일봉. 기본은 둘 다 없음이라 블록이 붙지 않는다.
+    getQuote: vi.fn(async (_symbol: string): Promise<unknown> => null),
+    getBars: vi.fn(async (): Promise<unknown> => ({
+        bars: [],
+        indicators: {},
+    })),
     // 비교 계산은 `sinceEarlier.test.ts`가 검증한다. 여기서는 호출 배선과 결과 합성만 본다.
     loadSinceEarlier: vi.fn(
         async (_input: unknown): Promise<unknown> => undefined
@@ -56,7 +62,10 @@ vi.mock('@/entities/ticker/server/getAssetInfo', () => ({
     getAssetInfo: m.assetInfo,
 }));
 vi.mock('@/shared/api/market/getCachedMarketDataProvider', () => ({
-    getCachedMarketDataProvider: () => ({}),
+    getCachedMarketDataProvider: () => ({ getQuote: m.getQuote }),
+}));
+vi.mock('@/entities/bars/server/barsDataCache', () => ({
+    getCachedBarsWithIndicators: m.getBars,
 }));
 vi.mock('@/shared/api/market/sessionSpecFor', () => ({
     sessionSpecFor: m.sessionSpecFor,
@@ -143,6 +152,7 @@ import {
     PUBLIC_FALLBACK_MAX_AGE_MS,
     runFreshAnalysisTool,
 } from '@/features/agent-tools/server/freshAnalysis/runFreshAnalysis';
+import { ANALYSIS_RESULT_NOTES } from '@/features/agent-tools/spec/resultNotes';
 import { MS_PER_DAY } from '@/shared/config/time';
 import {
     __activeStreamCount,
@@ -1908,5 +1918,124 @@ describe('runFreshAnalysisTool — sinceEarlier', () => {
         expect(r.analysis.keyLevels).toEqual(
             REALISTIC_TECHNICAL_RESULT.keyLevels
         );
+    });
+});
+
+describe('runFreshAnalysisTool — sinceAnalysis', () => {
+    const ANALYSIS = {
+        ...TECHNICAL_FIXTURE,
+        analyzedAt: '2026-12-30T16:00:00.000Z',
+        keyLevels: {
+            support: [{ price: 100, reason: 'r' }],
+            resistance: [{ price: 130, reason: 'r' }],
+        },
+        actionRecommendation: {
+            planCheck: { currentPrice: 110 },
+            entryPrices: [105, 110],
+            stopLoss: 95,
+            takeProfitPrices: [130],
+        },
+    };
+    interface FreshResult {
+        sinceAnalysis?: {
+            analysisPrice: number;
+            priceNow: number;
+            movePct: number;
+            levelsBroken: unknown[];
+            levelLadder: { above: { price: number }[] };
+        };
+        notes?: string[];
+        analysis: { summary: string };
+    }
+    const run = async (kind = 'technical') =>
+        (await runFreshAnalysisTool(
+            { symbol: 'AAPL', kind },
+            ctx,
+            rt
+        )) as FreshResult;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-30T16:05:00Z'));
+        m.profile.mockResolvedValue('us-equity');
+        m.assetInfo.mockResolvedValue({ name: 'Apple', fmpSymbol: 'AAPL-F' });
+        m.findBySymbol.mockResolvedValue([]);
+        m.findRecentForPrompt.mockResolvedValue([]);
+        marketContext.resolve.mockResolvedValue(undefined);
+        m.loadSinceEarlier.mockResolvedValue(undefined);
+        chart.load.mockReturnValue(Promise.resolve(null));
+        m.runAnalysis.mockResolvedValue({ status: 'done', result: ANALYSIS });
+        __resetFreshSemaphoreForTests();
+        __resetActiveStreamsForTests();
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+        m.getQuote.mockResolvedValue(null);
+        m.getBars.mockResolvedValue({ bars: [], indicators: {} });
+    });
+
+    it.each(['done', 'cached'])(
+        '%s: 분석 가격과 현재가의 차이, 사다리, 이미 지난 레벨과 그 notes를 싣는다',
+        async status => {
+            m.runAnalysis.mockResolvedValue({ status, result: ANALYSIS });
+            m.getQuote.mockResolvedValue({ price: 99 });
+            const r = await run();
+            expect(m.getQuote).toHaveBeenCalledWith('AAPL-F');
+            expect(r.sinceAnalysis).toMatchObject({
+                analysisPrice: 110,
+                priceNow: 99,
+                movePct: -10,
+                levelsBroken: [{ kind: 'support', price: 100 }],
+            });
+            expect(
+                r.sinceAnalysis?.levelLadder.above.map(l => l.price)
+            ).toEqual([100, 130]);
+            expect(r.notes).toEqual([ANALYSIS_RESULT_NOTES.levelsBroken]);
+        }
+    );
+
+    it('현재가가 레벨과 정확히 같으면 아직 지나지 않은 것이고 notes가 없다', async () => {
+        m.getQuote.mockResolvedValue({ price: 100 });
+        const r = await run();
+        expect(r.sinceAnalysis?.levelsBroken).toEqual([]);
+        expect(r).not.toHaveProperty('notes');
+    });
+
+    it('현재가를 모르면 키 자체가 없고 분석은 그대로 나간다', async () => {
+        const r = await run();
+        expect(r).not.toHaveProperty('sinceAnalysis');
+        expect(r).not.toHaveProperty('notes');
+        expect(r.analysis.summary).toBe('s');
+    });
+
+    it('실패한 분석과 technical이 아닌 분석은 시세를 읽지 않는다', async () => {
+        m.runAnalysis.mockResolvedValue({ status: 'error', code: 'x' });
+        await run();
+        m.overall.mockResolvedValue({
+            status: 'done',
+            result: { headlineKo: 'h' },
+        });
+        expect(await run('overall')).not.toHaveProperty('sinceAnalysis');
+        expect(m.getQuote).not.toHaveBeenCalled();
+    });
+
+    it('크기: 본문이 상한을 넘으면 본문이 줄고 sinceAnalysis와 notes는 남는다', async () => {
+        m.getQuote.mockResolvedValue({ price: 99 });
+        m.runAnalysis.mockResolvedValue({
+            status: 'done',
+            result: {
+                ...REALISTIC_TECHNICAL_RESULT,
+                keyLevels: ANALYSIS.keyLevels,
+                actionRecommendation: ANALYSIS.actionRecommendation,
+                summary: '요약 문장입니다. '.repeat(1500),
+            },
+        });
+        const r = await run();
+        expect(JSON.stringify(r).length).toBeLessThanOrEqual(
+            CACHED_ANALYSIS_MAX_CHARS
+        );
+        expect(r.sinceAnalysis?.levelsBroken).toHaveLength(1);
+        expect(r.notes).toHaveLength(1);
     });
 });

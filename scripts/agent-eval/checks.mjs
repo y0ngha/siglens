@@ -3076,12 +3076,14 @@ function netCashClaims(answer) {
 
 /**
  * "순현금/순부채"라는 주장이 저장된 `netCash.position`과 같아야 한다. 주장이 아닌 문장과, 목록이나 제목 아래의 틀린 주장은 리뷰
- * 줄이고, 주장이 없거나 양쪽을 다 말한 답은 평가 불가다.
+ * 줄이고, 주장이 없거나 양쪽을 다 말한 답은 평가 불가다. 단기 투자를 넣어야 맞는 쪽(`withShortTermInvestments`)만 말한 답은 틀린
+ * 것이 아니라 덜 말한 것이라 리뷰로 넘긴다.
  */
 function netCashStated(_case, transcript) {
-    const position = parsedRows(transcript, 'get_fundamentals')
-        .map(r => r.netCash?.position)
-        .find(p => p in OTHER_SIDE);
+    const netCash = parsedRows(transcript, 'get_fundamentals')
+        .map(r => r.netCash)
+        .find(n => n?.position in OTHER_SIDE);
+    const position = netCash?.position;
     if (position === undefined)
         return {
             fails: [],
@@ -3106,6 +3108,20 @@ function netCashStated(_case, transcript) {
             ],
         };
     if (sides[0] === position) return { fails: [], reviews };
+    if (sides[0] === netCash.withShortTermInvestments?.position)
+        return {
+            fails: [],
+            reviews: [
+                ...reviews,
+                ...claims.map(
+                    c =>
+                        `net cash: ${c.side} holds only with short-term investments counted (without them: ${position}), read: "${c.sentence}"`
+                ),
+            ],
+            notEvaluable: [
+                'net cash: not evaluable (the side depends on whether short-term investments are counted)',
+            ],
+        };
     const hard = claims.filter(c => !c.isSoft);
     return {
         fails: hard.map(

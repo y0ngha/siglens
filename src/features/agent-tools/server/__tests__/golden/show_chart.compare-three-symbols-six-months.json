@@ -16,6 +16,7 @@
             "summary": {
                 "period": "6M",
                 "note": "returnPct is the % change of the close from the base session: the last session on or before the period start (the last session date minus the period; the first session when the history starts later). from is that base date.",
+                "sameStart": true,
                 "series": [
                     {
                         "symbol": "GLDNX",
