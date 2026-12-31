@@ -845,7 +845,7 @@ export const getFundamentalsTool: ToolExecutor = async (args, _ctx, rt) => {
         indexMemberships: settledOrNull(membershipsR),
         // Latest quarterly balance sheet (cash, debt, net debt); `null` when no row could be read.
         balanceSheet,
-        // The sign of `balanceSheet.netDebt` in words; `null` when that figure is unknown.
+        // Net cash or net debt in words, short-term investments counted; `null` when the row cannot tell.
         netCash: netCashView(balanceSheet),
         health: {
             altmanZScore: scores?.altmanZScore ?? null,

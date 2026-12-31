@@ -180,7 +180,7 @@ by turn; every other case is a single turn. `conv` is the only one that also nee
 | `chipsValid` | `forbiddenChips` | a follow-up question matches a forbidden pattern or was offered earlier in the conversation. Read from the stored answer, so a repeat the server filters off the screen still counts |
 | `maPositionStated` | `timeframe` | a "MA20 위/아래" sentence contradicts `get_bars_indicators.derived.maPosition`. Judged by the allow-list rule below |
 | `candleColorStated` | | "양봉/음봉" differs from `d` of the 1Day bar the sentence dates, or of the last completed bar for "어제" or an undated answer. Judged by the allow-list rule below |
-| `netCashStated` | | "순현금/순부채" differs from `get_fundamentals.netCash.position`; "순부채가 아니에요" counts as the other side. An answer that states both sides is not evaluable, and one that states only the side of `withShortTermInvestments` is a review line. Judged by the allow-list rule below |
+| `netCashStated` | | "순현금/순부채" differs from `get_fundamentals.netCash.position`; "순부채가 아니에요" counts as the other side. When `cashOnly` is present, stating its side as the company's position fails and naming it in a cash-only note ("현금만 세면") does not (a note on that claim itself makes it a review line when another sentence states the right side); otherwise an answer that states both sides is not evaluable. In older results the expected side is that of `withShortTermInvestments`. Judged by the allow-list rule below |
 
 The last three checks fail only on an allow-listed claim: a definite, present statement in one of the forms of `MA_CLAIM_RE`,
 `CANDLE_CLAIM_RE` or `NET_CASH_CLAIM_RE`, in a sentence whose lead-ins hold only known words, outside lists and text under

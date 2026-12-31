@@ -119,6 +119,7 @@
             "netCash": {
                 "amount": 932800000000,
                 "position": "net cash",
+                "counts": "cash and short-term investments",
                 "currency": "KRW",
                 "periodEnd": "2026-09-30"
             },
@@ -275,6 +276,7 @@
             "netCash": {
                 "amount": 932800000000,
                 "position": "net cash",
+                "counts": "cash and short-term investments",
                 "currency": "KRW",
                 "periodEnd": "2026-09-30"
             },

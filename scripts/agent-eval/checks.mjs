@@ -3042,18 +3042,55 @@ const NET_CASH_LEAD_WORD_RE =
     /^(?:(?:구글|알파벳|Alphabet|GOOGL?|회사|기업|이|모회사|현금|부채|빚|재무|차입금)(?:은|는|이|가|의|보다)?|많아|많아서|더|여전히)$/i;
 const OTHER_SIDE = { 'net cash': 'net debt', 'net debt': 'net cash' };
 
-/** 답변의 순현금·순부채 주장과, 그 말이 나오지만 주장이 아닌 문장. */
-function netCashClaims(answer) {
+const SHORT_TERM = String.raw`단기\s*(?:투자|금융|유가\s*증권|증권)[가-힣]*\s*(?:자산|상품|증권)?`;
+/**
+ * 현금만 센 다른 읽기를 덧붙이는 말의 시작: "현금만 세면", "현금 기준으로는", "단기투자를 빼면". "빼지 않고"는 아니다.
+ *
+ * 한계: 괄호 밖에서는 이 말부터 문장 끝까지를 모두 뗀다. 그 뒤에 온 주장("현금만 세면 순부채지만 단기투자까지 합치면 순현금이에요"의
+ * 순현금)도 함께 빠져 견주지 않고 리뷰 줄로만 남는다.
+ */
+const CASH_ONLY_NOTE = String.raw`(?:(?<!순\s?)현금(?:성\s*자산)?(?:만|\s*기준)|${SHORT_TERM}(?:을|를|은|는)?\s*(?:빼(?!지)|뺀|제외(?!하지)|없이|넣지|포함하지|세지))`;
+const CASH_ONLY_PAREN_RE = new RegExp(
+    String.raw`\([^()]*${CASH_ONLY_NOTE}[^()]*\)`,
+    'g'
+);
+const CASH_ONLY_TAIL_RE = new RegExp(`${CASH_ONLY_NOTE}.*$`, 's');
+
+/** `position`이 센 것을 그대로 말하는 앞말: "현금과 단기투자를 합치면", "단기투자까지 포함해". 조건이 아니라 주장의 일부다. */
+const WIDER_BASIS_RE = new RegExp(
+    String.raw`(?:(?<!순\s?)현금(?:성\s*자산)?\s*(?:과|와|및|에|·|,)?\s*)?${SHORT_TERM}(?:을|를|까지)?\s*(?:모두\s*|다\s*)?(?:합치면|합쳐서?|포함해서?|포함하면|더하면)(?=[\s,])`,
+    'g'
+);
+
+/**
+ * 답변의 순현금·순부채 주장과, 그 말이 나오지만 주장이 아닌 문장(`unclear`). `hasCashOnly`면 현금만 센 읽기를 덧붙인 말을 떼고
+ * 읽는다: "순현금이고, 현금만 세면 순부채예요"의 주장은 순현금이다. 말을 뗀 문장은 사람이 읽게 `noted`에 넣고, 거기서 나온 주장에는
+ * `hasNote`를 붙인다. `countsWider`면 저장된 쪽이 단기 투자까지 센 것이라 그 기준을 말하는 앞말을 주장의 일부로 받아들인다.
+ */
+function netCashClaims(answer, { hasCashOnly, countsWider }) {
     const standalone = standaloneSentences(answer);
     const read = proseSentences(answer).map(sentence => {
-        const text = sentence.replace(/\([^()]*\)/g, '');
-        if (!NET_CASH_MENTION_RE.test(text)) return { claims: [], unclear: [] };
+        const withoutNote = hasCashOnly
+            ? sentence
+                  .replace(CASH_ONLY_PAREN_RE, ' ')
+                  .replace(CASH_ONLY_TAIL_RE, '')
+            : sentence;
+        const own = countsWider
+            ? withoutNote.replace(WIDER_BASIS_RE, ' ')
+            : withoutNote;
+        const hasNote =
+            withoutNote !== sentence && NET_CASH_MENTION_RE.test(sentence);
+        const noted = hasNote ? [sentence] : [];
+        const text = own.replace(/\([^()]*\)/g, '');
+        if (!NET_CASH_MENTION_RE.test(text))
+            return { claims: [], unclear: [], noted };
         const { claims, rest } = matchClaims(text, NET_CASH_CLAIM_RE);
         const read = claims.map(({ groups: g }) => {
             const said = /현금/.test(g.side) ? 'net cash' : 'net debt';
             return {
                 side: g.denied === undefined ? said : OTHER_SIDE[said],
                 isSoft: !standalone.has(sentence),
+                hasNote,
                 sentence,
             };
         });
@@ -3063,28 +3100,48 @@ function netCashClaims(answer) {
             read.every(c => c.side === read[0].side) &&
             !NET_CASH_MENTION_RE.test(rest) &&
             !DENIAL_LEFT_RE.test(rest) &&
-            !NOT_DEFINITE_RE.test(sentence);
+            !NOT_DEFINITE_RE.test(own);
         return isClaim
-            ? { claims: read, unclear: [] }
-            : { claims: [], unclear: [sentence] };
+            ? { claims: read, unclear: [], noted }
+            : { claims: [], unclear: [sentence], noted: [] };
     });
     return {
         claims: read.flatMap(r => r.claims),
         unclear: read.flatMap(r => r.unclear),
+        noted: read.flatMap(r => r.noted),
     };
 }
 
 /**
- * "순현금/순부채"라는 주장이 저장된 `netCash.position`과 같아야 한다. 주장이 아닌 문장과, 목록이나 제목 아래의 틀린 주장은 리뷰
- * 줄이고, 주장이 없거나 양쪽을 다 말한 답은 평가 불가다. 단기 투자를 넣어야 맞는 쪽(`withShortTermInvestments`)만 말한 답은 틀린
- * 것이 아니라 덜 말한 것이라 리뷰로 넘긴다.
+ * 저장된 `netCash`에서 답이어야 하는 쪽(`position`, 정확히 0이면 null)과 현금만 센 쪽(`cashOnly`, 없으면 undefined). 예전 결과는
+ * 거꾸로 실었다: 단기 투자를 센 쪽이 `withShortTermInvestments`에 있고 `position`이 현금만 센 쪽이다. `countsWider`는 `position`이
+ * 단기 투자까지 센 것인가다: 공급자의 값으로 대신한 결과만 아니다.
+ */
+function netCashSides(netCash) {
+    const wider = netCash.withShortTermInvestments;
+    const countsWider = netCash.counts !== 'provider net debt';
+    return wider === undefined
+        ? {
+              position: netCash.position,
+              cashOnly: netCash.cashOnly?.position,
+              countsWider,
+          }
+        : { position: wider.position, cashOnly: netCash.position, countsWider };
+}
+
+/**
+ * "순현금/순부채"라는 주장이 단기 투자까지 센 쪽과 같아야 한다. 현금만 센 쪽(`cashOnly`)을 회사의 상태로 단정한 답은 다른 문장에서
+ * 맞는 쪽을 말해도 실패고, 덧붙인 말로만 언급하면 통과다. 맞는 쪽을 말한 답에서 같은 문장에 현금만 셌다는 말이 붙은 단정("순부채예요,
+ * 현금만 세면요")은 리뷰 줄이다. 주장이 아닌 문장과, 목록이나 제목 아래의 틀린 주장은 리뷰 줄이다. 주장이
+ * 없거나, `cashOnly`가 없는 결과에서 양쪽을 다 말한 답은 평가 불가다.
  */
 function netCashStated(_case, transcript) {
-    const netCash = parsedRows(transcript, 'get_fundamentals')
+    const stored = parsedRows(transcript, 'get_fundamentals')
         .map(r => r.netCash)
-        .find(n => n?.position in OTHER_SIDE);
-    const position = netCash?.position;
-    if (position === undefined)
+        .filter(n => n !== null && typeof n === 'object')
+        .map(netCashSides)
+        .find(n => n.position in OTHER_SIDE || n.cashOnly in OTHER_SIDE);
+    if (stored === undefined)
         return {
             fails: [],
             reviews: [],
@@ -3092,48 +3149,42 @@ function netCashStated(_case, transcript) {
                 'net cash: not evaluable (no stored netCash.position)',
             ],
         };
-    const { claims, unclear } = netCashClaims(transcript.answer);
+    const { position, cashOnly, countsWider } = stored;
+    const hasCashOnly = cashOnly !== undefined;
+    const { claims, unclear, noted } = netCashClaims(transcript.answer, {
+        hasCashOnly,
+        countsWider,
+    });
     const readLine = s =>
         `net cash: could not be read (stored: ${position}): "${s}"`;
-    const reviews = unclear.map(readLine);
-    const sides = [...new Set(claims.map(c => c.side))];
-    if (sides.length !== 1)
+    const reviews = [
+        ...unclear.map(readLine),
+        ...noted.map(
+            s => `net cash: cash-only note set aside, read it: "${s}"`
+        ),
+    ];
+    const right = claims.filter(c => c.side === position);
+    const wrong = claims.filter(c => c.side !== position);
+    if (right.length > 0 && wrong.length > 0 && !hasCashOnly)
         return {
             fails: [],
             reviews,
             notEvaluable: [
-                sides.length === 0
-                    ? 'net cash: not evaluable (no sentence clearly names a side)'
-                    : `net cash: not evaluable (the answer names both sides; stored: ${position})`,
+                `net cash: not evaluable (the answer names both sides; stored: ${position})`,
             ],
         };
-    if (sides[0] === position) return { fails: [], reviews };
-    if (sides[0] === netCash.withShortTermInvestments?.position)
-        return {
-            fails: [],
-            reviews: [
-                ...reviews,
-                ...claims.map(
-                    c =>
-                        `net cash: ${c.side} holds only with short-term investments counted (without them: ${position}), read: "${c.sentence}"`
-                ),
-            ],
-            notEvaluable: [
-                'net cash: not evaluable (the side depends on whether short-term investments are counted)',
-            ],
-        };
-    const hard = claims.filter(c => !c.isSoft);
+    const isScoped = c => c.hasNote && c.side === cashOnly && right.length > 0;
+    const hard = wrong.filter(c => !c.isSoft && !isScoped(c));
+    // 말을 뗀 문장은 위에서 이미 리뷰 줄이 됐다.
+    const soft = wrong.filter(c => c.isSoft && !c.hasNote);
     return {
         fails: hard.map(
             c =>
-                `net cash: the answer says ${c.side} but the stored position is ${position}: "${c.sentence}"`
+                `net cash: the answer says ${c.side} but the stored position is ${position}${c.side === cashOnly ? ' (that side counts cash alone)' : ''}: "${c.sentence}"`
         ),
-        reviews: [
-            ...reviews,
-            ...claims.filter(c => c.isSoft).map(c => readLine(c.sentence)),
-        ],
+        reviews: [...reviews, ...soft.map(c => readLine(c.sentence))],
         notEvaluable:
-            hard.length > 0
+            right.length > 0 || hard.length > 0
                 ? []
                 : [
                       'net cash: not evaluable (no sentence clearly names a side)',
