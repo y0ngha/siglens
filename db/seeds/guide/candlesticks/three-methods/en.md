@@ -32,7 +32,8 @@ SIGLENS looks for five bars: two long bars with three small bars resting inside 
 - The first and fifth bars are long, with bodies at least 60% of their own high-to-low range.
 - The three middle bars have shorter bodies, and both their highs and lows sit inside the first bar's range.
 - The fifth close goes beyond the first bar's close.
-- The preceding trend and the color of the middle bars are not considered. Bulkowski's definition requires the middle bars to drift against the trend.
+- It checks for a prior advance: over the 10 bars before the pattern, the close must have risen by at least one [ATR](/guide/indicators/atr) (the average range of recent bars). The falling three methods needs a prior decline instead.
+- The color of the middle bars is not considered. Bulkowski's definition requires the middle bars to drift against the trend.
 
 SIGLENS reads this pattern as the rest ending and the earlier move starting again, and doesn't expect a large move afterward. It carries more weight when:
 

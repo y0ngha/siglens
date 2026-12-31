@@ -30,17 +30,17 @@ The standard setting is [RSI](/guide/indicators/rsi) 14 and a stochastic window 
 
 ## How SIGLENS detects it
 
-SIGLENS checks whether RSI has reached the top or bottom of its own recent range, and whether %K and %D cross there.
+SIGLENS checks whether RSI has reached the top or bottom of its own recent range, and whether %K is above or below %D there.
 
 - It uses the standard setting (RSI 14, stochastic window 14, %K 3, %D 3).
 - It marks the last bar's %K at 0.8 or above as overbought and at 0.2 or below as oversold.
-- It treats %K crossing up through %D below 0.2, or crossing down above 0.8, as a reliable signal, and weights crosses in the middle range lightly.
+- The moment %K and %D cross is not flagged as a signal. Only which one is on top now is read.
 
-It does not judge on its own, and checks with these combinations.
+It is not used on its own, and is read like this:
 
-- It reads the trend direction first with [MACD](/guide/indicators/macd) or ADX (a measure of trend strength), and uses Stochastic RSI only for timing.
-- It looks for short-term turning points at price zones that overlap with [VWAP](/guide/indicators/vwap) and the volume profile.
-- It gives more weight to a bounce signal that appears near the lower Bollinger Band.
+- In a trending market, only readings in the direction of the trend matter. In an uptrend, 0.2 or below is read as a pullback and 0.8 or above as strength. In a sideways market, an extreme is a stretch that may come back toward the middle.
+- When [VWAP](/guide/indicators/vwap) or a volume profile level is close by, SIGLENS only notes that they sit at a similar price. It does not treat the signal as stronger for that reason.
+- [RSI](/guide/indicators/rsi), [Connors RSI](/guide/indicators/connors-rsi) and Stochastic RSI are one family calculated from the same closes, so even when all three agree they count as one piece of evidence.
 
 ## Watch out for
 

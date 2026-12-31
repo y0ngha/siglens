@@ -23,9 +23,9 @@ An advance block is closer to a warning: price is still rising, but buying stren
 
 ## How SIGLENS detects it
 
-SIGLENS checks only bar shape, not the preceding trend. Here a "long body" means a body at least 60% of the bar's high-to-low range.
+SIGLENS looks at bar shape and the move before it: over the 10 bars before the pattern, the close must have moved by at least one [ATR](/guide/indicators/atr) (the average range of recent bars), down for the ladder bottom and up for the advance block. Here a "long body" means a body at least 60% of the bar's high-to-low range.
 
-- Advance block: of three bullish bars, the first has a long body, the second and third bodies shrink in turn, and the upper shadows lengthen in turn.
+- Advance block: three bullish bars close higher in turn, the first has a long body, the second and third bodies shrink in turn, and the upper shadows lengthen in turn.
 - Ladder bottom: the second bearish bar has a long body and opens inside the first bearish body. The third, bullish bar must open above the second bearish bar's open and close above the first bearish bar's open. Bulkowski defines this pattern with five bars, so SIGLENS' three-bar version is an approximation.
 
 Thomas Bulkowski, who counted what price actually did after each pattern across decades of US stock charts and published the results in books, found that advance blocks went the opposite way from the textbook: 64% were upward continuations (the rise carried on after the pattern) and 36% reversed down. Upside breakouts were the most common outcome, and reversals worked best when the advance was a pullback rally inside a downtrend. The ladder bottom (five-bar version) reversed upward 56% of the time, close to a coin flip.

@@ -36,7 +36,7 @@ SIGLENS watches not whether MFI is sitting in the oversold or overbought zone, b
 - If MFI comes down through 80 from above within the last 3 bars, it flags an overbought turn.
 - Simply staying below 20 or above 80 does not count as a signal.
 
-When MFI moves the same way as [OBV](/guide/indicators/obv), volume is seen as telling the same story. Price near the lower Bollinger Band with MFI below 20 is read as a bounce candidate that volume also supports. In a strong trend, SIGLENS does not call a reversal from MFI above 80 or below 20 alone, and looks at trend information such as [ADX](/guide/indicators/adx), a measure of trend strength, as well.
+When MFI moves the same way as [OBV](/guide/indicators/obv), volume is seen as telling the same story. Leaving the oversold zone inside an uptrend is read as a pullback easing; inside a downtrend, as a pause. In a strong trend, SIGLENS does not call a reversal from MFI above 80 or below 20 alone, and looks at trend information such as [ADX](/guide/indicators/adx), a measure of trend strength, as well.
 
 ## Watch out for
 

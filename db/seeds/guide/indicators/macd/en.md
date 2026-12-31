@@ -33,14 +33,14 @@ Gerald Appel created it in the late 1970s. It uses the difference between a shor
 
 SIGLENS looks for the moment the MACD line has just crossed the signal line, and for the shrinking histogram bars that come before it. It calculates with the 12, 26, 9 settings and flags two situations, each in a bullish and a bearish direction.
 
-- Golden cross and death cross: the MACD line crossed the signal line from below or from above within the last 3 bars.
+- Signal-line cross: the MACD line crossed the signal line from below or from above within the last 3 bars.
 - Histogram convergence (bullish): the last 5 histogram bars are all negative and get shorter bar after bar, read as selling pressure fading.
 - Histogram convergence (bearish): the last 5 histogram bars are all positive and get shorter bar after bar, read as buying pressure fading. Convergence is an early warning that comes before a cross appears.
 
 When reading a cross, SIGLENS also weighs the market's character with other indicators.
 
-- If [ADX](/guide/indicators/adx), which measures trend strength, is above 25, the cross is trusted more; below 20, less.
-- With price above the 20-bar or 60-bar EMA, bullish signals count for more; below it, bearish signals do.
+- If [ADX](/guide/indicators/adx), which measures trend strength, is below 20, the market has no clear direction, and crosses are seen as easy to form and easy to undo.
+- Whether price is above or below the 60-bar EMA shows whether the cross goes with the larger flow or against it.
 
 ## Watch out for
 

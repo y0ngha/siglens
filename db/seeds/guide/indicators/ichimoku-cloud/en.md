@@ -47,7 +47,7 @@ Beyond these signals, judgment rests on whether these three point the same way:
 - Is the Tenkan-sen above the Kijun-sen?
 - Is the lagging span above the price of 26 bars ago?
 
-When all three hold, it's read as the strongest bullish shape. When [ADX](/guide/indicators/adx) (a gauge of trend strength) is above 25 and price is above the cloud, the trend has both structure and strength behind it, and with price above the 200-day [moving average](/guide/indicators/ma) as well, the larger-timeframe trend points the same way.
+When all three hold, it's read as the strongest bullish shape. When [ADX](/guide/indicators/adx) (a gauge of trend strength) is above 25 and price is above the cloud, the trend has both structure and strength behind it, and with price above the 200-bar [moving average](/guide/indicators/ma) as well, the longer-period flow points the same way.
 
 ## Watch out for
 

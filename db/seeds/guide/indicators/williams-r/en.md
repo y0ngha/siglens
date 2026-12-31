@@ -7,7 +7,7 @@ seoDescription: Williams %R's -20 and -80 levels, the signal when it leaves thos
 demoCaption: "Synthetic, illustrative bars. Price drops close to its recent low, %R sits below -80, and then rises back above -80."
 faq:
   - q: "How is Williams %R different from the Stochastic?"
-    a: "It is the Stochastic %K before smoothing, minus 100, so it shows the same information on a different scale. Reading both does not double your confidence. But SIGLENS's Stochastic is slow %K, smoothed once, so comparing which one reaches an extreme first can be a hint."
+    a: "It is the Stochastic %K before smoothing, minus 100, so it shows the same information on a different scale. Reading both does not double your confidence. SIGLENS's Stochastic is slow %K, smoothed once, so the two move a little differently, but they count as one piece of evidence."
   - q: "Should I buy when Williams %R is below -80?"
     a: "It only means an oversold zone, not a buy signal. The moment %R leaves the zone upward past -80 is usually treated as the signal rather than being inside it, and in a strong downtrend it can stay there for a long time. One exception: when the daily close is above the 200-day moving average, SIGLENS looks at a close at -90 or below by itself. In the past, 5-day returns after such days were better than usual, and waiting for the -80 cross made that difference disappear. This too is a past tendency, not a buy signal."
 ---
@@ -28,19 +28,19 @@ It equals the [Stochastic](/guide/indicators/stochastic) %K before smoothing (fa
 
 ## How SIGLENS detects it
 
-SIGLENS checks whether the close is pinned to the top or bottom of the recent range, and reads the moment it leaves that zone as the basic signal.
+SIGLENS checks whether the close is pinned to the top or bottom of the recent range, and reads what that means while it stays in the zone. The moment it leaves the zone is not flagged separately.
 
 - It uses a period of 14.
 - It marks the last bar's %R at -20 or above as overbought and at -80 or below as oversold.
-- It reads the cross out of a zone as the basic signal, and failure swings and divergence as supporting signals.
+- In a sideways market an extreme is read as a stretch that may come back toward the middle, and in a trending market only readings in the direction of the trend matter: oversold in an uptrend is a pullback, and overbought in an uptrend is strength. Failure swings and divergences are not searched for.
 
-There is one exception. When the daily close is above the 200-day moving average, it looks at the value inside the zone itself rather than waiting for a cross. When SIGLENS checked data since 2000 across several periods, days when %R closed at -90 or below under this condition had better 5-day returns than usual in every period. In periods when the whole market fell sharply, the difference was in losing less. By contrast, counting from the cross back above -80 made this difference disappear. This describes a past tendency, not a buy signal. This case is also covered in the [mean reversion strategy](/guide/strategies/mean-reversion).
+There is one exception. When the daily close is above the 200-day moving average, a close at -90 or below carries meaning by itself. When SIGLENS checked data since 2000 across several periods, days when %R closed at -90 or below under this condition had better 5-day returns than usual in every period. In periods when the whole market fell sharply, the difference was in losing less. By contrast, counting from the cross back above -80 made this difference disappear. This describes a past tendency, not a buy signal. This case is also covered in the [mean reversion strategy](/guide/strategies/mean-reversion).
 
-SIGLENS also considers pairing [MACD](/guide/indicators/macd) for trend direction with %R for timing, and cases where an oversold %R coincides with the lower Bollinger Band.
+An oversold %R at the lower Bollinger Band is the same stretch shown by two indicators, so it does not count as separate evidence.
 
 ## Watch out for
 
 - In a strong trend, it can stay above -20 for several bars. Expecting a decline just because it is overbought tends to go wrong.
-- It carries the same information as the Stochastic, so using both does not make signals twice as reliable. But SIGLENS's Stochastic is the smoothed slow %K, so comparing which one reaches an extreme first can be a hint.
+- It carries the same information as the Stochastic, so using both does not make signals twice as reliable. SIGLENS also counts the two as one piece of evidence.
 - The 14 period is the standard for daily charts. Some use 10 on shorter timeframes and 21 for a longer view.
 - It does not account for volume. Check with volume indicators such as [MFI](/guide/indicators/mfi) or OBV.

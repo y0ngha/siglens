@@ -32,11 +32,11 @@ SIGLENS checks whether the three most recent clear highs (swing highs: turning p
 - Neighboring highs must be at least 10 bars apart, so the whole pattern spans at least 21 bars.
 - Between the first and last high, no bar may rise above the highs by more than 0.25 times ATR.
 - The neckline is a horizontal line at the lower of the two lows.
-- The height (from the average high to the neckline) must be at least 2.5 times ATR and also at least a set share of price (0.5% on 5- to 30-minute bars, 1% on 1- to 4-hour bars, 3% on daily bars).
+- The height (from the average high to the neckline) must be at least 2.5 times ATR and also at least a set share of price (0.5% on 5- to 30-minute bars, 1% on 1- to 4-hour bars, 3% on daily bars, 6% on weekly bars).
 - If the lows between the highs rise clearly toward the highs (by 1.5 times ATR or more), SIGLENS treats it as an [ascending triangle](/guide/chart-patterns/ascending-triangle), not a triple top.
 - If the third high is older than the last 20 bars or half the pattern's length, whichever is longer, it is not shown.
 
-The measured target subtracts the pattern's height from the neckline, and the conservative target subtracts half the height. The target is the price reached if the move repeats the pattern's height; it is a reference value, not a promise. Fewer than half of triple tops reached it. The invalidation level is the price at which the pattern is considered broken: the highest of the three highs. If a close rises above it, the pattern is treated as broken.
+The measured target subtracts the pattern's height from the neckline, and the conservative target subtracts half the height. The target is the price reached if the move repeats the pattern's height; it is a reference value, not a promise. In Bulkowski's figures, fewer than half of triple tops reached it. The invalidation level is the price at which the pattern is considered broken: the highest of the three highs. If a close rises above it, the pattern is treated as broken.
 
 ## Watch out for
 

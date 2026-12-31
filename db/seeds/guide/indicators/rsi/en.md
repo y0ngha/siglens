@@ -33,9 +33,9 @@ SIGLENS checks whether RSI has entered an extreme zone such as 70 or 30, and whe
 - It flags overbought when the last bar's RSI is above 70 and oversold when it is below 30.
 - It looks for divergence within the last 20 bars. A high (or low) that is higher (or lower) than the 2 bars on each side counts as a peak, and the price and RSI of the two most recent peaks are compared.
 - It only counts as a signal when the second peak falls within the last 5 bars.
-- The 50-line cross and failure swings are looked at during interpretation.
+- For the 50 line, it only looks at whether RSI is above or below it now. It does not look for a fresh 50-line cross or a failure swing.
 
-In a strong uptrend where [ADX](/guide/indicators/adx), a measure of trend strength, is above 25, RSI in the overbought zone is interpreted as a sign the trend is continuing rather than reversing. Divergence gets more weight in sideways or weakening-trend stretches, and during a strong trend it is checked against [MACD](/guide/indicators/macd) or whether the Bollinger Bands are narrowing. RSI below 30 with price near the lower Bollinger Band is seen as a combination with a high chance of price returning toward its average.
+In a strong uptrend where [ADX](/guide/indicators/adx), a measure of trend strength, is above 25, RSI in the overbought zone is interpreted as a sign the trend is continuing rather than reversing. Divergence is treated as an early hint, not as a finished reversal. Against a strong trend it often fails, so it is confirmed by a change in price structure, such as price breaking an earlier high or low. RSI below 30 with price near the lower [Bollinger Band](/guide/indicators/bollinger-bands) is the same decline shown by two indicators, so it is not counted as two separate pieces of evidence.
 
 ## Watch out for
 

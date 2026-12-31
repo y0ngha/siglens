@@ -35,9 +35,9 @@ SIGLENS flags the moment the momentum bar crosses the zero line and changes dire
 
 - Bullish signal: momentum turns from negative to positive within the last 3 bars
 - Bearish signal: momentum turns from positive to negative within the last 3 bars
-- Squeeze ON/OFF: not a signal on its own; it is read alongside as background for the signals above.
+- Squeeze ON/OFF: not a signal on its own; it is read alongside as background for the signals above. OFF is also the ordinary state, so OFF is not taken to mean that a squeeze has just been released.
 
-For confirmation it looks at the direction of the [MACD](/guide/indicators/macd) histogram at the same point, RSI above or below 50, and surges in buying volume.
+It also checks whether the direction of momentum agrees with a trend indicator such as [Supertrend](/guide/indicators/supertrend). [MACD](/guide/indicators/macd) overlaps in meaning, so agreement with it does not count as separate evidence.
 
 The Bollinger Bands and Keltner Channel inside this indicator use different settings from the Bollinger Bands and Keltner Channel articles in this guide.
 

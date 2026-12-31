@@ -1,6 +1,6 @@
 ---
 title: DMI
-aliases: [方向性指数, Directional Movement Index, +DI -DI, ディレクショナルムーブメント]
+aliases: [方向性指数, Directional Movement Index, '+DI', '-DI', ディレクショナルムーブメント]
 summary: 買い方向の力(+DI)と売り方向の力(-DI)の2本の線を比べて、トレンドの方向と優劣を示す指標です。
 seoTitle: DMI指標の見方、+DIと-DIのクロス
 seoDescription: DMIの+DIと-DIとは何か、2本の線のクロスをADX 20を基準にふるいにかける方法、レンジ相場で細かいシグナルが多い理由を説明します。

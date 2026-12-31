@@ -32,9 +32,11 @@ Both are close to a coin flip.
 
 SIGLENS looks for two bars whose highs or lows meet at nearly the same level.
 
-- Tweezers top: the first bar is bullish, and the two highs are within 0.2% of each other.
-- Tweezers bottom: the first bar is bearish, and the two lows are within 0.2% of each other.
-- Only the matching high or low is checked, not the preceding trend.
+- Tweezers top: the first bar is bullish, the two highs are almost equal, and the second bar closes below the first close.
+- Tweezers bottom: the first bar is bearish, the two lows are almost equal, and the second bar closes above the first close.
+- Highs or lows count as equal when they differ by no more than the smaller of 0.2% of price and 0.1 times [ATR](/guide/indicators/atr) (the average range of recent bars).
+- The first bar's body must be at least 0.25 times ATR, and the bar must not be a doji.
+- It checks the prior move: over the 10 bars before the pattern, the close must have moved by at least one ATR, down for a tweezers bottom and up for a tweezers top.
 - If the same two bars already fit another two-bar pattern such as an engulfing or harami, that name is used instead.
 
 Because the data doesn't match the textbook reversal reading, SIGLENS doesn't call tweezers a reversal signal and treats them only as a small price zone to watch. They matter when:

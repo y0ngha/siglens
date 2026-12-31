@@ -37,9 +37,10 @@ SIGLENS looks for a long bar followed by an opposite-color bar that starts beyon
 - The first body is at least 60% of its own high-to-low range.
 - The second bar is the opposite color.
 - The second bar opens beyond the midpoint of the first body: at or above it for above the stomach, at or below it for below the stomach.
-- The preceding trend is not checked.
+- The first bar's body must be at least 0.25 times ATR.
+- It checks the prior move: over the 10 bars before the pattern, the close must have moved by at least one [ATR](/guide/indicators/atr) (the average range of recent bars), down for above the stomach and up for below the stomach.
 
-Because SIGLENS does not check the trend, the figures above cannot be carried over as-is to what SIGLENS detects. Check on the chart what trend came before.
+SIGLENS checks only a short 10-bar move, which is not the way Bulkowski measured the trend. So the figures above cannot be carried over as-is to what SIGLENS detects. Check the larger trend on the chart yourself.
 
 ## Watch out for
 

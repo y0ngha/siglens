@@ -46,11 +46,11 @@ SIGLENS checks whether five clear turning points in a row (swings: highs and low
 - From the second high to the right shoulder, no close breaks up through the neckline by more than 0.25 ATR.
 - Over the 20 bars before the left shoulder, the close fell at least 2 ATR, so there was a prior decline.
 - From the start of those 20 bars to the right shoulder, no bar falls more than 0.25 ATR below the head.
-- The height (from the neckline at the head's bar to the head) is at least 2.5 ATR and at least a minimum share of price (0.5% on 5–30 minute bars, 1% on 1–4 hour bars, 3% on daily bars).
+- The height (from the neckline at the head's bar to the head) is at least 2.5 ATR and at least a minimum share of price (0.5% on 5–30 minute bars, 1% on 1–4 hour bars, 3% on daily bars, 6% on weekly bars).
 
 Until two more swings form after the right shoulder, the pattern stays on the chart even while price breaks up through the neckline.
 
-The invalidation level (the price at which the pattern counts as broken) is the right shoulder's low. A close below it breaks the pattern. The neckline-break price plus the pattern height is the measured target, and plus half the height is the conservative target. A target is the price reached if price moves another pattern height; it is a reference based on how often that happened in the past, not a promise.
+The invalidation level (the price at which the pattern counts as broken) is the right shoulder's low. A close below it breaks the pattern. The neckline-break price plus the pattern height is the measured target, and plus half the height is the conservative target. A target is the price reached if price moves another pattern height; it is a reference value because moves often went that far in Bulkowski's figures, not a promise.
 
 ## Watch out when
 

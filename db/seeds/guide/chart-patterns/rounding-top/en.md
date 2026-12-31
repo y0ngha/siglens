@@ -34,9 +34,9 @@ SIGLENS takes two clear lows (swing lows: turning points from which price revers
 - The curve must open downward, and both its peak and the actual highest point must sit in the middle half of the span in time.
 - The curve must match the actual closes well: a single curve must explain at least 60% of the closes' ups and downs.
 - Dome shape: at least 40% of the closes must sit in the top third of the dome's height. Sharp spike-and-collapse shapes drop out here.
-- The height (from the higher rim to the peak) must be at least 2.5 times ATR and also at least a set share of price (0.5% on 5- to 30-minute bars, 1% on 1- to 4-hour bars, 3% on daily bars).
+- The height (from the higher rim to the peak) must be at least 2.5 times ATR and also at least a set share of price (0.5% on 5- to 30-minute bars, 1% on 1- to 4-hour bars, 3% on daily bars, 6% on weekly bars).
 
-A prior uptrend is not required. The breakdown level is the lower of the two rims. The measured target subtracts the dome's height from it, and the conservative target subtracts half. The target is the price reached if the move repeats the pattern's height; it is a reference value, not a promise. Rounding tops that broke downward in particular rarely reached it. The invalidation level is the price at which the pattern is considered broken: the most recent swing high on the right side after the peak (or the peak itself if there is none).
+A prior uptrend is not required. The breakdown level is the lower of the two rims. The measured target subtracts the height from the lower rim to the peak, and the conservative target subtracts half of that. The target is the price reached if the move repeats the pattern's height; it is a reference value, not a promise. In Bulkowski's figures, rounding tops that broke downward in particular rarely reached it. The invalidation level is the price at which the pattern is considered broken: the most recent swing high on the right side after the peak (or the peak itself if there is none).
 
 ## Watch out for
 

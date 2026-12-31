@@ -37,13 +37,12 @@ SIGLENS checks whether CCI has just crossed a reference line. It calculates CCI(
 - Upward side: CCI crosses -100 from below (leaving oversold), or crosses +100 from below (upward momentum).
 - Downward side: CCI comes down through +100 from above (leaving overbought), or comes down through the zero line from above (downward momentum).
 
-For the downward side, it watches for the moment CCI comes down through the zero line, not the moment it drops below -100. Dropping below the zero line means the typical price has fallen below its average. Not mirroring the +100 level used on the upward side is a deliberate choice. A crossing is not used on its own as a trading signal. Since this indicator has no upper or lower limit, the trend context comes first.
+For the downward side, it watches for the moment CCI comes down through the zero line, not the moment it drops below -100. Dropping below the zero line means the typical price has fallen below its average. Not mirroring the +100 level used on the upward side is a deliberate choice. An upward cross of the zero line is not flagged as a signal. A crossing is not used on its own as a trading signal. Since this indicator has no upper or lower limit, the trend context comes first.
 
-It gives a signal more weight when other indicators line up like this.
+When read alongside other indicators:
 
-- Price near the upper Bollinger Band with CCI above +100 means overbought readings coincide. Near the lower band with CCI below -100, oversold readings coincide. See [Bollinger Bands](/guide/indicators/bollinger-bands).
-- A CCI zero-line cross and a [MACD](/guide/indicators/macd) crossover in the same direction amount to an early confirmation of a trend change.
-- Volume piling up at an extreme CCI value may mark a spot where a reversal comes.
+- [Bollinger Bands](/guide/indicators/bollinger-bands): CCI(20) and the position within the bands both measure distance from a 20-bar average. Even when both sit at the same extreme, they count as one piece of evidence.
+- Trend: in an uptrend, a reading above +100 is read as strength. In a sideways market, it is read as price having stretched far from its average.
 
 ## Watch out for
 

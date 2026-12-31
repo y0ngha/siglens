@@ -32,10 +32,10 @@ SIGLENS uses moving averages to read the frame of the current trend, and separat
 Crosses and approaches to support or resistance count as signals. The 50-day line used here is calculated separately from the five lines above.
 
 - Golden cross and death cross: if the 50-day line crosses above the 200-day line within the last 3 bars, it is a golden cross; crossing below is a death cross. The 20-day and 50-day crossover is tracked separately as a short-term MA bullish or bearish cross.
-- Support approach: the close has fallen to within 2% above the 50-day or 200-day line while being lower than 5 bars ago.
-- Resistance approach: the close has risen to within 2% below the 50-day or 200-day line while being higher than 5 bars ago.
+- Support approach: the close has fallen to within 2% above the 50-day or 200-day line while being lower than 5 bars ago. On minute and hourly charts, half an [ATR](/guide/indicators/atr) (the average bar range) is used instead of 2%.
+- Resistance approach: the close has risen to within 2% below the 50-day or 200-day line while being higher than 5 bars ago. Minute and hourly charts use the same distance as the support approach.
 
-A cross is trusted more when volume rises with it, and it is read alongside timing indicators such as [MACD](/guide/indicators/macd). The moving averages show the frame of the trend; MACD crossovers help judge when the flow turns inside that frame.
+The AI analysis text does not call out 50-day and 200-day golden or death crosses; it covers only the short-term cross of the 20-day and 50-day lines. Moving averages are read separately from timing indicators such as [MACD](/guide/indicators/macd). They show the frame of the trend; MACD crossovers help judge when the flow turns inside that frame.
 
 ## Watch out for
 

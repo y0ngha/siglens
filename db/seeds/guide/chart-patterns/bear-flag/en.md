@@ -22,7 +22,7 @@ First comes a sharp drop over a short period. That is the pole. After it, price 
 
 It reads as a brief bounce, a breather after a sharp fall. A weak rise on fading volume means buying is not strong, so a break of the flag's lower line is read as the earlier decline continuing.
 
-The pattern completes only when the close finishes below the flag's lower line. Volume returning to pole levels at that point gives the signal more weight. The shape counts as better when the pole falls 10% or more, the flag retraces less than 38.2% of the pole, and the whole flag lasts a short 1 to 2 weeks.
+The pattern completes only when the close finishes below the flag's lower line. Volume returning to pole levels at that point gives the signal more weight. The shape counts as better when the pole falls 10% or more, the flag retraces less than 38.2% of the pole, and the whole flag lasts a short 5 to 10 bars.
 
 In the combined tabulation of bull and bear flags by Thomas Bulkowski, who tracked how chart patterns played out over decades of US stock data, 46% reached their target. A target is the price reached if the move extends by the length of the pole: a reference value based on how often past patterns went that far, not a promise. The invalidation level is the price at which the pattern is considered broken.
 
@@ -30,7 +30,7 @@ In the combined tabulation of bull and bear flags by Thomas Bulkowski, who track
 
 After breaking the lower line, bear flags had a break-even failure rate (the share that did not travel far enough after the breakout) of 45% and an average decline of 8%. That is nearly the same as the [bull flag](/guide/chart-patterns/bull-flag)'s 44% and 9%. But Bulkowski's flag sample comes from a bull market, and the figure of 60% breaking upward is for bull and bear flags pooled together. There is no direction figure for bear flags alone. So until the lower line breaks, an upward resolution is still considered possible.
 
-In a bear flag, the flag is not a profit-taking rest but a brief retracement after the plunge (a technical bounce). So volume should shrink during the bounce; if it grows instead, bargain hunters may be accumulating. If the pole ended at a major long-standing support level, the flag can turn into a base rather than a pause before more decline. A flag that slopes downward may be ongoing capitulation (panic selling all at once) rather than a rest. A flag that runs past 4 weeks loses its bounce character and may be shifting into a base.
+In a bear flag, the flag is not a profit-taking rest but a brief retracement after the plunge (a technical bounce). So volume should shrink during the bounce; if it grows instead, bargain hunters may be accumulating. If the pole ended at a major long-standing support level, the flag can turn into a base rather than a pause before more decline. A flag that slopes downward may be ongoing capitulation (panic selling all at once) rather than a rest. A flag that runs past 20 bars loses its bounce character and may be shifting into a base.
 
 ## How SIGLENS detects it
 

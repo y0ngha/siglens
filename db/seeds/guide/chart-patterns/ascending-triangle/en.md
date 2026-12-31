@@ -42,7 +42,7 @@ SIGLENS connects clear highs and lows (swings: turning points where price revers
 - No bar may poke out past a line by more than 0.25 times ATR.
 - The width at the end must narrow to 0.7 times the starting width or less.
 - It must last at least 15 bars.
-- The width at the first touch must be at least 2.5 times ATR and at least a set share of price (0.5% on 5- to 30-minute bars, 1% on 1- to 4-hour bars, 3% on daily bars).
+- The width at the first touch must be at least 2.5 times ATR and at least a set share of price (0.5% on 5- to 30-minute bars, 1% on 1- to 4-hour bars, 3% on daily bars, 6% on weekly bars).
 
 Following the textbook, the direction is set upward for the calculation. The measured target is the resistance line plus the starting width (the pattern's height), and the conservative target adds half the height. The invalidation level, the price at which the pattern is considered broken, is the last low that touched the lower line.
 

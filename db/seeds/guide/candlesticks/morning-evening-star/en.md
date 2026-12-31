@@ -42,7 +42,7 @@ SIGLENS looks for a long bar, a middle bar whose body is separated by a gap, and
 - The third bullish bar closes above the first body's midpoint.
 - If the middle bar's body is at most 10% of its own high-to-low range, it is shown separately as a doji star.
 
-The middle body's size is not otherwise limited, and the preceding trend is not checked. So check on the chart whether the middle body is large and whether a clear trend came before. It carries more weight when:
+It checks the prior move: over the 10 bars before the pattern, the close must have moved by at least one [ATR](/guide/indicators/atr) (the average range of recent bars), down for the morning star and up for the evening star. The first bar's body must be at least 0.25 times ATR. The middle body's size is not otherwise limited, so check on the chart whether the middle body is large and what the larger trend was. It carries more weight when:
 
 - A clear trend came right before the pattern
 - The first and third bars are large and the third close goes deep into the first body

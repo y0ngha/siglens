@@ -30,7 +30,8 @@ SIGLENS looks for a long bar followed by an opposite-color bar that cuts more th
 - The first body is at least 60% of its own high-to-low range.
 - The second bar opens beyond the prior close (below it for a piercing line, above it for a dark cloud cover). Textbooks want a gap beyond the prior bar's low (piercing line) or high (dark cloud cover), but SIGLENS accepts this wider range.
 - The second close passes the midpoint of the first body but does not reach the first bar's open. If it closes fully beyond the first body, SIGLENS treats it as an [engulfing](/guide/candlesticks/bullish-engulfing), not this pattern.
-- The preceding trend is not checked.
+- The first bar's body must be at least 0.25 times ATR.
+- It checks the prior move: over the 10 bars before the pattern, the close must have moved by at least one [ATR](/guide/indicators/atr) (the average range of recent bars), down for the piercing line and up for the dark cloud cover.
 
 It carries more weight when:
 

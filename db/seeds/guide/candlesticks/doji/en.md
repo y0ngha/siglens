@@ -27,11 +27,11 @@ A doji signals a pause, not a direction. After a long advance or near support or
 
 ## How SIGLENS detects it
 
-SIGLENS sorts these bars by how thin the body is and which side the wicks are on. It does not check the preceding trend. All ratios below are measured against the bar's high-to-low range.
+SIGLENS sorts these bars by how thin the body is and which side the wicks are on. A plain doji is found from shape alone; the dragonfly and gravestone also need a prior move. All ratios below are measured against the bar's high-to-low range.
 
-- Doji: the body is at most 10% of the range. A long-legged doji is not separated and is counted here.
-- Dragonfly doji: a doji whose upper wick is at most 10% of the range.
-- Gravestone doji: a doji whose lower wick is at most 10% of the range.
+- Doji: the body is at most 10% of the range. A long-legged doji is not separated and is counted here. The two shapes below also count as a plain doji when the prior-move condition is not met.
+- Dragonfly doji: a doji whose upper wick is at most 10% of the range, after the close has fallen by at least one [ATR](/guide/indicators/atr) (the average range of recent bars) over the prior 10 bars.
+- Gravestone doji: a doji whose lower wick is at most 10% of the range, after the close has risen by at least one ATR over the prior 10 bars.
 - Spinning top: the body is at most 40% of the range, with wicks on both sides. It is so common that SIGLENS doesn't list it as a detected pattern.
 
 Thomas Bulkowski, who counted what price actually did after each pattern across decades of US stock charts and published the results in books, found reversal rates (how often the direction turned after the pattern) of 50% for the dragonfly doji, 51% for the gravestone doji and 50-51% for the spinning top. A standard doji after a trend was also around 50%. All are close to a coin flip, so SIGLENS treats these bars as reference clues, not directional signals.

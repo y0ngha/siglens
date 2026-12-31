@@ -37,9 +37,9 @@ SIGLENS flags the moment the Force Index crosses the zero line and control of th
 
 - Calculation: the 13-bar Force Index.
 - Zero-line cross: when the last bar's value has a different sign from the previous bar. A value that stops exactly at 0 doesn't count as a cross.
-- Divergence: it also reads whether price and the Force Index disagree.
+- Divergence: SIGLENS does not calculate divergences between price and the Force Index.
 
-When SIGLENS checked later returns from the zero-line cross alone, there was no clear difference. So it's used only as a supporting reason to check whether volume backs the move and to warn about divergences, not as a basis for setting direction. It is viewed together with volume indicators of the same family, such as [OBV](/guide/indicators/obv) and [MFI](/guide/indicators/mfi).
+There is no confirmed evidence that the zero-line cross alone improves later returns. So it's used only as a supporting reason to check whether volume backs the move, not as a basis for setting direction. It is viewed together with volume indicators of the same family, such as [OBV](/guide/indicators/obv) and [MFI](/guide/indicators/mfi).
 
 ## Watch out for
 

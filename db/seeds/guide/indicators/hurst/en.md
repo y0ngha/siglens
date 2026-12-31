@@ -34,14 +34,14 @@ It tells you the character of the market, not direction. When H is above 0.5, tr
 
 ## How SIGLENS detects it
 
-SIGLENS computes the Hurst exponent from price changes over the last 100 bars and points out which kind of market it is closer to only when the value is far enough from 0.5.
+SIGLENS computes the Hurst exponent from price changes over the last 100 bars and points it out only when the value is far enough from the middle. With this calculation, even randomly moving prices come out around 0.55, so 0.55 rather than 0.5 is treated as the middle.
 
 - Range: the last 100 bars. It finds the slope while varying the segment length over 25, 50 and 100 bars.
-- 0.6 or higher: read as closer to a trending market, where moves continue.
-- 0.4 or lower: read as closer to a market where moves come back.
-- Between 0.4 and 0.6: treated as noise and skipped.
+- 0.8 or higher: read as closer to a trending market, where moves continue.
+- 0.3 or lower: read as closer to a market where moves come back.
+- Between 0.3 and 0.8: treated as noise and skipped.
 
-When [variance ratio](/guide/indicators/variance-ratio) and [regression R²](/guide/indicators/regression-r2) point the same way, confidence goes up; when they disagree, the reading is held with less confidence.
+Even randomly moving prices cross these limits by chance about one time in eight. So the character of the market is not decided from the Hurst exponent alone. SIGLENS names a trending or mean-reverting market only when the [variance ratio](/guide/indicators/variance-ratio) passes its own limit and the Hurst exponent is on the same side of 0.55.
 
 ## Watch out for
 

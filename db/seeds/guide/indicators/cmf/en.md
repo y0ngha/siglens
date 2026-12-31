@@ -35,11 +35,11 @@ It's also used to confirm breakouts. If CMF is positive and rising as price brea
 SIGLENS signals the moment CMF crosses the zero line and the direction of money flow changes.
 
 - If CMF (21 bars) crosses the zero line from below within the last 3 bars, it is an accumulation shift; crossing from above is a distribution shift.
-- It doesn't conclude that flow has changed from a single cross. It also checks whether CMF stays above (or below) the zero line for the next few bars.
+- If CMF has crossed but is still close to zero, the shift is read as a small one.
 
 When confirming other signals, it is used like this.
 
-- Breakouts from patterns such as triangles and boxes carry weight only when CMF points the same way.
+- On a breakout above resistance, a CMF that is positive and rising is read as money flow pointing the same way. If it is negative or falling, money flow is not following the breakout.
 - A [MACD](/guide/indicators/macd) golden cross with positive CMF is a momentum (the force behind price moves) shift backed by money flow.
 - [OBV](/guide/indicators/obv) rising and CMF also positive means the two volume-based views agree.
 
@@ -48,4 +48,4 @@ When confirming other signals, it is used like this.
 - If the close is exactly in the middle of the bar, that bar contributes 0 no matter how large the volume.
 - When an extreme bar from 21 bars ago leaves the calculation window, CMF can change suddenly. That can be the effect of the old bar dropping out, not a new flow.
 - It doesn't capture gaps. After a gap up, a close near the low of a narrow range shows negative even in a rising market.
-- On days like limit-up, limit-down or trading halts, the close is pinned at one price and CLV comes out extreme. Trust CMF less over a stretch that includes such bars.
+- A bar locked at limit-up or limit-down that trades at a single price all day has the same high and low, so it counts as 0. Bars like this pull CMF toward zero, so trust it less over such a stretch.

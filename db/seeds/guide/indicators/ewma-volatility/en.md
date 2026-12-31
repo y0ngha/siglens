@@ -44,7 +44,7 @@ SIGLENS flags EWMA volatility when it has risen well above or fallen well below 
 
 - Calculation: lambda of 0.94.
 - Sharply risen: the latest value is 1.5 times the recent 20-bar average or more.
-- Suppressed: the latest value is half the recent 20-bar average or less.
+- Suppressed: the latest value is 0.85 times the recent 20-bar average or less.
 
 It isn't used as a signal that sets direction. It's used as an input for gauging how large the swings were when another signal appeared, and it's compared with [Yang-Zhang volatility](/guide/indicators/yang-zhang) to see how much intraday swings and close-based movement differ.
 

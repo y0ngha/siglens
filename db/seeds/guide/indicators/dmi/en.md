@@ -1,6 +1,6 @@
 ---
 title: DMI
-aliases: [Directional Movement Index, +DI -DI, directional movement, DMI indicator]
+aliases: [Directional Movement Index, '+DI', '-DI', directional movement, DMI indicator]
 summary: Compares buying force (+DI) and selling force (-DI) to show the direction and dominance of a trend.
 seoTitle: "DMI Indicator: How to Read +DI and -DI Crosses"
 seoDescription: What +DI and -DI in the DMI are, how to filter their crossovers with an ADX of 20, and why ranging markets throw off so many small signals.
