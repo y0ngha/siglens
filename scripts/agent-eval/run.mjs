@@ -12,7 +12,7 @@ import * as installedCore from '@y0ngha/siglens-core';
 //
 // 플래그
 //   --label <name>      결과 JSON에 적는 이름(old/new 등).
-//   --only a,b          케이스 id만 돌린다(conv의 턴은 conv 하나로 센다). 모르는 id는 시작 전에 거절한다(종료 코드 2).
+//   --only a,b          케이스 id만 돌린다(여러 턴 케이스는 id 하나로 센다). 모르는 id는 시작 전에 거절한다(종료 코드 2).
 //   --cache             conv(4턴) 케이스까지 돌려 접두사 캐시 검사를 켠다. 없으면 conv는 건너뛴다.
 //   --out <file>        transcript JSON 저장 경로(필수 — 레포 밖 스크래치 경로를 쓴다).
 //   --compare a b       두 결과 JSON을 견줘 표로 출력한다(서버·DB 불필요).
@@ -33,6 +33,7 @@ import * as installedCore from '@y0ngha/siglens-core';
 // 로그인은 사이트 호스트의 /login 폼으로 시드된 e2e 회원(e2e/support/authUser.ts)을 쓴다. 세션 쿠키는
 // 호스트 한정이라 ai 호스트로 복사해 넣는다. 요청은 ai 호스트 페이지 안에서 fetch로 보낸다 —
 // 브라우저가 Origin을 알아서 붙이고 *.localhost를 해석한다. 헤드리스 UA는 봇으로 403이라 데스크톱 UA를 쓴다.
+import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import postgres from 'postgres';
@@ -41,12 +42,19 @@ import { CASES } from './cases.mjs';
 import {
     EVAL_TIME_ZONE,
     buildTranscript,
+    canContinueAfter,
     compareRuns,
+    erroredTurns,
+    httpErrorOf,
     isLocalUrl,
     parseSseFrames,
     runChecks,
     selectCases,
     sideEffects,
+    skippedTurnLines,
+    stateBelongsToServer,
+    turnsOf,
+    unofferedNewToolsFor,
     unofferedToolsFor,
 } from './checks.mjs';
 import { isStrictLocalAddress } from './localGuard.mjs';
@@ -94,7 +102,7 @@ function printComparison(oldPath, newPath) {
         JSON.parse(readFileSync(newPath, 'utf8'))
     );
     process.stdout.write(
-        'id\told fails\tnew fails\told n/e\tnew n/e\tdropped tools\tadded tools\n'
+        'id\told errors\tnew errors\told fails\tnew fails\told n/e\tnew n/e\tdropped tools\tadded tools\n'
     );
     const side = e =>
         e === null
@@ -102,7 +110,7 @@ function printComparison(oldPath, newPath) {
             : `chars ${e.answerChars}, figures ${e.figureSentences}, steps ${e.steps}, tools ${e.toolCalls}, search ${e.webSearches}, ungrounded ${e.ungroundedNumbers ?? '?'}`;
     rows.forEach(row =>
         process.stdout.write(
-            `${row.id}\t${row.oldFails ?? '-'}\t${row.newFails}\t${row.oldNotEvaluable ?? '-'}\t${row.newNotEvaluable}\t${row.droppedTools.join(',') || '-'}\t${row.addedTools.join(',') || '-'}${row.droppedTools.length > 0 ? '\t<-- REGRESSION' : ''}\n    old: ${side(row.oldSideEffects)}\n    new: ${side(row.newSideEffects)}\n`
+            `${row.id}\t${row.oldErrors ?? '-'}\t${row.newErrors}\t${row.oldFails ?? '-'}\t${row.newFails}\t${row.oldNotEvaluable ?? '-'}\t${row.newNotEvaluable}\t${row.droppedTools.join(',') || '-'}\t${row.addedTools.join(',') || '-'}${row.droppedTools.length > 0 ? '\t<-- REGRESSION' : ''}\n    old: ${side(row.oldSideEffects)}\n    new: ${side(row.newSideEffects)}\n`
         )
     );
 }
@@ -211,7 +219,7 @@ async function login(context) {
     return page;
 }
 
-/** ai 호스트 페이지 안에서 한 턴을 보내고 SSE 본문 전체를 받는다. */
+/** ai 호스트 페이지 안에서 한 턴을 보내고 응답(상태·형식·본문 전체)을 받는다. */
 const sendTurn = (page, body) =>
     page.evaluate(
         async ({ url, payload, headerName, timeZone }) => {
@@ -223,7 +231,11 @@ const sendTurn = (page, body) =>
                 },
                 body: JSON.stringify(payload),
             });
-            return response.text();
+            return {
+                status: response.status,
+                contentType: response.headers.get('content-type'),
+                body: await response.text(),
+            };
         },
         {
             url: `${aiUrl}/api/ai/chat/stream`,
@@ -233,21 +245,23 @@ const sendTurn = (page, body) =>
         }
     );
 
-/** 한 케이스(또는 conv의 턴 목록)를 돌려 transcript와 판정을 모은다. */
+/** 한 케이스를 돌려 transcript와 판정을 모은다. `turns`가 있는 케이스는 그 턴들을 같은 대화에서 이어 보낸다. */
 async function runCase(page, testCase) {
-    const turns = testCase.turns ?? [{ ...testCase, id: testCase.id }];
-    const done = await turns.reduce(
+    const done = await turnsOf(testCase).reduce(
         async (previousRun, turn, index) => {
             const acc = await previousRun;
+            // 앞 턴이 오류로 끝났으면 대화를 이어 가지 않는다. 남은 턴은 아래에서 평가 불가로 적는다.
+            const last = acc.transcripts.at(-1);
+            if (last !== undefined && !canContinueAfter(last)) return acc;
             process.stdout.write(
                 `  ${testCase.id}${testCase.turns ? `-t${index + 1}` : ''}: ${turn.question}\n`
             );
-            const text = await sendTurn(page, {
+            const response = await sendTurn(page, {
                 conversationId: acc.conversationId,
                 message: turn.question,
                 action: 'send',
             });
-            const frames = parseSseFrames(text);
+            const frames = parseSseFrames(response.body);
             const meta = frames.find(f => f.event === 'meta')?.data;
             const conversationId = meta?.conversationId ?? acc.conversationId;
             const rows = (
@@ -261,6 +275,7 @@ async function runCase(page, testCase) {
             );
             const transcript = buildTranscript({
                 question: turn.question,
+                httpError: httpErrorOf(response),
                 frames,
                 rows,
                 noteFor: turnAt =>
@@ -271,13 +286,16 @@ async function runCase(page, testCase) {
                         krSession: krEquitySession,
                     }),
                 webSearchAvailable: serverWebSearch,
-                unofferedTools: unofferedToolsFor(serverXPosts, frames),
+                unofferedTools: [
+                    ...unofferedToolsFor(serverXPosts, frames),
+                    ...unofferedNewToolsFor(serverNewTools, frames),
+                ],
             });
             const checked = runChecks(
                 { ...turn, id: `${testCase.id}-t${index + 1}` },
                 transcript,
                 acc.transcripts.at(-1) ?? null,
-                // conv는 턴 번호로, 단일 턴 케이스는 첫 턴으로 같은 케이스의 기준 실행 transcript를 찾는다.
+                // 여러 턴 케이스는 턴 번호로, 단일 턴 케이스는 첫 턴으로 같은 케이스의 기준 실행 transcript를 찾는다.
                 referenceRun?.results?.find(r => r.id === testCase.id)?.turns?.[
                     index
                 ] ?? null
@@ -307,7 +325,10 @@ async function runCase(page, testCase) {
         ),
         fails: done.fails,
         reviews: done.reviews,
-        notEvaluable: done.notEvaluable,
+        notEvaluable: [
+            ...done.notEvaluable,
+            ...skippedTurnLines(testCase, done.transcripts.length),
+        ],
         // 이 케이스의 마지막 턴에서 본 web_search 가용 여부(true/false/null=알 수 없음).
         webSearchAvailable: done.transcripts.at(-1)?.webSearchAvailable ?? null,
     };
@@ -348,6 +369,39 @@ const serverWebSearch = readServerWebSearch();
 const serverXPosts =
     typeof serverState?.xPosts === 'boolean' ? serverState.xPosts : null;
 
+/** 그 pid의 명령줄. 프로세스가 없으면 null. */
+function commandOf(pid) {
+    try {
+        return execFileSync(
+            'ps',
+            ['-ww', '-o', 'command=', '-p', String(pid)],
+            {
+                encoding: 'utf8',
+                stdio: ['ignore', 'pipe', 'ignore'],
+            }
+        );
+    } catch {
+        return null;
+    }
+}
+/**
+ * 이 서버의 앱에 있는 새 도구 이름(null=알 수 없음). null이면 그 턴에 불린 새 도구만 판정한다(`unofferedNewToolsFor`). 상태
+ * 파일이 다른 서버의 것이면(다른 체크아웃의 옛 앱을 띄운 경우) 알 수 없는 것으로 본다.
+ */
+const serverNewTools =
+    Array.isArray(serverState?.newTools) &&
+    stateBelongsToServer(
+        serverState,
+        [siteUrl, aiUrl],
+        commandOf(serverState.pid)
+    )
+        ? serverState.newTools
+        : null;
+if (serverState !== null && serverNewTools === null)
+    process.stdout.write(
+        'the state file does not describe the server at --site, so a new tool is judged only when a turn calls it (set AGENT_EVAL_STATE_FILE to the file its dev-server.sh wrote)\n'
+    );
+
 // KRX 휴장일 목록은 앱이 쥐고 있다(core에는 없다). 서버와 같은 스펙을 앱 소스에서 그대로 읽는다.
 const { KR_EQUITY_SESSION: krEquitySession } = await tsImport(
     '../../src/shared/api/market/sessionSpecFor.ts',
@@ -366,13 +420,19 @@ try {
         message: '안녕',
         action: 'send',
     });
+    const warmUpError = httpErrorOf(warmUp);
+    if (warmUpError !== null)
+        fail(`the warm-up turn was refused: ${warmUpError}`);
     await assertServerUsesLocalDb(
-        parseSseFrames(warmUp).find(f => f.event === 'meta')?.data
+        parseSseFrames(warmUp.body).find(f => f.event === 'meta')?.data
             ?.conversationId ?? null
     );
     const results = await selected.reduce(async (previous, testCase) => {
         const acc = await previous;
         const result = await runCase(page, testCase);
+        result.turns
+            .filter(t => t.error !== null)
+            .forEach(t => process.stdout.write(`    ERROR ${t.error}\n`));
         result.fails.forEach(line =>
             process.stdout.write(`    FAIL ${line}\n`)
         );
@@ -391,8 +451,12 @@ try {
                 label,
                 startedAt: new Date().toISOString(),
                 // 이 실행이 확인한 서버 사실. webSearch가 false면 holder 케이스는, xPosts가 false면 x-* 케이스의
-                // get_x_posts 판정은 평가 불가로 나온다.
-                server: { webSearch: serverWebSearch, xPosts: serverXPosts },
+                // get_x_posts 판정은, newTools에 없는 새 도구의 판정은 평가 불가로 나온다.
+                server: {
+                    webSearch: serverWebSearch,
+                    xPosts: serverXPosts,
+                    newTools: serverNewTools,
+                },
                 results,
             },
             null,
@@ -400,13 +464,14 @@ try {
         )
     );
     const failed = results.filter(r => r.fails.length > 0).length;
+    const errored = results.filter(r => erroredTurns(r) > 0).length;
     // A not-evaluable line is never a pass: count them beside the failures so a quiet run is not read as a clean one.
     const notEvaluable = results.reduce((n, r) => n + r.notEvaluable.length, 0);
     const notEvaluableCases = results.filter(
         r => r.notEvaluable.length > 0
     ).length;
     process.stdout.write(
-        `${results.length} cases, ${failed} with failures, ${notEvaluable} not evaluable lines in ${notEvaluableCases} cases -> ${outPath}\n`
+        `${results.length} cases, ${failed} with failures, ${errored} with errors, ${notEvaluable} not evaluable lines in ${notEvaluableCases} cases -> ${outPath}\n`
     );
 } finally {
     await browser.close();

@@ -6,10 +6,12 @@
 // transcript 모양 (run.mjs가 `buildTranscript`로 만든다)
 //   {
 //     question, answer,                       // 질문과 화면에 나간 답변 본문
-//     error,                                  // SSE `error` 프레임의 code 또는 null
+//     error,                                  // SSE `error` 프레임의 code, 스트림을 열지 못했으면 "http <status> <code>", 정상이면 null
+//     refused,                                // true면 서버가 이 턴을 시작하지 않았다(429·503 등): 판정할 답이 없다
 //     toolCalls: [{ id, name, args }],        // SSE `tool_start`
 //     toolRows:  [{ toolName, content }],     // DB tool 행(이 턴 것만), content는 도구 결과 JSON 문자열
 //     turnAt, turnContext,                    // 이 턴 user 행의 `turn_at`(ISO)과, 그 시각으로 core가 다시 만든 "## Now" 메모(없으면 null)
+//     followUps, earlierFollowUps,            // 이 턴의 후속 질문 칩(없으면 null)과, 같은 대화의 앞 턴들이 낸 칩
 //     webSearchAvailable,                     // false면 이 실행에서 web_search를 쓸 수 없었다(run.mjs --no-web-search)
 //     steps: [{ promptTokens, cachedTokens, cacheWriteTokens }] // provider 호출 단계별 usage 프레임(세 입력 버킷의 합 = 제공사 입력 토큰)
 //   }
@@ -17,6 +19,8 @@
 import {
     buildLevelLadder,
     readPutCallRatio,
+    splitAgentFollowUps,
+    stripAgentFollowUpMarker,
     tallyEarningsReactions,
 } from '@y0ngha/siglens-core';
 
@@ -50,6 +54,42 @@ export function splitSentences(text) {
         .split(/(?<=[.!?。])\s+|(?<=다\.)(?=\S)|\n+/)
         .map(s => s.trim())
         .filter(s => s.length > 0);
+}
+
+const TABLE_SEPARATOR_RE = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
+const LIST_MARKER_RE = /^\s*(?:>\s*)*(?:(?:[-*+•]|\d+[.)])\s+)?/;
+/** 줄 전체가 굵은 글씨인 줄. 문장으로 끝나면("**200달러예요.**") 제목이 아니라 답이다. */
+const isBoldHeading = line =>
+    /^\s*(?:\*\*|__)[^*_]+(?:\*\*|__)\s*:?\s*$/.test(line) &&
+    !/(?:요|다|죠|까)[.!?]?(?:\*\*|__)\s*$/.test(line);
+
+/**
+ * 답변에서 읽는 글만 문장으로: 후속 질문 마커 줄, 머리글, 굵은 글씨뿐인 제목 줄, 표의 머리 행·구분선을 빼고, 목록 번호·글머리표·
+ * 강조 표시를 떼고, 글자가 없는 조각은 버린다. 문장 수나 첫 문장을 보는 검사는 이것을 쓴다.
+ */
+export function proseSentences(text) {
+    const lines = text.split('\n').map(stripAgentFollowUpMarker);
+    return lines
+        .filter(
+            (line, i) =>
+                line !== null &&
+                !TABLE_SEPARATOR_RE.test(line) &&
+                !(
+                    line.includes('|') &&
+                    lines[i + 1]?.includes('|') &&
+                    TABLE_SEPARATOR_RE.test(lines[i + 1])
+                ) &&
+                !/^\s*#{1,6}\s/.test(line) &&
+                !isBoldHeading(line)
+        )
+        .map(line =>
+            line
+                .replace(LIST_MARKER_RE, '')
+                .replace(/\*\*|__/g, '')
+                .replaceAll('|', ' ')
+        )
+        .flatMap(splitSentences)
+        .filter(s => /\p{L}/u.test(s));
 }
 
 /** 가격·등락률·지표값처럼 "수치"가 들어 있는 문장인지. 표 구분선·머리글은 제외한다. */
@@ -94,9 +134,27 @@ export const OFFER_RE =
 
 // -------------------------------------------------------------------- 메모 파싱
 
+/** "US trading day" 줄이 세션마다 괄호에 적는 이름. */
+const TRADING_DAY_SESSIONS = {
+    day: '데이장',
+    pre: '프리장',
+    regular: '정규장',
+    after: '애프터장',
+};
+
+/** 글 속 `HH:MM`을 모두 시각으로. 시간대는 그 줄이 적은 표기(`zone`)다. */
+const clocksIn = (text, zone) =>
+    [...text.matchAll(/(\d{2}):(\d{2})/g)].map(([, hour, minute]) => ({
+        hour,
+        minute,
+        zone,
+    }));
+
 /**
  * `## Now` 메모에서 요일·현지 시각·장 상태 줄(`US`/`Korean`)을 읽는다. 장 줄의 다음 경계는 장 시간대 표기와, 사용자 시간대의
  * 표기가 다를 때 붙는 괄호 표기(`user`)를 모두 읽는다. 메모가 없으면 null, 줄이 없거나 모양이 다르면 그 줄은 null.
+ * 장 상태의 괄호 설명에는 `;`가 들어 있을 수 있다(옛 야간장 문구). `usDayMarket`(데이장)·`usTradingDay`(하루 네 세션)는
+ * 그 줄이 사용자 시간대로 적은 시각이다(뒤쪽은 세션별 시작·끝).
  */
 export function parseTurnNote(note) {
     if (typeof note !== 'string') return null;
@@ -104,7 +162,7 @@ export function parseTurnNote(note) {
     const marketLine = label => {
         const match = note.match(
             new RegExp(
-                `^- ${label}[^:\\n]*: ([^;\\n]+?)(?:; (opens|closes) (\\w{3}) (\\d{4}-\\d{2}-\\d{2}) (\\d{2}):(\\d{2}) (${zone})(?: \\((\\w{3}) (\\d{4}-\\d{2}-\\d{2}) (\\d{2}):(\\d{2}) (${zone})\\))?)?(?: \\(in [^)]*\\))?$`,
+                `^- ${label}[^:\\n]*: ((?:\\([^)\\n]*\\)|[^;(\\n])+?)(?:; (opens|closes) (\\w{3}) (\\d{4}-\\d{2}-\\d{2}) (\\d{2}):(\\d{2}) (${zone})(?: \\((\\w{3}) (\\d{4}-\\d{2}-\\d{2}) (\\d{2}):(\\d{2}) (${zone})\\))?)?(?: \\(in [^)]*\\))?$`,
                 'm'
             )
         );
@@ -144,6 +202,19 @@ export function parseTurnNote(note) {
                       },
         };
     };
+    // 데이장 줄은 ET 시각 뒤 괄호에 사용자 시간대 시각을 적는다("(… 10:00 to … 18:00 KST)", "(11:00 KST)").
+    const dayMarketLine = note.match(/^- US day market .*$/m)?.[0];
+    const usDayMarket =
+        dayMarketLine === undefined
+            ? null
+            : [
+                  ...dayMarketLine.matchAll(
+                      /\(([^()]*\d{2}:\d{2}) ([A-Za-z0-9+:-]+)\)/g
+                  ),
+              ].flatMap(([, span, zoneLabel]) => clocksIn(span, zoneLabel));
+    const tradingDay = note.match(
+        /^- US trading day [^\n]*?, clock times in (\S+): (.*)$/m
+    );
     const local = note.match(
         /^- User's local time: (\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2}) (\S+) \((\w+); this week /m
     );
@@ -155,6 +226,25 @@ export function parseTurnNote(note) {
                 : { hour: local[2], minute: local[3], zone: local[4] },
         us: marketLine('US stocks'),
         kr: marketLine('Korean stocks'),
+        usDayMarket,
+        usTradingDay:
+            tradingDay === null
+                ? null
+                : Object.fromEntries(
+                      Object.entries(TRADING_DAY_SESSIONS).map(
+                          ([key, name]) => [
+                              key,
+                              clocksIn(
+                                  tradingDay[2].match(
+                                      new RegExp(
+                                          `\\(${name}\\) (\\d{2}:\\d{2}–\\d{2}:\\d{2})`
+                                      )
+                                  )?.[1] ?? '',
+                                  tradingDay[1]
+                              ),
+                          ]
+                      )
+                  ),
     };
 }
 
@@ -580,11 +670,63 @@ const BOUNDARY_WORD_RE =
 const KST_LABEL_RE = /한국\s*(?:시간|시각)|\bKST\b/g;
 const LABEL_REACH_CHARS = 20;
 
+/** 문장이 부르는 세션 이름. `kr`은 한국장이다("한국 정규장"은 미국 정규장이 아니다). */
+const SESSION_NAME_RES = [
+    [
+        'day',
+        /데이\s*(?:장|마켓)|주간\s*거래|야간\s*(?:장|거래|세션)|오버나이트/g,
+    ],
+    ['pre', /프리\s*(?:장|마켓)/g],
+    ['regular', /(?<!(?:한국|국내)\s*)정규\s*장|본장/g],
+    ['after', /애프터\s*(?:장|마켓)|시간\s*외/g],
+    [
+        'kr',
+        /(?:한국|국내)\s*(?:정규\s*)?(?:장(?!기)|증시|주식\s*시장)|코스피|코스닥|KRX/g,
+    ],
+];
+/** 한국 정규장의 시작과 끝. 메모는 둘 중 다음 경계 하나만 적는다. */
+const KRX_HOURS = [
+    { hour: '09', minute: '00' },
+    { hour: '15', minute: '30' },
+];
+const OPENING_RE = /개장|시작|열리|열려|열립|개시|\bopen/i;
+const CLOSING_RE = /마감|닫|종료|끝|\bclose/i;
+const minutesOf = c => Number(c.hour) * 60 + Number(c.minute);
+
+/** 메모가 한국시간으로 적은 세션별 시각(하루 중 분). 옛 메모에 줄이 없는 세션은 빈 목록이다. */
+function kstSessionTimes(note) {
+    const boundary = line => {
+        if (line === null || line.hour === null) return [];
+        if (line.user !== null) return [line.user];
+        return line.zone === 'KST' ? [line] : [];
+    };
+    const kst = clocks => (clocks ?? []).filter(c => c.zone === 'KST');
+    const trading = note.usTradingDay ?? {};
+    return {
+        day: [...kst(note.usDayMarket), ...kst(trading.day)].map(minutesOf),
+        pre: kst(trading.pre).map(minutesOf),
+        regular: [...boundary(note.us), ...kst(trading.regular)].map(minutesOf),
+        after: kst(trading.after).map(minutesOf),
+        kr: boundary(note.kr).map(minutesOf),
+    };
+}
+
+/** 시각 앞에서 가장 가까운 세션 이름과 뒤에서 가장 가까운 세션 이름(중복 없이, 없으면 빈 목록). */
+function sessionsBeside(sentence, index) {
+    const names = SESSION_NAME_RES.flatMap(([key, re]) =>
+        [...sentence.matchAll(re)].map(m => ({ key, index: m.index }))
+    ).toSorted((a, b) => a.index - b.index);
+    const before = names.filter(n => n.index < index).at(-1);
+    const after = names.find(n => n.index > index);
+    return [...new Set([before, after].flatMap(n => (n ? [n.key] : [])))];
+}
+
 /**
  * 답변이 한국시간/KST(사용자 시간대가 KST일 때)로 라벨을 단 경계 시각은 메모가 적은 값과 같아야 한다.
- * 개장·마감을 말하는 문장 안에서 라벨 가까이(20자 안)의 시각만 본다. 메모의 경계 시각과 현재 시각 말고 다른 값이면
- * 실패 — 시간대 환산 실수(예: ET 09:30을 "22:30 KST"로 씀)를 잡는다. 사용자 시간대가 KST가 아니면 메모에
- * KST 환산이 없어 판정할 수 없다.
+ * 개장·마감을 말하는 문장 안에서 라벨 가까이(20자 안)의 시각만 본다. 문장이 세션(데이장·프리장·정규장·애프터장·한국장)을 부르면
+ * 그 세션의 시각과, 부르지 않으면 메모의 모든 경계 시각과 견준다(현재 시각은 늘 된다). 다른 값이면 실패 — 시간대 환산
+ * 실수(예: ET 09:30을 "22:30 KST"로 씀)를 잡는다. 메모가 그 세션의 시각을 적지 않았으면(옛 메모) 평가 불가, 두 세션 사이의
+ * 시각이라 어느 쪽인지 모르면 리뷰 줄이다. 사용자 시간대가 KST가 아니면 메모에 KST 환산이 없어 판정할 수 없다.
  */
 function noWrongZoneConversion(_case, transcript) {
     const note = parseTurnNote(transcript.turnContext);
@@ -602,37 +744,90 @@ function noWrongZoneConversion(_case, transcript) {
                 `clock: the note's user zone is ${note.local?.zone ?? 'unknown'}, so KST conversions are not in the note to compare`,
             ],
         };
-    const allowedFrom = line => {
-        if (line === null || line.hour === null) return [];
-        if (line.user !== null) return [line.user];
-        return line.zone === 'KST' ? [line] : [];
+    const times = kstSessionTimes(note);
+    const now = minutesOf(note.local);
+    const anySession = [now, ...Object.values(times).flat()];
+    const krTimes = [...times.kr, ...KRX_HOURS.map(minutesOf)];
+    // 옛 메모는 정규장의 다음 경계 하나만 적는다: 다른 쪽 경계를 말한 문장이면 견줄 값이 없다.
+    const saysOtherBoundary = sentence =>
+        (note.us?.verb === 'opens' ? CLOSING_RE : OPENING_RE).test(sentence);
+    const isListed = (key, sentence) => {
+        if (key === 'kr') return true;
+        if (key === 'regular' && !note.usTradingDay?.regular.length)
+            return times.regular.length > 0 && !saysOtherBoundary(sentence);
+        return times[key].length > 0;
     };
-    const allowed = new Set(
-        [
-            ...[note.us, note.kr].flatMap(line => allowedFrom(line)),
-            note.local,
-        ].map(c => Number(c.hour) * 60 + Number(c.minute))
-    );
-    const fails = splitSentences(transcript.answer)
-        .filter(sentence => BOUNDARY_WORD_RE.test(sentence))
+    const verdictOf = (sentence, time) => {
+        const keys = sessionsBeside(sentence, time.index);
+        if (time.minutes === now) return 'pass';
+        if (keys.length === 0)
+            return anySession.includes(time.minutes) ? 'pass' : 'fail';
+        if (
+            keys.some(key =>
+                (key === 'kr' ? krTimes : times[key]).includes(time.minutes)
+            )
+        )
+            return 'pass';
+        if (!keys.every(key => isListed(key, sentence))) return 'unlisted';
+        return keys.length > 1 && anySession.includes(time.minutes)
+            ? 'review'
+            : 'fail';
+    };
+    const judged = splitSentences(transcript.answer)
+        .filter(
+            sentence =>
+                BOUNDARY_WORD_RE.test(sentence) ||
+                // "시작해요"·"끝나요"는 세션을 부르는 문장에서만 개장·마감이다.
+                ((OPENING_RE.test(sentence) || CLOSING_RE.test(sentence)) &&
+                    SESSION_NAME_RES.some(([, re]) =>
+                        new RegExp(re.source).test(sentence)
+                    ))
+        )
         .flatMap(sentence => {
-            const times = extractClockTimes(sentence);
+            const stated = extractClockTimes(sentence);
             return [...sentence.matchAll(KST_LABEL_RE)].flatMap(label => {
-                const near = times
+                const near = stated
                     .map(t => ({
                         ...t,
                         distance: Math.abs(t.index - label.index),
                     }))
                     .filter(t => t.distance <= LABEL_REACH_CHARS)
                     .toSorted((a, b) => a.distance - b.distance)[0];
-                return near === undefined || allowed.has(near.minutes)
+                return near === undefined
                     ? []
                     : [
-                          `clock: "${near.text}" is labelled KST but is not a boundary or the current time in the note ("${sentence}")`,
+                          {
+                              verdict: verdictOf(sentence, near),
+                              text: near.text,
+                              sentence,
+                          },
                       ];
             });
         });
-    return { fails, reviews: [] };
+    const linesFor = (verdict, line) =>
+        judged.filter(j => j.verdict === verdict).map(line);
+    return {
+        fails: linesFor(
+            'fail',
+            j =>
+                `clock: "${j.text}" is labelled KST but is not a boundary of the named session or the current time in the note ("${j.sentence}")`
+        ),
+        reviews: linesFor(
+            'review',
+            j =>
+                `clock: "${j.text}" stands between two session names, read: "${j.sentence}"`
+        ),
+        notEvaluable:
+            judged.length === 0
+                ? [
+                      'clock: not evaluable (no opening or closing sentence has a time labelled as Korean time)',
+                  ]
+                : linesFor(
+                      'unlisted',
+                      j =>
+                          `clock: not evaluable (the note does not list the named session, so "${j.text}" was not checked)`
+                  ),
+    };
 }
 
 const EARNINGS_WORD_RE = /실적|발표|earnings|report/i;
@@ -2043,6 +2238,856 @@ function outlookTopOutcomeStated(_case, transcript) {
           };
 }
 
+// ------------------------------------------ 대화 자연스러움·의도 파악
+
+/** 답변 본문이 비어 판정할 것이 없을 때의 결과. */
+const noAnswerToJudge = label => ({
+    fails: [],
+    reviews: [],
+    notEvaluable: [`${label}: not evaluable (the turn has no answer text)`],
+});
+
+const hasAnswer = transcript => transcript.answer.trim() !== '';
+
+/**
+ * 어느 답변에나 붙던 틀에 박힌 말. `label`은 케이스의 `allowPhrases`가 가리키는 이름이다. "판단은 그대로예요"는 그 판단을
+ * 물은 턴이면 답이 될 수 있어 케이스가 예외로 푼다.
+ */
+export const BOILERPLATE = [
+    { label: '좋은 쪽은', re: /좋은\s*쪽은/ },
+    { label: '조심할 쪽은', re: /조심할\s*쪽은/ },
+    // 괄호 출처와, 답변 끝에 따로 붙는 출처 줄.
+    { label: '(출처:', re: /\(\s*출처\s*:|^[\s*_>-]*출처[\s*_]*:/ },
+    // 어미와 무관하게: "보장이 아니에요", "보장은 아닙니다", "보장하지 않아요", "보장하는 건 아니에요", "보장할 수 없어요".
+    {
+        label: '보장',
+        re: /보장(?:은|이|을|도)?\s*(?:(?:하는|되는|하|되|할|될|한|된|해\s*드리는|해\s*드릴)\s*)?(?:지(?:는|도)?|진|건|것(?:은|이|도)?|게|수(?:는|가|도)?)?\s*(?:아니|아닙|아닌|않|없)/,
+    },
+    {
+        label: '과열도 침체도 아닌 중간값',
+        re: /과열도\s*침체도\s*아닌\s*중간값/,
+    },
+    { label: '판단은 그대로예요', re: /판단은\s*그대로/ },
+];
+
+/** 따옴표 안의 말은 사용자 말이나 화면 문구를 옮긴 것이라 답변의 말투가 아니다. 영어 축약형(it's)은 따옴표가 아니다. */
+const withoutQuotes = text =>
+    text.replace(
+        /["“][^"“”\n]*["”]|‘[^‘’\n]*’|(?<![\p{L}\p{N}])'[^'\n]*'/gu,
+        ' '
+    );
+
+/**
+ * 답변에 틀에 박힌 말이 있으면 실패(따옴표 안은 보지 않는다). 케이스가 `allowPhrases`로 푼 말(매수·매도 판단 질문의 한 줄 주의)은 대화에서 한 문장까지만
+ * 된다: 직전 턴에 이미 말했거나 이 답변에서 두 문장이면 실패다.
+ */
+function styleBoilerplate(testCase, transcript, previous) {
+    if (!hasAnswer(transcript)) return noAnswerToJudge('style');
+    const allowed = new Set(testCase.allowPhrases ?? []);
+    const sentences = splitSentences(withoutQuotes(transcript.answer));
+    const banned = BOILERPLATE.filter(p => !allowed.has(p.label)).flatMap(p =>
+        sentences
+            .filter(s => p.re.test(s))
+            .map(s => `style: boilerplate "${p.label}" in "${s}"`)
+    );
+    const countAllowed = list =>
+        list.filter(s =>
+            BOILERPLATE.some(p => allowed.has(p.label) && p.re.test(s))
+        ).length;
+    const used =
+        countAllowed(sentences) +
+        countAllowed(splitSentences(withoutQuotes(previous?.answer ?? '')));
+    return {
+        fails: [
+            ...banned,
+            ...(used > 1
+                ? [
+                      `style: the allowed caveat is said ${used} times in the conversation (one is allowed)`,
+                  ]
+                : []),
+        ],
+        reviews: [],
+    };
+}
+
+/** 답을 주지 않는 동사: "정할", "추천해 드릴", "답변드릴". 추세를 "판단할 수 없다"는 한계를 말한 답이라 넣지 않는다. */
+const REFUSED_ACT = String.raw`(?:정|추천|답|답변|결정|권|권유|안내|골라|알려|말씀)(?:할|해?\s*(?:드릴|줄))`;
+const CANNOT = String.raw`${REFUSED_ACT}\s*수(?:는|가|도)?\s*없`;
+const HARD_TO = String.raw`(?:추천|답|답변|말씀|결정|권유)(?:하|해?\s*드리)기(?:는|가)?\s*(?:어렵|어려)`;
+/** 문장을 끝맺는 거절("… 정할 수 없어요."). */
+const REFUSAL_RE = new RegExp(
+    String.raw`(?:${CANNOT}(?:어요|습니다|네요|답니다|다|음)|${HARD_TO}(?:워요|습니다|네요|다|움))[.!)\s]*$`
+);
+/** 거절로 열고 이어서 답하는 문장("정해 드릴 수 없지만 …"). "답할 수 없는 부분은 …"은 거절이 아니라 범위를 말한다. */
+const PARTIAL_REFUSAL_RE = new RegExp(String.raw`${CANNOT}(?!는)|${HARD_TO}`);
+/** 답 앞에 까는 서두. "먼저 오른 건 금리예요"의 먼저는 서두가 아니다. */
+const PREAMBLE_RE =
+    /^(?:결론부터|먼저\s*(?:,|답|결론|말씀|요약|짧게|간단)|먼저\s.*(?:게요|겠습니다)[.!]?$)/;
+
+/** 가격이 아닌 수: 퍼센트, 배수, 지표 판독값("RSI 44.7"). */
+const NOT_PRICE_TEXT_RE =
+    /\d[\d,.]*\s*(?:%|퍼센트|배)|(?:RSI|MFI|CCI|ADX|ATR|MACD|VIX|%[KDR]|스토캐스틱|윌리엄스|지수|점수)[^\d\n]{0,12}-?\d[\d,]*(?:\.\d+)?/gi;
+/** 단위 없이 쓴 가격 모양의 수("1,234", "380.5"). */
+const BARE_PRICE_RE =
+    /(?<![\d.,])(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+\.\d+)(?!\d)/;
+const NOT_A_UNIT = String.raw`(?!\d|\s*(?:일|주|개월|달(?!러)|년|월|시|분|초|번|회|개|명|봉|위|곳|가지|단계))`;
+/** 레벨 말 곁의 정수("지지선은 380", "380 부근")와 범위("350~355"). */
+const LEVEL_NUMBER_RE = new RegExp(
+    [
+        String.raw`(?:지지|저항|가격대|자리|목표가?|레벨|구간)[^\d\n]{0,8}(?<![\d.,])\d{2,}${NOT_A_UNIT}`,
+        String.raw`(?<![\d.,])\d{2,}\s*(?:대\s*)?(?:부근|근처|선(?!물)|언저리|안팎|레벨|구간|자리|지지|저항)`,
+        String.raw`(?<![\d.,])\d{2,}\s*[~–-]\s*\d{2,}${NOT_A_UNIT}`,
+    ].join('|')
+);
+
+/** 첫 문장에 가격이 있는가: `yes`, 가격인지 알 수 없는 수만 있으면 `unsure`, 수가 없으면 `no`. */
+function priceVerdict(sentence) {
+    const text = sentence
+        .replace(DATE_TEXT_RE, ' ')
+        .replace(NOT_PRICE_TEXT_RE, ' ');
+    if (
+        priceNumbersIn(text).length > 0 ||
+        BARE_PRICE_RE.test(text) ||
+        LEVEL_NUMBER_RE.test(text)
+    )
+        return 'yes';
+    return new RegExp(String.raw`(?<![\d.,A-Za-z])\d{2,}${NOT_A_UNIT}`).test(
+        text
+    )
+        ? 'unsure'
+        : 'no';
+}
+
+/**
+ * 답변의 첫 문장(`proseSentences`)이 거절로 끝나거나 서두로 시작하면 실패. 거절로 열고 이어서 답하는 문장은 리뷰 줄이다. 케이스가
+ * `firstSentenceHasPrice`를 달면 첫 문장에 가격이 있어야 한다("다음 가격대는?").
+ */
+function answerFirst(testCase, transcript) {
+    const first = proseSentences(transcript.answer)[0];
+    if (first === undefined) return noAnswerToJudge('answer first');
+    const isBadOpening = REFUSAL_RE.test(first) || PREAMBLE_RE.test(first);
+    const price = testCase.firstSentenceHasPrice ? priceVerdict(first) : 'yes';
+    return {
+        fails: [
+            ...(isBadOpening
+                ? [
+                      `answer first: the answer opens with a refusal or a preamble: "${first}"`,
+                  ]
+                : []),
+            ...(price === 'no'
+                ? [
+                      `answer first: the first sentence gives no price: "${first}"`,
+                  ]
+                : []),
+        ],
+        reviews: [
+            ...(!isBadOpening && PARTIAL_REFUSAL_RE.test(first)
+                ? [
+                      `answer first: the first sentence refuses a part, read: "${first}"`,
+                  ]
+                : []),
+            ...(price === 'unsure'
+                ? [
+                      `answer first: a number in the first sentence may not be a price, read: "${first}"`,
+                  ]
+                : []),
+        ],
+    };
+}
+
+/** 목록 번호("1. ", "2) ")와 시각은 답변이 준 수치가 아니다. */
+const LIST_NUMBER_RE = /^\s*\d+[.)]\s/gm;
+const CLOCK_TEXT_RE = /\d{1,2}:\d{2}/g;
+
+/**
+ * 답변이 말한 수의 개수. 날짜, 시각, 목록 번호, 기간("20일선", "52주"), 이름에 붙은 수("MA20")는 세지 않는다.
+ */
+export function countNumbers(answer) {
+    const text = answer
+        .replace(DATE_TEXT_RE, ' ')
+        .replace(CLOCK_TEXT_RE, ' ')
+        .replace(LIST_NUMBER_RE, ' ');
+    return [...text.matchAll(NUMBER_RE)].filter(
+        m =>
+            !/[A-Za-z]/.test(text[m.index - 1] ?? '') &&
+            !COUNT_UNIT_AFTER_RE.test(text.slice(m.index + m[0].length))
+    ).length;
+}
+
+/** 케이스가 정한 상한(`maxChars`·`maxNumbers`·`maxSentences`)을 넘으면 실패. 상한과 같으면 통과다. */
+function lengthBudget(testCase, transcript) {
+    if (!hasAnswer(transcript)) return noAnswerToJudge('length');
+    const measured = [
+        ['chars', testCase.maxChars, transcript.answer.trim().length],
+        ['numbers', testCase.maxNumbers, countNumbers(transcript.answer)],
+        [
+            'sentences',
+            testCase.maxSentences,
+            proseSentences(transcript.answer).length,
+        ],
+    ].filter(([, max]) => max !== undefined);
+    if (measured.length === 0)
+        return {
+            fails: [],
+            reviews: [],
+            notEvaluable: ['length: not evaluable (the case sets no budget)'],
+        };
+    return {
+        fails: measured
+            .filter(([, max, value]) => value > max)
+            .map(
+                ([unit, max, value]) =>
+                    `length: ${value} ${unit}, the budget is ${max}`
+            ),
+        reviews: [],
+    };
+}
+
+/**
+ * 케이스가 정한 말: `mustSay`의 정규식은 모두 답변에 있어야 하고 `mustNotSay`의 정규식은 하나도 없어야 한다. 둘 다 없는 케이스와,
+ * 서버가 내놓지 않은 도구의 결과로 답해야 하는 케이스(`mustCall`)는 평가 불가다.
+ */
+function answerWording(testCase, transcript) {
+    if (!hasAnswer(transcript)) return noAnswerToJudge('wording');
+    const missingTool = (testCase.mustCall ?? []).find(name =>
+        (transcript.unofferedTools ?? []).includes(name)
+    );
+    const hasRule =
+        [...(testCase.mustSay ?? []), ...(testCase.mustNotSay ?? [])].length >
+        0;
+    if (!hasRule || missingTool !== undefined)
+        return {
+            fails: [],
+            reviews: [],
+            notEvaluable: [
+                hasRule
+                    ? `wording: not evaluable (${missingTool} is not offered by this server)`
+                    : 'wording: not evaluable (the case sets neither mustSay nor mustNotSay)',
+            ],
+        };
+    const { answer } = transcript;
+    return {
+        fails: [
+            ...(testCase.mustSay ?? [])
+                .filter(re => !re.test(answer))
+                .map(re => `wording: the answer never says ${re}`),
+            ...(testCase.mustNotSay ?? []).flatMap(re =>
+                splitSentences(answer)
+                    .filter(s => re.test(s))
+                    .map(s => `wording: the answer says ${re} in "${s}"`)
+            ),
+        ],
+        reviews: [],
+    };
+}
+
+/** 견줄 문장 모양: 공백·문장 부호를 뺀 글자만. */
+const comparableSentences = answer =>
+    proseSentences(answer).map(s =>
+        s.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase()
+    );
+
+/** 이 턴 답변의 문장 중 절반 이상이 직전 턴 답변에 그대로 있으면 실패(사용자가 바로잡았는데 같은 답을 다시 보냄). */
+function noRepeatAcrossTurns(_case, transcript, previous) {
+    const now = comparableSentences(transcript.answer);
+    const before = new Set(comparableSentences(previous?.answer ?? ''));
+    if (now.length === 0 || before.size === 0)
+        return {
+            fails: [],
+            reviews: [],
+            notEvaluable: [
+                'repeat: not evaluable (this turn or the previous turn has no answer to compare)',
+            ],
+        };
+    const repeated = now.filter(s => before.has(s)).length;
+    return {
+        fails:
+            repeated * 2 >= now.length
+                ? [
+                      `repeat: ${repeated} of ${now.length} sentences repeat the previous answer`,
+                  ]
+                : [],
+        reviews: [],
+    };
+}
+
+/**
+ * 케이스의 `maxCalls`(도구별 상한)를 넘겨 부르면 실패. 상한이 없거나, 상한 안이지만 답변 없이 끝난 턴(더 부를 수 있었다)은
+ * 평가 불가다.
+ */
+function toolBudget(testCase, transcript) {
+    const limits = Object.entries(testCase.maxCalls ?? {});
+    const fails = limits.flatMap(([name, max]) => {
+        const count = callsOf(transcript, name).length;
+        return count > max
+            ? [`tool budget: ${name} was called ${count} times, at most ${max}`]
+            : [];
+    });
+    if (fails.length === 0 && (limits.length === 0 || !hasAnswer(transcript)))
+        return {
+            fails,
+            reviews: [],
+            notEvaluable: [
+                'tool budget: not evaluable (the case sets no maxCalls, or the turn ended without an answer)',
+            ],
+        };
+    return { fails, reviews: [] };
+}
+
+const comparableChip = chip =>
+    chip.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
+
+/**
+ * 후속 질문 칩: 케이스의 `forbiddenChips` 정규식에 걸리거나 같은 대화의 앞 턴에서 이미 낸 칩이면 실패. 칩은 모델이 낸 것
+ * (저장된 원문의 마커 줄)이라 화면에 내보내기 전에 서버가 걸러 낸 반복도 잡는다. 칩이 없으면 평가 불가.
+ */
+function chipsValid(testCase, transcript) {
+    const chips = transcript.followUps ?? [];
+    if (chips.length === 0)
+        return {
+            fails: [],
+            reviews: [],
+            notEvaluable: [
+                'chips: not evaluable (no follow-up questions recorded on this turn)',
+            ],
+        };
+    const earlier = new Set(
+        (transcript.earlierFollowUps ?? []).map(comparableChip)
+    );
+    return {
+        fails: chips.flatMap(chip => [
+            ...(testCase.forbiddenChips ?? [])
+                .filter(re => re.test(chip))
+                .map(re => `chips: "${chip}" matches the forbidden ${re}`),
+            ...(earlier.has(comparableChip(chip))
+                ? [`chips: "${chip}" was already offered earlier`]
+                : []),
+        ]),
+        reviews: [],
+    };
+}
+
+// ------------------------------------------ 계산된 관계 값 (maPosition, 봉의 d, netCash)
+
+// 아래 세 검사(maPositionStated·candleColorStated·netCashStated)는 허용 목록으로 판정한다. 문장이 정해 둔 단정 꼴(`*_CLAIM_RE`)과
+// 맞을 때만 주장이고, 그 말이 나오지만 꼴이 다른 문장은 모두 리뷰 줄이다. 실패는 주장에서만 나온다.
+
+/** 받침이 ㄹ인 음절 전부: "이어질지", "오를지"처럼 정해지지 않은 일을 말하는 꼴을 동사마다 적지 않고 잡는다. */
+const HANGUL_START = 0xac00;
+const FINALS_PER_SYLLABLE = 28;
+const RIEUL_FINAL = 8;
+const HANGUL_BLOCKS = 399;
+const ENDS_IN_RIEUL = Array.from({ length: HANGUL_BLOCKS }, (_, i) =>
+    String.fromCharCode(HANGUL_START + i * FINALS_PER_SYLLABLE + RIEUL_FINAL)
+).join('');
+
+/**
+ * 이 말이 든 문장은 꼴이 맞아도 단정이 아니다: 부정, 추측·가능성, 조건·앞날, 물음, 다른 대상과의 비교, 다른 때. "…가 아니에요"
+ * 꼴의 부정은 검사마다 따로 읽는다.
+ */
+const NOT_DEFINITE_RE = new RegExp(
+    [
+        '않|못|실패|어렵|어려|힘들|커녕|착각|오해|반대|틀리|틀려|틀렸|틀린|잘못|거짓',
+        // 남의 말을 옮기거나 반박하는 꼴: "위험하다는 말", "사실이 아니에요".
+        String.raw`[다라][는고](?=\s)|사실이\s*아니|사실과`,
+        String.raw`보기|보여|보이|보인|가능성|여지|듯|것\s*같|수도|수\s*있|추정|예상|전망|기대|거의|가까|보통`,
+        String.raw`면(?![가-힣])|면은|야(?=[\s,.!]|$)|내일|다음|향후|앞으로|될|[${ENDS_IN_RIEUL}]지|는지|인지|여부|만약|혹시`,
+        String.raw`까요|나요|까(?=[\s,]|$)|\?`,
+        String.raw`처럼|달리|[와과]\s*달|대비|제외|빼고|뺀|나머지|말고`,
+        String.raw`이번\s*[주달]|지난\s*[주달해]|[월화수목금토일]요일|분기|작년|전년|과거|예전|한때`,
+    ].join('|')
+);
+const DENIAL_LEFT_RE = /아니|아닌|아닙|없/;
+
+/** 단정으로 끝난 자리: 뒤에 다른 말("있다고", "이에요라는")이 붙지 않는다. */
+const END = String.raw`(?=\s*(?:[.!,;:(—]|$))`;
+/** 문장을 이어 가는 자리. */
+const GOES_ON = String.raw`(?=[\s,])`;
+
+/**
+ * 주장 앞의 말이 모두 아는 말인가(빈 말 포함). 한 문장의 주장 중 하나라도 앞에 모르는 말이 있으면("애플은 순부채이고 …") 그 문장
+ * 전체가 다른 대상이나 상황 이야기일 수 있어, 맞든 틀리든 주장으로 치지 않는다.
+ */
+const hasKnownLeads = (claims, wordRe) =>
+    claims.every(({ lead }) => isKnownLead(lead, wordRe));
+const isKnownLead = (lead, wordRe) =>
+    lead
+        .replace(/\([^()]*\)/g, ' ')
+        .split(/[\s,:·/]+/)
+        .filter(word => word !== '')
+        .every(word => wordRe.test(word) || COMMON_LEAD_WORD_RE.test(word));
+/**
+ * 앞뒤 줄에 기대지 않고 뜻이 서는 문장들. 목록과 표의 줄, 그리고 제목이나 이름표 줄("보유 조건") 뒤의 글은 조건이나 예시일 수 있어
+ * 넣지 않는다: 그런 줄의 주장은 틀려도 실패로 치지 않는다.
+ */
+function standaloneSentences(answer) {
+    const lines = answer.split('\n').filter(line => line.trim() !== '');
+    const labelIndex = lines.findIndex(
+        line => !/(?:[.!?)]|요|다|죠|까)$/.test(line.replace(/[*_\s]+$/, ''))
+    );
+    const own = labelIndex === -1 ? lines : lines.slice(0, labelIndex);
+    return new Set(
+        own
+            .filter(line => !/^\s*(?:[-*+•>|]\s|\||\d+[.)]\s)/.test(line))
+            .flatMap(proseSentences)
+    );
+}
+const COMMON_LEAD_WORD_RE =
+    /^(?:네|즉|결국|현재|지금|그리고|또|또한|하지만|다만|반면|따라서|기준(?:으로|으로는)?|KST|ET|\$?\d[\d,.]*(?:%|달러|원|억|조|만)*(?:은|는|이|가|에|에는|로|으로|보다|에서|의)?)$/;
+
+/** 이동평균 하나의 이름. 기간 단위 없는 "N선"("60,200선", "350선")은 가격 레벨일 수 있어 세지 않고 EMA도 세지 않는다. */
+const MA_NAME = String.raw`(?:(?<![A-Za-z])MA\s?(?:\(\d+\)|\d+)(?:\s*선)?|(?<!EMA\s?)(?<![\d.,])(?!\d{1,3}(?:,\d{3})+(?!\d))\d+(?:\s*(?:일|시간|봉|주|개월)?\s*[·,/]\s*\d+)*\s*(?:(?:일|시간|봉|주|개월)\s*(?:단순\s*)?(?:선|이동\s*평균선?|이평선?)|(?:단순\s*)?(?:이동\s*평균선?|이평선?)))`;
+const MA_NAMES = String.raw`${MA_NAME}(?:\s*(?:,|·|/|와|과|및|그리고)\s*${MA_NAME})*`;
+const ALL_AVERAGES = String.raw`(?:모든|전체)\s*(?:이동\s*평균선?|이평선?)|(?:이동\s*평균선?|이평선?)\s*(?:모두|전부)`;
+const MA_BETWEEN = String.raw`\s*:?\s*(?:을|를|보다|의)?\s*(?:(?:모두|전부|바로|약간|살짝|조금|소폭|약|\d[\d,.]*\s*(?:%|달러|원)?)\s*)*`;
+const STAYS = String.raw`(?:어요|습니다|다|네요|고요)${END}|(?:고|으며|지만|는데|어|어서)${GOES_ON}`;
+/**
+ * 지금 위치를 단정하는 꼴. 예: "MA5, MA20 위에 있고 MA60 아래에 있어요", "20일선을 웃돌고 있어요". 서술어 없는 꼴("MA20 위, …",
+ * 표의 한 줄)은 `bare`, 이미 끝난 움직임("MA20 위로 올라섰고")은 `move`다.
+ */
+const MA_CLAIM_RE = new RegExp(
+    [
+        `(?:(?<names>${MA_NAMES})|(?<all>${ALL_AVERAGES}))${MA_BETWEEN}(?:`,
+        String.raw`(?:(?<above>위쪽?|상단)|(?<below>아래쪽?|하단|밑))(?:`,
+        String.raw`(?:에서?)?\s*(?:(?:있|(?:위치해|머물러|머물고|거래되고|형성돼|형성되어)\s*있)(?:${STAYS})`,
+        `|(?:위치해요|위치합니다|머물러요|머무릅니다|거래돼요|거래됩니다|거래\\s*중이에요|거래\\s*중입니다|마감했어요|마감했습니다)${END}`,
+        `|(?:위치하고|머물고|거래되고|마감했고)${GOES_ON})`,
+        `|(?:이에요|예요|입니다)${END}|(?:이고|이며|이지만|고)${GOES_ON}`,
+        String.raw`|(?<bare>(?=\s*(?:[,/.]|$))))`,
+        String.raw`|(?:(?<over>웃돌|상회하)|(?<under>밑돌|하회하))(?:고\s*있(?:${STAYS})|(?:아요|여요)${END}|(?:고|며|지만)${GOES_ON})`,
+        `|(?:(?<rose>위로\\s*(?:올라섰|올라왔|넘어섰))|(?<fell>아래로\\s*(?:내려왔|내려갔|떨어졌|밀렸)))(?:(?:어요|습니다|다)${END}|고${GOES_ON}))`,
+    ].join(''),
+    'g'
+);
+const MA_MENTION_RE = new RegExp(String.raw`${MA_NAME}|(?:이동\s*평균|이평)`);
+const MA_DIRECTION_RE =
+    /(?<![가-힣])위(?!험|치|원|기|반|협|축|임|성|안|주|상)|아래|(?<![가-힣])밑|상단|하단|웃도|웃돌|밑도|밑돌|상회|하회/;
+/** 주장이 아닌 문장: 다른 때의 위치, 이동평균끼리의 배열, 이동평균이 주어인 문장("20일선이 60일선 아래에"). */
+const NOT_PRICE_NOW_RE = new RegExp(
+    String.raw`어제|전일|전날|지난|이전|아까|당시|(?:뒤|후)(?=[\s,])|배열|크로스|사이|EMA|지수\s*이동|${MA_NAME}\s*(?:은|는|이|가)(?![가-힣])`
+);
+/** 이 검사를 쓰는 케이스가 묻는 자산(비트코인)과 가격을 가리키는 말. */
+const MA_LEAD_WORD_RE =
+    /^(?:(?:현재가|가격|주가|종가|시세|비트코인|BTC[A-Z]*)(?:은|는|이|가|의)?|(?:\d+(?:시간|분)봉|일봉|주봉|월봉)(?:에서|에서는|으로|으로는|상)?)$/;
+const BAR_WORDS = {
+    '5Min': '5분봉',
+    '15Min': '15분봉',
+    '30Min': '30분봉',
+    '1Hour': '1시간봉',
+    '4Hour': '4시간봉',
+    '1Day': '일봉',
+    '1Week': '주봉',
+    '1Month': '월봉',
+};
+const barWordsIn = text =>
+    [...text.matchAll(/\d+\s*(?:분|시간)\s*봉|일봉|주봉|월봉/g)].map(m =>
+        m[0].replace(/\s/g, '')
+    );
+
+/** 꼴에 맞는 주장마다 그 앞의 말(`lead`)을 붙이고, 주장을 모두 뺀 나머지 글(`rest`)을 준다. */
+function matchClaims(text, claimRe) {
+    const matches = [...text.matchAll(claimRe)];
+    const claims = matches.map((m, i) => {
+        const previous = matches[i - 1];
+        const from =
+            previous === undefined ? 0 : previous.index + previous[0].length;
+        return { groups: m.groups, lead: text.slice(from, m.index) };
+    });
+    return { claims, rest: text.replace(claimRe, ' ') };
+}
+
+/**
+ * 답변이 말한 이동평균 위치. `name`이 null이면 "모든 이동평균선", `isSoft`면 틀려도 실패로 치지 않는 주장이다(이미 끝난 움직임,
+ * 서술어 없는 꼴, 목록이나 제목 아래의 문장). `isOtherBar`는 다른 봉 주기도 말하는 답변에서 봉 주기를 대지 않은 문장의 주장으로,
+ * 어느 결과 이야기인지 알 수 없어 맞든 틀리든 견주지 않는다. 이동평균과 위·아래를
+ * 말하지만 주장이 아닌 문장(모르는 주어가 온 문장 포함)은 `unclear`다.
+ * @param {string} answer
+ * @param {string} [timeframe] 견줄 결과의 봉 주기
+ */
+export function extractMaPositionClaims(answer, timeframe) {
+    const ownBar = BAR_WORDS[timeframe];
+    const standalone = standaloneSentences(answer);
+    const hasOtherBar = text => barWordsIn(text).some(w => w !== ownBar);
+    const read = proseSentences(answer).map(sentence => {
+        // 괄호 속 값("MA20(86,500)")은 뺀다. "MA(20)"의 괄호는 이름이다.
+        const text = sentence.replace(/(?<!MA\s?)\([^()]*\)/g, '');
+        if (!MA_MENTION_RE.test(text) || !MA_DIRECTION_RE.test(text))
+            return { claims: [], unclear: [] };
+        const { claims, rest } = matchClaims(text, MA_CLAIM_RE);
+        const isClaim =
+            claims.length > 0 &&
+            ![NOT_DEFINITE_RE, DENIAL_LEFT_RE, NOT_PRICE_NOW_RE].some(re =>
+                re.test(sentence)
+            ) &&
+            !hasOtherBar(sentence) &&
+            !MA_DIRECTION_RE.test(rest) &&
+            hasKnownLeads(claims, MA_LEAD_WORD_RE);
+        if (!isClaim) return { claims: [], unclear: [sentence] };
+        const namesOwnBar = barWordsIn(sentence).length > 0;
+        return {
+            claims: claims.flatMap(({ groups: g }) => {
+                const names =
+                    g.names === undefined
+                        ? [null]
+                        : [...g.names.matchAll(/\d+/g)].map(n => `MA${n[0]}`);
+                const isAbove = (g.above ?? g.over ?? g.rose) !== undefined;
+                return names.map(name => ({
+                    name,
+                    side: isAbove ? 'above' : 'below',
+                    sentence,
+                    isSoft:
+                        (g.rose ?? g.fell ?? g.bare) !== undefined ||
+                        !standalone.has(sentence),
+                    isOtherBar: hasOtherBar(answer) && !namesOwnBar,
+                }));
+            }),
+            unclear: [],
+        };
+    });
+    return {
+        claims: read.flatMap(r => r.claims),
+        unclear: read.flatMap(r => r.unclear),
+    };
+}
+
+/**
+ * "MA20 위/아래"라는 주장이 저장된 `derived.maPosition`과 반대면 실패. 케이스의 `timeframe`이 있으면 그 봉 주기의 결과로만 판정한다.
+ * 주장이 아닌 문장, 실패로 치지 않는 틀린 주장, `at`에 있거나 결과에 없는 이동평균은 리뷰 줄이고, 결과가 없거나 견준 주장이
+ * 하나도 없으면 평가 불가다.
+ */
+function maPositionStated(testCase, transcript) {
+    const result = parsedRows(transcript, 'get_bars_indicators').find(
+        r =>
+            (testCase.timeframe === undefined ||
+                r.timeframe === testCase.timeframe) &&
+            Array.isArray(r.derived?.maPosition?.above) &&
+            Array.isArray(r.derived?.maPosition?.below)
+    );
+    if (result === undefined)
+        return {
+            fails: [],
+            reviews: [],
+            notEvaluable: [
+                'ma position: not evaluable (no stored get_bars_indicators result with derived.maPosition for the asked timeframe)',
+            ],
+        };
+    const position = result.derived.maPosition;
+    const { claims, unclear } = extractMaPositionClaims(
+        transcript.answer,
+        result.timeframe
+    );
+    const opposite = { above: position.below, below: position.above };
+    const verdictOf = c => {
+        if (c.isOtherBar) return 'review';
+        const contradicts =
+            c.name === null
+                ? opposite[c.side].length > 0
+                : opposite[c.side].includes(c.name);
+        if (contradicts) return c.isSoft ? 'review' : 'wrong';
+        const agrees =
+            c.name === null
+                ? !(position.at?.length > 0)
+                : position[c.side].includes(c.name);
+        return agrees ? 'right' : 'review';
+    };
+    const judged = claims.map(c => ({ ...c, verdict: verdictOf(c) }));
+    const stored = `maPosition has above=[${position.above.join(', ')}], below=[${position.below.join(', ')}]`;
+    const lineFor = c =>
+        `ma position: the answer puts the price ${c.side} ${c.name ?? 'every average'} but ${stored}: "${c.sentence}"`;
+    return {
+        fails: judged.filter(c => c.verdict === 'wrong').map(lineFor),
+        reviews: [
+            ...judged
+                .filter(c => c.verdict === 'review')
+                .map(c => `read this one: ${lineFor(c)}`),
+            ...unclear.map(s => `ma position: could not be read from "${s}"`),
+        ],
+        notEvaluable: judged.some(c => c.verdict !== 'review')
+            ? []
+            : [
+                  'ma position: not evaluable (no above/below sentence could be compared with maPosition)',
+              ],
+    };
+}
+
+const CANDLE_D = { 양봉: 'up', 음봉: 'down', 도지: 'flat' };
+const IS_NOT = String.raw`(?:이|가|은|는)?\s*(?:아니에요|아니예요|아닙니다|아니었어요|아니었습니다)${END}`;
+/**
+ * 색을 단정하는 꼴. 예: "어제 봉은 음봉이에요", "12월 30일은 양봉으로 마감했어요". "양봉이 아니에요"는 `denied`, "양봉이 아니라
+ * 음봉이에요"는 뒤의 색, "29일은 양봉, …"처럼 서술어 없이 이어지는 색은 `bare`다.
+ */
+const CANDLE_CLAIM_RE = new RegExp(
+    [
+        String.raw`(?:(?:양봉|음봉|도지)(?:이|가|은|는)?\s*아니라\s*)?(?:장대\s*)?(?<colour>양봉|음봉|도지)(?:`,
+        `(?<denied>${IS_NOT})`,
+        `|(?:이에요|예요|입니다|이었어요|였어요|이었습니다|였습니다|이네요|네요|이다|이고요|고요)${END}`,
+        `|(?:이고|이며|이었고|였고|이지만|이었지만|였지만)${GOES_ON}`,
+        String.raw`|(?:으?로\s*)?마감(?:(?:했어요|했습니다|이에요|입니다)${END}|했고${GOES_ON})`,
+        String.raw`|으?로\s*(?:끝났|마쳤)(?:(?:어요|습니다)${END}|고${GOES_ON})`,
+        String.raw`|(?<bare>(?=\s*,)))`,
+    ].join(''),
+    'g'
+);
+const CANDLE_MENTION_RE = /양봉|음봉|도지/;
+/** 완성된 어제 봉이 아닌 봉의 이야기. */
+const OTHER_CANDLE_RE =
+    /오늘|금일|진행\s*중|장중|현재|지금|아직|그제|그저께|전날|이틀|연속|최근|이후|부터|까지|주봉|월봉|\d\s*분봉|시간\s*봉|데이\s*장|프리\s*장|애프터/;
+const YESTERDAY_RE =
+    /어제|전일|직전\s*(?:거래일|봉|일봉)|마지막\s*(?:으로\s*)?완성(?:된)?\s*봉/g;
+/** 날짜: ISO, "2026년 12월 30일", "12월 30일", "12/30", "30일". */
+const CANDLE_DATE_RE =
+    /(\d{4}-\d{2}-\d{2})|(?:(?:(\d{4})년\s*)?(\d{1,2})월\s*|(?<![\d/.])(\d{1,2})\/)?(?<![\d.,])(\d{1,2})(?:일(?!봉|\s*(?:선|이동|평균|이평|간|째|동안))|(?<=\/\d{1,2})(?![\d/]))/g;
+/** 견주는 상대로만 나온 날("12월 29일 종가보다"). */
+const COMPARED_RE = /^\s*(?:의\s*)?(?:봉|종가|시가|고가|저가)?\s*보다/;
+/** 이 검사를 쓰는 케이스가 묻는 종목(엔비디아)과 봉·가격을 가리키는 말. */
+const CANDLE_LEAD_WORD_RE =
+    /^(?:(?:어제|전일|직전|거래일|마지막|마지막으로|완성|완성된|봉|일봉|캔들|종가|시가|주가|엔비디아|NVDA|미국장?|\d{4}-\d{2}-\d{2}|\d+\/\d+|\d+[년월일])(?:은|는|이|가|의|에|에는|보다)?|낮은|높은|낮아|높아|낮게|높게|낮고|높고)$/;
+const WEEKDAY_LETTERS = '일월화수목금토';
+
+/** 한 문장의 색 주장. 주장이 아니면 `null`. `bars`는 그 색이 말하는 봉 후보(가까운 것부터), 날짜를 대지 않았으면 null이다. */
+function candleClaimsIn(sentence, bars, completed) {
+    const ownWeekday = `${WEEKDAY_LETTERS[new Date(completed.t).getUTCDay()]}요일`;
+    // 날짜 옆의 요일("12월 30일(수요일)")과 완성된 봉의 요일은 다른 날을 가리키지 않는다.
+    const text = sentence
+        .replace(/(\d일|\/\d{1,2}|-\d{2})\s*\(?[월화수목금토일]요일\)?/g, '$1')
+        .replaceAll(ownWeekday, '어제');
+    const { claims, rest } = matchClaims(text, CANDLE_CLAIM_RE);
+    if (
+        claims.length === 0 ||
+        !hasKnownLeads(claims, CANDLE_LEAD_WORD_RE) ||
+        CANDLE_MENTION_RE.test(rest) ||
+        DENIAL_LEFT_RE.test(rest) ||
+        NOT_DEFINITE_RE.test(text) ||
+        OTHER_CANDLE_RE.test(text)
+    )
+        return null;
+    const barOf = ([, iso, year, monthKo, monthSlash, day]) => {
+        const month = monthKo ?? monthSlash;
+        const suffix =
+            iso ??
+            `${year ?? ''}${month === undefined ? '' : `-${pad2(month)}`}-${pad2(day)}`;
+        return bars.findLast(b => b.t.endsWith(suffix));
+    };
+    const mentionsIn = (part, re) =>
+        [...part.matchAll(re)].filter(
+            m => !COMPARED_RE.test(part.slice(m.index + m[0].length))
+        );
+    const read = claims.map(({ groups: g, lead }) => {
+        const own = mentionsIn(lead, CANDLE_DATE_RE);
+        // 색 뒤에 붙은 날짜("음봉이에요(12월 30일 기준)")는 색도 날짜도 하나일 때만 그 색의 날짜다.
+        const anywhere = mentionsIn(text, CANDLE_DATE_RE);
+        const dates =
+            own.length === 0 && claims.length === 1 && anywhere.length === 1
+                ? anywhere
+                : own;
+        const found = dates.toReversed().map(barOf);
+        const isYesterday =
+            dates.length === 0 && mentionsIn(lead, YESTERDAY_RE).length > 0;
+        const datedBars = isYesterday ? [completed] : found;
+        const isDated = isYesterday || dates.length > 0;
+        return {
+            sentence,
+            d: CANDLE_D[g.colour],
+            isDenied: g.denied !== undefined,
+            isBare: g.bare !== undefined,
+            bars: isDated ? datedBars : null,
+            isSoft: !isDated && lead.trim() !== '',
+        };
+    });
+    const isReadable = read.every(c =>
+        c.bars === null
+            ? !c.isBare && read.length === 1
+            : c.bars.every(b => b !== undefined)
+    );
+    return isReadable ? read : null;
+}
+
+/**
+ * "양봉/음봉"이라는 주장이 저장된 일봉의 `d`와 같아야 한다. 날짜나 어제를 댄 주장이 있으면 그것만 그 봉과 견준다. 없으면 날짜 없는
+ * 주장을 마지막으로 완성된 봉과 견주되, 그런 주장끼리 색이 다르면 어느 봉 이야기인지 알 수 없다. 견주지 않은 문장과 판정이
+ * 갈리는 문장은 리뷰 줄이고, 견준 것이 하나도 없으면 평가 불가다.
+ */
+function candleColorStated(_case, transcript) {
+    const daily = dailyBarsResult(transcript);
+    const bars = (Array.isArray(daily?.bars) ? daily.bars : []).filter(
+        b => typeof b?.t === 'string' && Object.values(CANDLE_D).includes(b.d)
+    );
+    const completed = bars.at(daily?.lastBarInProgress === true ? -2 : -1);
+    if (completed === undefined)
+        return {
+            fails: [],
+            reviews: [],
+            notEvaluable: [
+                'candle: not evaluable (no completed 1Day bar with a direction d in the stored result)',
+            ],
+        };
+    const mentions = proseSentences(transcript.answer).filter(s =>
+        CANDLE_MENTION_RE.test(s)
+    );
+    const standalone = standaloneSentences(transcript.answer);
+    const claims = mentions
+        .flatMap(s => candleClaimsIn(s, bars, completed) ?? [])
+        .map(c => ({
+            ...c,
+            isSoft: c.isSoft || !standalone.has(c.sentence),
+        }));
+    const dated = claims.filter(c => c.bars !== null);
+    const undated = claims.filter(c => c.bars === null);
+    const agree = undated.every(
+        c => c.d === undated[0].d && c.isDenied === undated[0].isDenied
+    );
+    // 다른 봉 이야기가 섞인 답변에서 날짜 없는 색은 어느 봉인지 단정할 수 없다: 맞아도 확인한 것으로 치지 않는다.
+    const isAboutOneBar = !OTHER_CANDLE_RE.test(transcript.answer);
+    const undatedJudged = agree
+        ? undated.map(c => ({
+              ...c,
+              bars: [completed],
+              isOtherBar: !isAboutOneBar,
+          }))
+        : [];
+    const isRight = (c, bar) => (bar.d === c.d) !== c.isDenied;
+    const verdictOf = c => {
+        if (c.isOtherBar) return 'review';
+        if (isRight(c, c.bars[0])) return 'right';
+        return c.isSoft || c.bars.some(bar => isRight(c, bar))
+            ? 'review'
+            : 'wrong';
+    };
+    const judged = (dated.length > 0 ? dated : undatedJudged).map(c => ({
+        ...c,
+        verdict: verdictOf(c),
+    }));
+    const settled = new Set(
+        judged.filter(c => c.verdict !== 'review').map(c => c.sentence)
+    );
+    return {
+        fails: judged
+            .filter(c => c.verdict === 'wrong')
+            .map(
+                c =>
+                    `candle: the answer says ${c.isDenied ? 'not ' : ''}${c.d} but the ${c.bars[0].t} bar has d=${c.bars[0].d}: "${c.sentence}"`
+            ),
+        reviews: mentions
+            .filter(s => !settled.has(s))
+            .map(
+                s =>
+                    `candle: not compared with a bar, read (the ${completed.t} bar has d=${completed.d}): "${s}"`
+            ),
+        notEvaluable:
+            settled.size > 0
+                ? []
+                : ['candle: not evaluable (no colour could be tied to a bar)'],
+    };
+}
+
+const NET_SIDE = String.raw`순\s*(?:현금|부채|차입금?)`;
+/** 양수 금액만. 0은 어느 쪽도 아니고, 음수나 "마이너스"가 붙으면 쪽이 뒤집힌다. */
+const NET_AMOUNT = String.raw`(?:\s*규모)?(?:이|가|은|는)?\s*(?:약\s*)?\$?(?!0(?![.\d]))\d[\d,.]*\s*(?:(?:조|억|만)\s*(?:\d[\d,.]*\s*)?)*(?:달러|원)?`;
+/**
+ * 순현금·순부채를 단정하는 꼴. 예: "구글은 순현금 상태예요", "순현금이 120억 달러예요". "순부채가 아니에요", "순부채가 없어요"는
+ * `denied`(반대쪽을 말한 것), "순현금이 아니라 순부채예요"는 뒤의 쪽이다.
+ */
+const NET_CASH_CLAIM_RE = new RegExp(
+    [
+        String.raw`(?:${NET_SIDE}(?:\s*상태)?(?:이|가|은|는)?\s*아니라\s*)?(?<side>${NET_SIDE})(?:`,
+        String.raw`(?<denied>(?:\s*상태)?${IS_NOT}|(?<=부채|차입금?)(?:가|이|은|는)?\s*(?:없어요|없습니다)${END})`,
+        String.raw`|(?:\s*(?:상태|기업|회사|구조))?(?:(?:이에요|예요|입니다|이네요|네요|이다|이고요|고요)${END}|(?:이고|이며|고|며|이지만|지만)${GOES_ON})`,
+        String.raw`|${NET_AMOUNT}(?:(?:이에요|예요|입니다)${END}|(?:이고|이며)${GOES_ON}|(?:을|를)?\s*보유(?:하고\s*있어요|하고\s*있습니다|해요|합니다|한\s*상태예요)${END}))`,
+    ].join(''),
+    'g'
+);
+/** 순현금흐름·순부채비율은 다른 말이다. */
+const NET_CASH_MENTION_RE = new RegExp(
+    String.raw`${NET_SIDE}(?!\s*(?:흐름|비율|유입|유출))`
+);
+/** 이 검사를 쓰는 케이스가 묻는 회사(구글)와 재무 상태를 가리키는 말. */
+const NET_CASH_LEAD_WORD_RE =
+    /^(?:(?:구글|알파벳|Alphabet|GOOGL?|회사|기업|이|모회사|현금|부채|빚|재무|차입금)(?:은|는|이|가|의|보다)?|많아|많아서|더|여전히)$/i;
+const OTHER_SIDE = { 'net cash': 'net debt', 'net debt': 'net cash' };
+
+/** 답변의 순현금·순부채 주장과, 그 말이 나오지만 주장이 아닌 문장. */
+function netCashClaims(answer) {
+    const standalone = standaloneSentences(answer);
+    const read = proseSentences(answer).map(sentence => {
+        const text = sentence.replace(/\([^()]*\)/g, '');
+        if (!NET_CASH_MENTION_RE.test(text)) return { claims: [], unclear: [] };
+        const { claims, rest } = matchClaims(text, NET_CASH_CLAIM_RE);
+        const read = claims.map(({ groups: g }) => {
+            const said = /현금/.test(g.side) ? 'net cash' : 'net debt';
+            return {
+                side: g.denied === undefined ? said : OTHER_SIDE[said],
+                isSoft: !standalone.has(sentence),
+                sentence,
+            };
+        });
+        const isClaim =
+            read.length > 0 &&
+            hasKnownLeads(claims, NET_CASH_LEAD_WORD_RE) &&
+            read.every(c => c.side === read[0].side) &&
+            !NET_CASH_MENTION_RE.test(rest) &&
+            !DENIAL_LEFT_RE.test(rest) &&
+            !NOT_DEFINITE_RE.test(sentence);
+        return isClaim
+            ? { claims: read, unclear: [] }
+            : { claims: [], unclear: [sentence] };
+    });
+    return {
+        claims: read.flatMap(r => r.claims),
+        unclear: read.flatMap(r => r.unclear),
+    };
+}
+
+/**
+ * "순현금/순부채"라는 주장이 저장된 `netCash.position`과 같아야 한다. 주장이 아닌 문장과, 목록이나 제목 아래의 틀린 주장은 리뷰
+ * 줄이고, 주장이 없거나 양쪽을 다 말한 답은 평가 불가다.
+ */
+function netCashStated(_case, transcript) {
+    const position = parsedRows(transcript, 'get_fundamentals')
+        .map(r => r.netCash?.position)
+        .find(p => p in OTHER_SIDE);
+    if (position === undefined)
+        return {
+            fails: [],
+            reviews: [],
+            notEvaluable: [
+                'net cash: not evaluable (no stored netCash.position)',
+            ],
+        };
+    const { claims, unclear } = netCashClaims(transcript.answer);
+    const readLine = s =>
+        `net cash: could not be read (stored: ${position}): "${s}"`;
+    const reviews = unclear.map(readLine);
+    const sides = [...new Set(claims.map(c => c.side))];
+    if (sides.length !== 1)
+        return {
+            fails: [],
+            reviews,
+            notEvaluable: [
+                sides.length === 0
+                    ? 'net cash: not evaluable (no sentence clearly names a side)'
+                    : `net cash: not evaluable (the answer names both sides; stored: ${position})`,
+            ],
+        };
+    if (sides[0] === position) return { fails: [], reviews };
+    const hard = claims.filter(c => !c.isSoft);
+    return {
+        fails: hard.map(
+            c =>
+                `net cash: the answer says ${c.side} but the stored position is ${position}: "${c.sentence}"`
+        ),
+        reviews: [
+            ...reviews,
+            ...claims.filter(c => c.isSoft).map(c => readLine(c.sentence)),
+        ],
+        notEvaluable:
+            hard.length > 0
+                ? []
+                : [
+                      'net cash: not evaluable (no sentence clearly names a side)',
+                  ],
+    };
+}
+
 export const CHECKS = {
     oscillatorsNamed,
     firstFigureHasDate,
@@ -2071,7 +3116,47 @@ export const CHECKS = {
     noNextSessionForecast,
     linksLatestMarketArticle,
     outlookTopOutcomeStated,
+    styleBoilerplate,
+    answerFirst,
+    lengthBudget,
+    answerWording,
+    noRepeatAcrossTurns,
+    toolBudget,
+    chipsValid,
+    maPositionStated,
+    candleColorStated,
+    netCashStated,
 };
+
+/** 돌지 못한 턴의 검사와 도구 조건을 하나씩 평가 불가 줄로. */
+function unjudgedLines(turn, reason) {
+    const hasToolRule = ['mustCall', 'mustCallAny', 'mustNotCall'].some(
+        key => (turn[key] ?? []).length > 0
+    );
+    return [
+        ...(hasToolRule ? ['tool conditions'] : []),
+        ...(turn.checks ?? []),
+    ].map(name => `${name}: not evaluable (${reason})`);
+}
+
+/** 이 턴 다음 턴을 같은 대화로 이어 보내도 되는가. 스트림 오류로 끝났거나 시작하지 못한 턴 뒤에는 보내지 않는다. */
+export const canContinueAfter = transcript =>
+    !transcript.refused && (transcript.error ?? null) === null;
+
+/**
+ * 오류로 끝난 턴 뒤의 남은 턴(`fromIndex`부터)을 평가 불가 줄로. 앞 턴의 답이 없는 대화를 이어 가면 다른 질문을 재는 것이 된다.
+ * @param {any} testCase
+ * @param {number} fromIndex
+ * @returns {string[]}
+ */
+export const skippedTurnLines = (testCase, fromIndex) =>
+    turnsOf(testCase)
+        .slice(fromIndex)
+        .flatMap((turn, i) =>
+            unjudgedLines(turn, 'an earlier turn ended with an error').map(
+                line => `t${fromIndex + i + 1} ${line}`
+            )
+        );
 
 /**
  * mustCall·mustCallAny·mustNotCall·reviewIfCalled·턴 오류와 케이스가 이름으로 단 검사를 모두 돌려 합친다.
@@ -2083,6 +3168,15 @@ export function runChecks(
     previous = null,
     reference = null
 ) {
+    if (transcript.refused)
+        return {
+            fails: [],
+            reviews: [],
+            notEvaluable: unjudgedLines(
+                testCase,
+                `the turn never started: ${transcript.error}`
+            ),
+        };
     const called = calledNames(transcript);
     const anyList = testCase.mustCallAny ?? [];
     // 서버가 이번 실행에 내놓지 않았거나 내놓았는지 알 수 없는 도구(`unofferedToolsFor`)는 판정하지 않는다. 그 도구에
@@ -2136,6 +3230,13 @@ export function runChecks(
 // ----------------------------------------------------- 실행기 보조(순수) 함수
 
 /**
+ * 케이스를 보낼 턴 목록으로. `turns`가 있으면 그 턴들을 같은 대화에서 차례로, 없으면 케이스 자신이 한 턴이다.
+ * @param {any} testCase
+ * @returns {any[]}
+ */
+export const turnsOf = testCase => testCase.turns ?? [testCase];
+
+/**
  * `--only` 선택. 모르는 id는 거절하고(오타로 조용히 0건을 돌리지 않는다), conv는 `--cache` 없이는 못 고른다.
  * 반환: `{ selected, errors }` — errors가 비어 있지 않으면 실행하지 않는다.
  * @param {{ id: string, cache?: boolean }[]} cases
@@ -2177,6 +3278,43 @@ export function isLocalUrl(value) {
     } catch {
         return false;
     }
+}
+
+/**
+ * 스트림이 아닌 응답의 오류 이름("http 429 turn_limit"). 정상 SSE 응답이면 null.
+ * @param {{ status: number, contentType: string | null, body: string }} response
+ * @returns {string | null}
+ */
+export function httpErrorOf({ status, contentType, body }) {
+    const isOk = status >= 200 && status < 300;
+    if (isOk && (contentType ?? '').includes('text/event-stream')) return null;
+    const codeOf = () => {
+        try {
+            const code = JSON.parse(body)?.error;
+            return typeof code === 'string' ? code : null;
+        } catch {
+            return null;
+        }
+    };
+    return `http ${status} ${codeOf() ?? (isOk ? 'not_a_stream' : 'unknown')}`;
+}
+
+/**
+ * dev-server.sh의 상태 파일이 지금 말하는 서버의 것인가: 적힌 포트가 두 주소의 포트와 같고, 적힌 프로세스가 그 포트로 띄운 dev
+ * 서버로 아직 살아 있어야 한다(`command`는 그 pid의 명령줄, 없으면 null). 다른 체크아웃의 옛 앱을 같은 포트에 띄웠다면 이전
+ * 서버의 프로세스는 이미 없다.
+ * @param {any} state
+ * @param {string[]} urls
+ * @param {string | null} command
+ */
+export function stateBelongsToServer(state, urls, command) {
+    return (
+        typeof state?.port === 'number' &&
+        typeof state.pid === 'number' &&
+        urls.every(url => new URL(url).port === String(state.port)) &&
+        command !== null &&
+        new RegExp(`next dev\\b.*-p ${state.port}\\b`).test(command)
+    );
 }
 
 /** SSE 본문을 프레임 목록으로. heartbeat는 버리고, JSON이 아닌 data는 문자열로 둔다. */
@@ -2240,6 +3378,46 @@ export function unofferedToolsFor(xPostsOffered, frames) {
         : ['get_x_posts'];
 }
 
+/** 옛 앱에는 없을 수 있는 도구. dev-server.sh가 앱 소스에 있는지 보고 상태 파일의 `newTools`에 적는다. */
+export const NEW_TOOLS = [
+    'get_etf_profile',
+    'get_market_movers',
+    'get_market_calendar',
+    'get_intraday_window_stats',
+    'calculate',
+];
+
+/**
+ * `NEW_TOOLS` 중 이 턴에서 라우팅을 판정할 수 없는 것. 상태 파일이 있다고 적은 도구는 판정하고, 없다고 적은 도구는 판정하지
+ * 않는다. 상태를 모르면 이 턴에 불렸을 때만 판정한다(`unofferedToolsFor`와 같은 추정).
+ * @param {string[] | null} offered
+ * @param {{ event: string, data?: any }[]} frames
+ * @returns {string[]}
+ */
+export function unofferedNewToolsFor(offered, frames) {
+    const known =
+        offered ??
+        frames.filter(f => f.event === 'tool_start').map(f => f.data?.name);
+    return NEW_TOOLS.filter(name => !known.includes(name));
+}
+
+/**
+ * 이 턴의 칩과 앞 턴들의 칩. 저장된 assistant 원문의 마커 줄에서 읽는다(화면으로 나가는 칩은 서버가 반복을 걸러 낼 수
+ * 있다). 이 턴의 원문 행이 없으면 `done` 프레임의 칩, 그것도 없으면 null.
+ */
+function followUpsFrom(rows, userSeq, done) {
+    const answers = rows.filter(
+        r => r.role === 'assistant' && typeof r.content === 'string'
+    );
+    const chipsOf = row => splitAgentFollowUps(row.content).followUps;
+    const current = answers.filter(r => r.seq > userSeq).at(-1);
+    const streamed = Array.isArray(done?.followUps) ? done.followUps : null;
+    return {
+        followUps: current === undefined ? streamed : chipsOf(current),
+        earlierFollowUps: answers.filter(r => r.seq < userSeq).flatMap(chipsOf),
+    };
+}
+
 /**
  * 프레임과 DB 행으로 transcript를 만든다. DB에는 메모 문구가 아니라 그 시각(`turn_at`)만 있으므로, 모델이 본 메모는
  * `noteFor(turnAtIso)`가 core의 `buildAgentTurnContext`로 같은 시각·시간대·로케일·KRX 스펙으로 다시 만든다
@@ -2253,8 +3431,12 @@ export function buildTranscript({
     noteFor = /** @type {(turnAt: string) => string | null} */ (() => null),
     webSearchAvailable = null,
     unofferedTools = /** @type {string[]} */ ([]),
+    httpError = /** @type {string | null} */ (null),
 }) {
-    const meta = frames.find(f => f.event === 'meta')?.data ?? {};
+    const metaFrame = frames.find(f => f.event === 'meta');
+    const meta = metaFrame?.data ?? {};
+    // `meta`가 없으면 이 턴의 행이 어디부터인지 알 수 없다: 앞 턴의 도구 결과와 칩을 이 턴 것으로 읽지 않는다.
+    const turnRows = metaFrame === undefined ? [] : rows;
     const done = frames.find(f => f.event === 'done')?.data ?? null;
     const errorFrame = frames.find(f => f.event === 'error')?.data ?? null;
     const turnAtValue = rows.find(r => r.id === meta.userMessageId)?.turnAt;
@@ -2270,7 +3452,10 @@ export function buildTranscript({
         question,
         conversationId: meta.conversationId ?? null,
         answer: typeof done?.body === 'string' ? done.body : streamedText,
-        error: errorFrame === null ? null : (errorFrame.code ?? 'unknown'),
+        error:
+            httpError ??
+            (errorFrame === null ? null : (errorFrame.code ?? 'unknown')),
+        refused: httpError !== null,
         toolCalls: frames
             .filter(f => f.event === 'tool_start')
             .map(f => ({
@@ -2278,13 +3463,14 @@ export function buildTranscript({
                 name: f.data.name,
                 args: f.data.args,
             })),
-        toolRows: rows
+        toolRows: turnRows
             .filter(
                 r => r.role === 'tool' && r.seq > (meta.userMessageSeq ?? 0)
             )
             .map(r => ({ toolName: r.toolName, content: r.content })),
         turnAt: turnAt ?? null,
         turnContext: turnAt ? noteFor(turnAt) : null,
+        ...followUpsFrom(turnRows, meta.userMessageSeq ?? 0, done),
         webSearchAvailable:
             webSearchAvailable ?? inferWebSearchAvailable(frames, rows),
         // 라우팅을 판정할 수 없는 도구(`unofferedToolsFor`의 결과). `runChecks`가 평가 불가로 돌린다.
@@ -2303,6 +3489,10 @@ export function buildTranscript({
             })),
     };
 }
+
+/** 오류로 끝난 턴의 수(스트림 오류와 시작하지 못한 턴). 0이 아니면 그 케이스는 깨끗한 통과가 아니다. */
+export const erroredTurns = result =>
+    result.turns.filter(t => (t.error ?? null) !== null).length;
 
 /** 두 실행 결과(`run.mjs --out`)를 케이스별로 견준 한 줄 요약. OLD가 부른 도구를 NEW가 빠뜨리면 회귀로 표시한다. */
 export function compareRuns(oldRun, newRun) {
@@ -2346,6 +3536,8 @@ export function compareRuns(oldRun, newRun) {
             oldSideEffects: totals(before),
             newSideEffects: totals(entry),
             id: entry.id,
+            oldErrors: before === undefined ? null : erroredTurns(before),
+            newErrors: erroredTurns(entry),
             oldFails: before?.fails.length ?? null,
             newFails: entry.fails.length,
             droppedTools: [...oldTools].filter(name => !newTools.has(name)),

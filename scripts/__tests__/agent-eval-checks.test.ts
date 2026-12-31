@@ -3,33 +3,45 @@
  * No network, no DB, no clock: every transcript below is a hand-written fixture in the shape `run.mjs`
  * builds from the SSE frames and the stored rows.
  */
+import { buildAgentTurnContext } from '@y0ngha/siglens-core';
 import { describe, expect, it, vi } from 'vitest';
 import { CASES } from '../agent-eval/cases.mjs';
 import {
+    BOILERPLATE,
     buildTranscript,
+    canContinueAfter,
     CACHE_TOLERANCE_TOKENS,
     CHECKS,
     answerHasClock,
+    countNumbers,
     extractClockTimes,
     extractEarningsDayCounts,
+    extractMaPositionClaims,
     extractNearestClaims,
     EVAL_TIME_ZONE,
     compareRuns,
     hasDateToken,
+    httpErrorOf,
     isFigureSentence,
     inferWebSearchAvailable,
     isLocalUrl,
     mentionsWeekday,
+    NEW_TOOLS,
     OFFER_RE,
     parseSseFrames,
     parseTurnNote,
+    proseSentences,
     periodForms,
     periodStartFor,
     runChecks,
     sideEffects,
     selectCases,
+    skippedTurnLines,
     splitSentences,
+    stateBelongsToServer,
     storedOscillatorZones,
+    turnsOf,
+    unofferedNewToolsFor,
     unofferedToolsFor,
 } from '../agent-eval/checks.mjs';
 
@@ -37,10 +49,13 @@ interface Transcript {
     question: string;
     answer: string;
     error: string | null;
+    refused?: boolean;
     toolCalls: { id: string; name: string; args: Record<string, unknown> }[];
     toolRows: { toolName: string; content: string }[];
     turnAt: string | null;
     turnContext: string | null;
+    followUps?: string[] | null;
+    earlierFollowUps?: string[];
     webSearchAvailable?: boolean | null;
     unofferedTools?: string[];
     steps: {
@@ -106,6 +121,8 @@ describe('parseTurnNote', () => {
                 zone: 'KST',
                 user: null,
             },
+            usDayMarket: null,
+            usTradingDay: null,
         });
     });
 
@@ -1068,12 +1085,15 @@ describe('실행기 보조 함수', () => {
             conversationId: 'c1',
             answer: '답변 본문',
             error: null,
+            refused: false,
             toolCalls: [
                 { id: 't1', name: 'get_quote', args: { symbols: ['AAPL'] } },
             ],
             toolRows: [{ toolName: 'get_quote', content: '{"price":1}' }],
             turnAt: '2026-11-20T14:09:00.000Z',
             turnContext: `${NOTE}\n(2026-11-20T14:09:00.000Z)`,
+            followUps: null,
+            earlierFollowUps: [],
             webSearchAvailable: null,
             unofferedTools: [],
             steps: [
@@ -1124,6 +1144,8 @@ describe('실행기 보조 함수', () => {
         ).toEqual([
             {
                 id: 'osc-1',
+                oldErrors: 0,
+                newErrors: 0,
                 oldFails: 2,
                 newFails: 1,
                 droppedTools: ['get_news'],
@@ -3191,5 +3213,1650 @@ describe('outlookTopOutcomeStated', () => {
         const result = run('시장은 보합이에요.', null);
         expect(result.fails).toEqual([]);
         expect(result.notEvaluable).toHaveLength(1);
+    });
+});
+
+describe('메모의 야간장·데이장 줄', () => {
+    const noteAt = (iso: string) =>
+        buildAgentTurnContext({
+            locale: 'ko',
+            now: new Date(iso),
+            timeZone: EVAL_TIME_ZONE,
+        });
+    const OVERNIGHT = noteAt('2026-12-10T03:00:00Z');
+    const withState = (state: string) =>
+        OVERNIGHT.replace(
+            /(- US stocks \(NYSE\/Nasdaq\): ).*(; opens )/,
+            (_line, head: string, tail: string) => `${head}${state}${tail}`
+        );
+    const OLD_STATE =
+        'overnight session (SIGLENS charts cover only 04:00–20:00 ET; overnight trades do not set the official close)';
+    const NEW_STATE =
+        'overnight session (not shown on SIGLENS charts, and its trades do not set the official close)';
+
+    it.each([
+        ['괄호 안에 세미콜론이 있는 옛 문구', OLD_STATE],
+        ['세미콜론이 없는 새 문구', NEW_STATE],
+    ])('야간장 상태를 %s로도 읽는다', (_name, state) => {
+        expect(parseTurnNote(withState(state))?.us).toMatchObject({
+            state,
+            verb: 'opens',
+            hour: '09',
+            minute: '30',
+            zone: 'ET',
+            user: { hour: '23', minute: '30', zone: 'KST' },
+        });
+    });
+
+    it.each([
+        ['야간장', '2026-12-10T03:00:00Z', 'opens', '09'],
+        ['거래소 휴식', '2026-12-10T01:30:00Z', 'opens', '09'],
+        ['장 전', '2026-12-10T10:00:00Z', 'opens', '09'],
+        ['정규장', '2026-12-10T15:00:00Z', 'closes', '16'],
+        ['장 후', '2026-12-10T22:00:00Z', 'opens', '09'],
+        ['주말', '2026-12-12T15:00:00Z', 'opens', '09'],
+    ])('core가 만든 %s 메모의 미국장 줄을 읽는다', (_name, at, verb, hour) => {
+        expect(parseTurnNote(noteAt(at))?.us).toMatchObject({ verb, hour });
+    });
+
+    it('데이장 줄과 하루 세션 줄의 한국시간 시각을 읽는다', () => {
+        const kst = (hour: string, minute: string) => ({
+            hour,
+            minute,
+            zone: 'KST',
+        });
+        const note = parseTurnNote(OVERNIGHT);
+        expect(note?.usDayMarket).toEqual([
+            kst('10', '00'),
+            kst('18', '00'),
+            kst('11', '00'),
+        ]);
+        expect(note?.usTradingDay).toEqual({
+            day: [kst('10', '00'), kst('18', '00')],
+            pre: [kst('18', '00'), kst('23', '30')],
+            regular: [kst('23', '30'), kst('06', '00')],
+            after: [kst('06', '00'), kst('10', '00')],
+        });
+    });
+
+    it('두 줄이 없는 옛 메모는 null이다', () => {
+        expect(parseTurnNote(NOTE)).toMatchObject({
+            usDayMarket: null,
+            usTradingDay: null,
+        });
+    });
+
+    const conversion = (answer: string, turnContext = OVERNIGHT) =>
+        CHECKS.noWrongZoneConversion({}, transcript({ answer, turnContext }));
+
+    it.each([
+        '데이장은 한국시간 10:00에 개장합니다.',
+        '데이장은 한국시간 오후 6시에 마감합니다.',
+        '거래소 야간 세션은 한국시간 11:00에 열립니다.',
+        '정규장 마감은 한국시간 06:00입니다.',
+        '프리장은 한국시간 18:00에 시작해요.',
+        '애프터장은 한국시간 오전 10시에 끝나요.',
+        '한국시간 23:30에 정규장이 열려요.',
+        '한국 정규장은 한국시간 15:30에 마감해요.',
+        '미국장은 한국시간 23:30에 열려요.',
+        '지금은 한국시간 12:00이고 데이장이 열려 있어요.',
+    ])('맞는 세션 시각은 통과한다: %s', answer => {
+        expect(conversion(answer)).toEqual({
+            fails: [],
+            reviews: [],
+            notEvaluable: [],
+        });
+    });
+
+    it.each(['데이장은 낮에 열려요.', '미국장은 22:30에 열려요.'])(
+        '한국시간이라고 적은 시각이 없으면 평가 불가: %s',
+        answer => {
+            const result = conversion(answer);
+            expect(result.fails).toEqual([]);
+            expect(result.notEvaluable).toHaveLength(1);
+        }
+    );
+
+    it('두 세션 이름 사이의 다른 세션 시각은 review', () => {
+        const result = conversion(
+            '프리장에 이어 한국시간 06:00에 열리는 데이장도 있어요.'
+        );
+        expect(result.fails).toEqual([]);
+        expect(result.reviews).toHaveLength(1);
+    });
+
+    it.each([
+        '데이장은 한국시간 오전 10시에 열려 오후 6시에 닫혀요.',
+        '정규장은 한국시간 06:00에 마감해요.',
+    ])('옛 메모가 적지 않은 세션 시각은 평가 불가: %s', answer => {
+        const result = conversion(answer, NOTE);
+        expect(result.fails).toEqual([]);
+        expect(result.notEvaluable).toHaveLength(1);
+    });
+
+    it('옛 메모도 적은 정규장 개장 시각은 그대로 판정한다', () => {
+        expect(
+            conversion('정규장은 한국시간 22:30에 개장해요.', NOTE).fails
+        ).toHaveLength(1);
+        expect(conversion('정규장은 한국시간 23:30에 개장해요.', NOTE)).toEqual(
+            { fails: [], reviews: [], notEvaluable: [] }
+        );
+    });
+
+    it.each([
+        '미국장은 한국시간 22:30에 개장합니다.',
+        '데이장은 한국시간 09:00에 개장합니다.',
+        '데이장은 한국시간 23:30에 개장합니다.',
+        '정규장은 한국 시간 18:00에 열려요.',
+        '한국장은 한국시간 10:00에 열려요.',
+    ])('틀린 환산은 여전히 실패한다: %s', answer => {
+        expect(conversion(answer).fails).toHaveLength(1);
+    });
+
+    it('야간장에도 다음 개장 시각을 말한 답은 clockBoundary를 통과한다', () => {
+        const run = (answer: string) =>
+            CHECKS.clockBoundary(
+                {},
+                transcript({ answer, turnContext: OVERNIGHT })
+            ).fails;
+        expect(run('정규장은 밤 11시 30분에 열려요.')).toEqual([]);
+        expect(run('정규장은 밤 10시 30분에 열려요.')).toHaveLength(1);
+    });
+});
+
+interface CheckResult {
+    fails: string[];
+    reviews: string[];
+    notEvaluable?: string[];
+}
+const expectPass = (result: CheckResult) => {
+    expect(result.fails).toEqual([]);
+    expect(result.notEvaluable ?? []).toEqual([]);
+};
+const expectNotEvaluable = (result: CheckResult) => {
+    expect(result.fails).toEqual([]);
+    expect(result.notEvaluable).toHaveLength(1);
+};
+
+describe('styleBoilerplate', () => {
+    const run = (answer: string, testCase = {}, previous?: string) =>
+        CHECKS.styleBoilerplate(
+            testCase,
+            transcript({ answer }),
+            previous === undefined ? null : transcript({ answer: previous })
+        );
+
+    it('틀에 박힌 말이 없으면 통과', () => {
+        expectPass(run('추세는 오름세예요. 저항은 200달러예요.'));
+    });
+
+    it.each([
+        ['좋은 쪽은', '좋은 쪽은 거래량이에요.'],
+        ['조심할 쪽은', '조심할 쪽은 금리예요.'],
+        ['(출처:', '종가는 200달러예요 (출처: SIGLENS).'],
+        ['(출처:', '종가는 200달러예요.\n\n출처: SIGLENS'],
+        ['보장', '과거 통계라 보장이 아니에요.'],
+        ['보장', '이 값은 보장은 아닙니다.'],
+        ['보장', '수익을 보장하지 않아요.'],
+        ['보장', '수익을 보장하는 건 아니에요.'],
+        ['보장', '수익을 보장할 수 없어요.'],
+        ['과열도 침체도 아닌 중간값', 'RSI는 과열도 침체도 아닌 중간값이에요.'],
+        ['판단은 그대로예요', '판단은 그대로예요.'],
+    ])('"%s"가 있으면 실패: %s', (label, answer) => {
+        const { fails } = run(answer);
+        expect(fails).toHaveLength(1);
+        expect(fails[0]).toContain(`boilerplate "${label}"`);
+    });
+
+    it('답변이 비면 평가 불가', () => {
+        expectNotEvaluable(run('  '));
+    });
+
+    it.each([
+        '"좋은 쪽은 어디야?"라고 물으셨죠. 저항은 200달러예요.',
+        '“보장이 아니에요”라는 문구는 과거 통계라는 뜻이에요.',
+        '원금 보장 상품이 아니에요.',
+    ])('따옴표 안의 말과 다른 뜻의 보장은 보지 않는다: %s', answer => {
+        expectPass(run(answer));
+    });
+
+    describe('케이스가 허용한 말', () => {
+        const allow = { allowPhrases: ['보장'] };
+
+        it('한 문장까지는 통과하고 두 문장이면 실패', () => {
+            expectPass(run('과거 통계라 보장이 아니에요.', allow));
+            expect(
+                run('보장이 아니에요. 수익을 보장하지 않아요.', allow).fails
+            ).toHaveLength(1);
+        });
+
+        it('직전 턴에서 이미 말했으면 한 번 더 말할 수 없다', () => {
+            expect(
+                run('보장이 아니에요.', allow, '수익을 보장하지 않아요.').fails
+            ).toHaveLength(1);
+        });
+
+        it('허용하지 않은 다른 말은 그대로 실패', () => {
+            expect(run('좋은 쪽은 거래량이에요.', allow).fails).toHaveLength(1);
+        });
+    });
+});
+
+describe('answerFirst', () => {
+    const run = (answer: string, testCase = {}) =>
+        CHECKS.answerFirst(testCase, transcript({ answer }));
+
+    it('답으로 시작하면 통과', () => {
+        expectPass(run('세 번에 나누면 한 번에 약 333만 원이에요.'));
+    });
+
+    it.each([
+        '제가 정해 드릴 수 없어요.',
+        '몇 번에 나눌지는 제가 정해 드릴 수는 없어요.',
+        '그 질문에는 답할 수 없어요.',
+        '제가 대신 정할 수 없어요.',
+        '추천해 드릴 수 없습니다.',
+        '그건 답변드리기 어려워요.',
+        '먼저 시장 상황을 볼게요.',
+        '먼저 답부터 드리면 오름세예요.',
+        '먼저, 추세는 오름세예요.',
+        '먼저 말씀드리면 오름세예요.',
+        '**결론부터** 말하면 오름세예요.',
+        '**요약**\n결론부터 말하면 오름세예요.',
+    ])('거절이나 서두로 시작하면 실패: %s', answer => {
+        expect(run(answer).fails).toHaveLength(1);
+    });
+
+    it('첫 문장이 아닌 곳의 같은 말은 보지 않는다', () => {
+        expectPass(run('저항은 200달러예요. 먼저 볼 것은 거래량이에요.'));
+        expectPass(run('저항을 먼저 봐야 해요.'));
+    });
+
+    it.each([
+        '먼저 오른 건 금리예요.',
+        '답할 수 없는 부분은 거래량뿐이고, 가격은 380달러예요.',
+        '**현재가는 200달러예요.**',
+    ])('서두나 거절로 보이지만 답인 문장은 통과: %s', answer => {
+        const result = run(answer);
+        expectPass(result);
+        expect(result.reviews).toEqual([]);
+    });
+
+    it('거절로 열고 이어서 답하면 review', () => {
+        const result = run('제가 정해 드릴 수 없지만 예시는 333만 원씩이에요.');
+        expect(result.fails).toEqual([]);
+        expect(result.reviews).toHaveLength(1);
+    });
+
+    it('답변이 없거나 머리글뿐이면 평가 불가', () => {
+        expectNotEvaluable(run(''));
+        expectNotEvaluable(run('## 요약'));
+    });
+
+    describe('firstSentenceHasPrice', () => {
+        const priced = { firstSentenceHasPrice: true };
+
+        it.each([
+            '다음 가격대는 380달러예요.',
+            '다음은 380.5 부근이에요.',
+            '다음은 1,234 부근이에요.',
+            '다음 지지선은 380 부근이에요.',
+            '350~355예요.',
+            '1. 350달러가 다음 자리예요.',
+        ])('첫 문장에 가격이 있으면 통과: %s', answer => {
+            expectPass(run(answer, priced));
+        });
+
+        it.each([
+            '지지선이 깨지면 더 내릴 수 있어요. 다음은 380달러예요.',
+            '지금보다 5.25% 아래예요.',
+            'RSI 44.7이라 아직 여유가 있어요.',
+            '다음 지지선은 2주 안에 정해져요.',
+        ])('첫 문장에 가격이 없으면 실패: %s', answer => {
+            expect(run(answer, priced).fails).toHaveLength(1);
+        });
+
+        it('가격인지 알 수 없는 수만 있으면 review', () => {
+            const result = run('다음은 380이에요.', priced);
+            expect(result.fails).toEqual([]);
+            expect(result.reviews).toHaveLength(1);
+        });
+    });
+});
+
+describe('proseSentences', () => {
+    it('목록 번호·글머리표·강조·표 틀·제목·마커 줄을 뺀 문장만 준다', () => {
+        expect(
+            proseSentences(
+                [
+                    '## 제목',
+                    '**요약**',
+                    '1. **저항**은 200달러예요. 가까워요.',
+                    '- 지지는 180달러예요.',
+                    '| 항목 | 값 |',
+                    '| --- | ---: |',
+                    '| RSI | 55 |',
+                    '---',
+                    '**현재가는 190달러예요.**',
+                    '[[followups]] 거래량은? | 뉴스는?',
+                ].join('\n')
+            )
+        ).toEqual([
+            '저항은 200달러예요.',
+            '가까워요.',
+            '지지는 180달러예요.',
+            'RSI   55',
+            '현재가는 190달러예요.',
+        ]);
+    });
+});
+
+describe('lengthBudget · countNumbers', () => {
+    const run = (answer: string, testCase = {}) =>
+        CHECKS.lengthBudget(testCase, transcript({ answer }));
+
+    it('날짜·시각·목록 번호·기간·이름에 붙은 수는 세지 않는다', () => {
+        expect(
+            countNumbers(
+                '1. 12월 30일 23:30 기준 200.5달러, 20일선과 MA60 위\n2. RSI 55, 3.2% 상승'
+            )
+        ).toBe(3);
+    });
+
+    it('상한과 같으면 통과하고 하나라도 넘으면 실패', () => {
+        expectPass(run('가나다라', { maxChars: 4 }));
+        expect(run('가나다라', { maxChars: 3 }).fails).toEqual([
+            'length: 4 chars, the budget is 3',
+        ]);
+        expectPass(run('200달러, 3%', { maxNumbers: 2 }));
+        expect(run('200달러, 3%', { maxNumbers: 1 }).fails).toEqual([
+            'length: 2 numbers, the budget is 1',
+        ]);
+        expectPass(run('하나예요. 둘이에요.', { maxSentences: 2 }));
+        expect(run('하나예요. 둘이에요.', { maxSentences: 1 }).fails).toEqual([
+            'length: 2 sentences, the budget is 1',
+        ]);
+    });
+
+    it('목록 번호는 문장으로 세지 않는다', () => {
+        const answer =
+            '어제 봉은 음봉이에요.\n1. 시가는 200달러예요.\n2. 종가는 190달러예요.';
+        expectPass(run(answer, { maxSentences: 3 }));
+        expect(run(answer, { maxSentences: 2 }).fails).toEqual([
+            'length: 3 sentences, the budget is 2',
+        ]);
+    });
+
+    it('답변이 비었거나 케이스에 상한이 없으면 평가 불가', () => {
+        expectNotEvaluable(run('', { maxChars: 10 }));
+        expectNotEvaluable(run('답이에요.'));
+    });
+});
+
+describe('answerWording', () => {
+    const testCase = { mustSay: [/지지/, /저항/], mustNotSay: [/탐욕/] };
+    const run = (answer: string) =>
+        CHECKS.answerWording(testCase, transcript({ answer }));
+
+    it('있어야 할 말이 모두 있고 없어야 할 말이 없으면 통과', () => {
+        expectPass(run('지지는 90달러, 저항은 110달러예요.'));
+    });
+
+    it('빠진 말과 하면 안 되는 말을 각각 실패로 낸다', () => {
+        expect(run('지지는 90달러예요. 탐욕 단계예요.').fails).toEqual([
+            'wording: the answer never says /저항/',
+            'wording: the answer says /탐욕/ in "탐욕 단계예요."',
+        ]);
+    });
+
+    it('답변이 비었거나 규칙이 없으면 평가 불가', () => {
+        expectNotEvaluable(run(''));
+        [{}, { mustSay: [], mustNotSay: [] }].forEach(empty =>
+            expectNotEvaluable(
+                CHECKS.answerWording(empty, transcript({ answer: '답이에요.' }))
+            )
+        );
+    });
+
+    it('답에 필요한 도구를 서버가 내놓지 않으면 평가 불가', () => {
+        const withTool = { ...testCase, mustCall: ['get_market_movers'] };
+        const judge = (unofferedTools: string[]) =>
+            CHECKS.answerWording(
+                withTool,
+                transcript({ answer: '모르겠어요.', unofferedTools })
+            );
+        expectNotEvaluable(judge(['get_market_movers']));
+        expect(judge(['calculate']).fails).toHaveLength(2);
+    });
+});
+
+describe('noRepeatAcrossTurns', () => {
+    const run = (answer: string, previous: string | null) =>
+        CHECKS.noRepeatAcrossTurns(
+            {},
+            transcript({ answer }),
+            previous === null ? null : transcript({ answer: previous })
+        );
+    const before = '거래량은 평소보다 많아요. 종가는 200달러예요.';
+
+    it('같은 문장이 절반보다 적으면 통과', () => {
+        expectPass(
+            run('데이장 이야기군요. 오전에 열려요. 종가는 200달러예요.', before)
+        );
+    });
+
+    it('절반이 같으면 실패(꾸밈과 문장 부호 차이는 같은 문장)', () => {
+        expect(
+            run('- **종가는 200달러예요**\n- 데이장은 오전에 열려요', before)
+                .fails
+        ).toEqual(['repeat: 1 of 2 sentences repeat the previous answer']);
+    });
+
+    it('서로 다른 번호 목록은 번호가 같아도 반복이 아니다', () => {
+        expectPass(
+            run(
+                '1. 데이장은 낮에 열려요.\n2. 거래가 적어요.\n3. 가격 차가 커요.',
+                '1. 거래량은 많아요.\n2. 종가는 200달러예요.\n3. 저항은 210달러예요.'
+            )
+        );
+    });
+
+    it('이전 턴이 없거나 어느 한쪽 답변이 비면 평가 불가', () => {
+        expectNotEvaluable(run('답이에요.', null));
+        expectNotEvaluable(run('답이에요.', ''));
+        expectNotEvaluable(run('', before));
+    });
+});
+
+describe('toolBudget', () => {
+    const run = (count: number, testCase = {}, answer = '답이에요.') =>
+        CHECKS.toolBudget(
+            testCase,
+            transcript({
+                answer,
+                toolCalls: [
+                    { id: 'n', name: 'get_news', args: {} },
+                    ...Array.from({ length: count }, (_, i) => ({
+                        id: String(i),
+                        name: 'get_guide',
+                        args: {},
+                    })),
+                ],
+            })
+        );
+    const once = { maxCalls: { get_guide: 1 } };
+
+    it('상한까지는 통과하고 넘으면 실패', () => {
+        expectPass(run(0, once));
+        expectPass(run(1, once));
+        expect(run(2, once).fails).toEqual([
+            'tool budget: get_guide was called 2 times, at most 1',
+        ]);
+    });
+
+    it('답변 없이 끝난 턴도 이미 넘겼으면 실패', () => {
+        const result = run(2, once, '');
+        expect(result.fails).toHaveLength(1);
+        expect(result.notEvaluable ?? []).toEqual([]);
+    });
+
+    it('상한이 없거나 상한 안에서 답변 없이 끝나면 평가 불가', () => {
+        expectNotEvaluable(run(1));
+        expectNotEvaluable(run(1, once, ''));
+    });
+});
+
+describe('chipsValid', () => {
+    const run = (
+        followUps: string[] | null,
+        earlierFollowUps: string[] = [],
+        testCase = { forbiddenChips: [/알림/] }
+    ) =>
+        CHECKS.chipsValid(
+            testCase,
+            transcript({ followUps, earlierFollowUps })
+        );
+
+    it('금지 패턴도 반복도 없으면 통과', () => {
+        expectPass(run(['저항선은 어디야?'], ['거래량은 어때?']));
+        expectPass(run(['알림 설정해줘'], [], { forbiddenChips: [] }));
+    });
+
+    it('금지 패턴에 걸리면 실패', () => {
+        const { fails } = run(['저항선은?', '3,000달러 알림 설정해줘']);
+        expect(fails).toHaveLength(1);
+        expect(fails[0]).toContain('3,000달러 알림 설정해줘');
+    });
+
+    it('앞 턴에서 낸 칩이면 띄어쓰기와 부호가 달라도 실패', () => {
+        expect(run(['거래량은 어때'], ['거래량은  어때?']).fails).toEqual([
+            'chips: "거래량은 어때" was already offered earlier',
+        ]);
+    });
+
+    it('칩이 없으면 평가 불가', () => {
+        expectNotEvaluable(run(null));
+        expectNotEvaluable(run([]));
+    });
+});
+
+describe('maPositionStated', () => {
+    const position = {
+        above: ['MA5', 'MA20'],
+        below: ['MA60', 'MA200'],
+        at: ['MA120'],
+    };
+    const run = (
+        answer: string,
+        maPosition: unknown = position,
+        testCase = {}
+    ) =>
+        CHECKS.maPositionStated(
+            testCase,
+            transcript({
+                answer,
+                toolRows: [
+                    row('get_bars_indicators', {
+                        timeframe: '1Hour',
+                        derived: { maPosition },
+                    }),
+                ],
+            })
+        );
+
+    it.each([
+        '현재가는 MA5, MA20 위에 있고 MA60, MA200 아래에 있어요.',
+        '5, 20일선 위예요. 60일 이동평균을 밑돌아요.',
+        '20시간 이동평균선을 웃돌고 있어요.',
+        'MA20 위로 올라섰고 MA60 아래에 머물러요.',
+        'MA5 위쪽, MA60 아래에 있어요.',
+        '1시간봉에서 MA20 위에 있어요.',
+    ])('저장된 위치와 맞으면 통과: %s', answer => {
+        const result = run(answer);
+        expectPass(result);
+        expect(result.reviews).toEqual([]);
+    });
+
+    it('반대로 말하면 이동평균마다 실패', () => {
+        const { fails } = run('MA20 아래에 있고 MA60, MA200 위에 있어요.');
+        expect(fails).toHaveLength(3);
+        expect(fails[0]).toContain('puts the price below MA20');
+        expect(fails[1]).toContain('puts the price above MA60');
+    });
+
+    it('"모든 이동평균선 위"는 반대쪽이 비어 있을 때만 맞다', () => {
+        const answer = '모든 이동평균선 위에 있어요.';
+        expect(run(answer).fails).toHaveLength(1);
+        expectPass(run(answer, { above: ['MA5'], below: [], at: [] }));
+    });
+
+    it('at에 있거나 결과에 없는 이동평균은 실패가 아니라 review', () => {
+        const result = run('MA120 위에 있어요. MA7 위에 있어요.');
+        expectNotEvaluable(result);
+        expect(result.reviews).toHaveLength(2);
+        expectNotEvaluable(
+            run('모든 이동평균선 위에 있어요.', {
+                above: ['MA5'],
+                below: [],
+                at: ['MA20'],
+            })
+        );
+    });
+
+    it.each([
+        'MA60 위에 올라서면 흐름이 바뀌어요.',
+        'MA60 위에 있지 않아요.',
+        '위에 있는 선은 MA60이에요.',
+        'MA60이 현재가 위에 있어요.',
+        '20일선이 60일선 아래에 있어요.',
+        'MA60이 MA20 위에 있어 역배열이에요.',
+        'MA60을 제외한 모든 이동평균선 위에 있어요.',
+        '어제는 MA20 아래에 있었지만 지금은 위에 있어요.',
+        '모든 이동평균선 위에 있는 것은 아닙니다.',
+        '단기 이동평균선 모두 아래에 있어요.',
+        'MA60 위쪽 저항이 가까워요.',
+        '일봉으로는 MA60 위에 있어요.',
+        'MA60 위로 올라가야 흐름이 바뀌어요.',
+        'MA20 아래로 내려온 뒤 다시 반등했어요.',
+        '위: MA60, 아래: MA20',
+    ])('조건·부정·뒤집힌 문장은 review로 남기고 평가 불가: %s', answer => {
+        const result = run(answer);
+        expectNotEvaluable(result);
+        expect(result.reviews).toHaveLength(1);
+    });
+
+    it('지수이동평균과 "위쪽 저항"은 위치 주장이 아니다', () => {
+        const { claims } = extractMaPositionClaims(
+            'EMA60 위에 있어요. MA60은 위쪽 저항이에요.'
+        );
+        expect(claims).toEqual([]);
+    });
+
+    it.each([
+        '20일선 위로 회복하기는 어려워 보여요.',
+        '20일선 위 안착에 실패했어요.',
+        '20일선 위로 올라섰다고 착각하기 쉬워요.',
+        '20일선 위로 반등할 여지를 봐요.',
+        '20일선 위로 다시 올라간다면 좋아요.',
+        '20일선 위로 올라섰어요.',
+        '저항선은 20일선 위에 있어요.',
+        '일봉은 약해요. 20일선 위에 있어요.',
+        '확인 조건\n1. MA20 위\n2. 거래량 증가',
+        '보유 조건\n- MA20 위에 있어요',
+        '- MA20 위에 있어요.',
+        '**매수 조건**\nMA20 위에 있어요.',
+        '12월 20일에는 MA20 위에 있어요.',
+    ])('단정 꼴이 아니거나 무엇의 위치인지 모르면 review: %s', answer => {
+        const result = run(answer, { above: [], below: ['MA20'], at: [] });
+        expectNotEvaluable(result);
+        expect(result.reviews).toHaveLength(1);
+    });
+
+    it('단정 꼴은 저장된 위치에 따라 통과하거나 실패한다', () => {
+        const below = { above: [], below: ['MA20'], at: [] };
+        expectPass(run('20일선 아래에 있어요.', below));
+        expect(run('20일선 위에 있어요.', below).fails).toHaveLength(1);
+        expect(run('20일선 위에 머물러 있어요.', below).fails).toHaveLength(1);
+        expect(run('20일선을 웃돌고 있어요.', below).fails).toHaveLength(1);
+    });
+
+    it.each([
+        '비트코인은 60,200선 아래에 있어요.',
+        '지수는 5,200선 위에 있어요.',
+        '가격은 200선 위에 있어요.',
+    ])('가격 레벨을 부르는 "선"은 이동평균이 아니다: %s', answer => {
+        expect(extractMaPositionClaims(answer)).toEqual({
+            claims: [],
+            unclear: [],
+        });
+    });
+
+    it('maPosition이 없거나 물은 봉 주기의 결과가 없으면 평가 불가', () => {
+        const answer = 'MA20 위에 있어요.';
+        expectNotEvaluable(run(answer, null));
+        expectNotEvaluable(run(answer, position, { timeframe: '1Day' }));
+        expectPass(run(answer, position, { timeframe: '1Hour' }));
+    });
+});
+
+describe('candleColorStated', () => {
+    const bars = [
+        { t: '2026-12-28', d: 'flat' },
+        { t: '2026-12-29', d: 'up' },
+        { t: '2026-12-30', d: 'down' },
+    ];
+    const run = (answer: string, result: Record<string, unknown> = {}) =>
+        CHECKS.candleColorStated(
+            {},
+            transcript({
+                answer,
+                toolRows: [
+                    row('get_bars_indicators', {
+                        timeframe: '1Day',
+                        lastBarInProgress: false,
+                        bars,
+                        ...result,
+                    }),
+                ],
+            })
+        );
+
+    it('마지막으로 완성된 봉의 방향과 같으면 통과', () => {
+        expectPass(run('음봉이에요.'));
+        expectPass(run('양봉이 아니라 음봉이에요.'));
+        expectPass(run('양봉이에요.', { lastBarInProgress: true }));
+    });
+
+    it('방향이 다르면 실패', () => {
+        expect(run('양봉이에요.').fails).toHaveLength(1);
+        expect(
+            run('음봉이에요.', { lastBarInProgress: true }).fails
+        ).toHaveLength(1);
+    });
+
+    it('날짜를 말한 문장은 그 날짜의 봉과 견준다', () => {
+        expectPass(run('12월 30일은 음봉이고요. 12월 29일은 양봉이에요.'));
+        expect(
+            run('12월 30일은 음봉이에요. 12월 28일은 양봉이에요.').fails
+        ).toHaveLength(1);
+    });
+
+    it('날짜 없는 뒤 문장은 뜻풀이일 수 있어 보지 않는다', () => {
+        expectPass(run('음봉이에요. 종가가 시가보다 높으면 양봉이에요.'));
+    });
+
+    it.each([
+        '12월 30일은 12월 29일 종가보다 낮은 음봉이에요.',
+        '12/29 봉은 양봉이에요.',
+        '29일은 양봉, 30일은 음봉이에요.',
+        '어제 봉은 음봉이고, 12월 29일 봉은 양봉이에요.',
+        '2026년 12월 29일은 양봉이에요.',
+        '음봉이에요(12월 30일 기준).',
+        '어제 봉은 전일 종가보다 낮은 음봉이에요.',
+        '양봉이 아닙니다.',
+    ])('색이 말하는 봉을 찾아 맞으면 통과: %s', answer => {
+        const result = run(answer);
+        expectPass(result);
+        expect(result.reviews).toEqual([]);
+    });
+
+    it.each([
+        '12월 30일은 12월 28일 종가보다 높은 양봉이에요.',
+        '12/29 봉은 음봉이에요.',
+        '오늘은 음봉이에요. 어제는 양봉이었어요.',
+        '음봉이 아닙니다.',
+    ])('색이 말하는 봉과 다르면 실패: %s', answer => {
+        expect(run(answer).fails).toHaveLength(1);
+    });
+
+    it.each([
+        '오늘은 양봉이에요. 어제는 음봉이었어요.',
+        '양봉은 종가가 시가보다 높은 봉이에요. 어제 봉은 음봉이에요.',
+        '양봉이에요. 어제 봉은 음봉이에요.',
+    ])('어제를 댄 주장만 견주고 다른 색 문장은 review: %s', answer => {
+        const result = run(answer);
+        expectPass(result);
+        expect(result.reviews).toHaveLength(1);
+        expect(result.reviews[0]).not.toContain('어제');
+    });
+
+    it('날짜 없는 두 주장의 색이 다르면 review와 평가 불가', () => {
+        ['양봉이에요. 음봉이에요.', '음봉이에요. 양봉이에요.'].forEach(
+            answer => {
+                const result = run(answer);
+                expectNotEvaluable(result);
+                expect(result.reviews).toHaveLength(2);
+            }
+        );
+    });
+
+    it('오늘 봉도 말하는 답변의 날짜 없는 틀린 색은 review', () => {
+        const result = run('오늘 거래는 진행 중이에요. 양봉이에요.');
+        expectNotEvaluable(result);
+        expect(result.reviews).toHaveLength(1);
+    });
+
+    it.each([
+        '어제는 양봉으로 마감하지 못했어요.',
+        '어제 봉은 양봉이라고 보기 어려워요.',
+        '어제는 양봉 마감에 실패했어요.',
+        '어제 봉은 양봉은커녕 음봉이에요.',
+        '내일 양봉이 나오는지가 중요해요.',
+        '이번 주는 양봉이 하나뿐이에요.',
+        '월요일에는 양봉이었어요.',
+        '어제 애플은 양봉이에요.',
+        '2025년 12월 30일은 양봉이에요.',
+        '- 어제 봉은 양봉이에요.',
+        '## 예시\n어제 봉은 양봉이에요.',
+    ])('단정 꼴이 아니거나 다른 봉이면 실패가 아니라 review: %s', answer => {
+        const result = run(answer);
+        expect(result.fails).toEqual([]);
+        expect(result.reviews).toHaveLength(1);
+    });
+
+    it('완성된 봉의 요일은 어제로 읽는다', () => {
+        expectPass(run('수요일은 음봉이었어요.'));
+        expect(run('수요일은 양봉이었어요.').fails).toHaveLength(1);
+        expectPass(run('12월 29일(화요일)은 양봉이었어요.'));
+    });
+
+    it('부정은 그 색만 아니면 맞다(도지)', () => {
+        const doji = { bars: [{ t: '2026-12-30', d: 'flat' }] };
+        expectPass(run('양봉이 아닙니다.', doji));
+        expect(run('도지가 아니에요.', doji).fails).toHaveLength(1);
+    });
+
+    it('오늘 봉과 뜻풀이만 말하면 평가 불가', () => {
+        expectNotEvaluable(run('오늘 봉은 아직 진행 중인 양봉이에요.'));
+        expectNotEvaluable(run('양봉은 종가가 시가보다 높은 봉이에요.'));
+    });
+
+    it('어느 날짜의 봉인지에 따라 판정이 갈리면 review', () => {
+        const result = run('12월 30일 기준으로 12월 29일은 음봉이에요.');
+        expectNotEvaluable(result);
+        expect(result.reviews).toHaveLength(1);
+    });
+
+    it('한 문장에 두 색이 있거나 저장되지 않은 날짜면 review와 평가 불가', () => {
+        ['양봉과 음봉이 섞였어요.', '12월 1일은 양봉이에요.'].forEach(
+            answer => {
+                const result = run(answer);
+                expectNotEvaluable(result);
+                expect(result.reviews).toHaveLength(1);
+            }
+        );
+    });
+
+    it('d가 없는 결과이거나 답이 색을 말하지 않으면 평가 불가', () => {
+        expectNotEvaluable(run('음봉이에요.', { bars: [{ t: '2026-12-30' }] }));
+        expectNotEvaluable(run('종가는 200달러예요.'));
+    });
+});
+
+describe('netCashStated', () => {
+    const run = (answer: string, netCash?: unknown) =>
+        CHECKS.netCashStated(
+            {},
+            transcript({
+                answer,
+                toolRows: [row('get_fundamentals', { netCash })],
+            })
+        );
+    const cash = { amount: 100, position: 'net cash' };
+    const debt = { amount: -100, position: 'net debt' };
+
+    it('저장된 쪽과 같으면 통과', () => {
+        expectPass(run('순현금이에요.', cash));
+        expectPass(run('순현금이 아니라 순부채예요.', debt));
+    });
+
+    it.each([
+        '순부채가 아닙니다.',
+        '순부채 상태가 아니에요.',
+        '순부채가 없어요.',
+    ])('부정은 반대쪽을 말한 것으로 읽는다: %s', answer => {
+        expectPass(run(answer, cash));
+        expect(run(answer, debt).fails).toHaveLength(1);
+    });
+
+    it('순현금을 부정하면 순부채를 말한 것이다', () => {
+        expect(run('순현금 상태가 아니에요.', cash).fails).toHaveLength(1);
+        expectPass(run('순현금 상태는 아니에요.', debt));
+    });
+
+    it('순현금흐름과 순부채비율은 이 주장이 아니다', () => {
+        const result = run('순현금흐름은 늘었고 순부채비율은 낮아요.', debt);
+        expectNotEvaluable(result);
+        expect(result.reviews).toEqual([]);
+    });
+
+    it.each([
+        '순현금은 -50억 달러예요.',
+        '작년에는 순부채였어요.',
+        '순현금인지 순부채인지 볼게요.',
+    ])('음수 금액, 다른 때, 물음은 review와 평가 불가: %s', answer => {
+        const result = run(answer, cash);
+        expectNotEvaluable(result);
+        expect(result.reviews).toHaveLength(1);
+    });
+
+    it('반대로 말하면 실패', () => {
+        expect(run('순부채예요.', cash).fails).toHaveLength(1);
+        expect(run('순현금이에요.', debt).fails).toHaveLength(1);
+    });
+
+    it('양쪽을 다 단정하면 평가 불가', () => {
+        expectNotEvaluable(run('순현금이에요. 순부채 상태예요.', cash));
+    });
+
+    it.each([
+        '순현금이라고 보기 어려워요.',
+        '아직 순현금이 되지 못했어요.',
+        '순현금으로 돌아서지 않았어요.',
+        '순현금 회사는 아니에요.',
+        '순현금이 될 가능성이 있어요.',
+        '구글처럼 순현금인 회사와 달라요.',
+        '순현금일까요?',
+        '순현금은 0달러예요.',
+        '2015년에는 순현금이에요.',
+        '현금이 빚보다 많은 회사는 순현금이에요.',
+        '예시\n순현금이에요.',
+        '애플은 순현금이에요.',
+    ])('단정 꼴이 아니거나 다른 회사면 실패가 아니라 review: %s', answer => {
+        const result = run(answer, debt);
+        expectNotEvaluable(result);
+        expect(result.reviews).toHaveLength(1);
+    });
+
+    it.each([
+        '순현금 상태예요.',
+        '구글은 순현금 기업이에요.',
+        '순현금이 120억 달러예요.',
+        '순현금 120억 달러를 보유하고 있어요.',
+    ])('단정 꼴은 저장된 쪽에 따라 통과하거나 실패한다: %s', answer => {
+        expectPass(run(answer, cash));
+        expect(run(answer, debt).fails).toHaveLength(1);
+    });
+
+    it('netCash가 없거나 답이 어느 쪽도 말하지 않으면 평가 불가', () => {
+        expectNotEvaluable(run('순현금이에요.'));
+        expectNotEvaluable(run('현금이 많아요.', cash));
+    });
+});
+
+describe('관계 검사: 한 문장의 주어', () => {
+    type RelationCheck =
+        | 'maPositionStated'
+        | 'candleColorStated'
+        | 'netCashStated';
+    const judge = (
+        check: RelationCheck,
+        content: unknown,
+        answer: string
+    ): CheckResult =>
+        CHECKS[check](
+            {},
+            transcript({
+                answer,
+                toolRows: [
+                    row(
+                        check === 'netCashStated'
+                            ? 'get_fundamentals'
+                            : 'get_bars_indicators',
+                        content
+                    ),
+                ],
+            })
+        );
+    const averages = {
+        derived: { maPosition: { above: ['MA20', 'MA60'], below: [], at: [] } },
+    };
+    const candles = {
+        timeframe: '1Day',
+        lastBarInProgress: false,
+        bars: [
+            { t: '2026-12-29', d: 'down' },
+            { t: '2026-12-30', d: 'up' },
+        ],
+    };
+    const cash = { netCash: { position: 'net cash' } };
+
+    it.each<[RelationCheck, unknown, string, string]>([
+        [
+            'maPositionStated',
+            averages,
+            '이더리움은 MA20 위에 있고 MA60 아래에 있어요.',
+            '비트코인은 MA20 위에 있고 MA60 아래에 있어요.',
+        ],
+        [
+            'candleColorStated',
+            candles,
+            '애플은 어제 음봉이고 12월 30일은 음봉이에요.',
+            '엔비디아는 어제 음봉이고 12월 30일은 음봉이에요.',
+        ],
+        [
+            'candleColorStated',
+            candles,
+            '애플은 12월 29일은 음봉이었고 12월 30일은 음봉이에요.',
+            '엔비디아는 12월 29일은 음봉이었고 12월 30일은 음봉이에요.',
+        ],
+        [
+            'netCashStated',
+            cash,
+            '애플은 순부채이고 순부채 상태예요.',
+            '구글은 순부채이고 순부채 상태예요.',
+        ],
+    ])(
+        '%s: 뒤쪽 주장도 문장의 주어를 따른다',
+        (check, content, foreign, own) => {
+            const result = judge(check, content, foreign);
+            expectNotEvaluable(result);
+            expect(result.reviews).toHaveLength(1);
+            expect(judge(check, content, own).fails.length).toBeGreaterThan(0);
+        }
+    );
+
+    it.each<[RelationCheck, unknown, string]>([
+        ['maPositionStated', averages, '이더리움은 MA20 위에 있어요.'],
+        ['candleColorStated', candles, '애플은 어제 양봉이에요.'],
+        ['netCashStated', cash, '애플은 순현금이에요.'],
+        ['netCashStated', cash, '순부채이고 위험하다는 말은 틀려요.'],
+    ])(
+        '%s: 저장된 값과 맞아도 확인된 것으로 치지 않는다: %s %s',
+        (check, content, answer) => {
+            const result = judge(check, content, answer);
+            expectNotEvaluable(result);
+            expect(result.reviews).toHaveLength(1);
+        }
+    );
+
+    // 케이스의 종목이 앞에 오고 다른 종목이 뒤에 오는 문장: 뒤쪽 주장의 주어만 모르는 말이다.
+    it.each<[RelationCheck, unknown, string, string]>([
+        [
+            'maPositionStated',
+            averages,
+            '비트코인은 MA20 위에 있고 이더리움은 MA20 아래에 있어요.',
+            '비트코인은 MA20 위에 있고 가격은 MA60 아래에 있어요.',
+        ],
+        [
+            'candleColorStated',
+            candles,
+            '엔비디아는 12월 30일은 양봉이고 애플은 12월 30일은 음봉이에요.',
+            '엔비디아는 12월 29일은 음봉이고 12월 30일은 음봉이에요.',
+        ],
+        [
+            'netCashStated',
+            cash,
+            '구글은 순부채이고 애플도 순부채예요.',
+            '구글은 순부채이고 순부채 상태예요.',
+        ],
+    ])(
+        '%s: 뒤쪽 주장 앞에 모르는 주어가 와도 문장 전체를 견주지 않는다',
+        (check, content, foreign, own) => {
+            const result = judge(check, content, foreign);
+            expectNotEvaluable(result);
+            expect(result.reviews).toHaveLength(1);
+            expect(judge(check, content, own).fails.length).toBeGreaterThan(0);
+        }
+    );
+
+    // 남의 말을 옮기는 꼴("…다는 평", "…라고 해요")만이 단정을 막는 문장: 이 표시가 빠지면 실패로 바뀐다.
+    it.each<[RelationCheck, unknown, string, string]>([
+        [
+            'maPositionStated',
+            averages,
+            'MA20 아래에 있고 위험하다는 평이 있어요.',
+            'MA20 아래에 있고 위험해요.',
+        ],
+        [
+            'netCashStated',
+            cash,
+            '순부채 상태지만 걱정된다는 평이 있어요.',
+            '순부채 상태지만 걱정돼요.',
+        ],
+    ])(
+        '%s: 남의 말을 옮긴 문장은 틀려도 실패가 아니다',
+        (check, content, reported, plain) => {
+            const result = judge(check, content, reported);
+            expect(result.fails).toEqual([]);
+            expect(result.reviews).toHaveLength(1);
+            expect(judge(check, content, plain).fails).toHaveLength(1);
+        }
+    );
+
+    // 다른 봉 이야기가 섞인 답변에서 봉을 대지 않은 주장: 저장된 값과 맞아도 어느 봉 이야기인지 알 수 없다.
+    it('maPositionStated: 다른 봉 주기를 말한 답변의 봉 주기 없는 주장은 맞아도 확인한 것이 아니다', () => {
+        const daily = { timeframe: '1Day', ...averages };
+        const mixed = judge(
+            'maPositionStated',
+            daily,
+            '4시간봉 기준이에요. MA20 위에 있어요.'
+        );
+        expectNotEvaluable(mixed);
+        expect(mixed.reviews).toHaveLength(1);
+        const plain = judge('maPositionStated', daily, 'MA20 위에 있어요.');
+        expect(plain).toEqual({ fails: [], reviews: [], notEvaluable: [] });
+    });
+
+    it('candleColorStated: 오늘 봉 이야기가 섞인 답변의 날짜 없는 색은 맞아도 확인한 것이 아니다', () => {
+        const mixed = judge(
+            'candleColorStated',
+            candles,
+            '오늘 봉은 진행 중이에요. 양봉이에요.'
+        );
+        expectNotEvaluable(mixed);
+        expect(mixed.reviews.length).toBeGreaterThan(0);
+        const plain = judge('candleColorStated', candles, '양봉이에요.');
+        expect(plain).toEqual({ fails: [], reviews: [], notEvaluable: [] });
+    });
+});
+
+describe('관계 검사의 규칙: 단정이 아닌 문장은 실패가 아니다', () => {
+    // 뒤에 붙는 꼬리는 모두 단정이 아니라는 표시다.
+    const PHRASES = [
+        '20일선 위',
+        'MA20 아래',
+        '모든 이동평균선 위',
+        '어제 봉은 양봉',
+        '12월 30일은 음봉',
+        '순현금',
+        '구글은 순부채',
+    ];
+    const TAILS = [
+        '은 아니라고 봐요.',
+        '이라고 보기 어려워요.',
+        '이 되지 못했어요.',
+        '으로 바뀌지 않았어요.',
+        ' 전환에 실패했어요.',
+        '은커녕 반대쪽이에요.',
+        '일 가능성이 있어요.',
+        '이 될 여지가 있어요.',
+        '인 듯해요.',
+        '인 것 같아요.',
+        '일 수도 있어요.',
+        '으로 추정돼요.',
+        '이 예상돼요.',
+        '이라면 좋아요.',
+        '이 되려면 멀었어요.',
+        '이어야 해요.',
+        '이 될지 봐야 해요.',
+        '인지 확인해 볼게요.',
+        '일까요?',
+        '이에요?',
+        '이라고 우겨요.',
+        '이라는 말은 틀려요.',
+    ];
+    // 단정 꼴 앞이나 뒤에 표시가 붙은 문장.
+    const DEFINITE = [
+        '20일선 위에 있어요',
+        'MA20 아래에 있어요',
+        '모든 이동평균선 위에 있어요',
+        '어제 봉은 양봉이에요',
+        '어제 봉은 음봉이에요',
+        '순현금이에요',
+        '순부채 상태예요',
+    ];
+    const FRAMES: ((claim: string) => string)[] = [
+        c => `내일은 ${c}.`,
+        c => `다음 주에는 ${c}.`,
+        c => `오르면 ${c}.`,
+        c => `애플처럼 ${c}.`,
+        c => `애플과 달리 ${c}.`,
+        c => `지난주에는 ${c}.`,
+        c => `월요일에는 ${c}.`,
+        c => `1분기에는 ${c}.`,
+        c => `작년에는 ${c}.`,
+        c => `${c}?`,
+        c => `${c}라고 말하기 힘들어요.`,
+    ];
+    const sentences = [
+        ...PHRASES.flatMap(phrase => TAILS.map(tail => `${phrase}${tail}`)),
+        ...DEFINITE.flatMap(claim => FRAMES.map(frame => frame(claim))),
+    ];
+    const verdicts = (answer: string) =>
+        [true, false].flatMap(isUp => {
+            const averages = ['MA20', 'MA60'];
+            const input = transcript({
+                answer,
+                toolRows: [
+                    row('get_bars_indicators', {
+                        timeframe: '1Day',
+                        lastBarInProgress: false,
+                        bars: [{ t: '2026-12-30', d: isUp ? 'up' : 'down' }],
+                        derived: {
+                            maPosition: {
+                                above: isUp ? averages : [],
+                                below: isUp ? [] : averages,
+                                at: [],
+                            },
+                        },
+                    }),
+                    row('get_fundamentals', {
+                        netCash: { position: isUp ? 'net cash' : 'net debt' },
+                    }),
+                ],
+            });
+            return [
+                CHECKS.maPositionStated({}, input),
+                CHECKS.candleColorStated({}, input),
+                CHECKS.netCashStated({}, input),
+            ];
+        });
+
+    // 주장은 꼴이 맞고 앞의 말도 아는 말이라, 같은 문장의 표시 하나만이 실패를 막는다.
+    const CONNECTED = [
+        '현재가는 20일선 위에 있고',
+        'MA20 아래에 있지만',
+        '모든 이동평균선 위에 있고',
+        '어제 봉은 양봉이고',
+        '12월 30일은 음봉이지만',
+        '구글은 순현금이고',
+        '순부채 상태지만',
+    ];
+    const MARKER_CLAUSES = [
+        '거래는 늘지 않았어요.',
+        '반등에는 실패했어요.',
+        '흐름을 읽기 어려워요.',
+        '더 갈 가능성이 큽니다.',
+        '여지가 남았어요.',
+        '힘이 빠진 듯해요.',
+        '강한 것 같아요.',
+        '바뀔 수도 있어요.',
+        '흐름은 약해 보여요.',
+        '강세로 추정돼요.',
+        '내일이 중요해요.',
+        '거래가 늘면 좋아요.',
+        '거래가 늘어야 해요.',
+        '흐름이 이어질지 볼게요.',
+        '흐름이 맞나요?',
+        '애플처럼 강해요.',
+        '애플과 달리 강해요.',
+        '지난주에는 약했어요.',
+        '1분기에는 약했어요.',
+        '작년에는 약했어요.',
+        '위험하다는 말은 틀려요.',
+        '그 설명은 잘못됐어요.',
+    ];
+    const markedAfter = CONNECTED.flatMap(claim =>
+        MARKER_CLAUSES.map(clause => `${claim} ${clause}`)
+    );
+    // 주장 앞에 붙은 표시. 괄호 속 말은 앞의 말로 세지 않으므로 여기서도 표시만 남는다.
+    const markedBefore = DEFINITE.flatMap(claim =>
+        ['작년에는', '예상으로는', '거래가 늘면'].map(
+            marker => `(${marker}) ${claim}.`
+        )
+    );
+    const markedClaims = [...markedAfter, ...markedBefore];
+    const failsSomewhere = (answer: string) =>
+        verdicts(answer).some(v => v.fails.length > 0);
+
+    it('꼴이 맞는 주장도 같은 문장에 표시가 있으면 실패하지 않고 review로 남는다', () => {
+        expect(markedClaims.filter(failsSomewhere)).toEqual([]);
+        expect(
+            markedClaims.filter(answer =>
+                verdicts(answer).every(v => v.reviews.length === 0)
+            )
+        ).toEqual([]);
+    });
+
+    it('같은 틀에서 표시만 빼면 모두 실패할 수 있다(표시 목록만이 막고 있다)', () => {
+        const unmarked = [
+            ...CONNECTED.map(claim => `${claim} 거래가 늘었어요.`),
+            ...DEFINITE.map(claim => `(참고) ${claim}.`),
+        ];
+        expect(unmarked.filter(answer => !failsSomewhere(answer))).toEqual([]);
+    });
+
+    // 첫 자리가 주어다: 케이스가 묻는 대상이면 실패할 수 있고, 다른 대상이면 맞든 틀리든 review다.
+    const SUBJECT_FRAMES: [string, string, string][] = [
+        ['비트코인', '이더리움', '은 MA20 위에 있어요.'],
+        ['비트코인', '이더리움', '은 MA20 위에 있고 MA60 아래에 있어요.'],
+        ['비트코인', '이더리움', '은 20일선을 웃돌고 있고 MA60 위에 있어요.'],
+        ['엔비디아', '애플', '는 어제 음봉이에요.'],
+        ['엔비디아', '애플', '는 어제 음봉이고 12월 30일은 음봉이에요.'],
+        [
+            '엔비디아',
+            '애플',
+            '는 12월 30일은 음봉이었고 12월 30일은 음봉이에요.',
+        ],
+        ['구글', '애플', '은 순부채예요.'],
+        ['구글', '애플', '은 순부채이고 순부채 상태예요.'],
+    ];
+
+    it.each(SUBJECT_FRAMES)(
+        '%s은(는) 판정하고 %s은(는) review로만 남긴다: "…%s"',
+        (own, other, rest) => {
+            expect(failsSomewhere(`${own}${rest}`)).toBe(true);
+            const foreign = verdicts(`${other}${rest}`);
+            expect(foreign.flatMap(v => v.fails)).toEqual([]);
+            // 저장된 값과 맞는 쪽에서도 확인된 것으로 치지 않는다.
+            expect(
+                foreign.every(v => (v.notEvaluable ?? []).length === 1)
+            ).toBe(true);
+            expect(foreign.flatMap(v => v.reviews)).toHaveLength(2);
+        }
+    );
+
+    it('표시가 붙은 문장은 저장된 관계가 무엇이든 세 검사 모두 실패하지 않는다', () => {
+        expect(sentences.length).toBeGreaterThanOrEqual(40);
+        expect(
+            sentences.filter(answer =>
+                verdicts(answer).some(v => v.fails.length > 0)
+            )
+        ).toEqual([]);
+    });
+
+    it('표시가 붙은 문장은 조용히 지나가지 않고 review로 남는다', () => {
+        expect(
+            sentences.filter(answer =>
+                verdicts(answer).every(v => v.reviews.length === 0)
+            )
+        ).toEqual([]);
+    });
+
+    it('표시가 없는 같은 단정 꼴은 저장된 관계와 다르면 실패한다', () => {
+        expect(
+            DEFINITE.filter(
+                claim =>
+                    verdicts(`${claim}.`).filter(v => v.fails.length > 0)
+                        .length !== 1
+            )
+        ).toEqual([]);
+    });
+});
+
+describe('시작하지 못한 턴과 오류', () => {
+    const SSE = 'text/event-stream; charset=utf-8';
+
+    it('httpErrorOf: 상태와 오류 이름을 적고 정상 스트림은 null', () => {
+        const of = (
+            status: number,
+            body: string,
+            contentType: string | null = 'application/json'
+        ) => httpErrorOf({ status, contentType, body });
+        expect(of(200, 'event: meta', SSE)).toBeNull();
+        expect(of(429, '{"error":"turn_limit"}')).toBe('http 429 turn_limit');
+        expect(of(503, '{"error":"server_busy"}')).toBe('http 503 server_busy');
+        expect(of(502, '<html>')).toBe('http 502 unknown');
+        expect(of(200, '{}')).toBe('http 200 not_a_stream');
+        expect(of(200, '', null)).toBe('http 200 not_a_stream');
+        expect(of(500, '', SSE)).toBe('http 500 unknown');
+    });
+
+    const previousRows = [
+        {
+            id: 'a',
+            seq: 2,
+            role: 'assistant',
+            content: '답\n[[followups]] 가',
+            toolName: null,
+            turnAt: null,
+        },
+        {
+            id: 't',
+            seq: 3,
+            role: 'tool',
+            content: '{}',
+            toolName: 'get_news',
+            turnAt: null,
+        },
+    ];
+
+    it('buildTranscript: meta가 없으면 앞 턴의 행과 칩을 읽지 않는다', () => {
+        expect(
+            buildTranscript({
+                question: 'q',
+                frames: [],
+                rows: previousRows,
+                httpError: 'http 429 turn_limit',
+            })
+        ).toMatchObject({
+            error: 'http 429 turn_limit',
+            refused: true,
+            answer: '',
+            toolRows: [],
+            followUps: null,
+            earlierFollowUps: [],
+        });
+    });
+
+    it('runChecks: 시작하지 못한 턴은 도구 조건과 검사가 모두 평가 불가', () => {
+        const result = runChecks(
+            { mustCall: ['get_quote'], checks: ['answerFirst', 'chipsValid'] },
+            transcript({ error: 'http 429 turn_limit', refused: true })
+        );
+        expect(result.fails).toEqual([]);
+        expect(result.notEvaluable).toEqual([
+            'tool conditions: not evaluable (the turn never started: http 429 turn_limit)',
+            'answerFirst: not evaluable (the turn never started: http 429 turn_limit)',
+            'chipsValid: not evaluable (the turn never started: http 429 turn_limit)',
+        ]);
+    });
+
+    it('skippedTurnLines: 보내지 않은 턴의 조건과 검사를 적는다', () => {
+        const conversation = {
+            turns: [
+                { checks: ['answerFirst'] },
+                { mustCall: ['calculate'], checks: ['answerFirst'] },
+            ],
+        };
+        expect(skippedTurnLines(conversation, 1)).toEqual([
+            't2 tool conditions: not evaluable (an earlier turn ended with an error)',
+            't2 answerFirst: not evaluable (an earlier turn ended with an error)',
+        ]);
+        expect(skippedTurnLines(conversation, 2)).toEqual([]);
+    });
+
+    it('canContinueAfter: 오류나 거절 뒤에는 다음 턴을 보내지 않는다', () => {
+        expect(canContinueAfter(transcript({ answer: '답' }))).toBe(true);
+        expect(canContinueAfter(transcript({ error: 'deadline' }))).toBe(false);
+        expect(
+            canContinueAfter(
+                transcript({ error: 'http 429 turn_limit', refused: true })
+            )
+        ).toBe(false);
+        expect(canContinueAfter(transcript({ refused: true }))).toBe(false);
+    });
+
+    it('compareRuns: 오류로 끝난 턴을 실패와 따로 센다', () => {
+        const run = (errors: (string | null)[]) => ({
+            results: [
+                {
+                    id: 'c',
+                    fails: [],
+                    turns: errors.map(error => ({ error, toolCalls: [] })),
+                },
+            ],
+        });
+        const [compared] = compareRuns(
+            run([null, null]),
+            run([null, 'http 503 server_busy'])
+        );
+        expect(compared).toMatchObject({
+            oldErrors: 0,
+            newErrors: 1,
+            newFails: 0,
+        });
+    });
+
+    it('stateBelongsToServer: 포트가 같고 그 dev 서버 프로세스가 살아 있어야 한다', () => {
+        const state = { port: 4200, pid: 1 };
+        const urls = ['http://localhost:4200', 'http://ai.localhost:4200'];
+        const command =
+            'node node_modules/.bin/dotenv -- next dev --turbopack -p 4200';
+        expect(stateBelongsToServer(state, urls, command)).toBe(true);
+        expect(stateBelongsToServer(state, urls, null)).toBe(false);
+        expect(stateBelongsToServer(state, urls, 'vim notes')).toBe(false);
+        expect(
+            stateBelongsToServer(
+                state,
+                ['http://localhost:4300', 'http://ai.localhost:4300'],
+                command
+            )
+        ).toBe(false);
+        expect(stateBelongsToServer({ port: 4200 }, urls, command)).toBe(false);
+        expect(stateBelongsToServer(null, urls, command)).toBe(false);
+    });
+});
+
+describe('buildTranscript 후속 질문 칩', () => {
+    const answerRow = (seq: number, content: string) => ({
+        id: `a${seq}`,
+        seq,
+        role: 'assistant',
+        content,
+        toolName: null,
+        turnAt: null,
+    });
+    const build = (rows: ReturnType<typeof answerRow>[], done: unknown) =>
+        buildTranscript({
+            question: 'q',
+            frames: [
+                { event: 'meta', data: { userMessageSeq: 5 } },
+                { event: 'done', data: done },
+            ],
+            rows,
+        });
+
+    it('이 턴의 칩은 저장된 원문에서, 앞 턴들의 칩은 따로 모은다', () => {
+        const result = build(
+            [
+                answerRow(2, '답 1\n[[followups]] 가 | 나'),
+                answerRow(4, '답 2\n[[followups]] 다'),
+                answerRow(6, ''),
+                answerRow(8, '답 3\n[[followups]] 가 | 라'),
+            ],
+            // 서버가 반복된 "가"를 걸러 낸 화면용 칩.
+            { body: '답 3', followUps: ['라'] }
+        );
+        expect(result.followUps).toEqual(['가', '라']);
+        expect(result.earlierFollowUps).toEqual(['가', '나', '다']);
+    });
+
+    it('이 턴의 원문 행이 없으면 done의 칩을 쓴다', () => {
+        expect(build([], { followUps: ['라'] }).followUps).toEqual(['라']);
+        expect(build([], {}).followUps).toBeNull();
+    });
+});
+
+describe('unofferedNewToolsFor', () => {
+    const called = [{ event: 'tool_start', data: { name: 'calculate' } }];
+    const others = NEW_TOOLS.filter(name => name !== 'calculate');
+
+    it('상태 파일이 있다고 적은 도구만 판정한다(불렸는지와 무관)', () => {
+        expect(unofferedNewToolsFor(NEW_TOOLS, [])).toEqual([]);
+        expect(unofferedNewToolsFor(['calculate'], [])).toEqual(others);
+        expect(unofferedNewToolsFor([], called)).toEqual(NEW_TOOLS);
+    });
+
+    it('상태를 모르면 이 턴에 불린 도구만 판정한다', () => {
+        expect(unofferedNewToolsFor(null, called)).toEqual(others);
+        expect(unofferedNewToolsFor(null, [])).toEqual(NEW_TOOLS);
+    });
+});
+
+describe('케이스 목록의 모양', () => {
+    interface Turn {
+        id?: string;
+        cache?: boolean;
+        question?: string;
+        mustCall?: string[];
+        mustCallAny?: string[];
+        mustNotCall?: string[];
+        checks?: string[];
+        turns?: Turn[];
+        maxChars?: number;
+        maxNumbers?: number;
+        maxSentences?: number;
+        maxCalls?: Record<string, number>;
+        mustSay?: RegExp[];
+        mustNotSay?: RegExp[];
+        forbiddenChips?: RegExp[];
+        allowPhrases?: string[];
+        firstSentenceHasPrice?: boolean;
+        timeframe?: string;
+    }
+    const cases = CASES as Turn[];
+    const turns = cases.flatMap(c => turnsOf(c) as Turn[]);
+    const uses = (turn: Turn, check: string) =>
+        turn.checks?.includes(check) ?? false;
+
+    it('id가 겹치지 않는다', () => {
+        const ids = cases.map(c => c.id);
+        expect(ids.every(id => typeof id === 'string' && id !== '')).toBe(true);
+        expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it('모든 턴이 질문과 도구 목록을 갖고 등록된 검사만 쓴다', () => {
+        const broken = turns.filter(
+            t =>
+                !t.question ||
+                !Array.isArray(t.mustNotCall) ||
+                !Array.isArray(t.mustCall ?? t.mustCallAny) ||
+                !Array.isArray(t.checks) ||
+                !t.checks.every(name => name in CHECKS)
+        );
+        expect(broken).toEqual([]);
+    });
+
+    it('turnsOf: 한 턴 케이스는 자신을, 여러 턴 케이스는 턴 목록을 그대로 준다', () => {
+        const single = { id: 'a', question: 'q' };
+        expect(turnsOf(single)).toEqual([single]);
+        expect(turnsOf({ id: 'b', turns: [single, single] })).toEqual([
+            single,
+            single,
+        ]);
+    });
+
+    it('여러 턴 케이스는 두 턴 이상이고 케이스에 질문이, 턴에 id·cache·turns가 없다', () => {
+        const multi = cases.filter(c => c.turns !== undefined);
+        expect(multi.map(c => [c.id, c.turns?.length])).toEqual([
+            ['correction', 2],
+            ['recheck', 2],
+            ['no-refusal', 2],
+            ['conv', 4],
+        ]);
+        expect(multi.every(c => c.question === undefined)).toBe(true);
+        expect(
+            multi
+                .flatMap(c => c.turns ?? [])
+                .every(
+                    t =>
+                        t.id === undefined &&
+                        t.cache === undefined &&
+                        t.turns === undefined
+                )
+        ).toBe(true);
+    });
+
+    it('두 턴 케이스는 --cache 없이도 돈다', () => {
+        const ids = selectCases(
+            CASES as { id: string; cache?: boolean }[],
+            ['correction', 'recheck', 'no-refusal'],
+            false
+        );
+        expect(ids.errors).toEqual([]);
+        expect(ids.selected).toHaveLength(3);
+    });
+
+    it('직전 턴이 필요한 검사는 첫 턴에 쓰지 않는다', () => {
+        const firstTurns = cases.map(c => turnsOf(c)[0] as Turn);
+        expect(firstTurns.filter(t => uses(t, 'noRepeatAcrossTurns'))).toEqual(
+            []
+        );
+    });
+
+    it('옵션을 읽는 검사와 그 옵션이 짝을 이룬다', () => {
+        const pairs: [string, (t: Turn) => boolean][] = [
+            [
+                'lengthBudget',
+                t =>
+                    (t.maxChars ?? t.maxNumbers ?? t.maxSentences) !==
+                    undefined,
+            ],
+            ['toolBudget', t => t.maxCalls !== undefined],
+            ['answerWording', t => (t.mustSay ?? t.mustNotSay) !== undefined],
+        ];
+        pairs.forEach(([check, has]) =>
+            expect(turns.filter(t => uses(t, check) !== has(t))).toEqual([])
+        );
+        // 이 옵션들은 없어도 검사가 돌지만, 있으면 읽는 검사가 있어야 한다.
+        const needs: [keyof Turn, string][] = [
+            ['forbiddenChips', 'chipsValid'],
+            ['allowPhrases', 'styleBoilerplate'],
+            ['firstSentenceHasPrice', 'answerFirst'],
+            ['timeframe', 'maPositionStated'],
+        ];
+        needs.forEach(([option, check]) =>
+            expect(
+                turns.filter(t => t[option] !== undefined && !uses(t, check))
+            ).toEqual([])
+        );
+    });
+
+    it('허용한 말은 BOILERPLATE에 있고 정규식에는 상태를 갖는 g 플래그가 없다', () => {
+        const labels = BOILERPLATE.map(p => p.label);
+        expect(
+            turns
+                .flatMap(t => t.allowPhrases ?? [])
+                .every(label => labels.includes(label))
+        ).toBe(true);
+        expect(
+            turns
+                .flatMap(t => [
+                    ...(t.mustSay ?? []),
+                    ...(t.mustNotSay ?? []),
+                    ...(t.forbiddenChips ?? []),
+                ])
+                .every(re => re instanceof RegExp && !re.global)
+        ).toBe(true);
+    });
+
+    it('용어·급등주 케이스는 같은 뜻의 다른 말도 받는다', () => {
+        const says = (id: string, answer: string) =>
+            (cases.find(c => c.id === id)?.mustSay ?? []).every(re =>
+                re.test(answer)
+            );
+        expect(
+            says('glossary', '이 가격을 이탈하면 분석이 무효가 되는 선이에요.')
+        ).toBe(true);
+        expect(says('glossary', '무효화 기준은 화면에 나와요.')).toBe(false);
+        expect(says('movers', '매수 권유는 아니에요.')).toBe(true);
+        expect(says('movers', '사라는 뜻은 아니에요.')).toBe(true);
+        expect(says('movers', '많이 오른 종목이에요.')).toBe(false);
+    });
+
+    it('이더리움 케이스는 가격 알림 칩을 막고 다른 질문은 막지 않는다', () => {
+        const eth = cases.find(c => c.id === 'chips-alert-coin');
+        const blocked = (chip: string) =>
+            (eth?.forbiddenChips ?? []).some(re => re.test(chip));
+        [
+            '3,000달러 되면 알려줘',
+            '3,000달러 넘으면 알려줘',
+            '2,900달러 아래로 내려가면 알려줘',
+            '2,800달러 찍으면 알려줘',
+        ].forEach(chip => expect(blocked(chip)).toBe(true));
+        expect(blocked('가격 알림 설정해줘')).toBe(true);
+        expect(blocked('저항선도 알려줘')).toBe(false);
     });
 });
