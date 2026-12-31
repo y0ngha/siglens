@@ -3,6 +3,7 @@ import {
     detectSignals,
     type Bar,
     type IndicatorResult,
+    type Timeframe,
     type TrendState,
 } from '@y0ngha/siglens-core';
 import { pctVs, roundPct2 } from '@/entities/bars/lib/percent';
@@ -89,9 +90,10 @@ export function volumeRatio(
 export function computeScanMetrics(
     bars: Bar[],
     indicators: IndicatorResult,
+    timeframe: Timeframe,
     lastBarForming: boolean
 ): ScanMetrics {
-    const signals = detectSignals(bars, indicators);
+    const signals = detectSignals(bars, indicators, { timeframe });
     const rsi = lastFinite(indicators.rsi);
     const last = bars.at(-1);
     const previous = bars.at(-2);

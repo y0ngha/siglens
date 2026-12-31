@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/entities/auth/server/getCurrentUser';
 import { getDatabaseClient } from '@/shared/db/client';
 import { logActionError } from '@/shared/lib/logActionError';
 import { DrizzleChatConversationRepository } from '../api';
+import { dropRepeatedChips } from '../lib/dropRepeatedChips';
 import { toMessageView, type ConversationDetail } from '../model';
 
 /**
@@ -30,9 +31,11 @@ export async function getConversationAction(
         return {
             id: conversation.id,
             title: conversation.title,
-            messages: messages
-                .filter(m => m.status !== 'superseded')
-                .map(toMessageView),
+            messages: dropRepeatedChips(
+                messages
+                    .filter(m => m.status !== 'superseded')
+                    .map(toMessageView)
+            ),
         };
     } catch (error) {
         logActionError('[getConversationAction] read failed', error);

@@ -1,9 +1,13 @@
 import 'server-only';
 import {
+    type AgentMessage,
+    dropRepeatedFollowUps,
     formatAgentFollowUpLine,
+    splitAgentFollowUps,
     stripAgentFollowUpMarker,
     visibleAgentAnswerLineLength,
 } from '@y0ngha/siglens-core';
+import { isShownAnswer } from '@/entities/chat-conversation/lib/isShownAnswer';
 
 /**
  * 후속 질문 마커(`[[followups]] A | B`)를 **서버에서** 걷어 내는 스트림 필터. 칩 항목과 마커를 뺀 최종 본문은
@@ -90,6 +94,25 @@ export function createFollowUpTextFilter(): FollowUpTextFilter {
             state = initialState();
         },
     };
+}
+
+/**
+ * 이번 답변의 후속 질문 중 같은 대화의 이전 답변이 이미 낸 것을 뺀다. `history`는 이번 턴을 뺀 기록이라, 다시
+ * 생성한 답변이 자기 옛 버전과 비교되지 않는다.
+ *
+ * - 화면에 보낼 칩만 거르고, 저장하는 답변 원문에는 모델이 쓴 칩이 모두 남는다. 그래서 모델이 읽는 기록에는 사용자가
+ *   보지 못한 칩이 있을 수 있다. 이것은 받아들인 동작이다(프롬프트 규칙상 "응" 같은 답은 첫 항목을 고른 것으로 읽힌다).
+ * - 비회원 기록은 브라우저가 보낸 최근 메시지만 남긴 것이라(`parseBody.ts`의 `GUEST_HISTORY_MAX_MESSAGES`),
+ *   그보다 앞에서 낸 칩은 다시 나올 수 있다.
+ */
+export function freshFollowUps(
+    followUps: readonly string[],
+    history: readonly AgentMessage[]
+): string[] {
+    const earlier = history
+        .filter(isShownAnswer)
+        .flatMap(message => splitAgentFollowUps(message.content).followUps);
+    return dropRepeatedFollowUps(followUps, earlier);
 }
 
 /**

@@ -418,7 +418,7 @@ describe('AGENT_TOOL_SPECS', () => {
             'A question about what an executive said elsewhere (an earnings call, an interview, a filing) is not for this tool',
             'can lag a recent change',
             'only when another tool result says so',
-            'call the source X posts (X 게시물) with `asOf`',
+            'Name the source in the sentence itself: X posts (X 게시물) and the `asOf` date',
         ])
             expect(d).toContain(term);
         // "CEO가 뭐라고 했어" names no venue; it must not be listed as a trigger.
@@ -439,7 +439,7 @@ describe('AGENT_TOOL_SPECS', () => {
             "'20d' is about a month, never call it exactly one month",
             'quote it, do not recompute it',
             'never infer a reason from prices alone',
-            'A theme that is not on the list (for example robots, biotech or games) has no basket',
+            'A theme that is not on the list (for example airlines, or US robots, biotech or games: those baskets are Korean) has no basket',
             'Never call this tool with a neighbouring theme as a stand-in',
             'reason provider_failed',
         ])

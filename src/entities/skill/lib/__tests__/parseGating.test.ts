@@ -15,4 +15,56 @@ describe('parseGating', () => {
             ).toBeUndefined();
         });
     });
+
+    describe('timeframes', () => {
+        const event = {
+            tier: 'gated',
+            signal_kind: 'event',
+            triggers: ['rsi_oversold'],
+        };
+
+        it('표준 순서로, 중복 없이 모든 tier에 싣는다', () => {
+            const timeframes = ['1Day', '5Min', '1Day'];
+            const expected = ['5Min', '1Day'];
+            expect(parseGating({ tier: 'always_on', timeframes })).toEqual({
+                tier: 'always_on',
+                timeframes: expected,
+            });
+            expect(parseGating({ ...event, timeframes })).toEqual({
+                tier: 'gated',
+                signalKind: 'event',
+                triggers: ['rsi_oversold'],
+                timeframes: expected,
+            });
+            const state = { feature: 'hurst', predicate: 'level' };
+            expect(
+                parseGating({
+                    tier: 'gated',
+                    signal_kind: 'state',
+                    state,
+                    timeframes,
+                })
+            ).toEqual({
+                tier: 'gated',
+                signalKind: 'state',
+                state,
+                timeframes: expected,
+            });
+        });
+
+        it.each([
+            [undefined],
+            [[]],
+            ['1Day'],
+            [['1Day', '1day']],
+            [['1Month']],
+            [[5]],
+        ])('%j 이면 이 필드만 없고 나머지 게이팅은 남는다', timeframes => {
+            expect(parseGating({ ...event, timeframes })).toStrictEqual({
+                tier: 'gated',
+                signalKind: 'event',
+                triggers: ['rsi_oversold'],
+            });
+        });
+    });
 });

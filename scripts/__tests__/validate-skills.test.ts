@@ -756,3 +756,54 @@ describe('findDigestEvidenceErrors — Bulkowski is literature, not a SIGLENS me
         ).toEqual([]);
     });
 });
+
+describe('validateSkillData — gating.timeframes', () => {
+    const check = (timeframes: unknown) =>
+        validateSkillData({ gating: { tier: 'always_on', timeframes } });
+
+    it('accepts known names on any tier and an absent field', () => {
+        expect(
+            check(['5Min', '15Min', '30Min', '1Hour', '4Hour', '1Day', '1Week'])
+        ).toEqual([]);
+        expect(check(undefined)).toEqual([]);
+        expect(
+            validateSkillData({
+                gating: {
+                    tier: 'gated',
+                    signal_kind: 'event',
+                    triggers: ['rsi_oversold'],
+                    timeframes: ['1Day'],
+                },
+            })
+        ).toEqual([]);
+    });
+
+    it.each([[[]], ['1Day'], [null]])(
+        'rejects %j: not a non-empty list',
+        raw => {
+            expect(check(raw)).toEqual([
+                '`gating.timeframes` must be a non-empty list when present.',
+            ]);
+        }
+    );
+
+    it('rejects a typo and names the allowed values', () => {
+        expect(check(['1Day', '5min'])).toEqual([
+            'unknown `gating.timeframes` entry "5min" — use 5Min | 15Min | 30Min | 1Hour | 4Hour | 1Day | 1Week.',
+        ]);
+    });
+
+    it('rejects a duplicate once per repeat', () => {
+        expect(check(['1Day', '1Hour', '1Day'])).toEqual([
+            'duplicate `gating.timeframes` entry "1Day".',
+        ]);
+    });
+
+    it('reports a bad list on a gated skill next to its other errors', () => {
+        expect(
+            validateSkillData({
+                gating: { tier: 'gated', timeframes: ['1Month'] },
+            })
+        ).toHaveLength(2);
+    });
+});

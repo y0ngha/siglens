@@ -131,6 +131,30 @@ describe('chat-conversation actions', () => {
             expect(repo.findForUser).toHaveBeenCalledWith(VALID_ID, VALID_USER);
         });
 
+        it('앞선 답변이 낸 칩은 뒤 답변에서 빼고, superseded 답변의 칩은 비교하지 않는다', async () => {
+            mockUser.mockResolvedValue({ id: VALID_USER });
+            repo.findForUser.mockResolvedValue({ id: VALID_ID, title: 't' });
+            const answer = (id: string, chips: string, status: string) => ({
+                id,
+                role: 'assistant',
+                content: `본문\n[[followups]] ${chips}`,
+                toolCalls: null,
+                toolName: null,
+                status,
+                createdAt: new Date(),
+            });
+            repo.listMessages.mockResolvedValue([
+                answer('m1', '실적은?', 'complete'),
+                answer('m2', '뉴스는?', 'superseded'),
+                answer('m3', '실적은? | 뉴스는?', 'complete'),
+            ]);
+            expect(
+                (await getConversationAction(VALID_ID))?.messages.map(
+                    m => m.followUps
+                )
+            ).toEqual([['실적은?'], ['뉴스는?']]);
+        });
+
         it('id가 문자열이 아니면 null이고 repository를 생성하지 않는다', async () => {
             mockUser.mockResolvedValue({ id: VALID_USER });
             expect(

@@ -43,7 +43,7 @@
             "higherTimeframe": {
                 "timeframe": "4Hour",
                 "trend": "uptrend",
-                "confluenceScore": 41,
+                "confluenceScore": 43,
                 "priceVsMa50Pct": 8.15959,
                 "rsi": 75.1244
             },
@@ -1415,7 +1415,7 @@
             "higherTimeframe": {
                 "timeframe": "4Hour",
                 "trend": "uptrend",
-                "confluenceScore": 41,
+                "confluenceScore": 43,
                 "priceVsMa50Pct": 8.15959,
                 "rsi": 75.1244
             },

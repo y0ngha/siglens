@@ -8,7 +8,7 @@ Read this before adding a skill or editing any `gating` frontmatter.
 The chart prompt selects skills **dynamically by chart state** instead of injecting
 all ~90 of them every time. Tagging a skill with `gating` tells the selector *when*
 to include it (e.g. only when RSI is oversold, or Bollinger %B is extreme). This
-removes irrelevant distraction for floor models and cuts tokens.
+cuts distraction for floor models and cuts tokens.
 
 **Every skill must declare `gating`.** A skill with **no `gating` block**, or a
 malformed/unreachable one, is a **load error** under the selection engine
@@ -31,6 +31,7 @@ All keys are **snake_case**; the loader maps them to camelCase `Skill` fields.
 | `gating.signal_kind` | `gated` only | `event` \| `state` | picks the gating path |
 | `gating.triggers` | `event` only | `[signal_name, ...]` | each must be a valid catalog name or a detected candle pattern; non-empty |
 | `gating.state` | `state` only | `{ feature, predicate }` | must be one of the valid pairs below; optional `hi`/`lo` numeric thresholds |
+| `gating.timeframes` | optional, any tier | `[5Min, 1Day, ...]` | core `Timeframe` names; injected only on these (absent = all). Non-empty, no duplicates. Not for news, fundamental or congress skills (ignored) |
 | `token_cost` | top-level | number | **measured token estimate of the skill's `PROMPT_DIGEST` section** (`Math.ceil(digestText.length / 4)`) — maintained by `yarn skills:digest-update`, checked by `yarn skills:digest-verify`. See [PROMPT_DIGEST markers](#prompt_digest-markers) below. Do not hand-set it. |
 | `computed_card` | top-level | an indicator card kind, or `ma_cycle` \| `macd_cycle` | **`indicator_guide` and the two cycle strategies only** — core builds this skill's card in code from the lines the prompt prints (the model does not write it), and an untagged guide gets no card; `smart-money-concepts.md` and the `_core/` reference docs carry none. A new kind needs its siglens renderer (`widgets/analysis/utils/renderIndicatorReading.ts`) before the tag lands. |
 | `smc_full_guide` | top-level | `true` | **SMC full-guide skill only** — identifies it so a compressed note can replace it |
@@ -93,11 +94,10 @@ different things depending on which analysis type the skill belongs to:
   always-on `_core/pattern-index.md` covers baseline pattern awareness for every
   chart prompt regardless of which individual pattern skills gate in. Ichimoku
   (`indicators/ichimoku-cloud.md`) is also **not** in this list — it is
-  event-gated on cloud breakout/breakdown, not always-on. Fibonacci is the single skill
-  `strategies/fibonacci.md`.
+  event-gated on cloud breakout/breakdown, not always-on.
 - **Fundamental/news skills** — `always_on` **within their own analysis type**:
   fundamental prompts always include the fundamental skills, news prompts always
-  include the news skills. This is *not* "always injected everywhere." The
+  include the news skills. The
   selection engine applies a category whitelist per analysis type before `tier` is
   even evaluated (TECHNICAL only draws from `_core`/indicators/patterns/strategies/
   candlesticks/support-resistance; FUNDAMENTAL/FINANCIALS only from `fundamental`;
@@ -121,11 +121,10 @@ a trigger from the wrong category even if the name is valid in another:
 
 The validator cross-checks each skill's triggers against only the category
 valid for its own `type`: a typo'd trigger, or a trigger borrowed from the
-wrong category, **fails CI** — it does not silently disappear.
+wrong category, **fails CI**.
 
 The full signal catalog is `SIGNAL_CATALOG` in `scripts/validate-skills.ts`
-(a bidirectional set — each bullish name has a bearish counterpart). Read it
-there rather than from a copy here.
+(a bidirectional set — each bullish name has a bearish counterpart).
 
 For a **candle** skill, the trigger is the candle pattern name (e.g. `hammer`,
 `bullish_engulfing`) — anything the core has a label for.
@@ -134,8 +133,7 @@ For a **candle** skill, the trigger is the candle pattern name (e.g. `hammer`,
 
 `state` gating must use one of these pairs (they are the only ones the core's
 `isStateNotable` evaluates). Any other pairing is **unreachable** and rejected by CI.
-The list is `VALID_STATE_PAIRS` in `scripts/validate-skills.ts` (mirrored in
-`src/entities/skill/lib/parseGating.ts` — the two must stay in sync).
+The list is `VALID_STATE_PAIRS` in `src/entities/skill/lib/parseGating.ts`.
 
 ## PROMPT_DIGEST markers
 

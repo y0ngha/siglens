@@ -221,9 +221,18 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  * - 2026-12-31 (toolset 2026-12-31.1): `get_news` describes `digest.generatedAt`, the
  *   time the category digest was written. Tool specs 87,326 -> 87,417 chars of JSON; all
  *   budgets are unchanged.
+ * - 2026-12-31 (core 3.27.0, toolset 2026-12-31.2): core rewrites the frame and adds ten
+ *   theme baskets, whose ids and names enter the `get_theme_snapshot` description and two
+ *   enums; the theme text no longer says robots, biotech and games have no basket. Measured:
+ *   ko guest 66,257, en guest 66,636; tool specs 87,417 -> 87,937 chars of JSON (87,873 with
+ *   the core upgrade alone; the rest is the theme text and `get_x_posts` naming its source in
+ *   the sentence, as the new frame has no source line); longest description `get_fundamentals` 7,039. Why raise rather
+ *   than cut: the growth is the ten new baskets themselves (their ids in two enums and their
+ *   names in one description), which the tool cannot offer without naming. Tool specs budget
+ *   87,500 -> 88,000; the other budgets are unchanged.
  */
 const SYSTEM_PROMPT_CHAR_BUDGET = 66_500;
-const TOOL_SPECS_JSON_CHAR_BUDGET = 87_500;
+const TOOL_SPECS_JSON_CHAR_BUDGET = 88_000;
 const TOOL_DESCRIPTION_MAX_CHARS = 7_100;
 const FLOOR_SLACK = 2_000;
 

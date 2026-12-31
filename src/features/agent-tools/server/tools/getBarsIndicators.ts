@@ -1344,7 +1344,11 @@ export const getBarsIndicatorsTool: ToolExecutor = async (
     }));
     const currency = getDescriptor(profile).priceFormat.currency;
     const trend = classifyTrend(bars, indicators);
-    const signals = detectSignals(bars, indicators).map(s => ({
+    // `evaluateConfluence`는 봉 주기 라벨로 분봉의 지지·저항 근접 규칙을 고르므로, 신호 목록도 같은 주기로 판정해야
+    // 둘이 어긋나지 않는다. 주봉·월봉은 `1Day`로 넘긴다 — core는 일봉 이상에 모두 같은 규칙을 쓴다.
+    const signals = detectSignals(bars, indicators, {
+        timeframe: sourceTimeframe,
+    }).map(s => ({
         type: s.type,
         direction: s.direction,
         phase: s.phase,

@@ -9,8 +9,6 @@ import type {
     CycleCardKind,
     MultiCandlePattern,
     SignalType,
-    SkillStateFeature,
-    SkillStatePredicateKind,
     SkillUsageRole,
 } from '@y0ngha/siglens-core';
 import { glob } from 'glob';
@@ -41,6 +39,8 @@ import matter from 'gray-matter';
  *   - a `triggers` entry that is not a known catalog signal, candle pattern, or
  *     chart-pattern id — or that belongs to the wrong vocabulary for the
  *     skill's own `type`,
+ *   - a `gating.timeframes` value that is not a non-empty list of distinct
+ *     timeframe names (core reads a bad value as absent, so this is the only guard),
  *   - a `usage_roles` value missing/invalid on an indicator_guide skill or
  *     present on any other type,
  *   - a `display.chart.color` that is not a 6-digit hex,
@@ -53,6 +53,12 @@ import matter from 'gray-matter';
 import { readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+    SKILL_STATE_FEATURES,
+    SKILL_STATE_PREDICATE_KINDS,
+    VALID_STATE_PAIRS,
+} from '../src/entities/skill/lib/parseGating';
+import { TIMEFRAMES } from '../src/shared/config/market';
 import { extractDigestSection } from './skills-digest';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
@@ -229,100 +235,6 @@ const triggerVocabularyErrorHint = (vocabulary: TriggerVocabulary): string => {
             return 'this skill type may only trigger on a detectSignals catalog entry (not a candle pattern or chart-pattern id)';
     }
 };
-
-/**
- * Mirror of `SKILL_STATE_FEATURES` / `SKILL_STATE_PREDICATE_KINDS` in
- * src/entities/skill/lib/parseGating.ts. These two must stay in sync — when siglens-core's
- * SkillStateFeature / SkillStatePredicateKind union gains a member, update BOTH.
- * (scripts/ is a build-time validator; src/ is the runtime parser — a build
- * script can't import from app `src/`, so there is no shared import. The
- * `satisfies` clause + exhaustiveness guards below fail the build here if this
- * copy drifts from the core unions.)
- */
-const STATE_FEATURES = [
-    'bollinger',
-    'keltner',
-    'williamsR',
-    'stochastic',
-    'stochRsi',
-    'donchian',
-    'vwap',
-    'buySellVolume',
-    // Pro-indicators (Phase 3) — all evaluated by the core on the 'level' kind.
-    'macdV',
-    'connorsRsi',
-    'forceIndex',
-    'elderRay',
-    'elderImpulse',
-    'chandelier',
-    'hurst',
-    'varianceRatio',
-    'regression',
-    'yangZhang',
-    'ewma',
-] as const satisfies readonly SkillStateFeature[];
-const STATE_PREDICATE_KINDS = [
-    'pctB',
-    'bandDistAtr',
-    'level',
-    'ratio',
-    'channelProximity',
-] as const satisfies readonly SkillStatePredicateKind[];
-
-// Exhaustiveness guards: if the core grows a new SkillStateFeature /
-// SkillStatePredicateKind member not mirrored above, the corresponding type
-// becomes a non-`never` union and tsc fails here — so a core drift fails the
-// build instead of silently rejecting otherwise-valid skills.
-type MissingStateFeature = Exclude<
-    SkillStateFeature,
-    (typeof STATE_FEATURES)[number]
->;
-const _stateFeaturesAreExhaustive: MissingStateFeature extends never
-    ? true
-    : never = true;
-void _stateFeaturesAreExhaustive;
-
-type MissingPredicateKind = Exclude<
-    SkillStatePredicateKind,
-    (typeof STATE_PREDICATE_KINDS)[number]
->;
-const _predicateKindsAreExhaustive: MissingPredicateKind extends never
-    ? true
-    : never = true;
-void _predicateKindsAreExhaustive;
-
-/**
- * (feature, predicate) pairs the core's `isStateNotable` actually evaluates.
- * Any other pairing returns `false` for every chart → the skill is unreachable,
- * so the validator rejects it even though each half is individually valid.
- *
- * Mirror of `VALID_STATE_PAIRS` in src/entities/skill/lib/parseGating.ts. These two must
- * stay in sync — when the core's set of evaluated (feature, predicate) pairs
- * changes, update BOTH. (scripts/ is a build-time validator; src/ is the
- * runtime parser — no shared import.)
- */
-const VALID_STATE_PAIRS = new Set<string>([
-    'bollinger:pctB',
-    'keltner:bandDistAtr',
-    'williamsR:level',
-    'stochastic:level',
-    'stochRsi:level',
-    'donchian:channelProximity',
-    'vwap:bandDistAtr',
-    'buySellVolume:ratio',
-    // Pro-indicators (Phase 3) — the core's isStateNotable evaluates each on 'level'.
-    'macdV:level',
-    'connorsRsi:level',
-    'forceIndex:level',
-    'elderRay:level',
-    'elderImpulse:level',
-    'chandelier:level',
-    'hurst:level',
-    'varianceRatio:level',
-    'regression:level',
-    'yangZhang:level',
-    'ewma:level',
-]);
 
 interface SkillError {
     file: string;
@@ -534,9 +446,33 @@ export const validateSkillData = (
         ...(displayColorError !== null ? [displayColorError] : []),
         ...(overlayKindError !== null ? [overlayKindError] : []),
         ...(computedCardError !== null ? [computedCardError] : []),
+        ...validateGatingTimeframes(data.gating),
         ...validateGating(data.gating, data.type),
     ];
 };
+
+/**
+ * `gating.timeframes` is optional on every tier. The allowed names are the runtime parser's own
+ * list (`TIMEFRAMES`), so the two cannot drift.
+ */
+function validateGatingTimeframes(gating: unknown): string[] {
+    if (!isRecord(gating) || gating.timeframes === undefined) return [];
+    const raw = gating.timeframes;
+    if (!Array.isArray(raw) || raw.length === 0) {
+        return ['`gating.timeframes` must be a non-empty list when present.'];
+    }
+    const known: ReadonlySet<unknown> = new Set(TIMEFRAMES);
+    return raw.flatMap((name: unknown, index) => {
+        if (!known.has(name)) {
+            return [
+                `unknown \`gating.timeframes\` entry "${String(name)}" — use ${TIMEFRAMES.join(' | ')}.`,
+            ];
+        }
+        return raw.indexOf(name) === index
+            ? []
+            : [`duplicate \`gating.timeframes\` entry "${String(name)}".`];
+    });
+}
 
 function validateGating(gating: unknown, type: unknown): string[] {
     if (!isRecord(gating)) {
@@ -592,14 +528,14 @@ function validateGating(gating: unknown, type: unknown): string[] {
     if (
         typeof feature !== 'string' ||
         // Tuple `.includes` is typed to its own members; widen to readonly string[].
-        !(STATE_FEATURES as readonly string[]).includes(feature)
+        !(SKILL_STATE_FEATURES as readonly string[]).includes(feature)
     ) {
         return [`invalid \`state.feature\`: ${String(feature)}.`];
     }
     if (
         typeof predicate !== 'string' ||
         // Tuple `.includes` is typed to its own members; widen to readonly string[].
-        !(STATE_PREDICATE_KINDS as readonly string[]).includes(predicate)
+        !(SKILL_STATE_PREDICATE_KINDS as readonly string[]).includes(predicate)
     ) {
         return [`invalid \`state.predicate\`: ${String(predicate)}.`];
     }

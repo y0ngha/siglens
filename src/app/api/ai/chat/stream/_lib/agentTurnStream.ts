@@ -12,7 +12,10 @@ import {
     agentGlobalLimitsFromEnv,
     createAgentCounters,
 } from '@/app/api/ai/chat/counters';
-import { createFollowUpTextFilter } from '@/app/api/ai/chat/followUps';
+import {
+    createFollowUpTextFilter,
+    freshFollowUps,
+} from '@/app/api/ai/chat/followUps';
 import type {
     ChatMessageRecord,
     NewChatMessage,
@@ -514,7 +517,8 @@ export function agentTurnStream({
                 return {
                     assistantMessageId,
                     body: answerBody,
-                    followUps,
+                    // 같은 대화에서 이미 낸 칩은 다시 보내지 않는다.
+                    followUps: freshFollowUps(followUps, history),
                     remaining: result.remaining,
                     stopReason: result.stopReason,
                     ...(title !== undefined ? { title } : {}),

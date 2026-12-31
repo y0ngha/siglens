@@ -39,7 +39,7 @@
             "higherTimeframe": {
                 "timeframe": "1Hour",
                 "trend": "sideways",
-                "confluenceScore": 56,
+                "confluenceScore": 58,
                 "priceVsMa50Pct": -1.32492,
                 "rsi": 41.1188
             },
@@ -1279,7 +1279,7 @@
             "higherTimeframe": {
                 "timeframe": "1Hour",
                 "trend": "sideways",
-                "confluenceScore": 56,
+                "confluenceScore": 58,
                 "priceVsMa50Pct": -1.32492,
                 "rsi": 41.1188
             },

@@ -57,6 +57,48 @@ describe('buildAnalysisContextModel', () => {
         });
     });
 
+    it('일봉을 읽지 못해 시간봉 값만 담긴 읽기(bars 0)는 없는 것으로 본다', () => {
+        const hourly = {
+            trend: 'bullish',
+            slopeAtr: 1.2,
+            rsi14: 58,
+            bars: 120,
+        } as const;
+        const unread = htf({
+            kind: 'daily',
+            trend: null,
+            slopeAtr: null,
+            rsi14: null,
+            closeVsMa50Pct: null,
+            lastBarInProgress: false,
+            bars: 0,
+            alignment: null,
+            hourly,
+        });
+        expect(
+            buildAnalysisContextModel({ higherTimeframe: unread })
+        ).toBeNull();
+        // 일봉이 있으면 시간봉 값이 함께 와도 일봉 줄은 그대로다.
+        expect(
+            buildAnalysisContextModel({
+                higherTimeframe: htf({ kind: 'daily', hourly }),
+            })?.higherTimeframe
+        ).toEqual({
+            kind: 'daily',
+            trend: 'bullish',
+            alignment: 'aligned',
+            lastBarInProgress: true,
+        });
+    });
+
+    it('저장된 결과의 상위 시간대 읽기가 null이어도 던지지 않고 줄을 만들지 않는다', () => {
+        // 타입은 null을 허용하지 않지만 저장된 JSON에는 null이 올 수 있다.
+        const stored = null as unknown as HigherTimeframeReading;
+        expect(
+            buildAnalysisContextModel({ higherTimeframe: stored })
+        ).toBeNull();
+    });
+
     it('판단하지 못한 추세(null)는 보합으로 바꾸지 않고 null로 둔다', () => {
         const model = buildAnalysisContextModel({
             higherTimeframe: htf({ trend: null, alignment: null }),

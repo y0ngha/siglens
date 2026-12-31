@@ -109,6 +109,7 @@ import {
     LONG_TERM_MA_CROSS,
     PULLBACK_BASE_RATES,
     scoreConfluence,
+    US_EQUITY_SESSION,
 } from '@y0ngha/siglens-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pctVs } from '@/entities/bars/lib/percent';
@@ -670,6 +671,33 @@ describe('getBarsIndicatorsTool', () => {
             expect(latest.rsiZone).toBeNull();
         });
     });
+
+    it.each([
+        ['5Min', '5Min'],
+        ['1Hour', '1Hour'],
+        ['1Day', '1Day'],
+        ['1Week', '1Day'],
+        ['1Month', '1Day'],
+    ])(
+        '%s 봉의 신호는 봉 주기 %s 규칙으로 판정한다',
+        async (timeframe, expected) => {
+            profile.mockResolvedValue('us-equity');
+            getCachedBars.mockResolvedValue({
+                bars: [bar(1_700_000_000, 100)],
+                indicators,
+            });
+            classify.mockReturnValue('uptrend');
+            detect.mockReturnValue([]);
+            detect.mockClear();
+            spec.mockReturnValueOnce(US_EQUITY_SESSION);
+            await getBarsIndicatorsTool({ symbol: 'AAPL', timeframe }, ctx, rt);
+            expect(detect).toHaveBeenCalledExactlyOnceWith(
+                expect.anything(),
+                expect.anything(),
+                { timeframe: expected }
+            );
+        }
+    );
 
     it('getAssetInfo가 throw해도 fmpSymbol 없이 진행된다', async () => {
         profile.mockResolvedValue('us-equity');
