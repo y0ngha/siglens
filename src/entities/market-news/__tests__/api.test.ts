@@ -730,6 +730,31 @@ describe('정렬 tie-break', () => {
     });
 });
 
+describe('DrizzleMarketNewsRepository.listCardsByCategory의 관련 종목은', () => {
+    it('한국 피드가 아니면 제목에 한국 상장사 이름이 있어도 비워 둔다', async () => {
+        const { db } = makeSelectDb([
+            {
+                id: 'm1',
+                source: 'Wire',
+                url: 'https://x.com/samsung',
+                publishedAt: new Date('2026-06-15T10:00:00.000Z'),
+                titleEn: 'Samsung earnings beat',
+                titleKo: '삼성전자 실적 호조',
+                bodyKo: null,
+                summaryKo: null,
+                sentiment: null,
+                category: null,
+                priceImpact: null,
+                tickers: [],
+            },
+        ]);
+        const [item] = await new DrizzleMarketNewsRepository(
+            db
+        ).listCardsByCategory('__NEWS_STOCK__', 1000, 'ko');
+        expect(item?.tickers).toEqual([]);
+    });
+});
+
 describe('DrizzleMarketNewsRepository.searchCards는', () => {
     const NOW = new Date('2026-06-15T12:00:00.000Z');
     const dbRow = {
@@ -857,6 +882,32 @@ describe('DrizzleMarketNewsRepository.searchCards는', () => {
         expect(sentinels).toEqual(['__NEWS_STOCK__', '__NEWS_KR__']);
     });
 
+    it('제목에서 관련 종목을 찾는 것은 한국 피드의 기사뿐이다', async () => {
+        const untagged = { ...dbRow, tickers: [] };
+        const db = makeSearchDb([
+            {
+                ...untagged,
+                id: 'stock',
+                url: 'https://x.com/1',
+                titleEn: 'Samsung earnings beat',
+                titleKo: '삼성전자 실적 호조',
+            },
+            {
+                ...untagged,
+                id: 'kr',
+                symbol: '__NEWS_KR__',
+                url: 'https://x.com/2',
+                titleEn: '삼성전자 실적 발표',
+                titleKo: '삼성전자 실적 발표',
+            },
+        ]);
+        const { items } = await db.repo.searchCards(SEARCH);
+        expect(items.map(({ id, tickers }) => [id, tickers])).toEqual([
+            ['stock', []],
+            ['kr', ['005930.KS']],
+        ]);
+    });
+
     it('번역 저장소에 본문 번역이 있어도 본문을 싣지 않는다', async () => {
         translations.repository = {
             findForEntity: async () => ({
@@ -905,6 +956,19 @@ describe('DrizzleMarketNewsRepository.searchCards는', () => {
         expect(items.map(item => item.id)).toEqual(['c0', 'old']);
         expect(db.limit).toHaveBeenCalledTimes(2);
         expect(db.limit).toHaveBeenLastCalledWith(200);
+    });
+
+    it('상한까지 읽었어도 요청한 건수가 채워졌으면 다시 읽지 않는다', async () => {
+        const rows = Array.from({ length: 42 }, (_, i) => ({
+            ...dbRow,
+            id: `m${i}`,
+            url: `https://x.com/${i}`,
+            titleEn: `NVDA story ${i}`,
+        }));
+        const db = makeSearchDb(rows);
+        const { items } = await db.repo.searchCards({ ...SEARCH, limit: 2 });
+        expect(items.map(item => item.id)).toEqual(['m0', 'm1']);
+        expect(db.limit).toHaveBeenCalledExactlyOnceWith(42);
     });
 
     it('광고를 뺀 뒤 요청한 건수까지만 돌려준다', async () => {

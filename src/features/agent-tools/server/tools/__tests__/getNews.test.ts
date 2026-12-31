@@ -252,6 +252,7 @@ describe('getNewsTool', () => {
                 { query: '  ' },
                 { query: 3 },
                 { query: '금리', category: 'nope' },
+                { query: '금리', category: 5 },
             ])
                 expect(await getNewsTool(args, ctx, rt)).toMatchObject({
                     error: 'invalid_args',
@@ -284,6 +285,28 @@ describe('getNewsTool', () => {
         expect(byCategory).toHaveBeenCalledTimes(1);
         expect(bySym).toMatchObject({ count: 1 });
         expect(bySym).not.toHaveProperty('matchedCategories');
+    });
+
+    it('요약에만 있는 낱말도 찾고, 요약이 없는 기사는 제목으로 찾는다', async () => {
+        const rows = [
+            { ...row(1), summaryKo: '배당 확대' },
+            { ...row(2), titleKo: '배당 소식', summaryKo: null },
+            row(3),
+        ];
+        byCategory.mockResolvedValue(rows);
+        bySymbol.mockResolvedValue(rows);
+
+        for (const target of [{ category: 'kr' }, { symbol: 'AAPL' }]) {
+            expect(
+                await getNewsTool({ ...target, query: '배당' }, ctx, rt)
+            ).toMatchObject({
+                items: [{ title: '제목1' }, { title: '배당 소식' }],
+            });
+            // 빈 요약을 글자 "null"로 읽지 않는다.
+            expect(
+                await getNewsTool({ ...target, query: 'null' }, ctx, rt)
+            ).toMatchObject({ count: 0 });
+        }
     });
 
     it('since가 유효하지 않은 날짜면 invalid_args', async () => {

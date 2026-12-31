@@ -959,6 +959,13 @@ describe('guideQueryForms', () => {
         expect(texts(query, false)).toEqual(expect.arrayContaining(names));
     });
 
+    it.each(['RSI ( )', '헤드앤숄더 ( 패턴)'])(
+        '괄호 안이 비거나 갈래 이름뿐이어도(%j) 빈 말을 만들지 않는다',
+        query => {
+            expect(texts(query, false)).not.toContain('');
+        }
+    );
+
     it('바꿀 것이 없는 질의는 원문 하나다', () => {
         expect(guideQueryForms('RSI')).toEqual([
             { text: 'RSI', partial: true },

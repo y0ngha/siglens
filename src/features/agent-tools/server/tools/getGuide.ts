@@ -144,11 +144,10 @@ function searchableEntries(catalog: GuideCatalog): GuideEntry[] {
 
 /** 같은 질의에 맞는 화면 용어. 가이드 글과 따로 찾는다: 한 낱말이 일반 개념이면서 화면 이름일 수 있다("눌림목"). */
 function findScreenTerm(forms: readonly GuideQueryForm[]): GlossaryTerm | null {
-    for (const { text } of forms) {
-        const term = findGlossaryTerm(text);
-        if (term !== null) return term;
-    }
-    return null;
+    return forms.reduce<GlossaryTerm | null>(
+        (found, { text }) => found ?? findGlossaryTerm(text),
+        null
+    );
 }
 
 /** 요청 로케일의 이름으로 못 찾은 말을 찾아볼 다른 언어 카탈로그. */
@@ -203,17 +202,27 @@ async function findGuide(
     if (direct !== null) return direct;
 
     const catalogs = [own, ...(await loadOtherCatalogs(locale))];
-    for (const { text } of forms)
-        for (const catalog of catalogs) {
-            const matches = findIn(findByExactName, catalog, text);
-            if (matches !== null) return matches;
-        }
-    for (const catalog of catalogs)
-        for (const { text } of forms.filter(({ partial }) => partial)) {
-            const matches = findIn(findByTitle, catalog, text);
-            if (matches !== null) return matches;
-        }
-    return null;
+    // 찾아볼 순서대로 늘어놓은 시도. 앞에서 찾으면 뒤의 시도는 실행하지 않는다.
+    const attempts = [
+        ...forms.flatMap(({ text }) =>
+            catalogs.map(
+                catalog => () => findIn(findByExactName, catalog, text)
+            )
+        ),
+        ...catalogs.flatMap(catalog =>
+            forms
+                .filter(({ partial }) => partial)
+                .map(
+                    ({ text }) =>
+                        () =>
+                            findIn(findByTitle, catalog, text)
+                )
+        ),
+    ];
+    return attempts.reduce<GuideMatches | null>(
+        (found, attempt) => found ?? attempt(),
+        null
+    );
 }
 
 function guideUrl(entry: GuideEntry, locale: Locale): string {

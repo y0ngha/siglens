@@ -111,6 +111,13 @@ describe('findByExactName', () => {
 });
 
 describe('findByTitle', () => {
+    it.each(['', '   '])('빈 질의(%j)는 어떤 글도 찾지 않는다', query => {
+        // 괄호로 끝나는 제목에는 글자와 맞닿지 않은 자리가 있어 빈 말의 정규식이 맞는다.
+        const entries = [entry('ma', 'Moving Average (MA)')];
+        expect(findByTitle(entries, query, 3)).toBeNull();
+        expect(findByExactName(entries, query, 3)).toBeNull();
+    });
+
     it('질의로 시작하는 제목끼리는 짧은 제목이 먼저다', () => {
         expect(slugs(findByTitle(SEEDS, '갭', 3))).toEqual([
             'gap-analysis',
