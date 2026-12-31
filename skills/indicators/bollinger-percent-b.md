@@ -1,6 +1,6 @@
 ---
 name: Bollinger %B & BandWidth Signal Guide
-description: 볼린저 %B와 BandWidth 신호 해석 가이드. 평균 회귀 이벤트(일봉에서 측정된 숏 엣지), 스퀴즈, "태그는 신호가 아니다" 원칙
+description: 볼린저 %B와 BandWidth 신호 해석 가이드. 밴드 극단에서 되돌아온 이벤트, 스퀴즈 판정 기준, "태그는 신호가 아니다" 원칙
 type: indicator_guide
 indicators: ['bollingerDerived']
 confidence_weight: 0.55
@@ -10,9 +10,9 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [bollinger_percentb_oversold, bollinger_percentb_overbought]
-token_cost: 679
-digest_hash: "7633808e"
-digest_text_hash: "930e7cce"
+token_cost: 425
+digest_hash: "c20bbdbf"
+digest_text_hash: "23ac6d71"
 ---
 
 ## Overview
@@ -20,73 +20,55 @@ digest_text_hash: "930e7cce"
 %B and BandWidth are John Bollinger's two derived indicators from his Bollinger Bands (Bollinger on Bollinger Bands, McGraw-Hill, 2001). They distill band position and band width into normalized series.
 
 - **%B** = `(Close − Lower) / (Upper − Lower)` on standard 20/2 bands. 0 = price at the lower band, 1 = at the upper band, > 1 = above the upper band, < 0 = below the lower band. %B answers "where is price within the bands."
-- **BandWidth** = `((Upper − Lower) / Middle) × 100`. A pure volatility gauge with no directional content; it underlies "the Squeeze" — when BandWidth contracts to a local minimum, volatility is compressed and a breakout is loading (direction unknown).
+- **BandWidth** = `((Upper − Lower) / Middle) × 100`. A pure volatility gauge with no directional content; it underlies "the Squeeze" — when BandWidth contracts to a local minimum, volatility is compressed (direction unknown).
 
-This guide drives an **event-gated** signal: %B crossing through the extreme bounds is the one place in this pro-indicator set with a measured forward edge.
+This guide is **event-gated**: it is injected on the bar where %B crosses back through an extreme bound.
 
 ## Signal Interpretation
 
 ### %B Mean-Reversion Crosses (the event signal)
 
-- **`bollinger_percentb_overbought`** — %B crosses *down* through ~0.95: price has retreated from the upper-band extreme. Bearish mean-reversion (short-side) read.
-- **`bollinger_percentb_oversold`** — %B crosses *up* through ~0.05: price is bouncing off the lower-band extreme. Bullish mean-reversion (long-side) read.
-- Sustained %B > 0.80 or < 0.20 *without* a cross back is trend behavior (a band-walk), not a reversion setup — do not fade it.
-- W-bottom / M-top divergences (%B making a higher low while price makes a lower low, or vice versa) are Bollinger's higher-quality reversal variant.
+- **`bollinger_percentb_overbought`** — %B crosses *down* through ~0.95: price has come back from the upper-band extreme.
+- **`bollinger_percentb_oversold`** — %B crosses *up* through ~0.05: price has come back from the lower-band extreme.
+- Sustained %B > 0.80 or < 0.20 *without* a cross back fits a band walk (trend behavior).
 
 ### BandWidth / Squeeze
 
-- A BandWidth contraction to a multi-period low = squeeze: volatility is compressed, a directional expansion is imminent, but **BandWidth gives no direction**. Pair it with a trend filter (MACD, ADX) or price structure to choose a side.
-- BandWidth expansion confirms that a breakout has real volatility behind it.
+- A squeeze is a BandWidth low against its own history. The prompt prints one BandWidth value, so contraction, expansion and squeeze cannot be read from it.
+- A squeeze is called only when the `Squeeze Momentum` line says `squeeze ON` or a `bollinger_squeeze_*` signal is listed. It gives no direction.
 
 ## Measured Reliability (신뢰도 가중치)
 
-This is the **single pro-indicator with a measured standalone edge**, and even that edge is modest — confidence weight 0.55, the highest of the twelve, but still well below the textbook RSI/MACD guides (0.9).
-
-Our 2-year, look-ahead-safe forward-edge study (10 large-cap US equities, pooled) found:
-
-- **%B overbought-reversal SHORT on daily bars (the measured timeframe)** (cross down through 0.95) is the real signal: roughly +0.94% excess return at h=5 (t ≈ 2.19, n=113) and +2.00% at h=10 (t ≈ 3.10, n=112) — coherent across two horizons with the right sign.
-- The %B oversold-long side was *not* confirmed: its only significant cell (1H, h=24) is isolated and likely an artifact. **Treat the long-side cross as weaker than the short-side.**
-- Across 126 cells only 3 cleared significance versus ~6 expected by chance, so even %B is best described as MODEST, consistent with the literature ("contrarian Bollinger works, naive breakout does not"; edge decays over time).
-
-The practical implication: the short reversion measured on daily bars is the designated edge, but it still **requires confirmation** before acting — never trade a bare %B cross.
+On daily bars (65 US and Korean symbols pooled, 2018–2026) neither %B cross beat matched placebo dates at 1, 5, 10 or 20 bars, on the bearish or the bullish side (siglens-core `MEASURED_SIGNAL_BASE_RATES`). An earlier, much smaller study had suggested an edge on the overbought side; the larger one does not support it. A cross describes where price sits; it is not an edge. Other timeframes were not measured.
 
 ## Recommended Combinations
 
-- **%B + uncorrelated confirmer**: pair the %B reversion with a confirmer that is *not* another momentum oscillator — money-flow (MFI), volume, or a reversal candle. Stacking %B with RSI/MACD just re-measures the same momentum and inflates false confidence.
-- **%B + BandWidth**: only take reversion crosses when BandWidth is in a normal/expanded regime; inside a tight squeeze, an extreme %B is more likely the start of an expansion than a reversion.
-- **%B + regime lens (Hurst / Variance Ratio / Regression R²)**: reversion edge is strongest in a mean-reverting / low-R² regime; in a clean trend (high R², H > 0.5), suppress the counter-trend %B short.
+- **%B + trend**: against the computed trend a cross is a pause until price structure says otherwise; in a range it is a move back toward the middle band.
+- **%B + volume or a reversal candle**: name them when they are printed. Stacking %B with RSI, CCI or other oscillators largely re-measures the same stretch and inflates confidence.
 
 ## Caveats
 
-- **Bollinger's own Rule 6**: "Tags of the bands are just that, tags — not signals." A %B touch or extreme is context, never a standalone trigger. This guide encodes that as the event-gate-plus-confirmation requirement.
-- The long-side oversold cross is empirically weaker than the short-side overbought cross; weight it down accordingly.
-- BandWidth predicts volatility expansion, not direction — never infer a side from the squeeze alone.
-- The measured edge comes from daily bars and a short horizon (≈5–10 bars). Do not extrapolate it to other bar timeframes or to multi-week holds.
+- **Bollinger's own Rule 6**: "Tags of the bands are just that, tags not signals." A %B extreme is context, never a standalone trigger.
+- BandWidth describes width, not direction.
+- Only RSI divergence is computed by the engine; %B divergences (W-bottoms, M-tops) cannot be checked from the printed values.
 
 <!-- PROMPT_DIGEST:START -->
 ### Bollinger %B & BandWidth Signal Guide
 - %B = (Close−Lower)/(Upper−Lower) on 20/2 bands: 0 = at lower band, 1 = at upper, >1 = above upper, <0 = below lower. "Where is price within the bands."
-- BandWidth = ((Upper−Lower)/Middle)×100 — pure volatility gauge, no directional content; underlies "the Squeeze."
+- BandWidth = ((Upper−Lower)/Middle)×100: band width only, no direction.
 
-%B mean-reversion crosses (the event signal):
-- `bollinger_percentb_overbought` — %B crosses DOWN through ~0.95: retreat from upper-band extreme → bearish (short-side) mean-reversion.
-- `bollinger_percentb_oversold` — %B crosses UP through ~0.05: bounce off lower-band extreme → bullish (long-side) mean-reversion.
-- Sustained %B >0.80 or <0.20 WITHOUT a cross back = band-walk (trend behavior), not a reversion setup — do NOT fade it.
-- W-bottom / M-top divergence (%B higher low while price lower low, or vice versa) = Bollinger's higher-quality reversal variant.
+%B crosses (the event that brought this guide in):
+- `bollinger_percentb_overbought`: %B crossed DOWN through 0.95 on the last bar: price came back from the upper-band extreme.
+- `bollinger_percentb_oversold`: %B crossed UP through 0.05 on the last bar: price came back from the lower-band extreme.
+- %B staying >0.80 or <0.20 without a cross back fits a band walk (trend behavior).
 
-BandWidth / Squeeze:
-- Contraction to a multi-period low = squeeze: compressed volatility, directional expansion imminent, but NO direction — pair with a trend filter (MACD/ADX) or price structure.
-- BandWidth expansion confirms a breakout has real volatility behind it.
+BandWidth: one value is printed, with no history, so it cannot show a squeeze, contraction or expansion. Call a squeeze only when the `Squeeze Momentum` line says `squeeze ON` or a `bollinger_squeeze_*` signal is listed; it gives no direction by itself.
 
-Measured reliability: the single pro-indicator with a measured standalone edge, and even that is modest — confidence weight 0.55 (highest of the twelve, still well below RSI/MACD 0.9).
-- %B overbought-reversal SHORT on daily bars (cross down through 0.95) is the real signal: ~+0.94% excess return at h=5 (t≈2.19, n=113) and +2.00% at h=10 (t≈3.10, n=112) — coherent across two horizons.
-- %B oversold-LONG side NOT confirmed (only significant cell 1H h=24, isolated/likely artifact) — treat the long-side cross as WEAKER than the short-side.
-- Across 126 cells only 3 cleared significance vs ~6 expected by chance — MODEST. Requires confirmation; never trade a bare %B cross.
+Measured reliability: on daily bars (65 US and Korean symbols pooled, 2018–2026) neither %B cross beat matched placebo dates at 1, 5, 10 or 20 bars, on the bearish or the bullish side. Treat a cross as a description of where price sits, not as an edge. Not measured on other timeframes.
 
 Combinations:
-- %B + uncorrelated confirmer (MFI / volume / reversal candle — NOT another momentum oscillator like RSI/MACD, which just re-measures the same momentum).
-- %B + BandWidth: only take reversion crosses when BandWidth is normal/expanded; inside a tight squeeze an extreme %B is more likely the start of an expansion than a reversion.
-- %B + regime lens (Hurst / Variance Ratio / Regression R²): reversion edge strongest in mean-reverting / low-R² regime; suppress the counter-trend %B short in a clean trend (high R², H>0.5).
+- + regime: against a printed `### Trend (computed)` direction, a cross is a pause until price structure says otherwise; in a range it is a move back toward the middle band.
+- + volume or a reversal candle: name them when printed. RSI, CCI and other oscillators largely re-measure the same stretch, so do not present them as extra proof.
 
-Caveats: Bollinger's Rule 6 — "tags of the bands are just tags, not signals" (context + confirmation always required); long-side oversold cross empirically weaker than short-side; BandWidth = vol expansion not direction; edge was measured on daily bars at a short horizon (≈5–10 bars), do not extrapolate to other bar timeframes or multi-week holds.
+Caveats: Bollinger's Rule 6: tags of the bands are tags, not signals. Only RSI divergence is computed (`### Divergences`); do not claim one for %B.
 <!-- PROMPT_DIGEST:END -->

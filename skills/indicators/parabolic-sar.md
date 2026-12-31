@@ -1,18 +1,18 @@
 ---
 name: Parabolic SAR Signal Guide
-description: Parabolic SAR(0.02, 0.20) 신호 해석 가이드. 추세 방향, 반전 감지, 트레일링 스톱
+description: Parabolic SAR(0.02, 0.20) 신호 해석 가이드. 추세 방향, 전환 조건, 전환 직후 거리
 type: indicator_guide
 indicators: ['parabolicSar']
-confidence_weight: 0.8
+confidence_weight: 0.75
 usage_roles: [signal, confirmation, risk]
 computed_card: parabolic_sar
 gating:
   tier: gated
   signal_kind: event
   triggers: [parabolic_sar_flip, parabolic_sar_bearish_flip]
-token_cost: 565
-digest_hash: "498d91b7"
-digest_text_hash: "04ef7bdf"
+token_cost: 397
+digest_hash: "a9e1444a"
+digest_text_hash: "cce022a8"
 ---
 
 ## Overview
@@ -23,62 +23,55 @@ Parabolic SAR (Stop and Reverse), developed by J. Welles Wilder in 1978, plots d
 
 ### Trend Direction
 
-- SAR dots below price: the market is in an uptrend — maintain long positions. The dots provide a rising trailing stop.
-- SAR dots above price: the market is in a downtrend — maintain short positions or stay out. The dots provide a falling trailing stop.
-- The position of the dots (above vs. below) is the primary directional signal — it provides a clear, binary trend assessment.
+- SAR dots below price: the engine reads an uptrend. The dots rise with it.
+- SAR dots above price: the engine reads a downtrend. The dots fall with it.
+- The position of the dots (above vs. below) is the primary directional signal.
 
-### Trend Reversal (Flip Signal)
+### Flip
 
-- SAR flips from below to above price: the uptrend has ended — a bearish reversal signal. Consider closing long positions or initiating short positions.
-- SAR flips from above to below price: the downtrend has ended — a bullish reversal signal. Consider closing short positions or initiating long positions.
-- Flip signals are most reliable in trending markets. In ranging markets, flips occur frequently and produce whipsaw losses.
+- The dot flips when the bar's **low** (uptrend) or **high** (downtrend) trades through it; a close beyond it is not required. A long shadow with the close back on the earlier side is the weaker case.
+- Right after a flip the SAR starts at the prior trend's extreme point, so it is usually far from price and moves slowly (AF 0.02). It tightens as new extremes print.
+- Measured on daily bars (55 U.S. + 10 Korean symbols pooled, 2018–2026): neither SAR flip showed an edge over matched dates at 1, 5, 10 or 20 bars; not measured on other timeframes.
 
-### Dot Spacing as Momentum Indicator
+### Distance from Price
 
-- Dots accelerating away from price (widening gap): trend momentum is strong and increasing — consistent with trend continuation.
-- Dots converging toward price (narrowing gap): trend momentum is weakening — the SAR is catching up to price, and a flip is approaching. Tighten risk management.
-- When dots and price converge after a long trend, the eventual flip signal is more likely to indicate a genuine reversal rather than a whipsaw.
+- SAR closes in on price by construction as the acceleration factor grows. A small distance means a flip is near, not that the trend is weak. Only the latest dot is printed, so its past spacing cannot be described.
 
-### Trailing Stop Application
+### As a Level
 
-- Use SAR values directly as trailing stop-loss levels. Each bar's SAR value defines the exit point for the current trend direction.
-- For long positions: set stop-loss at the current SAR dot (below price). If price closes below SAR, exit.
-- For short positions: set stop-loss at the current SAR dot (above price). If price closes above SAR, exit.
+- The dot is the price that would flip the side: below price in an uptrend, above it in a downtrend. Closer than 1 ATR, it sits inside normal bar noise.
 
 ## Recommended Combinations
 
-- Parabolic SAR + ADX: Use ADX as a trend filter — only follow SAR signals when ADX > 25 (trending). When ADX < 20 (ranging), SAR flip signals are unreliable. This combination can reduce whipsaw losses.
-- Parabolic SAR + MACD: MACD confirms the trend direction behind a SAR flip. A SAR bullish flip + MACD golden cross = long-entry candidate with momentum agreeing.
-- Parabolic SAR + RSI: RSI provides overbought/oversold context. A SAR bearish flip while RSI is in overbought territory (> 70) gives a second reading in the same direction. A SAR bullish flip while RSI is oversold (< 30) does the same on the buy side. Indicator agreement is context, not a measured edge.
-- Parabolic SAR + ATR: Use ATR to adjust the AF parameters. In high-volatility environments, a slower initial AF (0.01) reduces false flips. In low-volatility environments, the standard 0.02 works well.
+- Parabolic SAR + ADX: with ADX ≥ 25 flips have a trend to follow; with ADX < 20 they come often and undo each other.
+- Parabolic SAR + the computed trend: say whether the new side agrees with it.
+- Parabolic SAR + ATR: compare the distance to the dot with ATR as a percent of price.
 
 ## Caveats
 
-- Parabolic SAR performs poorly in ranging or choppy markets. Frequent flips generate whipsaw losses — always filter with a trend strength indicator (ADX, EMA slope).
-- The standard parameters (AF start 0.02, AF max 0.20) are the usual reference. Shorter timeframes may benefit from higher AF start values; longer timeframes from lower values.
-- SAR is a lagging indicator that follows price action — it does not predict reversals, it confirms them after they begin.
-- In strongly trending markets, SAR can stay on one side for extended periods. Do not exit a position solely because SAR has been running for many bars — let the flip signal determine the exit.
-- Gap openings can cause the SAR to instantly flip, even if the underlying trend is intact. Verify gap-triggered flips with volume and other indicators.
-- **False reversals at trend onset**: The first few bars after a SAR flip are the most vulnerable to whipsaw. Because the AF resets to 0.02 at reversal, the SAR sits close to price and can be re-flipped by a modest retracement. Consider requiring the new trend to hold for 2–3 bars, or adding a volume/momentum filter before committing capital to the reversal.
+- Parabolic SAR performs poorly in ranging or choppy markets, where flips are frequent.
+- The parameters (AF start 0.02, step 0.02, max 0.20) are fixed by the engine.
+- SAR follows price action; it does not predict reversals.
+- Gap openings can cause the SAR to flip at once.
 
 <!-- PROMPT_DIGEST:START -->
-### Parabolic SAR (AF start 0.02, max 0.20) — trend direction, reversal, trailing stop
+### Parabolic SAR (AF start 0.02, step 0.02, max 0.20): trend side and trailing line
 
-Dots above/below price. AF starts 0.02, +0.02 each new extreme point, capped 0.20; SAR converges toward price until a reversal fires.
+Printed: the latest SAR with (up) or (down), and its distance from price on the `- Parabolic SAR:` state line. (up) = dot below price, (down) = dot above price.
 
-Trend direction: dots below price = uptrend, maintain longs (rising trailing stop); dots above price = downtrend, maintain shorts or stay out (falling trailing stop). Dot position (above vs below) = primary binary directional signal.
+Flip (`parabolic_sar_flip` = to up, `parabolic_sar_bearish_flip` = to down, within the last 3 bars):
+- The dot flips when the bar's low (uptrend) or high (downtrend) trades through it; a close is not required. Earlier dots are not printed, so do not state the old dot's price. A long shadow with the close back on the earlier side is the weaker case.
+- Right after a flip the SAR starts at the prior trend's extreme point, so it is usually far from price (a wide stop) and moves slowly (AF 0.02); it tightens as new extremes print.
+Measured on daily bars (55 U.S. + 10 Korean symbols pooled, 2018–2026): neither SAR flip showed an edge over matched dates at 1, 5, 10 or 20 bars; not measured on other timeframes. A flip is a change of side, not a confirmed reversal.
 
-Reversal (flip):
-- Flip from below to above price = uptrend ended, bearish reversal — close longs / consider shorts.
-- Flip from above to below price = downtrend ended, bullish reversal — close shorts / consider longs.
-- Most reliable in trending markets; in ranging markets flips are frequent and produce whipsaw losses.
+Distance: quote it and compare it with `ATR % of price`. SAR closes in on price by construction as a trend ages, so a small distance means a flip is near, not that the trend is weak.
 
-Dot spacing (momentum): accelerating away/widening gap = strong, increasing momentum, consistent with continuation; converging/narrowing gap = momentum weakening, flip approaching, tighten risk. Convergence after a long trend → the flip is more likely a genuine reversal than a whipsaw.
+As a level: the dot is the price that would flip the side. If it is less than 1 ATR away it sits inside normal bar noise.
 
-Trailing stop: use SAR values directly as stop levels. Long: stop at current SAR dot (below price), exit if price closes below SAR. Short: stop at current SAR dot (above price), exit if price closes above SAR.
+Combinations:
+- + ADX: ≥25 = flips have a trend to follow; <20 = flips come often and undo each other.
+- + `### Trend (computed)`: say whether the new side agrees with it.
 
-Combinations: + ADX (only follow SAR when ADX > 25; ADX < 20 = unreliable — can reduce whipsaws); + MACD (SAR bullish flip + MACD golden cross = long-entry candidate, momentum agrees); + RSI (SAR bearish flip while RSI > 70 = second reading, same direction; SAR bullish flip while RSI < 30 likewise (agreement, not a measured edge)); + ATR (high-vol: slower AF start 0.01 reduces false flips; low-vol: standard 0.02).
-
-Caveats: poor in ranging/choppy markets — always filter with trend strength (ADX, EMA slope). Standard params are the usual reference. Lagging — confirms reversals, doesn't predict. In strong trends can stay one side long — let the flip determine exit, don't exit just because SAR ran many bars. Gap openings can instantly flip even with trend intact — verify gap-triggered flips with volume/other indicators. First few bars after a flip most whipsaw-prone (AF reset to 0.02 sits SAR near price) — consider requiring 2–3 bars hold or a volume/momentum filter.
+Caveats: a gap can flip it at once; the last bar can still change while it is in progress.
 <!-- PROMPT_DIGEST:END -->
 

@@ -1,6 +1,6 @@
 ---
 name: Yang-Zhang Volatility Signal Guide
-description: 양-장 변동성 신호 해석 가이드. 효율적 실현 변동성 측정(드리프트 독립, 점프 정합), 사이징과 스톱 거리 (방향 없음)
+description: 양-장 변동성 신호 해석 가이드. 봉 단위 실현 변동성 측정(갭 포함), 변동성 극단 구간 (방향 없음)
 type: indicator_guide
 indicators: ['yangZhang']
 confidence_weight: 0.3
@@ -12,9 +12,9 @@ gating:
   state:
     feature: yangZhang
     predicate: level
-token_cost: 410
-digest_hash: "9125357b"
-digest_text_hash: "bd514f59"
+token_cost: 306
+digest_hash: "a4846330"
+digest_text_hash: "b388e5c7"
 ---
 
 ## Overview
@@ -28,40 +28,38 @@ Yang-Zhang volatility was introduced by Dennis Yang and Qiang Zhang (2000, Journ
 
 Yang-Zhang is **pure measurement: it has no direction.**
 
-- Use the level to set **stop distance** and **position size** — wider stops and smaller size when YZ is high, tighter and larger when it is low.
-- Use **expansion vs contraction** to contextualize follow-through: a signal firing into an expanding-vol regime has more room to run; into a contracting regime, less.
-- The **state gate fires when realized vol reaches a top/bottom regime extreme** over its recent window (volatility-regime notability), not on any directional condition.
+- The printed σ is **per bar of the chart, in percent, not annualized**. It cannot be compared with annualized or implied volatility, or across timeframes.
+- The **state gate fires when σ is at least 1.5× or at most 0.5× its 20-bar mean.** The mean is not printed, so the model uses the trend tag to tell the two cases apart and stays general when it cannot.
+- High volatility means bars swing wider than usual in both directions. Low volatility means narrower bars, and it can expand abruptly. Neither says which way price goes.
 
 ## Measured Reliability (신뢰도 가중치)
 
-Confidence weight **0.3** — measurement, **directional weight 0**. There is no forward-edge t-stat because Yang-Zhang makes no directional claim; it is a risk/sizing input, not a signal. It is most useful precisely where you need a fast, low-noise volatility read from few bars.
+Confidence weight **0.3** — measurement, **directional weight 0**. Yang-Zhang makes no directional claim; it is a risk input, not a signal.
 
 ## Recommended Combinations
 
-- **Yang-Zhang + position sizing / stops**: scale risk to the YZ level; pair with the ATR-based Chandelier Exit for a coherent volatility-aware stop.
-- **Yang-Zhang vs EWMA divergence**: YZ is an efficient realized/OHLC read; EWMA is a reactive return-based forecast. A divergence between them is itself informative (within-bar churn vs close-to-close drift).
-- **Yang-Zhang + any directional signal**: never as the signal — only to size the trade and judge whether the volatility backdrop supports follow-through.
+- **Yang-Zhang vs EWMA**: Yang-Zhang uses the whole bar, EWMA closes only. Yang-Zhang clearly higher means much of the movement was inside the bars.
+- **Yang-Zhang + any directional signal**: never as the signal — only to describe how wide swings are.
 
 ## Caveats
 
 - **No direction** — never read a volatility level as bullish or bearish.
-- The "dramatic" efficiency in the abstract gives **no fixed multiplier**; "up to ~14×" is a theoretical ceiling, ~7–8× is typical (MIT OCW). Do not over-claim its precision.
-- It carries discreteness / bad-tick bias and is a *historical* estimator — it lags regime breaks more than a close-to-close measure in a fast shock.
+- It is a *historical* estimator over 20 bars and lags a sudden change.
 
 <!-- PROMPT_DIGEST:START -->
-### Yang-Zhang Volatility — measurement only, NO direction
+### Yang-Zhang Volatility: measurement only, NO direction
 
-Minimum-variance OHLC realized-volatility estimator; drift-independent and consistent with opening jumps.
-Formula: `σ²_YZ = σ²_overnight + k·σ²_open-to-close + (1−k)·σ²_RS`, with `k = 0.34/(1.34 + (n+1)/(n−1))`. Components: overnight gap `ln(O/prevC)`, open-to-close `ln(C/O)`, Rogers-Satchell drift-independent within-bar term.
+Volatility estimated from open, high, low and close over 20 bars, including gaps between bars.
+- The printed σ is per bar of this chart (percent), not annualized: do not compare it with annualized or implied volatility, or across timeframes. It is on the `- Volatility (per-bar σ)` line with a tag.
 
-**Signal (measurement):**
-- Use the level to set **stop distance** & **position size** — wider stops + smaller size when YZ high; tighter + larger when low.
-- Use **expansion vs contraction** for follow-through context: signal firing into expanding-vol regime has more room to run; into contracting regime, less.
-- State gate fires when realized vol reaches a top/bottom regime extreme over its recent window (vol-regime notability), NOT on any directional condition.
+This guide appears at a volatility extreme: σ at least 1.5× or at most 0.5× its 20-bar mean. The mean is not printed. A [rising] tag fits the high case, a [falling] tag the low one; if unclear, say only that volatility is away from its recent average.
 
-**Confidence 0.3, directional weight 0** — no forward-edge t-stat (makes no directional claim); a risk/sizing input, not a signal. Best where you need a fast, low-noise vol read from few bars.
+**Reading (never bullish or bearish):**
+- High = bars are swinging wider than usual in both directions. Low = narrower than usual, and low volatility can expand abruptly.
+- Expanding volatility means wider swings in either direction, not more room for a move.
+- A printed level closer than one normal bar range is easily crossed by noise.
 
-**Combos:** +position sizing/stops (pair with ATR-based Chandelier Exit); +EWMA divergence (YZ = efficient realized/OHLC read, EWMA = reactive return-based forecast — divergence itself informative: within-bar churn vs close-to-close drift); + any directional signal (never as the signal — only to size and judge vol backdrop).
+**Combos:** vs EWMA on the same line: Yang-Zhang uses the whole bar, EWMA closes only. Yang-Zhang clearly higher = much of the movement was inside the bars. + any directional signal: context, never the signal.
 
-**Caveats:** NO direction — never read a vol level as bullish/bearish; no fixed multiplier ("up to ~14×" theoretical ceiling, ~7–8× typical) — don't over-claim precision; discreteness/bad-tick bias; historical estimator — lags regime breaks in fast shocks.
+**Caveats:** describes past bars and lags a sudden change.
 <!-- PROMPT_DIGEST:END -->

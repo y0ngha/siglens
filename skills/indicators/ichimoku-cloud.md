@@ -1,18 +1,18 @@
 ---
 name: Ichimoku Cloud Signal Guide
-description: 일목균형표(9,26,52) 신호 해석 가이드. 구름 위치, TK 크로스, 구모 브레이크아웃, 치코우 확인
+description: 일목균형표(9,26,52) 신호 해석 가이드. 구름 위치, 구름 돌파, 전환선과 기준선 순서, 후행스팬 확인
 type: indicator_guide
 indicators: ['ichimoku']
-confidence_weight: 0.85
+confidence_weight: 0.75
 usage_roles: [signal, confirmation, regime]
 computed_card: ichimoku
 gating:
   tier: gated
   signal_kind: event
   triggers: [ichimoku_cloud_breakout, ichimoku_cloud_breakdown]
-token_cost: 739
-digest_hash: "89b36e0a"
-digest_text_hash: "4208cac8"
+token_cost: 495
+digest_hash: "da72ee32"
+digest_text_hash: "9046e99b"
 ---
 
 ## Overview
@@ -23,22 +23,21 @@ The Ichimoku Cloud (Ichimoku Kinko Hyo — "equilibrium at a glance") is a multi
 
 ### Price Position Relative to the Cloud
 
-- Price above the cloud: the market is in a bullish trend — buyers are in structural control. Buy signals from other indicators carry higher reliability in this zone.
-- Price below the cloud: the market is in a bearish trend — sellers are in structural control. Sell signals from other indicators carry higher reliability in this zone.
+- Price above the cloud: the market is in a bullish trend — buyers are in structural control.
+- Price below the cloud: the market is in a bearish trend — sellers are in structural control.
 - Price inside the cloud: the market is in a neutral or transitional phase — conflicting forces are at work. Avoid high-conviction directional positions until the price resolves outside the cloud.
-- The cloud's thickness reflects support/resistance strength: a thick cloud is difficult to break through; a thin cloud may be penetrated more easily.
+- The cloud's thickness is the distance between the two spans; compare it with ATR before calling it thick or thin.
 
-### Tenkan-sen and Kijun-sen (TK Cross)
+### Tenkan-sen and Kijun-sen (TK)
 
-- Tenkan-sen (9-period mid-price) crossing above Kijun-sen (26-period mid-price) — Golden TK Cross: a bullish short-to-medium term signal. Strongest when the cross occurs above the cloud.
-- Tenkan-sen crossing below Kijun-sen — Dead TK Cross: a bearish short-to-medium term signal. Strongest when the cross occurs below the cloud.
-- A TK cross inside the cloud is a neutral signal; below the cloud it is bearish; above the cloud it is bullish.
+- Tenkan above Kijun is bullish and below is bearish. The position of price sets the strength: with the cloud it is stronger, against it weak, inside it unclear. A counter-trend cross is weaker, not reversed.
+- The prompt prints only the current order, not whether a cross just happened.
 
 ### Kumo Breakout
 
-- Price closing above the cloud from below: a major bullish signal — the trend has shifted to an uptrend. This is the most significant single event in Ichimoku analysis.
-- Price closing below the cloud from above: a major bearish signal — the trend has shifted to a downtrend.
-- The strength of the breakout signal is inversely related to the cloud thickness: a breakout through a thin cloud is more likely to succeed; a breakout through a thick cloud requires additional confirmation.
+- A close above the cloud from inside or below: the structure turned to the bullish side. A close below the cloud: to the bearish side.
+- The cloud edge becomes the level whose loss would undo the break.
+- Measured on daily bars (55 U.S. + 10 Korean symbols pooled, 2018–2026): neither cloud break showed an edge over matched dates at 1, 5, 10 or 20 bars; not measured on other timeframes.
 
 ### Chikou Span Confirmation
 
@@ -46,15 +45,14 @@ The Ichimoku Cloud (Ichimoku Kinko Hyo — "equilibrium at a glance") is a multi
 - Chikou Span below the price candles from 26 bars ago: bearish confirmation.
 - Use the Chikou Span as a final confirmation layer: when TK cross, price above cloud, and Chikou above past price all align simultaneously, this is the fullest bullish Ichimoku alignment.
 
-### Cloud Shape and Future Structure
+### Cloud Shape
 
-- Senkou Span A above Senkou Span B (bullish cloud / green cloud): the projected equilibrium zone is bullish — price has future structural support.
-- Senkou Span B above Senkou Span A (bearish cloud / red cloud): the projected equilibrium zone is bearish.
-- When the upcoming cloud (26 bars ahead) switches from bearish to bullish (cloud twist): this is a forward-looking bullish indicator — the system projects the balance of power will shift to buyers.
+- Senkou Span A above Senkou Span B: a bullish cloud; the reverse: a bearish cloud.
+- The printed spans are the cloud at the current bar, computed from prices 26 bars ago. The cloud projected 26 bars ahead, and any twist in it, is not in the prompt.
 
 ## Three-Signal Alignment
 
-The strongest Ichimoku signals occur when all three layers agree:
+The fullest Ichimoku reading is when all three layers agree:
 1. Price above the cloud (structural bullish position)
 2. Tenkan-sen above Kijun-sen (short-term bullish momentum)
 3. Chikou Span above past price (historical confirmation)
@@ -65,50 +63,36 @@ When all three align, all three layers read the same trend direction.
 
 - Ichimoku + ADX: When ADX > 25 and price is above the Ichimoku cloud, the trend has both Ichimoku structural support and ADX strength confirmation.
 - Ichimoku + Volume Profile: When the Kijun-sen or cloud boundary aligns with the Volume Profile POC, the two sit at about the same price; mention it as an observation.
-- Ichimoku + MA(200): When price is above both the Ichimoku cloud and MA(200), the highest-timeframe trend consensus is bullish.
+- Ichimoku + MA(200): When price is above both the Ichimoku cloud and MA(200), there is long-period agreement on this timeframe.
 
 ## Caveats
 
-- In choppy or sideways markets, price repeatedly enters and exits the cloud, generating many conflicting signals — Ichimoku is not effective in ranging conditions.
-- The 9/26/52 periods were originally designed for Japanese rice markets trading 6 days a week. Some practitioners adjust to (10/30/60) for 5-day trading weeks.
+- In choppy or sideways markets, price repeatedly enters and exits the cloud, generating many conflicting signals.
+- The 9/26/52 periods are fixed by the engine and count bars of the chart. The system was published by the journalist Goichi Hosoda in 1969.
 - Cloud analysis requires patience — meaningful signals emerge over longer time periods. Short-term interpretations of Ichimoku components are prone to noise.
 - Chikou Span interpretation requires careful chart reading because it is plotted in a shifted position; automated analysis should reference the actual close vs. the price 26 bars ago.
 
 <!-- PROMPT_DIGEST:START -->
-### Ichimoku Cloud (9, 26, 52) — multi-component trend system
+### Ichimoku Cloud (9, 26, 52): multi-component trend system
 
-Components: Tenkan-sen (conversion, 9), Kijun-sen (base, 26), Senkou Span A (leading, projected 26 bars ahead), Senkou Span B (leading, 52, projected 26 ahead), Chikou Span (close shifted 26 bars back). Cloud (Kumo) = area between Span A and B.
+Printed: Tenkan (9), Kijun (26), SpanA, SpanB, and Chikou as "close vs the close 26 bars ago". The `- Ichimoku:` state line gives price vs cloud and Tenkan vs Kijun.
+- SpanA/SpanB printed here are today's cloud, not the cloud 26 bars ahead. A above B = bullish cloud now. The future cloud and any twist are not provided; do not mention them.
 
 Price vs cloud:
-- Above cloud = bullish trend, buyers in control; buy signals from other indicators more reliable here.
-- Below cloud = bearish trend, sellers in control; sell signals more reliable here.
-- Inside cloud = neutral/transitional, conflicting forces — avoid high-conviction directional positions until price resolves outside.
-- Cloud thickness = S/R strength: thick = hard to break, thin = easier to penetrate.
+- Above = bullish structure; below = bearish structure; inside = neutral or in transition.
+- Thickness = distance between SpanA and SpanB; compare it with ATR(14) before calling it thick or thin.
 
-TK Cross:
-- Tenkan crosses above Kijun = Golden TK Cross, bullish short-to-medium term; strongest above the cloud.
-- Tenkan crosses below Kijun = Dead TK Cross, bearish; strongest below the cloud.
-- TK cross inside cloud = neutral; below cloud = bearish; above cloud = bullish.
+Cloud break (`ichimoku_cloud_breakout` / `ichimoku_cloud_breakdown`, why this guide appears): the close crossed out of the cloud's upper / lower edge on the last bar. The structure changed side; the cloud edge is now the level whose loss would undo it. While the last bar is in progress this is not final.
+Measured on daily bars (55 U.S. + 10 Korean symbols pooled, 2018–2026): neither cloud break showed an edge over matched dates at 1, 5, 10 or 20 bars; not measured on other timeframes. Do not call it a major or most reliable signal.
 
-Kumo breakout:
-- Close above cloud from below = major bullish signal, trend shifted to uptrend — the most significant single Ichimoku event.
-- Close below cloud from above = major bearish signal, trend shifted to downtrend.
-- Breakout strength inversely related to cloud thickness: thin cloud = more likely to succeed; thick cloud = needs extra confirmation.
+Tenkan vs Kijun: Tenkan above Kijun is bullish and below is bearish; position sets the strength: with the cloud = stronger, against it = weak, inside = unclear. Only the current order is printed; do not say they just crossed.
 
-Chikou Span confirmation:
-- Chikou (close plotted 26 bars ago) above the price candles from 26 bars ago = bullish confirmation (current momentum exceeds historical price level).
-- Chikou below past-price candles = bearish confirmation.
-- Final confirmation layer; when TK cross + price above cloud + Chikou above past price all align = fullest bullish alignment.
+Chikou: `above` = the close is higher than 26 bars ago (supports a bullish reading); `below` = the reverse.
 
-Cloud shape / future structure:
-- Senkou A above Senkou B (bullish/green cloud) = projected equilibrium bullish, future structural support.
-- Senkou B above Senkou A (bearish/red cloud) = projected equilibrium bearish.
-- Upcoming cloud (26 bars ahead) switching bearish→bullish (cloud twist) = forward-looking bullish; balance of power projected to shift to buyers.
+Alignment: price above cloud + Tenkan above Kijun + Chikou above = all three layers read up; all reversed = all read down. Say how many agree.
 
-Three-signal alignment (strongest signals): (1) price above cloud, (2) Tenkan above Kijun, (3) Chikou above past price. All three aligned → all three layers read the same trend direction (bearish mirror when all inverted).
+Combinations: ADX ≥ 25 with price outside the cloud = structure plus trend strength. Price above both the cloud and MA(200) = long-period agreement on this timeframe. Kijun or a cloud edge near a printed POC = the same price area (an observation).
 
-Confluence: ADX > 25 + price above cloud = structural + strength confirmation. Kijun/cloud boundary at about the same price as the Volume Profile POC = an observation, no strength claim. Price above both cloud and MA(200) = highest-timeframe bullish consensus.
-
-Caveats: in choppy/sideways markets price repeatedly enters/exits cloud → conflicting signals; ineffective in ranging conditions. 9/26/52 designed for 6-day rice markets; some use 10/30/60 for 5-day weeks. Meaningful signals emerge over longer periods; short-term reads = noise. For automation reference actual close vs price 26 bars ago (Chikou is plotted shifted).
+Caveats: in ranges price moves in and out of the cloud often. Periods are bars of this chart.
 <!-- PROMPT_DIGEST:END -->
 

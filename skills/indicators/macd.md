@@ -1,18 +1,18 @@
 ---
 name: MACD Signal Guide
-description: MACD(12,26,9) 신호 해석 가이드. 라인 크로스오버, 히스토그램, 제로라인, 다이버전스
+description: MACD(12,26,9) 신호 해석 가이드. 시그널선 교차, 히스토그램, 제로라인
 type: indicator_guide
 indicators: ['macd']
-confidence_weight: 0.9
+confidence_weight: 0.75
 usage_roles: [signal, confirmation]
 computed_card: macd
 gating:
   tier: gated
   signal_kind: event
   triggers: [macd_bullish_cross, macd_bearish_cross, macd_histogram_bullish_convergence, macd_histogram_bearish_convergence]
-token_cost: 448
-digest_hash: "256108e0"
-digest_text_hash: "ad47ad7d"
+token_cost: 429
+digest_hash: "2bec3eeb"
+digest_text_hash: "244731fd"
 ---
 
 ## Overview
@@ -23,65 +23,50 @@ MACD (Moving Average Convergence Divergence) is computed as the difference betwe
 
 ### MACD Line vs. Signal Line Crossover
 
-- MACD line crosses above signal line (Golden Cross): short-term momentum has turned bullish — a buy signal. Most reliable when the crossover occurs below the zero line and momentum is accelerating.
-- MACD line crosses below signal line (Dead Cross): short-term momentum has turned bearish — a sell signal. Most reliable when the crossover occurs above the zero line.
-- In choppy, ranging markets, crossover signals generate frequent false positives. Confirm with ADX or Bollinger Band width before acting.
+- MACD line crossing above the signal line: a bullish signal-line cross; below: a bearish one. These are not called golden or death crosses, which are moving-average terms.
+- Below zero a bullish cross is an early turn against the prevailing trend; above zero it is a trend resumption. The bearish case is the mirror.
+- Measured on daily bars (55 U.S. + 10 Korean symbols pooled, 2018–2026): neither MACD signal-line cross showed an edge over matched dates at 1, 5, 10 or 20 bars; not measured on other timeframes. Neither position relative to zero is measured as more reliable.
 
 ### Histogram Analysis
 
-- Histogram expanding positively (each bar taller than the last): bullish momentum is intensifying — trend continuation likely.
-- Histogram shrinking from a positive peak: bullish momentum is weakening — prepare for potential reversal or pullback.
-- Histogram expanding negatively: bearish momentum is intensifying.
-- Histogram shrinking from a negative trough: bearish momentum is weakening — potential recovery.
-- The histogram peak or trough often precedes the actual price reversal, giving it a leading indicator quality.
+- The sign shows which line leads; the printed trend tag shows whether pressure is moving up or down.
+- A positive histogram that is falling: upward momentum is fading. A negative histogram that is rising: downward momentum is fading.
+- `macd_histogram_*_convergence` means the histogram has shrunk toward zero for several bars: a cross is possible but has not happened.
 
-### Zero-Line Crossover
+### Zero Line
 
-- MACD line crosses above zero: the short-period EMA is now above the long-period EMA — a medium-term bullish signal indicating structural trend shift.
-- MACD line crosses below zero: the short-period EMA is now below the long-period EMA — a medium-term bearish signal.
-
-### Divergence Signals
-
-- Bearish divergence: price makes a higher high while MACD histogram or MACD line makes a lower high → momentum is weakening despite rising price — potential reversal.
-- Bullish divergence: price makes a lower low while MACD histogram or MACD line makes a higher low → downside momentum is fading — potential recovery.
-- MACD divergence is a common technical reversal signal. Best used at key support/resistance levels or near Bollinger Band extremes.
+- MACD above zero: EMA(12) is above EMA(26). Below zero: the reverse. The prompt shows the side, not when it changed.
 
 ## Recommended Combinations
 
-- MACD + EMA(20 or 60): Use EMA as a trend filter. Only take MACD buy signals when price is above EMA; sell signals when below.
-- MACD + RSI: RSI confirms overbought/oversold context; MACD confirms the directional momentum shift.
-- MACD + Bollinger Bands: MACD crossover within a Bollinger squeeze breakout is a trend initiation signal.
-- MACD + ADX: When ADX > 25, MACD crossover signals gain reliability; when ADX < 20, treat MACD signals as low-confidence.
+- MACD + EMA(60) or the computed trend: say whether the cross goes with or against the trend.
+- MACD + ADX: with ADX < 20, crosses come and go easily.
 
 ## Caveats
 
-- MACD is a lagging indicator by nature. Do not rely on it for precise entry timing in fast-moving markets.
-- In horizontal/ranging markets, signal-line crossovers occur frequently and are largely noise. Confirm market structure with ADX before using MACD signals.
-- The 12/26/9 setting is the standard reference. On shorter bar timeframes (1-minute, 5-minute), shorter settings (e.g., 6/12/5) may provide more responsive signals.
+- MACD is a lagging indicator by nature.
+- In horizontal markets, signal-line crossovers occur frequently.
+- Only RSI divergence is computed by the engine; a MACD divergence cannot be checked.
+- The 12/26/9 setting is fixed by the engine.
 
 <!-- PROMPT_DIGEST:START -->
-### MACD (12, 26, 9) — momentum oscillator + trend tracker
+### MACD (12, 26, 9): momentum oscillator + trend tracker
 
-MACD line = EMA(12) − EMA(26); Signal = EMA(MACD, 9); Histogram = MACD − Signal.
+MACD line = EMA(12) − EMA(26); Signal = EMA(MACD, 9); Histogram = MACD − Signal. The state line `- MACD:` gives above/below signal, above/below zero and the histogram tag.
 
-Line vs Signal crossover:
-- MACD crosses above Signal (Golden Cross) = bullish, buy signal; most reliable below the zero line with accelerating momentum.
-- MACD crosses below Signal (Dead Cross) = bearish, sell signal; most reliable above the zero line.
-- In choppy/ranging markets crossovers = frequent false positives; confirm with ADX or Bollinger width.
+Which signal brought this guide in (### Indicator Agreement):
+- `macd_bullish_cross` / `macd_bearish_cross`: the MACD line crossed its signal line within the last 3 bars (bullish/bearish signal-line cross; never call it a golden or death cross).
+- `macd_histogram_bullish_convergence` / `macd_histogram_bearish_convergence`: the histogram has been shrinking toward zero for several bars; a cross is possible but has NOT happened.
 
-Histogram:
-- Expanding positively (each bar taller) = bullish momentum intensifying, continuation likely.
-- Shrinking from a positive peak = bullish momentum weakening, prepare for reversal/pullback.
-- Expanding negatively = bearish intensifying.
-- Shrinking from a negative trough = bearish weakening, potential recovery.
-- Histogram peak/trough often precedes the price reversal (leading quality).
+Where the cross sits: below zero a bullish cross is an early turn against the prevailing trend; above zero it is a trend resumption. Bearish: above zero = early turn, below zero = resumption. State which; neither is measured as more reliable.
+Measured on daily bars (55 U.S. + 10 Korean symbols pooled, 2018–2026): neither MACD signal-line cross showed an edge over matched dates at 1, 5, 10 or 20 bars; not measured on other timeframes.
 
-Zero-line: MACD above 0 = short EMA above long EMA, medium-term bullish (structural shift); below 0 = medium-term bearish.
+Histogram: sign = which line leads; tag [rising] = pressure moving up, [falling] = moving down, [flat] = little change. A positive histogram that is [falling] = upward momentum fading; a negative one that is [rising] = downward momentum fading.
 
-Divergence: bearish = price higher high while MACD line/histogram lower high → momentum weakening, potential reversal. Bullish = price lower low while MACD higher low → downside momentum fading, potential recovery. A common reversal signal — best at key S/R levels or Bollinger extremes.
+Zero line: MACD above 0 = EMA(12) above EMA(26); below 0 = the reverse. It is a state; do not say it just crossed.
 
-Combinations: + EMA(20/60) trend filter (only take buys above EMA, sells below); + RSI (OB/OS context); + Bollinger (crossover within squeeze breakout = trend initiation signal); + ADX (ADX > 25 = reliable, ADX < 20 = low-confidence).
+Combinations: + EMA(60) or `### Trend (computed)`: say whether the cross goes with or against the trend. + ADX<20: crosses come and go easily in a range.
 
-Caveats: lagging — don't rely on precise entry timing in fast markets. In horizontal/ranging markets signal-line crossovers = largely noise; confirm structure with ADX. 12/26/9 is the standard reference; short bar timeframes may use ~6/12/5.
+Caveats: lagging. Only RSI divergence is computed (`### Divergences`); do not claim one for MACD.
 <!-- PROMPT_DIGEST:END -->
 
