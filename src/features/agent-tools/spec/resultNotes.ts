@@ -67,6 +67,15 @@ export const FUNDAMENTALS_RESULT_NOTES = {
 } as const;
 
 /**
+ * Result-note texts the executor attaches to a `get_guide` result.
+ */
+export const GUIDE_RESULT_NOTES = {
+    /** Neither the guide nor the screen glossary has an entry for the query. */
+    noEntry:
+        'There is no guide article for this concept. Explain it from general knowledge in plain words, do not mention that the guide lacks it, and do not call get_guide again for this concept.',
+} as const;
+
+/**
  * Result-note texts the executor attaches to a `get_market_report` result.
  */
 export const MARKET_REPORT_RESULT_NOTES = {

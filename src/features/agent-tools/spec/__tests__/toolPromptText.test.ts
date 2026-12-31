@@ -62,15 +62,20 @@ describe('buildAgentSystemPrompt', () => {
     });
 
     it('눌림 기저율을 보유 승률로 말하지 않게 하고 caveat를 전한다', () => {
-        expect(prompt).toContain('never a win rate or a holding-period result');
-        expect(prompt).toContain('never call it a win rate (승률)');
+        expect(prompt).toContain(
+            'never a win rate (승률), a holding-period result or the chance the stock is higher later'
+        );
+        expect(prompt).toContain(
+            "attribute it to SIGLENS's backtest across many stocks since 2000, not this stock's own history"
+        );
+        expect(prompt).toContain('also give that MA5 exit condition');
         expect(prompt).toContain('수익으로 끝난 비율');
         expect(prompt).toContain('pullback.caveat is a string');
     });
 
     it('종목 공포·탐욕 이력을 없다고 말하지 않고, 라벨·이력 필드는 있을 때만 쓴다', () => {
         expect(prompt).toContain(
-            'never say its history is unavailable. When fearGreed.history is present'
+            'never say its history is unavailable: use fearGreed.history for any comparison over time'
         );
         expect(prompt).toContain('When fearGreed.groups[].label is present');
     });
@@ -110,7 +115,7 @@ describe('buildAgentSystemPrompt', () => {
         expect(description).toContain('`latestArticle`');
         expect(description).toContain('`activeIssues`');
         expect(description).toContain(
-            'always ends with `latestArticle` as a markdown link `[title](url)`'
+            'always links `latestArticle` and the first issue as `[title](url)`'
         );
         expect(description).toContain('`sessionDate`');
         expect(description).toContain('never the date of `asOf`');
@@ -326,11 +331,13 @@ describe('buildAgentSystemPrompt', () => {
         expect(prompt).toContain(
             ') → get_cached_analysis and get_bars_indicators together, both on timeframe 1Day unless the user names another'
         );
-        expect(prompt).toContain('reflect how many indicator groups agree');
-        // 컨플루언스는 예측이 아니라 서술용 집계다 — 측정된 우위가 없다(2026-09-25 재측정).
+        // 좁은 질문에까지 지표 합의를 붙이지 않게 한다. 전체 읽기이거나 지표를 물었을 때만이다.
         expect(prompt).toContain(
-            'not a forecast (it has no measured forward edge)'
+            'state it only in a full read or when the question is about the indicators'
         );
+        // 컨플루언스는 예측이 아니라 서술용 집계다 — 측정된 우위가 없다(2026-09-25 재측정). 답마다 넣는 고정 문장은 없다.
+        expect(prompt).toContain('Never present the tally as a forecast');
+        expect(prompt).not.toContain('rule-based tally');
         // 방향을 묻지 않는 질문(실적·재무·뉴스·의회 거래만)에는 붙이지 않는다.
         expect(prompt).toContain(
             'a question only about earnings, financials, news or congressional trades does not need it'
@@ -552,10 +559,7 @@ describe('buildAgentSystemPrompt', () => {
             expect(row).toContain('cite the publisher and the date');
             expect(row).toContain('never estimate it');
             expect(row).toContain(
-                'web_search is refused (quota), say the figure could not be confirmed'
-            );
-            expect(row).toContain(
-                'Search only when krInvestorTrend is null or absent and the user asks for these figures specifically, never for a general 수급 or outlook/buy question'
+                'Search only when the user asks for these figures specifically, never for a general 수급 or outlook/buy question'
             );
             expect(row).toContain(
                 'Never suggest that any other SIGLENS tool holds it'
@@ -745,7 +749,7 @@ describe('buildAgentSystemPrompt', () => {
         // Positive wording, qualifier once: a "never call it a buy/sell rule"
         // line made the model write "not a buy/sell rule" disclaimers.
         expect(prompt).toContain(
-            'how far the indicator families agree, never printing its 0–100 score, and say once in the answer that it is a rule-based tally, not a forecast'
+            'Detailed: which signals lean bullish, which lean bearish and how far the indicator families agree. Plain: in words only.'
         );
         expect(prompt).not.toMatch(/buy or sell rule/);
         expect(prompt).toContain('Higher timeframe:');
@@ -756,7 +760,7 @@ describe('buildAgentSystemPrompt', () => {
 
     it('눌림 판독이 none이면 언급하지 않게 한다', () => {
         expect(prompt).toContain(
-            'When pullback is null, do not bring it up at either level; if the question asks about it, answer as the get_bars_indicators description says (no reading, or too little history when range.bars is below 200).'
+            'state it only when there is one and the answer is a full read or the question is about a sharp drop or a rebound; when it is null, do not bring it up (asked about it, answer as the get_bars_indicators description says)'
         );
     });
 
@@ -792,7 +796,6 @@ describe('buildAgentSystemPrompt', () => {
             'index membership (S&P 500, Nasdaq-100, Dow) that a SIGLENS tool returned as null or absent; earnings before/after-market timing that a get_fundamentals result in this conversation left without `earningsSession`',
             'cite the publisher and date',
             'never estimate',
-            'web_search is refused (quota), say the figure could not be confirmed',
             'a confirmed non-payer is not null: say it pays no dividend',
         ])
             expect(fallback).toContain(term);
@@ -814,6 +817,8 @@ describe('buildAgentSystemPrompt', () => {
             'the field is null or absent, `available: false`, an axis marked insufficient, or no item on that event',
             '→ web_search in the next step, in the same turn, before saying it could not be confirmed',
             'say the figure comes from that source rather than SIGLENS',
+            // 다른 행이 검색으로 보낸 값에도 같은 말이 적용된다(행마다 되풀이하지 않는다).
+            'if the search finds nothing or is refused (quota), say it could not be confirmed',
             'Never search in the same step as those tools',
             'a confirmed non-payer, an unsettled earnings date, a general 수급 question',
         ])
@@ -986,7 +991,14 @@ describe('buildAgentSystemPrompt analyst views and macro quotes', () => {
         expect(prompt).toContain(
             'whose contract is not null is the front-month futures price'
         );
-        expect(prompt).toContain('when it is 0 or null do not mention a delay');
+        // 지연·빈 이력 규칙은 도구 설명 한 곳에만 둔다.
+        const description = findToolSpec('get_macro_quotes')?.description ?? '';
+        expect(description).toContain(
+            'when it is 0 or null do not mention a delay'
+        );
+        expect(prompt).not.toContain(
+            'when it is 0 or null do not mention a delay'
+        );
     });
 
     it('목록 밖 시세 검색을 web_search 행의 가격 금지 예외에 함께 올린다', () => {
@@ -1017,8 +1029,8 @@ describe('buildAgentSystemPrompt analyst views and macro quotes', () => {
     });
 
     it('이력이 null인 시세 항목은 채우지 않고 빼게 한다', () => {
-        expect(build(null)).toContain(
-            'A null changes entry or a null range52w means that history is not available: leave it out, never fill it in.'
+        expect(findToolSpec('get_macro_quotes')?.description).toContain(
+            'a null entry or a null range52w means that history could not be loaded: leave it out'
         );
     });
 
@@ -1497,13 +1509,14 @@ describe('buildAgentSystemPrompt computed-fact rules (WP-08)', () => {
         expect(noBars).not.toContain('get_bars_indicators');
     });
 
-    it('the show_chart description keeps compare to two or more symbols and get_guide asks for a retry', () => {
+    it('the show_chart description keeps compare to two or more symbols and get_guide searches both languages in one call', () => {
         expect(findToolSpec('show_chart')?.description).toContain(
             'never add a symbol the user did not ask for to make it valid'
         );
         expect(findToolSpec('get_guide')?.description).toContain(
-            'retry once with the Korean term and once with the English term'
+            'One call already searches the Korean and the English names'
         );
+        expect(findToolSpec('get_guide')?.description).not.toMatch(/retry/);
     });
 });
 
@@ -1760,5 +1773,125 @@ describe('buildAgentSystemPrompt — 시장 글·이슈(get_market_report, get_m
         expect(withoutReport).toContain('→ get_market_issue');
         expect(withoutIssue).not.toContain('get_market_issue');
         expect(withoutIssue).toContain('→ get_market_report');
+    });
+});
+
+describe('물었을 때만 말하고 다시 부르지 않게 하는 문구', () => {
+    const build = (without: readonly string[] = []): string =>
+        buildAgentSystemPrompt({
+            locale: 'ko',
+            tools: AGENT_TOOL_SPECS.filter(t => !without.includes(t.name)),
+            guest: true,
+        });
+    const lineOf = (prompt: string, marker: string): string =>
+        prompt.split('\n').find(line => line.includes(marker)) ?? '';
+
+    it('옛 프레임의 표현이 렌더된 프롬프트와 도구 명세에 남아 있지 않다', () => {
+        const prompt = build();
+        for (const stale of [
+            /new broad read/i,
+            /in the source line/i,
+            /rule-based tally/,
+            /closing sentence/,
+        ])
+            expect(prompt).not.toMatch(stale);
+        // "source line"은 core 프레임의 "출처 줄을 쓰지 말라"는 말에만 나온다.
+        expect(prompt.match(/.{3}source line/gi)).toEqual(
+            ['No source line', 'no source line'].map(text =>
+                expect.stringMatching(new RegExp(`${text}$`))
+            )
+        );
+        expect(JSON.stringify(AGENT_TOOL_SPECS)).not.toMatch(/source line/i);
+    });
+
+    it('모델이 그대로 베낄 수 있는 완성된 예시 답 문장을 도구 설명에 두지 않는다', () => {
+        const withSentence = AGENT_TOOL_SPECS.filter(t =>
+            /[가-힣](?:어요|아요|예요|이에요|해요|돼요|습니다)[.;,)]/.test(
+                t.description
+            )
+        ).map(t => t.name);
+        expect(withSentence).toEqual([]);
+    });
+
+    it('티커가 있으면 search_ticker를 거치지 않고, 이름만 있을 때와 모르는 심볼일 때만 부른다', () => {
+        const row = lineOf(build(), '→ search_ticker');
+        expect(row).toContain('only a company name, without a ticker');
+        expect(row).toContain('"삼성전자(005930.KS)"');
+        expect(row).toContain(
+            'search only after another tool answers that it does not know that symbol'
+        );
+        const description = findToolSpec('search_ticker')?.description;
+        expect(description).toContain('not for a ticker the user wrote');
+    });
+
+    it('종목 공포 탐욕은 물었을 때나 전체 읽기의 극단 라벨에서만 말한다', () => {
+        expect(build()).toContain(
+            'bring it up only when the question is about it, or in a full read when its label is extreme fear or extreme greed'
+        );
+    });
+
+    it('화면 용어 질문은 get_guide로 보낸다', () => {
+        const row = lineOf(build(), '→ get_guide');
+        expect(row).toContain(
+            'a term on a SIGLENS screen (무효화 기준, 청산점'
+        );
+        expect(findToolSpec('get_guide')?.description).toContain(
+            "`kind: 'glossary'`"
+        );
+    });
+
+    it('앞선 답이 확인하지 못한 일을 다시 말하면 오늘 자료로 다시 찾는다', () => {
+        const marker = 'a fact your earlier answer could not confirm';
+        expect(lineOf(build(), marker)).toContain(
+            '→ web_search again with `freshness` day, and get_news in the same step, before you answer.'
+        );
+        expect(lineOf(build(['get_news']), marker)).toContain(
+            '→ web_search again with `freshness` day before you answer.'
+        );
+        expect(build(['web_search'])).not.toContain(marker);
+    });
+
+    it('조건으로 찾거나 순위를 묻는 질문은 스캔 행이 우선하고, 더 넓은 범위는 한 번만 훑고 범위를 밝힌다', () => {
+        const discovery = 'worth looking at now, or candidates to watch';
+        const pointer = 'is the scan row, not this one';
+        expect(lineOf(build(), discovery)).toContain(pointer);
+        expect(lineOf(build(['scan_symbols']), discovery)).not.toContain(
+            pointer
+        );
+        const scan = lineOf(build(), '→ scan_symbols');
+        for (const term of [
+            '추세 좋은 코인 찾아줘',
+            '상위 10개 중 롱 하기 좋은 건?',
+            '거래량 터진 종목',
+            'scan the group once and state in one line which range you scanned',
+        ])
+            expect(scan).toContain(term);
+        const rule = lineOf(build(), '- Scan results:');
+        expect(rule).toContain(
+            'do say which symbol ranks first on the basis the user chose, but never call a symbol the best pick'
+        );
+        expect(findToolSpec('get_market_overview')?.description).not.toContain(
+            'only screen'
+        );
+    });
+
+    it('막다른 후속 질문을 막는다: 코인·비회원 알림, 비어 있던 데이터', () => {
+        expect(lineOf(build(), '- Alerts are created only')).toContain(
+            'never offer one as a follow-up question for a coin or to a guest'
+        );
+        const empty =
+            '- Never offer as a follow-up question data that came back empty';
+        expect(build()).toContain(empty);
+        expect(build(['get_options_summary'])).toContain(empty);
+        expect(build(['get_investor_flows'])).toContain(empty);
+        expect(
+            build(['get_options_summary', 'get_investor_flows'])
+        ).not.toContain(empty);
+    });
+
+    it('뉴스와 가이드는 턴당 횟수를 두고, 말만 바꾼 재호출을 막는다', () => {
+        expect(findToolSpec('get_news')?.description).toContain(
+            'At most 4 calls per turn; never repeat a call only to reword its query.'
+        );
     });
 });

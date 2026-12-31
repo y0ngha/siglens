@@ -5160,6 +5160,7 @@
             "chipSupportBreak": "{name} 지지선이 깨지면 다음 가격대는 어디야?",
             "guideQuestion": "가이드: {title}. 차트 예시와 함께 쉽게 설명해 줘",
             "label": "AI에게 묻기",
+            "nameWithTicker": "{name}({ticker})",
             "newTab": "(새 탭)",
             "question": "{name} 지금 어떤 상황인지 종합적으로 알려줘",
             "tabQuestion": {

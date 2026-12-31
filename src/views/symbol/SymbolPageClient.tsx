@@ -156,6 +156,7 @@ export function SymbolPageClient({
     const symbolAssetName = assetInfo
         ? pickAssetName(assetInfo, assetInfo.symbol, locale)
         : symbol.toUpperCase();
+    const symbolTicker = assetInfo?.symbol ?? symbol.toUpperCase();
     // 종합 탭이 없는 자산(탭 목록이 프로필로 갈린다)에는 채움 링크를 두지 않는다. 프로필을 아직 모르면
     // 미국 주식 프로필로 본다 — 탭 레일과 같은 판정이다.
     const overallHref =
@@ -181,11 +182,12 @@ export function SymbolPageClient({
         () => (
             <AskAiInlineLink
                 name={symbolAssetName}
+                ticker={symbolTicker}
                 localePrefix={localePath(locale, '/')}
                 timeframeLabel={timeframeLabel(timeframe, locale)}
             />
         ),
-        [symbolAssetName, locale, timeframe]
+        [symbolAssetName, symbolTicker, locale, timeframe]
     );
     const panelEndSlot = useMemo(
         () => (
@@ -197,12 +199,21 @@ export function SymbolPageClient({
                 questionChips={
                     <AskAiQuestionChips
                         name={symbolAssetName}
+                        ticker={symbolTicker}
                         localePrefix={localePath(locale, '/')}
                     />
                 }
             />
         ),
-        [symbol, overallHref, askAiLink, symbolAssetName, locale, alertTarget]
+        [
+            symbol,
+            overallHref,
+            askAiLink,
+            symbolAssetName,
+            symbolTicker,
+            locale,
+            alertTarget,
+        ]
     );
 
     return (

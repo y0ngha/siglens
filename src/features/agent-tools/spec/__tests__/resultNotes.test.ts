@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     BARS_RESULT_NOTES,
     FUNDAMENTALS_RESULT_NOTES,
+    GUIDE_RESULT_NOTES,
     MARKET_REPORT_RESULT_NOTES,
 } from '@/features/agent-tools/spec/resultNotes';
 import { findToolSpec } from './toolSetHarness';
@@ -22,6 +23,23 @@ const barsNotes = {
 
 const POINTER =
     '`notes` (when present) say why a field is null in this result and what to do instead.';
+
+describe('GUIDE_RESULT_NOTES', () => {
+    it('못 찾은 개념은 일반 지식으로 설명하고, 없다는 말과 재호출을 막는다', () => {
+        expect(GUIDE_RESULT_NOTES.noEntry).toContain(
+            'Explain it from general knowledge'
+        );
+        expect(GUIDE_RESULT_NOTES.noEntry).toContain(
+            'do not mention that the guide lacks it'
+        );
+        expect(GUIDE_RESULT_NOTES.noEntry).toContain(
+            'do not call get_guide again for this concept'
+        );
+        expect(findToolSpec('get_guide')?.description).toContain(
+            'Follow `notes` when present.'
+        );
+    });
+});
 
 describe('BARS_RESULT_NOTES', () => {
     it('dailyOnlyFields names the requested timeframe and the six 1Day-only fields', () => {

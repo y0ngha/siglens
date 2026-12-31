@@ -5299,6 +5299,7 @@
         },
         "ask-ai-fab": {
             "label": "向 AI 提问",
+            "nameWithTicker": "{name}（{ticker}）",
             "newTab": "（新标签页）",
             "question": "综合说说{name}现在的情况",
             "guideQuestion": "指南：{title}，请结合图表示例通俗讲解",

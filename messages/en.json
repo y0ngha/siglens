@@ -5299,6 +5299,7 @@
         },
         "ask-ai-fab": {
             "label": "Ask AI",
+            "nameWithTicker": "{name} ({ticker})",
             "newTab": "(opens in a new tab)",
             "question": "Give me an overall read on how {name} is doing right now",
             "guideQuestion": "Guide: {title}. Explain it simply with a chart example",

@@ -1,0 +1,71 @@
+{
+    "tool": "get_news",
+    "case": "query-only-defaults-to-kr",
+    "now": "2026-11-21T16:00:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "query": "실적",
+        "limit": 2
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-11-21T16:00:00.000Z",
+            "source": "SIGLENS news",
+            "categoryDefaulted": "kr",
+            "count": 1,
+            "coverageLimited": false,
+            "tally": {
+                "bullish": 1,
+                "bearish": 0,
+                "neutral": 0,
+                "highImpact": 1
+            },
+            "digest": null,
+            "items": [
+                {
+                    "title": "골든로드, 컨트롤러 수요 증가로 분기 실적 예상치 상회",
+                    "summary": "골든로드, 컨트롤러 수요 증가로 분기 실적 예상치 상회. 회사는 이번 분기 매출이 전년 대비 11.0% 늘었다고 밝혔고, 다음 분기 가이던스도 시장 기대를 웃돌았다. 다만 공급망 부담과 환율 변동이 마진에 영향을 줄 수 있다는 지적도 나왔다.",
+                    "sentiment": "bullish",
+                    "priceImpact": "high",
+                    "publishedAt": "2026-11-21T13:00:00.000Z",
+                    "ageHours": 3,
+                    "source": "Example Wire",
+                    "url": "https://news.example.com/markets/goldenrod-0"
+                }
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-11-21T16:00:00.000Z",
+            "source": "SIGLENS news",
+            "categoryDefaulted": "kr",
+            "count": 1,
+            "coverageLimited": false,
+            "tally": {
+                "bullish": 1,
+                "bearish": 0,
+                "neutral": 0,
+                "highImpact": 1
+            },
+            "digest": null,
+            "items": [
+                {
+                    "title": "골든로드, 컨트롤러 수요 증가로 분기 실적 예상치 상회",
+                    "summary": "골든로드, 컨트롤러 수요 증가로 분기 실적 예상치 상회. 회사는 이번 분기 매출이 전년 대비 11.0% 늘었다고 밝혔고, 다음 분기 가이던스도 시장 기대를 웃돌았다. 다만 공급망 부담과 환율 변동이 마진에 영향을 줄 수 있다는 지적도 나왔다.",
+                    "sentiment": "bullish",
+                    "priceImpact": "high",
+                    "publishedAt": "2026-11-21T13:00:00.000Z",
+                    "ageHours": 3,
+                    "source": "Example Wire",
+                    "url": "https://news.example.com/markets/goldenrod-0"
+                }
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

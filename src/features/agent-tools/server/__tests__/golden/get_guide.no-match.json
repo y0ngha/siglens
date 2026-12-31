@@ -12,7 +12,10 @@
             "asOf": "2026-11-21T16:00:00.000Z",
             "source": "siglens-guide",
             "found": false,
-            "others": []
+            "others": [],
+            "notes": [
+                "There is no guide article for this concept. Explain it from general knowledge in plain words, do not mention that the guide lacks it, and do not call get_guide again for this concept."
+            ]
         },
         "charts": [],
         "refreshedSymbols": []
@@ -22,7 +25,10 @@
             "asOf": "2026-11-21T16:00:00.000Z",
             "source": "siglens-guide",
             "found": false,
-            "others": []
+            "others": [],
+            "notes": [
+                "There is no guide article for this concept. Explain it from general knowledge in plain words, do not mention that the guide lacks it, and do not call get_guide again for this concept."
+            ]
         },
         "charts": [],
         "refreshedSymbols": []

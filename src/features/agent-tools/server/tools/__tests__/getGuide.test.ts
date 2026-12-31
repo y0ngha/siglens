@@ -15,8 +15,10 @@ import {
     GUIDE_BODY_MAX_CHARS,
     cutAtParagraph,
     getGuideTool,
+    guideQueryForms,
     howtoTopic,
 } from '@/features/agent-tools/server/tools/getGuide';
+import { GUIDE_RESULT_NOTES } from '@/features/agent-tools/spec/resultNotes';
 
 const rt = {
     analysisModel: 'deepseek-v4.1-flash' as const,
@@ -165,6 +167,155 @@ describe('getGuideTool', () => {
             source: 'siglens-guide',
             found: false,
             others: [],
+            notes: [GUIDE_RESULT_NOTES.noEntry],
+        });
+        expect(result).not.toHaveProperty('kind');
+    });
+
+    describe('한 번의 호출로 두 언어를 찾는다', () => {
+        const koDoubleTop = entry({
+            slug: 'double-top',
+            category: 'chart-patterns',
+            title: '이중천장',
+            aliases: ['쌍봉'],
+            summary: '고점 둘',
+        });
+        const enDoubleTop = entry({
+            slug: 'double-top',
+            category: 'chart-patterns',
+            title: 'Double Top',
+            aliases: ['twin peaks'],
+            summary: 'Two highs',
+            bodyMd: 'English body',
+        });
+        const catalogs = (locale: string) =>
+            Promise.resolve({
+                entries: [locale === 'ko' ? koDoubleTop : enDoubleTop],
+            });
+
+        it('한국어 화면에서 영어 이름으로 찾아도 한국어 글을 돌려준다', async () => {
+            loadGuideCatalog.mockImplementation(catalogs);
+
+            const result = await getGuideTool(
+                { query: 'twin peaks' },
+                ctx('ko'),
+                rt
+            );
+
+            expect(result).toMatchObject({
+                found: true,
+                best: {
+                    title: '이중천장',
+                    url: 'https://siglens.io/guide/chart-patterns/double-top',
+                },
+            });
+            expect(loadGuideCatalog.mock.calls).toEqual([['ko'], ['en']]);
+            expect(recordMiss).not.toHaveBeenCalled();
+        });
+
+        it('영어 화면에서 한국어 이름으로 찾아도 영어 글을 돌려준다', async () => {
+            loadGuideCatalog.mockImplementation(catalogs);
+
+            const result = await getGuideTool(
+                { query: '쌍봉이 뭐야?' },
+                ctx('en'),
+                rt
+            );
+
+            expect(result).toMatchObject({
+                found: true,
+                best: {
+                    title: 'Double Top',
+                    body: 'English body',
+                    url: 'https://siglens.io/en/guide/chart-patterns/double-top',
+                },
+            });
+        });
+
+        it('요청 로케일에서 찾으면 다른 언어 카탈로그를 읽지 않는다', async () => {
+            loadGuideCatalog.mockImplementation(catalogs);
+            await getGuideTool({ query: '쌍봉' }, ctx('ko'), rt);
+            expect(loadGuideCatalog.mock.calls).toEqual([['ko']]);
+        });
+
+        it('다른 언어 카탈로그를 못 읽거나 그 글이 요청 로케일에 없으면 못 찾은 것으로 답한다', async () => {
+            loadGuideCatalog.mockImplementation((locale: string) =>
+                Promise.resolve(
+                    locale === 'ko' ? { entries: [koDoubleTop] } : null
+                )
+            );
+            expect(
+                await getGuideTool({ query: 'twin peaks' }, ctx('ko'), rt)
+            ).toMatchObject({ found: false });
+
+            loadGuideCatalog.mockImplementation((locale: string) =>
+                Promise.resolve({
+                    entries: [locale === 'ko' ? entry({}) : enDoubleTop],
+                })
+            );
+            expect(
+                await getGuideTool({ query: 'twin peaks' }, ctx('ko'), rt)
+            ).toMatchObject({ found: false });
+        });
+    });
+
+    describe('화면 용어 사전', () => {
+        it.each([
+            '무효화 기준',
+            '무효화 기준이 뭐야?',
+            '분석 화면의 무효화 기준',
+            '시그렌즈 분석 화면에 나오는 무효화 기준',
+        ])('"%s"는 화면 용어로 답한다', async query => {
+            // 요약에 그 말이 들어 있을 뿐인 가이드 글이 화면 용어를 밀어내지 않는다.
+            loadGuideCatalog.mockResolvedValue({
+                entries: [entry({ summary: '무효화 기준을 정하는 법' })],
+            });
+
+            const result = await getGuideTool({ query }, ctx(), rt);
+
+            expect(result).toEqual({
+                asOf: expect.any(String),
+                source: 'siglens-guide',
+                found: true,
+                kind: 'glossary',
+                best: {
+                    title: '흐름이 깨지는 가격',
+                    meaning: expect.stringContaining('더는 맞지 않는다'),
+                    where: expect.stringContaining('한눈에 보기'),
+                    how: expect.stringContaining('손절가'),
+                },
+                others: [],
+            });
+            expect(recordMiss).not.toHaveBeenCalled();
+        });
+
+        it('이름이 정확히 같은 가이드 글이 있으면 그 글이 먼저다', async () => {
+            loadGuideCatalog.mockResolvedValue({
+                entries: [entry({ slug: 'pullback', title: '눌림목' })],
+            });
+            const result = await getGuideTool({ query: '눌림목' }, ctx(), rt);
+            expect(result).toMatchObject({ best: { title: '눌림목' } });
+            expect(result).not.toHaveProperty('kind');
+        });
+
+        it('다른 로케일에는 글이 한국어임을 밝힌다', async () => {
+            loadGuideCatalog.mockResolvedValue({ entries: [entry({})] });
+            const result = await getGuideTool(
+                { query: 'Exit point' },
+                ctx('en'),
+                rt
+            );
+            expect(result).toMatchObject({
+                kind: 'glossary',
+                best: { title: '청산점', language: 'ko' },
+            });
+        });
+
+        it('카탈로그를 못 읽어도 화면 용어는 답한다', async () => {
+            loadGuideCatalog.mockResolvedValue(null);
+            expect(
+                await getGuideTool({ query: '청산점 #1' }, ctx(), rt)
+            ).toMatchObject({ kind: 'glossary', best: { title: '청산점' } });
         });
     });
 
@@ -352,6 +503,47 @@ describe('getGuideTool', () => {
         expect(result.best.body).toBe(
             [paragraph, paragraph, paragraph].join('\n\n')
         );
+    });
+});
+
+describe('guideQueryForms', () => {
+    const texts = (query: string, partial: boolean) =>
+        guideQueryForms(query)
+            .filter(form => form.partial === partial)
+            .map(form => form.text);
+
+    it('부분 일치는 원문과 주제어에만 허용한다', () => {
+        expect(texts('이중 바닥이 뭐야?', true)).toEqual([
+            '이중 바닥이 뭐야?',
+            '이중 바닥',
+        ]);
+        expect(texts('이중 바닥이 뭐야?', false)).toContain('이중바닥');
+    });
+
+    it.each([
+        ['엘리어트 파동 (Elliott Wave)', ['엘리어트 파동', 'Elliott Wave']],
+        ['헤드앤숄더 패턴', ['헤드앤숄더']],
+        ['MACD indicator', ['MACD']],
+        ['차트 화면에 보이는 청산점', ['청산점']],
+    ])('%s에서 정확히 견줄 이름 %j을 만든다', (query, names) => {
+        expect(texts(query, false)).toEqual(expect.arrayContaining(names));
+    });
+
+    it('바꿀 것이 없는 질의는 원문 하나다', () => {
+        expect(guideQueryForms('RSI')).toEqual([
+            { text: 'RSI', partial: true },
+        ]);
+    });
+});
+
+describe('짧게 떼어 낸 말의 부분 일치', () => {
+    it('갈래 이름만 남은 말로 엉뚱한 글을 고르지 않는다', async () => {
+        loadGuideCatalog.mockResolvedValue({
+            entries: [entry({ summary: '과열을 재는 지표' })],
+        });
+        expect(
+            await getGuideTool({ query: '차트 지표' }, ctx(), rt)
+        ).toMatchObject({ found: false });
     });
 });
 

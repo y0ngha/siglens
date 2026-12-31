@@ -93,6 +93,6 @@ export function watchlistAlertRuleLines(
 ): readonly (string | false)[] {
     return [
         available.has(PROPOSE_PRICE_ALERT_TOOL) &&
-            "- Alerts are created only by the user's button: never write that an alert was created, set or registered.",
+            "- Alerts are created only by the user's button: never write that an alert was created, set or registered. They cover US and Korean stocks and ETFs of logged-in users: never offer one as a follow-up question for a coin or to a guest.",
     ];
 }

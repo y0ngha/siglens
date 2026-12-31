@@ -320,9 +320,26 @@ function fitNewsItems<R>(
     return assemble(shortened.slice(0, keep), shortened.length - keep);
 }
 
+const HANGUL_RE = /\p{Script=Hangul}/u;
+
+/**
+ * 종목도 카테고리도 없이 `query`만 온 호출이 읽을 카테고리. 질의에 한글이 있으면 한국 시장 뉴스, 아니면 일반 시장 뉴스다.
+ * 인자 오류로 돌려보내면 모델이 같은 질문을 한 번 더 부르느라 단계를 쓴다. 종목이나 카테고리가 있거나 질의가 비면 `null`.
+ */
+export function defaultNewsCategory(
+    args: Record<string, unknown>
+): 'kr' | 'general' | null {
+    if (typeof args.symbol === 'string' || args.category !== undefined)
+        return null;
+    if (typeof args.query !== 'string' || args.query.trim() === '') return null;
+    return HANGUL_RE.test(args.query) ? 'kr' : 'general';
+}
+
 export const getNewsTool: ToolExecutor = async (args, ctx, runtime) => {
     const { db } = getDatabaseClient();
     const isSymbolQuery = typeof args.symbol === 'string';
+    const defaultedCategory = defaultNewsCategory(args);
+    const category = defaultedCategory ?? args.category;
     const sinceResult = resolveSinceMs(
         args.since,
         isSymbolQuery
@@ -383,8 +400,8 @@ export const getNewsTool: ToolExecutor = async (args, ctx, runtime) => {
             Math.max(0, nowMs - window.cutoffMs),
             ctx.locale
         );
-    } else if (typeof args.category === 'string') {
-        const id = categoryFromSlug(args.category);
+    } else if (typeof category === 'string') {
+        const id = categoryFromSlug(category);
         if (id === null)
             return {
                 error: 'invalid_args',
@@ -470,6 +487,9 @@ export const getNewsTool: ToolExecutor = async (args, ctx, runtime) => {
     const assemble = (kept: NewsItemView[], dropped: number) => ({
         asOf,
         source: 'SIGLENS news',
+        ...(defaultedCategory === null
+            ? {}
+            : { categoryDefaulted: defaultedCategory }),
         count: kept.length,
         coverageLimited: page.length === 0,
         // Over the items actually returned, after any trimming.

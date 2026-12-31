@@ -485,6 +485,14 @@ export const guideCases: GoldenCase[] = [
     },
     {
         tool: 'get_guide',
+        name: 'screen-term-glossary-en',
+        now: CLOCKS.weekend,
+        locale: 'en',
+        args: { query: '분석 화면의 무효화 기준' },
+        arrange: () => fakes.loadGuideCatalog.mockResolvedValue(guideCatalog()),
+    },
+    {
+        tool: 'get_guide',
         name: 'catalog-unavailable',
         now: CLOCKS.weekend,
         args: { query: 'RSI' },

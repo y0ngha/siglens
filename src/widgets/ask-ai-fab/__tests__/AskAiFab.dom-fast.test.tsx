@@ -18,7 +18,7 @@ const SEND = { sendOnArrival: true } as const;
 
 /** async 서버 컴포넌트라 element 트리를 await한 뒤 렌더한다. */
 async function renderFab(name: string, localePrefix: string) {
-    return render(await AskAiFab({ name, localePrefix }));
+    return render(await AskAiFab({ name, ticker: 'AAPL', localePrefix }));
 }
 
 describe('AskAiFab', () => {
@@ -28,14 +28,20 @@ describe('AskAiFab', () => {
 
     describe('탭별 질문', () => {
         it.each([
-            ['/AAPL/news', '애플 최근 뉴스에서 중요한 것만 정리해줘'],
-            ['/AAPL/financials', '애플 재무제표에서 눈여겨볼 점 알려줘'],
+            ['/AAPL/news', '애플(AAPL) 최근 뉴스에서 중요한 것만 정리해줘'],
+            ['/AAPL/financials', '애플(AAPL) 재무제표에서 눈여겨볼 점 알려줘'],
             [
                 '/AAPL/fear-greed',
-                '애플 공포 탐욕 지수가 지금 어떤 상태인지 알려줘',
+                '애플(AAPL) 공포 탐욕 지수가 지금 어떤 상태인지 알려줘',
             ],
-            ['/AAPL/overall', '애플 지금 어떤 상황인지 종합적으로 알려줘'],
-            ['/AAPL/position', '애플 지금 어떤 상황인지 종합적으로 알려줘'],
+            [
+                '/AAPL/overall',
+                '애플(AAPL) 지금 어떤 상황인지 종합적으로 알려줘',
+            ],
+            [
+                '/AAPL/position',
+                '애플(AAPL) 지금 어떤 상황인지 종합적으로 알려줘',
+            ],
         ])('%s → %s', async (pathname, question) => {
             vi.mocked(useAppPathname).mockReturnValue(pathname);
             await renderFab('애플', '/');
@@ -57,6 +63,17 @@ describe('AskAiFab', () => {
                 aiAskUrl('/', '가이드 질문', SEND)
             );
         });
+    });
+
+    it('이름이 곧 티커면 한 번만 쓴다', async () => {
+        render(
+            await AskAiFab({ name: 'AAPL', ticker: 'AAPL', localePrefix: '/' })
+        );
+
+        expect(screen.getByRole('link')).toHaveAttribute(
+            'href',
+            aiAskUrl('/', 'AAPL 지금 어떤 상황인지 종합적으로 알려줘', SEND)
+        );
     });
 
     describe('헤더 버튼과 하나로 합치기', () => {
@@ -91,11 +108,12 @@ describe('AskAiFab', () => {
         ).toBeVisible();
     });
 
-    it('href가 aiAskUrl(localePrefix, question)과 같다 — 질문에 종목명이 들어간다', async () => {
+    it('href가 aiAskUrl(localePrefix, question)과 같다 — 질문에 종목명과 티커가 들어간다', async () => {
         await renderFab('애플', '/');
 
         const link = screen.getByRole('link');
-        const expectedQuestion = '애플 지금 어떤 상황인지 종합적으로 알려줘';
+        const expectedQuestion =
+            '애플(AAPL) 지금 어떤 상황인지 종합적으로 알려줘';
         expect(link).toHaveAttribute(
             'href',
             aiAskUrl('/', expectedQuestion, SEND)

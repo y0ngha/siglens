@@ -82,7 +82,8 @@ export const PUBLIC_TOOL_TEXTS: Readonly<Record<string, PublicToolText>> = {
         ].join('\n'),
         arguments: {
             symbol: 'Ticker symbol. Omit it when you pass `category`.',
-            category: 'Market news category. Omit it when you pass `symbol`.',
+            category:
+                'Market news category. Omit it when you pass `symbol`. With only `query`, it defaults to kr for a query in Korean and to general otherwise, and `categoryDefaulted` says which.',
             since: 'First day to include, YYYY-MM-DD, at most 30 days back. Default: the last 30 days for a symbol, 14 days for a category.',
         },
     },
@@ -173,7 +174,7 @@ export const PUBLIC_TOOL_TEXTS: Readonly<Record<string, PublicToolText>> = {
     },
     get_guide: {
         description:
-            "SIGLENS's chart guide: articles on technical-analysis concepts (candle and chart patterns, indicators, strategies) and step-by-step how-tos. Returns the best match with its text and page URL, and up to two other matches. If nothing is found, try the Korean and then the English name of the concept.",
+            "SIGLENS's chart guide: articles on technical-analysis concepts (candle and chart patterns, indicators, strategies), step-by-step how-tos, and a glossary of the terms on SIGLENS screens (`kind: 'glossary'`, in Korean and without a URL). Returns the best match with its text and page URL, and up to two other matches. One call searches both the Korean and the English names.",
     },
     get_my_portfolio: {
         description:

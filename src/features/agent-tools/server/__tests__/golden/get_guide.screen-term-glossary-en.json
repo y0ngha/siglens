@@ -1,0 +1,46 @@
+{
+    "tool": "get_guide",
+    "case": "screen-term-glossary-en",
+    "now": "2026-11-21T16:00:00.000Z",
+    "caller": "member",
+    "locale": "en",
+    "args": {
+        "query": "분석 화면의 무효화 기준"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-11-21T16:00:00.000Z",
+            "source": "siglens-guide",
+            "found": true,
+            "kind": "glossary",
+            "best": {
+                "title": "흐름이 깨지는 가격",
+                "meaning": "AI의 매수 계획이 더는 맞지 않는다고 보는 가격이에요. 종가가 이 가격 아래로 내려가면 그 계획은 깨진 것으로 보고 다시 살펴봐요.",
+                "where": "종목 차트 탭의 한눈에 보기 카드와 차트 가격선에 보여요. 추세가 약세인 분석에서는 나오지 않아요.",
+                "how": "매수 계획의 손절가와 같은 값이고, 코드가 손절가를 고쳤으면 고친 값을 써요. 차트 패턴에 붙는 무효화 선은 그 패턴이 깨지는 가격이라 이 값과 달라요.",
+                "language": "ko"
+            },
+            "others": []
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-11-21T16:00:00.000Z",
+            "source": "siglens-guide",
+            "found": true,
+            "kind": "glossary",
+            "best": {
+                "title": "흐름이 깨지는 가격",
+                "meaning": "AI의 매수 계획이 더는 맞지 않는다고 보는 가격이에요. 종가가 이 가격 아래로 내려가면 그 계획은 깨진 것으로 보고 다시 살펴봐요.",
+                "where": "종목 차트 탭의 한눈에 보기 카드와 차트 가격선에 보여요. 추세가 약세인 분석에서는 나오지 않아요.",
+                "how": "매수 계획의 손절가와 같은 값이고, 코드가 손절가를 고쳤으면 고친 값을 써요. 차트 패턴에 붙는 무효화 선은 그 패턴이 깨지는 가격이라 이 값과 달라요.",
+                "language": "ko"
+            },
+            "others": []
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

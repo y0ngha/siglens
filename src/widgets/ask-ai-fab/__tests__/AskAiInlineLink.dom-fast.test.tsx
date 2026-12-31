@@ -13,23 +13,30 @@ import { AskAiInlineLink } from '../ui/AskAiInlineLink';
 const SEND = { sendOnArrival: true } as const;
 
 describe('AskAiInlineLink', () => {
-    it('href가 aiAskUrl(localePrefix, question)과 같다 — 질문에 종목명이 들어간다', () => {
-        render(<AskAiInlineLink name="애플" localePrefix="/" />);
+    it('href가 aiAskUrl(localePrefix, question)과 같다 — 질문에 종목명과 티커가 들어간다', () => {
+        render(<AskAiInlineLink name="애플" ticker="AAPL" localePrefix="/" />);
 
         expect(screen.getByRole('link')).toHaveAttribute(
             'href',
-            aiAskUrl('/', '애플 지금 어떤 상황인지 종합적으로 알려줘', SEND)
+            aiAskUrl(
+                '/',
+                '애플(AAPL) 지금 어떤 상황인지 종합적으로 알려줘',
+                SEND
+            )
         );
     });
 
     it('비기본 로케일에서는 접두 경로와 영어 질문이 href에 실린다', () => {
-        renderWithIntl(<AskAiInlineLink name="Apple" localePrefix="/en" />, {
-            locale: 'en',
-        });
+        renderWithIntl(
+            <AskAiInlineLink name="Apple" ticker="AAPL" localePrefix="/en" />,
+            {
+                locale: 'en',
+            }
+        );
 
         const question = catalogTranslator('widgets.ask-ai-fab', 'en')(
             'question',
-            { name: 'Apple' }
+            { name: 'Apple (AAPL)' }
         );
         expect(screen.getByRole('link')).toHaveAttribute(
             'href',
@@ -41,6 +48,7 @@ describe('AskAiInlineLink', () => {
         render(
             <AskAiInlineLink
                 name="애플"
+                ticker="AAPL"
                 localePrefix="/"
                 timeframeLabel="1시간"
             />
@@ -50,14 +58,14 @@ describe('AskAiInlineLink', () => {
             'href',
             aiAskUrl(
                 '/',
-                '애플 1시간 차트에서 지금 추세와 지지선, 저항선 알려줘',
+                '애플(AAPL) 1시간 차트에서 지금 추세와 지지선, 저항선 알려줘',
                 SEND
             )
         );
     });
 
     it('새 탭으로 열리고 nofollow noopener이며 인라인 표식을 단다', () => {
-        render(<AskAiInlineLink name="애플" localePrefix="/" />);
+        render(<AskAiInlineLink name="애플" ticker="AAPL" localePrefix="/" />);
 
         const link = screen.getByRole('link');
         expect(link).toHaveAttribute('target', '_blank');
@@ -68,7 +76,7 @@ describe('AskAiInlineLink', () => {
     });
 
     it('접근성 이름에 보이는 라벨과 새 탭 안내가 들어가고 aria-label로 덮지 않는다', () => {
-        render(<AskAiInlineLink name="애플" localePrefix="/" />);
+        render(<AskAiInlineLink name="애플" ticker="AAPL" localePrefix="/" />);
 
         const link = screen.getByRole('link');
         expect(link).not.toHaveAttribute('aria-label');
@@ -79,7 +87,7 @@ describe('AskAiInlineLink', () => {
     });
 
     it('고정 높이(min-h-11)와 포커스 링을 가진다', () => {
-        render(<AskAiInlineLink name="애플" localePrefix="/" />);
+        render(<AskAiInlineLink name="애플" ticker="AAPL" localePrefix="/" />);
 
         expect(screen.getByRole('link')).toHaveClass(
             'min-h-11',

@@ -5299,6 +5299,7 @@
         },
         "ask-ai-fab": {
             "label": "AIに質問する",
+            "nameWithTicker": "{name}（{ticker}）",
             "newTab": "（新しいタブ）",
             "question": "{name}の今の状況を総合的に教えて",
             "guideQuestion": "ガイド：{title}。チャートの例を交えて分かりやすく説明して",

@@ -45,6 +45,7 @@ import {
     truncateToolResult,
 } from '@/features/agent-tools/lib/truncate';
 import {
+    defaultNewsCategory,
     getNewsTool,
     resolveNewsWindow,
 } from '@/features/agent-tools/server/tools/getNews';
@@ -186,6 +187,57 @@ describe('getNewsTool', () => {
         expect(await getNewsTool({ category: 'nope' }, ctx, rt)).toMatchObject({
             error: 'invalid_args',
         });
+    });
+
+    it.each([
+        ['미국 금리 인상', 'kr', '__NEWS_KR__'],
+        ['fed rate', 'general', '__NEWS_GENERAL__'],
+    ])(
+        '질의(%s)만 온 호출은 기본 카테고리(%s)로 실행하고 그 사실을 결과에 싣는다',
+        async (query, category, sentinel) => {
+            byCategory.mockResolvedValue([
+                { ...row(1), titleEn: `${query} news` },
+                row(2),
+            ]);
+
+            const result = await getNewsTool({ query }, ctx, rt);
+
+            expect(byCategory).toHaveBeenCalledExactlyOnceWith(
+                sentinel,
+                expect.any(Number),
+                'ko'
+            );
+            expect(bySymbol).not.toHaveBeenCalled();
+            expect(result).toMatchObject({
+                categoryDefaulted: category,
+                count: 1,
+            });
+        }
+    );
+
+    it('카테고리나 종목을 준 호출에는 categoryDefaulted가 없다', async () => {
+        byCategory.mockResolvedValue([row(1)]);
+        bySymbol.mockResolvedValue([row(1)]);
+
+        expect(
+            await getNewsTool({ category: 'kr', query: '제목' }, ctx, rt)
+        ).not.toHaveProperty('categoryDefaulted');
+        expect(
+            await getNewsTool({ symbol: 'AAPL', query: '제목' }, ctx, rt)
+        ).not.toHaveProperty('categoryDefaulted');
+    });
+
+    it.each([
+        [{ query: '반도체' }, 'kr'],
+        [{ query: 'AI 반도체 chips' }, 'kr'],
+        [{ query: 'semiconductor' }, 'general'],
+        [{ query: '  ' }, null],
+        [{ query: 3 }, null],
+        [{}, null],
+        [{ query: '반도체', category: 'crypto' }, null],
+        [{ query: '반도체', symbol: 'AAPL' }, null],
+    ] as const)('defaultNewsCategory(%j) → %s', (args, expected) => {
+        expect(defaultNewsCategory(args)).toBe(expected);
     });
 
     it('since가 유효하지 않은 날짜면 invalid_args', async () => {

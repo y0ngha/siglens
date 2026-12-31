@@ -230,6 +230,14 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   than cut: the growth is the ten new baskets themselves (their ids in two enums and their
  *   names in one description), which the tool cannot offer without naming. Tool specs budget
  *   87,500 -> 88,000; the other budgets are unchanged.
+ * - 2026-12-31 (toolset 2026-12-31.3): the indicator agreement, the sell-off reading and the
+ *   symbol fear & greed are stated only when asked or in a full read; text that repeated the
+ *   frame or a tool description (commodity delay and null rules, the quota clause of two search
+ *   rows) and the finished example sentences of `get_swing_history` are gone. New: a row that
+ *   looks again when the user repeats an unconfirmed fact, the scan row's priority, the screen
+ *   glossary of `get_guide`, and per-turn caps on `get_guide` and `get_news`. Measured: ko guest
+ *   66,257 -> 66,136, en guest 66,636 -> 66,515; tool specs 87,937 -> 87,844 chars of JSON;
+ *   longest description `get_fundamentals` 7,039 (unchanged). All budgets are unchanged.
  */
 const SYSTEM_PROMPT_CHAR_BUDGET = 66_500;
 const TOOL_SPECS_JSON_CHAR_BUDGET = 88_000;

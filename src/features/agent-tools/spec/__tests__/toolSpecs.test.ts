@@ -543,7 +543,7 @@ describe('AGENT_TOOL_SPECS', () => {
             "The extra days run from this age (today's point in the leg) to the extreme, never from the start",
             'never turn it into a date or a promise',
             'When unendedAtThisAge is 0, no past episode of this direction was still unended this long',
-            'taking N from unendedAtThisAge, K from extremeAlreadyIn, M from extraDaysToExtreme.samples',
+            'how many were still unended at this point (unendedAtThisAge), how many of them had already set their low, or high for a rally (extremeAlreadyIn), and for the rest (extraDaysToExtreme.samples)',
             'When extraDaysToExtreme.samples is 0 (every one of them had already set its low or high), say so and leave out the extra-days clause',
             'start already confirmed, end still to come',
             "using this call's minSwingPct",

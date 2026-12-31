@@ -7,7 +7,7 @@ import { type AgentToolDefinition } from '@y0ngha/siglens-core';
 export const SEARCH_TICKER_SPEC: AgentToolDefinition = {
     name: 'search_ticker',
     description:
-        'Find ticker symbols by company name or partial symbol (Korean and English). Call this before any other tool when the user names a company instead of a symbol.',
+        'Find ticker symbols by company name or partial symbol (Korean and English). Call it before any other tool when the user gives a company name without a ticker, or when another tool does not know the symbol; not for a ticker the user wrote.',
     costClass: 'free',
     inputSchema: {
         type: 'object',
