@@ -73,7 +73,19 @@ if [ -n "${X_BEARER_TOKEN:-}" ]; then
     x_posts=true
 fi
 # <<< x-posts-token
-printf '{"webSearch": %s, "xPosts": %s}\n' "$web_search" "$x_posts" > "${AGENT_EVAL_STATE_FILE:-scripts/agent-eval/.server-state.json}"
+# 새 도구는 옛 앱(비교용 체크아웃)에 없을 수 있다. 앱의 도구 명세에 이름이 있는 것만 적어, 없는 도구의 라우팅은 run.mjs가
+# 실패가 아니라 평가 불가로 본다. 이름 목록은 checks.mjs의 NEW_TOOLS와 같아야 한다(테스트가 견준다).
+# >>> new-tools
+NEW_TOOLS="get_etf_profile get_market_movers get_market_calendar get_intraday_window_stats calculate"
+new_tools=""
+for name in $NEW_TOOLS; do
+    if grep -rqF --exclude-dir=__tests__ "'$name'" src/features/agent-tools/spec; then
+        new_tools="${new_tools:+$new_tools, }\"$name\""
+    fi
+done
+# <<< new-tools
+# pid와 포트로 run.mjs가 이 파일이 지금 말하는 서버의 것인지 확인한다(아래 exec가 이 셸의 pid를 그대로 쓴다).
+printf '{"webSearch": %s, "xPosts": %s, "newTools": [%s], "port": 4200, "pid": %s}\n' "$web_search" "$x_posts" "$new_tools" "$$" > "${AGENT_EVAL_STATE_FILE:-scripts/agent-eval/.server-state.json}"
 echo "agent-eval dev server: web_search offered -> $web_search, get_x_posts offered -> $x_posts"
 export NEXT_PUBLIC_SITE_URL=http://localhost:4200
 # 이 값이 없으면 페이지가 운영 챗으로 요청을 보낸다.
