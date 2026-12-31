@@ -143,6 +143,10 @@ export const repos = {
     news: repo({ listCardsBySymbol: vi.fn(async () => [] as unknown[]) }),
     marketNews: repo({
         listCardsByCategory: vi.fn(async () => [] as unknown[]),
+        searchCards: vi.fn(async () => ({
+            items: [] as unknown[],
+            sentinels: [] as string[],
+        })),
     }),
     portfolio: repo({
         findByUser: vi.fn(async () => [] as unknown[]),

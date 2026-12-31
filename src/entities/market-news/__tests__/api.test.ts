@@ -1,5 +1,20 @@
 vi.mock('@/shared/lib/sleep', () => ({ sleep: vi.fn() }));
 
+const { translations } = vi.hoisted(() => ({
+    translations: { repository: null as unknown },
+}));
+vi.mock('@/shared/db/contentTranslationClient', async importOriginal => {
+    const actual =
+        await importOriginal<
+            typeof import('@/shared/db/contentTranslationClient')
+        >();
+    return {
+        ...actual,
+        getContentTranslationRepository: () =>
+            translations.repository ?? actual.getContentTranslationRepository(),
+    };
+});
+
 import type { NewsCardAnalysis } from '@y0ngha/siglens-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { orderColumnName } from '@/__tests__/utils/orderColumnName';
@@ -713,4 +728,213 @@ describe('정렬 tie-break', () => {
             'id desc',
         ]);
     });
+});
+
+describe('DrizzleMarketNewsRepository.searchCards는', () => {
+    const NOW = new Date('2026-06-15T12:00:00.000Z');
+    const dbRow = {
+        id: 'm1',
+        symbol: '__NEWS_STOCK__',
+        source: 'Wire',
+        url: 'https://x.com/nvda',
+        publishedAt: new Date('2026-06-15T10:00:00.000Z'),
+        titleEn: 'NVDA beats estimates',
+        titleKo: 'NVDA 실적 호조',
+        summaryKo: '요약',
+        sentiment: 'bullish',
+        category: 'earnings',
+        priceImpact: 'high',
+        tickers: ['NVDA'],
+    };
+    const SEARCH = {
+        sentinels: ['__NEWS_STOCK__', '__NEWS_KR__'],
+        words: ['nvda', '실적'],
+        sinceMs: 86_400_000,
+        limit: 5,
+        locale: 'ko' as const,
+    };
+
+    function makeSearchDb(rows: unknown[]) {
+        const limit = vi.fn().mockResolvedValue(rows);
+        /** 쿼리 빌더에 넘어온 인자. */
+        const query: {
+            columns: string[];
+            condition: unknown;
+            order: unknown[];
+        } = { columns: [], condition: undefined, order: [] };
+        const orderBy = vi.fn((...order: unknown[]) => {
+            query.order = order;
+            return { limit };
+        });
+        const where = vi.fn((condition: unknown) => {
+            query.condition = condition;
+            return { orderBy };
+        });
+        const select = vi.fn((columns: Record<string, unknown>) => {
+            query.columns = Object.keys(columns);
+            return { from: vi.fn(() => ({ where })) };
+        });
+        return {
+            repo: new DrizzleMarketNewsRepository({
+                select,
+            } as unknown as SiglensDatabase),
+            limit,
+            select,
+            query,
+        };
+    }
+
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(NOW);
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+        translations.repository = null;
+    });
+
+    it('버킷, 창, 모든 낱말을 한 조건으로 묶고 건수를 제한해 최신순으로 읽는다', async () => {
+        const db = makeSearchDb([]);
+        await db.repo.searchCards(SEARCH);
+
+        expect(db.select).toHaveBeenCalledTimes(1);
+        const { sql, params } = renderSql(db.query.condition);
+        expect(params).toEqual([
+            '__NEWS_STOCK__',
+            '__NEWS_KR__',
+            '2026-06-14T12:00:00.000Z',
+            '%nvda%',
+            '%nvda%',
+            '%nvda%',
+            '%실적%',
+            '%실적%',
+            '%실적%',
+        ]);
+        const word = (from: number) =>
+            `("market_news"."title_en" ilike $${from} or "market_news"."title_ko" ilike $${from + 1} or "market_news"."summary_ko" ilike $${from + 2})`;
+        expect(sql).toBe(
+            `("market_news"."symbol" in ($1, $2) and "market_news"."published_at" >= $3 and ${word(4)} and ${word(7)})`
+        );
+        expect(db.query.order.map(orderColumnName)).toEqual([
+            'published_at desc',
+            'id desc',
+        ]);
+        expect(db.limit).toHaveBeenCalledExactlyOnceWith(45);
+    });
+
+    it('낱말의 LIKE 특수 문자는 글자 그대로 찾는다', async () => {
+        const db = makeSearchDb([]);
+        await db.repo.searchCards({ ...SEARCH, words: ['5%_\\'] });
+        expect(renderSql(db.query.condition).params[3]).toBe('%5\\%\\_\\\\%');
+    });
+
+    it('본문 컬럼을 읽지 않고 카드로 돌려준다', async () => {
+        const db = makeSearchDb([dbRow]);
+        const { items, sentinels } = await db.repo.searchCards(SEARCH);
+
+        expect(db.query.columns).not.toContain('bodyKo');
+        expect(db.query.columns).not.toContain('bodyEn');
+        expect(items).toEqual([
+            expect.objectContaining({
+                id: 'm1',
+                titleKo: 'NVDA 실적 호조',
+                bodyKo: null,
+                publishedAt: '2026-06-15T10:00:00.000Z',
+                tickers: ['NVDA'],
+            }),
+        ]);
+        expect(items[0]).not.toHaveProperty('symbol');
+        expect(sentinels).toEqual(['__NEWS_STOCK__']);
+    });
+
+    it('두 피드에 실린 같은 기사는 최신 것 하나만 남기고 두 버킷을 모두 밝힌다', async () => {
+        const db = makeSearchDb([
+            { ...dbRow, id: 'new', url: 'https://x.com/nvda?utm_source=a' },
+            { ...dbRow, id: 'old', symbol: '__NEWS_KR__' },
+        ]);
+        const { items, sentinels } = await db.repo.searchCards(SEARCH);
+        expect(items.map(item => item.id)).toEqual(['new']);
+        expect(sentinels).toEqual(['__NEWS_STOCK__', '__NEWS_KR__']);
+    });
+
+    it('번역 저장소에 본문 번역이 있어도 본문을 싣지 않는다', async () => {
+        translations.repository = {
+            findForEntity: async () => ({
+                resolve: (_id: string, field: string) => ({
+                    value: `번역 ${field}`,
+                    locale: 'ja',
+                    fromSidecar: true,
+                }),
+            }),
+        };
+        const { items } = await makeSearchDb([dbRow]).repo.searchCards({
+            ...SEARCH,
+            locale: 'ja',
+        });
+        expect(items[0]?.titleLocalized).toContain('번역');
+        expect(items[0]?.bodyLocalized).toBeUndefined();
+        expect(items[0]?.bodyKo).toBeNull();
+    });
+
+    it('겹치는 낱말을 빼고 앞의 열 개만 조건으로 쓴다', async () => {
+        const db = makeSearchDb([]);
+        const words = Array.from({ length: 12 }, (_, i) => `w${i}`);
+        await db.repo.searchCards({ ...SEARCH, words: ['w0', ...words] });
+        const { params } = renderSql(db.query.condition);
+        expect(params).toHaveLength(3 + 10 * 3);
+        expect(params).toContain('%w9%');
+        expect(params).not.toContain('%w10%');
+    });
+
+    it('거른 뒤 모자라고 상한까지 읽었으면 한 번만 더 읽는다', async () => {
+        const copies = Array.from({ length: 42 }, (_, i) => ({
+            ...dbRow,
+            id: `c${i}`,
+        }));
+        const older = {
+            ...dbRow,
+            id: 'old',
+            url: 'https://x.com/old',
+            titleEn: 'NVDA older',
+        };
+        const db = makeSearchDb(copies);
+        db.limit
+            .mockResolvedValueOnce(copies)
+            .mockResolvedValueOnce([...copies, older]);
+        const { items } = await db.repo.searchCards({ ...SEARCH, limit: 2 });
+        expect(items.map(item => item.id)).toEqual(['c0', 'old']);
+        expect(db.limit).toHaveBeenCalledTimes(2);
+        expect(db.limit).toHaveBeenLastCalledWith(200);
+    });
+
+    it('광고를 뺀 뒤 요청한 건수까지만 돌려준다', async () => {
+        const rows = [1, 2, 3].map(n => ({
+            ...dbRow,
+            id: `m${n}`,
+            url: `https://x.com/${n}`,
+            titleEn: `NVDA story ${n}`,
+        }));
+        const ad = {
+            ...dbRow,
+            id: 'ad',
+            url: 'https://x.com/ad',
+            titleEn:
+                'ROSEN, A LEADING INVESTOR RIGHTS FIRM, Encourages Apple Inc. Investors to Secure Counsel Before Important Deadline in Securities Class Action',
+        };
+        const db = makeSearchDb([ad, ...rows]);
+        const { items } = await db.repo.searchCards({ ...SEARCH, limit: 2 });
+        expect(items.map(item => item.id)).toEqual(['m1', 'm2']);
+    });
+
+    it.each([{ words: [] }, { sentinels: [] }, { limit: 0 }])(
+        '찾을 것이 없으면(%j) 쿼리를 보내지 않는다',
+        async over => {
+            const db = makeSearchDb([dbRow]);
+            expect(await db.repo.searchCards({ ...SEARCH, ...over })).toEqual({
+                items: [],
+                sentinels: [],
+            });
+            expect(db.select).not.toHaveBeenCalled();
+        }
+    );
 });

@@ -1,12 +1,20 @@
-const { bySymbol, byCategory, peekDigest, degradeSpy, getBars, profile } =
-    vi.hoisted(() => ({
-        bySymbol: vi.fn(),
-        byCategory: vi.fn(),
-        peekDigest: vi.fn(),
-        degradeSpy: vi.fn(),
-        getBars: vi.fn(),
-        profile: vi.fn(),
-    }));
+const {
+    bySymbol,
+    byCategory,
+    searchCards,
+    peekDigest,
+    degradeSpy,
+    getBars,
+    profile,
+} = vi.hoisted(() => ({
+    bySymbol: vi.fn(),
+    byCategory: vi.fn(),
+    searchCards: vi.fn(),
+    peekDigest: vi.fn(),
+    degradeSpy: vi.fn(),
+    getBars: vi.fn(),
+    profile: vi.fn(),
+}));
 vi.mock('@/entities/news-article/api', () => ({
     DrizzleNewsRepository: vi.fn(function () {
         return { listCardsBySymbol: bySymbol };
@@ -14,7 +22,7 @@ vi.mock('@/entities/news-article/api', () => ({
 }));
 vi.mock('@/entities/market-news/api/marketNewsRepository', () => ({
     DrizzleMarketNewsRepository: vi.fn(function () {
-        return { listCardsByCategory: byCategory };
+        return { listCardsByCategory: byCategory, searchCards };
     }),
 }));
 vi.mock('@/shared/db/client', () => ({
@@ -45,7 +53,6 @@ import {
     truncateToolResult,
 } from '@/features/agent-tools/lib/truncate';
 import {
-    defaultNewsCategory,
     getNewsTool,
     resolveNewsWindow,
 } from '@/features/agent-tools/server/tools/getNews';
@@ -189,55 +196,94 @@ describe('getNewsTool', () => {
         });
     });
 
-    it.each([
-        ['미국 금리 인상', 'kr', '__NEWS_KR__'],
-        ['fed rate', 'general', '__NEWS_GENERAL__'],
-    ])(
-        '질의(%s)만 온 호출은 기본 카테고리(%s)로 실행하고 그 사실을 결과에 싣는다',
-        async (query, category, sentinel) => {
-            byCategory.mockResolvedValue([
-                { ...row(1), titleEn: `${query} news` },
-                row(2),
-            ]);
-
-            const result = await getNewsTool({ query }, ctx, rt);
-
-            expect(byCategory).toHaveBeenCalledExactlyOnceWith(
-                sentinel,
-                expect.any(Number),
-                'ko'
-            );
-            expect(bySymbol).not.toHaveBeenCalled();
-            expect(result).toMatchObject({
-                categoryDefaulted: category,
-                count: 1,
+    describe('질의만 온 호출', () => {
+        it('여섯 피드를 한 번의 검색으로 찾고, 맞은 피드를 밝힌다', async () => {
+            // 낱말 비교는 DB가 끝냈다: 도구가 다시 거르지 않는다.
+            searchCards.mockResolvedValue({
+                items: [row(1), row(2)],
+                sentinels: ['__NEWS_KR__', '__NEWS_STOCK__'],
             });
-        }
-    );
 
-    it('카테고리나 종목을 준 호출에는 categoryDefaulted가 없다', async () => {
-        byCategory.mockResolvedValue([row(1)]);
-        bySymbol.mockResolvedValue([row(1)]);
+            const result = await getNewsTool(
+                { query: ' NVDA   실적 ', limit: 4 },
+                ctx,
+                rt
+            );
 
-        expect(
-            await getNewsTool({ category: 'kr', query: '제목' }, ctx, rt)
-        ).not.toHaveProperty('categoryDefaulted');
-        expect(
-            await getNewsTool({ symbol: 'AAPL', query: '제목' }, ctx, rt)
-        ).not.toHaveProperty('categoryDefaulted');
+            expect(searchCards).toHaveBeenCalledExactlyOnceWith({
+                sentinels: [
+                    '__NEWS_GENERAL__',
+                    '__NEWS_STOCK__',
+                    '__NEWS_CRYPTO__',
+                    '__NEWS_FOREX__',
+                    '__NEWS_ARTICLES__',
+                    '__NEWS_KR__',
+                ],
+                words: ['nvda', '실적'],
+                sinceMs: 14 * MS_PER_DAY,
+                limit: 4,
+                locale: 'ko',
+            });
+            expect(byCategory).not.toHaveBeenCalled();
+            expect(bySymbol).not.toHaveBeenCalled();
+            expect(peekDigest).not.toHaveBeenCalled();
+            expect(result).toMatchObject({
+                count: 2,
+                matchedCategories: ['stock', 'kr'],
+                digest: null,
+            });
+        });
+
+        it('맞는 기사가 없으면 다이제스트 없이 빈 결과다', async () => {
+            searchCards.mockResolvedValue({ items: [], sentinels: [] });
+            expect(
+                await getNewsTool({ query: '연준 금리' }, ctx, rt)
+            ).toMatchObject({
+                count: 0,
+                coverageLimited: true,
+                matchedCategories: [],
+                digest: null,
+                items: [],
+            });
+        });
+
+        it('빈 질의나 알 수 없는 카테고리는 검색하지 않고 invalid_args다', async () => {
+            for (const args of [
+                { query: '  ' },
+                { query: 3 },
+                { query: '금리', category: 'nope' },
+            ])
+                expect(await getNewsTool(args, ctx, rt)).toMatchObject({
+                    error: 'invalid_args',
+                });
+            expect(searchCards).not.toHaveBeenCalled();
+        });
     });
 
-    it.each([
-        [{ query: '반도체' }, 'kr'],
-        [{ query: 'AI 반도체 chips' }, 'kr'],
-        [{ query: 'semiconductor' }, 'general'],
-        [{ query: '  ' }, null],
-        [{ query: 3 }, null],
-        [{}, null],
-        [{ query: '반도체', category: 'crypto' }, null],
-        [{ query: '반도체', symbol: 'AAPL' }, null],
-    ] as const)('defaultNewsCategory(%j) → %s', (args, expected) => {
-        expect(defaultNewsCategory(args)).toBe(expected);
+    it('카테고리나 종목을 준 호출은 그 피드만 읽고, 낱말이 떨어져 있어도 찾는다', async () => {
+        byCategory.mockResolvedValue([{ ...row(1), titleKo: '제목 가 나' }]);
+        bySymbol.mockResolvedValue([
+            { ...row(1), titleKo: '제목 가 나' },
+            row(2),
+        ]);
+
+        const byCat = await getNewsTool(
+            { category: 'kr', query: '제목 나' },
+            ctx,
+            rt
+        );
+        expect(byCategory).toHaveBeenCalledTimes(1);
+        expect(byCat).toMatchObject({ count: 1 });
+        expect(byCat).not.toHaveProperty('matchedCategories');
+
+        const bySym = await getNewsTool(
+            { symbol: 'AAPL', query: '제목 나' },
+            ctx,
+            rt
+        );
+        expect(byCategory).toHaveBeenCalledTimes(1);
+        expect(bySym).toMatchObject({ count: 1 });
+        expect(bySym).not.toHaveProperty('matchedCategories');
     });
 
     it('since가 유효하지 않은 날짜면 invalid_args', async () => {

@@ -72,7 +72,7 @@ export const FUNDAMENTALS_RESULT_NOTES = {
 export const GUIDE_RESULT_NOTES = {
     /** Neither the guide nor the screen glossary has an entry for the query. */
     noEntry:
-        'There is no guide article for this concept. Explain it from general knowledge in plain words, do not mention that the guide lacks it, and do not call get_guide again for this concept.',
+        'No entry for this query. Explain the general concept in plain words without a web search, and without mentioning the guide unless the user asked whether it has an article. If it is a label on a SIGLENS screen, do not say how SIGLENS computes it. Do not call get_guide again for this concept.',
 } as const;
 
 /**

@@ -70,7 +70,7 @@ export const SCAN_SYMBOLS_SPEC: AgentToolDefinition = {
 export const SCAN_SYMBOLS_ROUTING_ROW: AgentRoutingRow = {
     requires: [SCAN_SYMBOLS_TOOL],
     text: available =>
-        `Scanning many symbols at once or finding the symbols that meet a condition across a group (코인 중에서 RSI 낮은 거, 추세 좋은 코인 찾아줘, 인기 종목 훑어줘, 상위 10개 중 롱 하기 좋은 건?, 내 관심종목 중 신호 나온 거, 거래량 터진 종목; more than 3 symbols) → scan_symbols with the group that fits (crypto_tracked for SIGLENS's tracked coins, popular, watchlist for 내 관심종목, custom for symbols the user listed), not one call per symbol. Asked for a wider range than the group holds (모든 코인, 상위 100개), scan the group once and state in one line which range you scanned.${available.has('get_bars_indicators') ? ' Go deeper with get_bars_indicators only on the few symbols the answer needs.' : ''}`,
+        `Scanning many symbols at once or finding the symbols that meet a condition across a group (코인 중에서 RSI 낮은 거, 추세 좋은 코인 찾아줘, 인기 종목 훑어줘, 상위 10개 중 롱 하기 좋은 건?, 내 관심종목 중 신호 나온 거, 거래량 터진 종목; more than 3 symbols) → scan_symbols with the group that fits (crypto_tracked for SIGLENS's tracked coins, popular, watchlist for 내 관심종목, custom for symbols the user listed), not one call per symbol. Asked for a wider range than the group holds (모든 코인, 상위 100개), scan it once and state in one line the range you scanned.${available.has('get_bars_indicators') ? ' Go deeper with get_bars_indicators only on the few symbols the answer needs.' : ''}`,
 };
 
 /** 도구별 규칙 줄: 결과를 조건 목록으로만 다루고 개인 맞춤 추천으로 넘기지 않는다. */

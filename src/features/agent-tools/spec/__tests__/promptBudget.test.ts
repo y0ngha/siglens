@@ -238,6 +238,19 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   glossary of `get_guide`, and per-turn caps on `get_guide` and `get_news`. Measured: ko guest
  *   66,257 -> 66,136, en guest 66,636 -> 66,515; tool specs 87,937 -> 87,844 chars of JSON;
  *   longest description `get_fundamentals` 7,039 (unchanged). All budgets are unchanged.
+ * - 2026-12-31 (toolset 2026-12-31.4): `get_guide` describes `screenTerm` and its per-turn cap,
+ *   a `query`-only `get_news` call searches every feed, and the ticker, recheck and discovery
+ *   rows name their limits (bare coin codes, earlier answers only, Korean stocks). Measured: ko
+ *   guest 66,136 -> 66,408, en guest 66,515 -> 66,787; tool specs 87,844 -> 87,990 chars of JSON.
+ *   All budgets are unchanged.
+ * - 2026-12-31 (toolset 2026-12-31.5): the discovery row sends listed Korean tickers and the
+ *   watchlist to the scan and drops a sentence that repeated its market argument; the coin-code
+ *   rule leaves out codes that point to a stock or fund. Measured: ko guest 66,408 -> 66,492,
+ *   en guest 66,787 -> 66,871; tool specs 87,990 -> 87,997 (`get_news` says a query-only call
+ *   carries no body). All budgets are unchanged.
+ * - 2026-12-31 (toolset 2026-12-31.6): `get_news` says which rows `matchedCategories` comes from,
+ *   paid for with a shorter `digest` clause. Measured: ko guest 66,492 and en guest 66,871
+ *   (unchanged); tool specs 87,997 -> 87,996. All budgets are unchanged.
  */
 const SYSTEM_PROMPT_CHAR_BUDGET = 66_500;
 const TOOL_SPECS_JSON_CHAR_BUDGET = 88_000;

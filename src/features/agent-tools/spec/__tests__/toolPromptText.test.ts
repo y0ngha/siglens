@@ -848,7 +848,7 @@ describe('buildAgentSystemPrompt', () => {
             'then get_bars_indicators for at most three of the flagged symbols'
         );
         expect(prompt).toContain(
-            'never run a fresh analysis to screen candidates'
+            'Never run a fresh analysis to screen candidates'
         );
         // 시장 선택은 의미로 지시한다 — 한국어 트리거 문구를 프롬프트에 심으면
         // 다른 언어 사용자의 같은 질문이 행에 걸리지 않는다.
@@ -1514,7 +1514,7 @@ describe('buildAgentSystemPrompt computed-fact rules (WP-08)', () => {
             'never add a symbol the user did not ask for to make it valid'
         );
         expect(findToolSpec('get_guide')?.description).toContain(
-            'One call already searches the Korean and the English names'
+            'One call searches Korean and English names'
         );
         expect(findToolSpec('get_guide')?.description).not.toMatch(/retry/);
     });
@@ -1818,7 +1818,10 @@ describe('물었을 때만 말하고 다시 부르지 않게 하는 문구', () 
         expect(row).toContain('only a company name, without a ticker');
         expect(row).toContain('"삼성전자(005930.KS)"');
         expect(row).toContain(
-            'search only after another tool answers that it does not know that symbol'
+            'search only after another tool does not know that symbol'
+        );
+        expect(row).toContain(
+            'a bare code of a major coin (BTC, ETH) with nothing pointing to a stock or fund is the code plus USD (BTCUSD)'
         );
         const description = findToolSpec('search_ticker')?.description;
         expect(description).toContain('not for a ticker the user wrote');
@@ -1836,17 +1839,23 @@ describe('물었을 때만 말하고 다시 부르지 않게 하는 문구', () 
             'a term on a SIGLENS screen (무효화 기준, 청산점'
         );
         expect(findToolSpec('get_guide')?.description).toContain(
-            "`kind: 'glossary'`"
+            '`screenTerm`'
         );
     });
 
-    it('앞선 답이 확인하지 못한 일을 다시 말하면 오늘 자료로 다시 찾는다', () => {
-        const marker = 'a fact your earlier answer could not confirm';
+    it('앞선 답이 확인하지 못한 일을 다시 말할 때만 다시 찾고, 시세는 시세 도구로 보낸다', () => {
+        const marker =
+            'something your earlier answer in this conversation could not confirm';
+        for (const limit of [
+            '`freshness` day only if they say it was just reported',
+            'For a price or a value a SIGLENS tool returns, call that tool again instead',
+        ])
+            expect(lineOf(build(), marker)).toContain(limit);
         expect(lineOf(build(), marker)).toContain(
-            '→ web_search again with `freshness` day, and get_news in the same step, before you answer.'
+            '→ web_search again and get_news in the same step before you answer;'
         );
         expect(lineOf(build(['get_news']), marker)).toContain(
-            '→ web_search again with `freshness` day before you answer.'
+            '→ web_search again before you answer;'
         );
         expect(build(['web_search'])).not.toContain(marker);
     });
@@ -1854,6 +1863,10 @@ describe('물었을 때만 말하고 다시 부르지 않게 하는 문구', () 
     it('조건으로 찾거나 순위를 묻는 질문은 스캔 행이 우선하고, 더 넓은 범위는 한 번만 훑고 범위를 밝힌다', () => {
         const discovery = 'worth looking at now, or candidates to watch';
         const pointer = 'is the scan row, not this one';
+        // 한국 시장 전체를 훑는 스캔 묶음은 없다. 사용자가 적은 종목과 관심종목은 한국 종목이어도 스캔이 받는다.
+        expect(lineOf(build(), discovery)).toContain(
+            "No scan group covers Korean stocks the user has not listed (코스피에서 RSI 낮은 종목): stay here with market 'kr' and say it shows only the flagged names. Tickers they list and their watchlist still go to the scan row."
+        );
         expect(lineOf(build(), discovery)).toContain(pointer);
         expect(lineOf(build(['scan_symbols']), discovery)).not.toContain(
             pointer
@@ -1863,7 +1876,7 @@ describe('물었을 때만 말하고 다시 부르지 않게 하는 문구', () 
             '추세 좋은 코인 찾아줘',
             '상위 10개 중 롱 하기 좋은 건?',
             '거래량 터진 종목',
-            'scan the group once and state in one line which range you scanned',
+            'scan it once and state in one line the range you scanned',
         ])
             expect(scan).toContain(term);
         const rule = lineOf(build(), '- Scan results:');
@@ -1891,7 +1904,10 @@ describe('물었을 때만 말하고 다시 부르지 않게 하는 문구', () 
 
     it('뉴스와 가이드는 턴당 횟수를 두고, 말만 바꾼 재호출을 막는다', () => {
         expect(findToolSpec('get_news')?.description).toContain(
-            'At most 4 calls per turn; never repeat a call only to reword its query.'
+            'At most 6 calls per turn; never repeat a call only to reword its query.'
+        );
+        expect(findToolSpec('get_guide')?.description).toContain(
+            'At most 3 per turn: explain further concepts from general knowledge without mentioning a limit.'
         );
     });
 });

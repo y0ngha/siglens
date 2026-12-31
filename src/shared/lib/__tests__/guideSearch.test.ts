@@ -1,4 +1,8 @@
-import { searchGuide, type GuideSearchable } from '@/shared/lib/guideSearch';
+import {
+    guideNamesOf,
+    searchGuide,
+    type GuideSearchable,
+} from '@/shared/lib/guideSearch';
 
 function entry(
     slug: string,
@@ -7,6 +11,16 @@ function entry(
 ): GuideSearchable {
     return { slug, title, aliases: [], summary: '', ...overrides };
 }
+
+describe('guideNamesOf', () => {
+    it('제목, 다른 이름, slug, 하이픈을 뗀 slug를 정규화해 돌려준다', () => {
+        expect(
+            guideNamesOf(
+                entry('double-top', '이중천장 / Double', { aliases: [' M자 '] })
+            )
+        ).toEqual(['이중천장 / double', 'm자', 'double-top', 'double top']);
+    });
+});
 
 describe('searchGuide', () => {
     it('빈 질의는 결과가 없다', () => {

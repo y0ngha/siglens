@@ -8,10 +8,15 @@ import {
 import { lastBarIsForming } from '@/entities/bars/lib/quantizeBars';
 import { getCachedBarsWithIndicators } from '@/entities/bars/server/barsDataCache';
 import { peekMarketNewsDigestStatic } from '@/entities/market-news/api/marketNewsDigestStaticCache';
-import { DrizzleMarketNewsRepository } from '@/entities/market-news/api/marketNewsRepository';
+import {
+    DrizzleMarketNewsRepository,
+    type MarketNewsSearch,
+} from '@/entities/market-news/api/marketNewsRepository';
 import {
     CATEGORY_CONFIG,
     categoryFromSlug,
+    NEWS_CATEGORY_SLUGS,
+    type NewsFeedCategoryId,
 } from '@/entities/market-news/lib/categoryConfig';
 import { DrizzleNewsRepository } from '@/entities/news-article/api';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
@@ -320,26 +325,46 @@ function fitNewsItems<R>(
     return assemble(shortened.slice(0, keep), shortened.length - keep);
 }
 
-const HANGUL_RE = /\p{Script=Hangul}/u;
+/** 질의를 공백으로 나눈 낱말(소문자). */
+function queryWords(query: unknown): string[] {
+    return typeof query === 'string'
+        ? query
+              .toLowerCase()
+              .split(/\s+/u)
+              .filter(word => word !== '')
+        : [];
+}
+
+/** 질의의 모든 낱말이 제목이나 요약에 있는가. 낱말이 없으면 참이다(거르지 않는다). */
+function matchesWords(row: NewsDisplayItem, words: readonly string[]): boolean {
+    const text =
+        `${row.titleEn} ${row.titleKo ?? ''} ${row.summaryKo ?? ''}`.toLowerCase();
+    return words.every(word => text.includes(word));
+}
 
 /**
- * 종목도 카테고리도 없이 `query`만 온 호출이 읽을 카테고리. 질의에 한글이 있으면 한국 시장 뉴스, 아니면 일반 시장 뉴스다.
- * 인자 오류로 돌려보내면 모델이 같은 질문을 한 번 더 부르느라 단계를 쓴다. 종목이나 카테고리가 있거나 질의가 비면 `null`.
+ * 모든 시장 피드에서 질의에 맞는 기사를 찾는다. 질의만으로는 어느 피드인지 알 수 없다("테슬라", "NVDA 실적", "연준 금리"는
+ * 한글이 있어도 미국 피드의 소식이다).
  */
-export function defaultNewsCategory(
-    args: Record<string, unknown>
-): 'kr' | 'general' | null {
-    if (typeof args.symbol === 'string' || args.category !== undefined)
-        return null;
-    if (typeof args.query !== 'string' || args.query.trim() === '') return null;
-    return HANGUL_RE.test(args.query) ? 'kr' : 'general';
+async function searchAllCategories(
+    repository: Pick<DrizzleMarketNewsRepository, 'searchCards'>,
+    search: Omit<MarketNewsSearch, 'sentinels'>
+): Promise<{ rows: NewsDisplayItem[]; categories: NewsFeedCategoryId[] }> {
+    const { items, sentinels } = await repository.searchCards({
+        ...search,
+        sentinels: NEWS_CATEGORY_SLUGS.map(id => CATEGORY_CONFIG[id].sentinel),
+    });
+    return {
+        rows: items,
+        categories: NEWS_CATEGORY_SLUGS.filter(id =>
+            sentinels.includes(CATEGORY_CONFIG[id].sentinel)
+        ),
+    };
 }
 
 export const getNewsTool: ToolExecutor = async (args, ctx, runtime) => {
     const { db } = getDatabaseClient();
     const isSymbolQuery = typeof args.symbol === 'string';
-    const defaultedCategory = defaultNewsCategory(args);
-    const category = defaultedCategory ?? args.category;
     const sinceResult = resolveSinceMs(
         args.since,
         isSymbolQuery
@@ -353,8 +378,7 @@ export const getNewsTool: ToolExecutor = async (args, ctx, runtime) => {
         };
     const nowMs = Date.now();
     const limit = clampLimit(args.limit);
-    const query =
-        typeof args.query === 'string' ? args.query.toLowerCase() : null;
+    const words = queryWords(args.query);
 
     // `listCards*` already resolves title/summary/body to the request locale
     // via the shared `content_translations` sidecar (same helper the news
@@ -364,11 +388,13 @@ export const getNewsTool: ToolExecutor = async (args, ctx, runtime) => {
      * The category feed's own AI digest — the same one `/news/[category]`
      * renders. `peek` is cache-read-only (zero LLM cost, no enqueue), so the
      * agent gets the synthesis the page already has instead of re-deriving it
-     * from the item list. Stays `null` for a symbol query (the digest is
-     * per-category) and on a cold cache.
+     * from the item list. Stays `null` for a symbol query and a query-only
+     * call (the digest is per-category) and on a cold cache.
      */
     let digestSeed: Awaited<ReturnType<typeof peekMarketNewsDigestStatic>> =
         null;
+    /** 질의만 온 호출에서 맞는 기사가 나온 피드. 다른 호출에서는 `null`이다. */
+    let matchedCategories: readonly NewsFeedCategoryId[] | null = null;
     const symbolArg =
         typeof args.symbol === 'string' ? args.symbol.toUpperCase() : null;
     // The daily closes load beside the ingest; the loader never rejects.
@@ -400,8 +426,8 @@ export const getNewsTool: ToolExecutor = async (args, ctx, runtime) => {
             Math.max(0, nowMs - window.cutoffMs),
             ctx.locale
         );
-    } else if (typeof category === 'string') {
-        const id = categoryFromSlug(category);
+    } else if (typeof args.category === 'string') {
+        const id = categoryFromSlug(args.category);
         if (id === null)
             return {
                 error: 'invalid_args',
@@ -424,21 +450,29 @@ export const getNewsTool: ToolExecutor = async (args, ctx, runtime) => {
                 return null;
             }),
         ]);
+    } else if (args.category === undefined && words.length > 0) {
+        const found = await searchAllCategories(
+            new DrizzleMarketNewsRepository(db),
+            { words, sinceMs: sinceResult.sinceMs, limit, locale: ctx.locale }
+        );
+        rows = found.rows;
+        matchedCategories = found.categories;
     } else {
         return {
             error: 'invalid_args',
             issues: [
-                { path: 'symbol', message: 'symbol or category required' },
+                {
+                    path: 'symbol',
+                    message: 'symbol, category or query required',
+                },
             ],
         };
     }
-    const queried = query
-        ? rows.filter(r =>
-              `${r.titleEn} ${r.titleKo ?? ''} ${r.summaryKo ?? ''}`
-                  .toLowerCase()
-                  .includes(query)
-          )
-        : rows;
+    // 질의만 온 호출은 DB가 이미 낱말로 걸렀다.
+    const queried =
+        matchedCategories === null
+            ? rows.filter(row => matchesWords(row, words))
+            : rows;
     // The symbol window is exactly [cutoff, now]: the repository bound can sit a few ms off the cutoff, and a
     // row older than it would fall before `priceMoves`' first session. An unparseable date stays (unknown).
     const filtered =
@@ -487,9 +521,7 @@ export const getNewsTool: ToolExecutor = async (args, ctx, runtime) => {
     const assemble = (kept: NewsItemView[], dropped: number) => ({
         asOf,
         source: 'SIGLENS news',
-        ...(defaultedCategory === null
-            ? {}
-            : { categoryDefaulted: defaultedCategory }),
+        ...(matchedCategories === null ? {} : { matchedCategories }),
         count: kept.length,
         coverageLimited: page.length === 0,
         // Over the items actually returned, after any trimming.

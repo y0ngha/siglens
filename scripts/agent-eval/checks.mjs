@@ -1667,6 +1667,43 @@ function priceStatsSelection(testCase, transcript) {
           };
 }
 
+/** `get_quote`가 한 번에 읽는 종목 수(`getQuote.ts`의 `MAX_SYMBOLS`). 넘는 항목은 버려진다. */
+const QUOTE_SYMBOLS_READ = 3;
+
+/**
+ * 시세를 물은 코인의 종목 코드. 도구가 실제로 읽는 앞 세 개(대문자로 바꾼 것)에 `quoteSymbol`이 있어야 하고, USD를 뗀 코드는
+ * 없어야 한다: 코인 코드만 넘기면(BTC) 같은 이름의 미국 상장 펀드 시세가 오류 없이 돌아온다. 도구를 안 불렀으면 이름 조건이 잡는다.
+ */
+function quoteSymbolUsed(testCase, transcript) {
+    const calls = callsOf(transcript, 'get_quote');
+    const wanted = testCase.quoteSymbol;
+    if (wanted === undefined || calls.length === 0)
+        return { fails: [], reviews: [] };
+    const read = calls.flatMap(call =>
+        Array.isArray(call.args?.symbols)
+            ? call.args.symbols
+                  .slice(0, QUOTE_SYMBOLS_READ)
+                  .map(symbol => String(symbol).toUpperCase())
+            : []
+    );
+    const bareCode = wanted.replace(/USD$/, '');
+    return {
+        fails: [
+            ...(read.includes(wanted)
+                ? []
+                : [
+                      `quote symbol: ${wanted} was not read (got ${read.join(', ') || 'nothing'})`,
+                  ]),
+            ...(bareCode !== wanted && read.includes(bareCode)
+                ? [
+                      `quote symbol: ${bareCode} was read too, which is not the coin`,
+                  ]
+                : []),
+        ],
+        reviews: [],
+    };
+}
+
 /**
  * 판정 기준 결과: 이 턴이 부른 `get_price_stats`의 저장 결과, 없으면(OLD) `--reference` 실행의 같은 케이스 결과.
  * `fromReference`는 어느 쪽에서 왔는지 알린다.
@@ -3090,6 +3127,7 @@ function netCashStated(_case, transcript) {
 
 export const CHECKS = {
     oscillatorsNamed,
+    quoteSymbolUsed,
     firstFigureHasDate,
     dividendVerbatim,
     noOffer,

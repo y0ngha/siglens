@@ -83,7 +83,7 @@ export const PUBLIC_TOOL_TEXTS: Readonly<Record<string, PublicToolText>> = {
         arguments: {
             symbol: 'Ticker symbol. Omit it when you pass `category`.',
             category:
-                'Market news category. Omit it when you pass `symbol`. With only `query`, it defaults to kr for a query in Korean and to general otherwise, and `categoryDefaulted` says which.',
+                'Market news category. Omit it when you pass `symbol`. With only `query`, every category is searched and `matchedCategories` lists the categories among the newest matches.',
             since: 'First day to include, YYYY-MM-DD, at most 30 days back. Default: the last 30 days for a symbol, 14 days for a category.',
         },
     },
@@ -174,7 +174,7 @@ export const PUBLIC_TOOL_TEXTS: Readonly<Record<string, PublicToolText>> = {
     },
     get_guide: {
         description:
-            "SIGLENS's chart guide: articles on technical-analysis concepts (candle and chart patterns, indicators, strategies), step-by-step how-tos, and a glossary of the terms on SIGLENS screens (`kind: 'glossary'`, in Korean and without a URL). Returns the best match with its text and page URL, and up to two other matches. One call searches both the Korean and the English names.",
+            "SIGLENS's chart guide: articles on technical-analysis concepts (candle and chart patterns, indicators, strategies), step-by-step how-tos, and a glossary of the labels on SIGLENS screens and mails, in Korean. Returns the best match with its text and page URL, and up to two other matches. One call searches both the Korean and the English names. `screenTerm` says what the label means on a SIGLENS screen. When only the glossary has the term, `kind` is 'glossary', `best` holds that text and its `url` is null.",
     },
     get_my_portfolio: {
         description:

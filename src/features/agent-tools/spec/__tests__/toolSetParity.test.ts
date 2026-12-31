@@ -288,9 +288,9 @@ describe('SIGLENS_AGENT_TOOL_SET 루프 필드', () => {
                 .filter(tool => tool.perTurn !== undefined)
                 .map(tool => [tool.name, tool.perTurn?.max])
         ).toEqual([
-            ['get_news', 4],
+            ['get_news', 6],
             ['get_company_filings', 2],
-            ['get_guide', 2],
+            ['get_guide', 3],
             ['run_fresh_analysis', 3],
             ['get_x_posts', 3],
             ['show_chart', 3],

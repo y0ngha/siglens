@@ -25,18 +25,18 @@ const POINTER =
     '`notes` (when present) say why a field is null in this result and what to do instead.';
 
 describe('GUIDE_RESULT_NOTES', () => {
-    it('못 찾은 개념은 일반 지식으로 설명하고, 없다는 말과 재호출을 막는다', () => {
+    it('못 찾은 개념은 일반 개념으로만 설명하고, 웹 검색·없다는 말·재호출을 막는다', () => {
         expect(GUIDE_RESULT_NOTES.noEntry).toContain(
-            'Explain it from general knowledge'
+            'Explain the general concept in plain words without a web search, and without mentioning the guide unless the user asked whether it has an article'
         );
         expect(GUIDE_RESULT_NOTES.noEntry).toContain(
-            'do not mention that the guide lacks it'
+            'If it is a label on a SIGLENS screen, do not say how SIGLENS computes it'
         );
         expect(GUIDE_RESULT_NOTES.noEntry).toContain(
-            'do not call get_guide again for this concept'
+            'Do not call get_guide again for this concept'
         );
         expect(findToolSpec('get_guide')?.description).toContain(
-            'Follow `notes` when present.'
+            'follow `notes`'
         );
     });
 });

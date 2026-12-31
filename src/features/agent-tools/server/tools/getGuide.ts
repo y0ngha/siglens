@@ -4,6 +4,12 @@ import { loadGuideCatalog } from '@/entities/guide/api';
 import { termsFirst } from '@/entities/guide/lib/termsFirst';
 import type { GuideCatalog, GuideEntry } from '@/entities/guide/types';
 import {
+    findByExactName,
+    findByTitle,
+    type GuideFinder,
+    type GuideMatches,
+} from '@/features/agent-tools/lib/guideNames';
+import {
     findGlossaryTerm,
     type GlossaryTerm,
 } from '@/features/agent-tools/lib/productGlossary';
@@ -11,7 +17,6 @@ import type { ToolExecutor } from '@/features/agent-tools/model';
 import { GUIDE_RESULT_NOTES } from '@/features/agent-tools/spec/resultNotes';
 import { DEFAULT_LOCALE, localePath, type Locale } from '@/shared/i18n/locales';
 import { guideEntryPath } from '@/shared/lib/guidePaths';
-import { searchGuide } from '@/shared/lib/guideSearch';
 import { logToolDegrade } from '@/shared/lib/logToolDegrade';
 import { SITE_URL } from '@/shared/lib/seo';
 
@@ -91,7 +96,7 @@ export function howtoTopic(query: string): string | null {
 
 /** 화면 이름 앞에 붙는 말("시그렌즈 분석 화면에 나오는 무효화 기준"). */
 const SCREEN_PREFIX_RE =
-    /^(?:(?:시그렌즈|siglens|분석|차트|화면|메일|리포트)(?:에서|에|의)?\s*(?:나오는|보이는)?\s+)+/iu;
+    /^(?:(?:시그렌즈|siglens|ai|분석|차트|화면|메일|리포트)(?:에서|에|의)?\s*(?:나오는|보이는)?\s+)+/iu;
 /** 이름 뒤에 붙는 갈래 이름("헤드앤숄더 패턴", "MACD indicator"). */
 const KIND_SUFFIX_RE =
     /\s+(?:패턴|지표|캔들|전략|pattern|indicator|candlestick|candle|strategy)\s*$/iu;
@@ -108,7 +113,7 @@ export interface GuideQueryForm {
  * 한 질의에서 차례로 찾아볼 말. 모델이 말을 바꿔 도구를 다시 부르지 않도록, 바꿔 볼 만한 꼴을 한 번의 호출 안에서 모두 찾는다:
  * 원문, 주제어(`howtoTopic`), 괄호로 함께 적은 두 이름, 화면 이름만, 갈래 이름을 뗀 말, 붙여 쓴 말.
  *
- * 부분 일치는 원문과 주제어에만 허용한다. 말을 떼어 낸 꼴은 짧고 흔해서("차트 지표" → "지표") 부분 일치까지 받으면 엉뚱한
+ * 일부 일치는 원문과 주제어에만 허용한다. 말을 떼어 낸 꼴은 짧고 흔해서("차트 지표" → "지표") 일부 일치까지 받으면 엉뚱한
  * 글이 첫 결과가 된다.
  */
 export function guideQueryForms(query: string): GuideQueryForm[] {
@@ -137,37 +142,11 @@ function searchableEntries(catalog: GuideCatalog): GuideEntry[] {
     return termsFirst(catalog.entries.filter(entry => entry.indexable));
 }
 
-function isNamedExactly(entry: GuideEntry, form: string): boolean {
-    const target = form.normalize('NFC').toLowerCase();
-    return [
-        entry.title,
-        ...entry.aliases,
-        entry.slug,
-        entry.slug.replaceAll('-', ' '),
-    ].some(name => name.normalize('NFC').toLowerCase().trim() === target);
-}
-
-type GuideHit =
-    | { kind: 'guide'; matches: readonly [GuideEntry, ...GuideEntry[]] }
-    | { kind: 'glossary'; term: GlossaryTerm };
-
-/**
- * 가이드 글과 화면 용어 사전에서 찾는다. 같은 말로 이름이 정확히 같은 가이드 글이 먼저고, 그다음이 화면 용어, 마지막이 부분
- * 일치한 가이드 글이다. 화면 용어를 부분 일치보다 앞에 두는 이유: "무효화 기준"이 요약에 들어 있을 뿐인 차트 패턴 글이 화면
- * 용어의 뜻 대신 나가지 않게 한다.
- */
-function findHit(
-    entries: readonly GuideEntry[],
-    forms: readonly GuideQueryForm[]
-): GuideHit | null {
-    for (const { text, partial } of forms) {
-        const [best, ...others] = searchGuide(entries, text, GUIDE_MATCH_LIMIT);
-        if (best !== undefined && isNamedExactly(best, text))
-            return { kind: 'guide', matches: [best, ...others] };
+/** 같은 질의에 맞는 화면 용어. 가이드 글과 따로 찾는다: 한 낱말이 일반 개념이면서 화면 이름일 수 있다("눌림목"). */
+function findScreenTerm(forms: readonly GuideQueryForm[]): GlossaryTerm | null {
+    for (const { text } of forms) {
         const term = findGlossaryTerm(text);
-        if (term !== null) return { kind: 'glossary', term };
-        if (partial && best !== undefined)
-            return { kind: 'guide', matches: [best, ...others] };
+        if (term !== null) return term;
     }
     return null;
 }
@@ -175,28 +154,65 @@ function findHit(
 /** 요청 로케일의 이름으로 못 찾은 말을 찾아볼 다른 언어 카탈로그. */
 const ALIAS_LOCALES: readonly Locale[] = [DEFAULT_LOCALE, 'en'];
 
+/** 찾아볼 카탈로그 하나. 맞은 글은 slug로 요청 로케일의 글로 바꾼다. */
+type SearchCatalog = readonly GuideEntry[];
+
+/** 요청 로케일이 아닌 카탈로그("double top"을 한국어 화면에서, "이중천장"을 영어 화면에서 찾는 경우). 못 읽은 것은 뺀다. */
+async function loadOtherCatalogs(locale: Locale): Promise<SearchCatalog[]> {
+    const catalogs = await Promise.all(
+        ALIAS_LOCALES.filter(aliasLocale => aliasLocale !== locale).map(
+            aliasLocale => loadGuideCatalog(aliasLocale)
+        )
+    );
+    return catalogs.filter(catalog => catalog !== null).map(searchableEntries);
+}
+
 /**
- * 한국어·영어 카탈로그의 이름으로 찾아 요청 로케일의 같은 글로 바꿔 돌려준다("double top"을 한국어 화면에서, "이중천장"을
- * 영어 화면에서 찾는 경우). 카탈로그는 하루 캐시라 못 찾은 질의에서만 드는 추가 조회도 대개 캐시 적중이다.
+ * 이름이 같은 글을 먼저 찾고, 없으면 제목에 질의가 든 글을 찾는다.
+ *
+ * 이름은 말마다 모든 카탈로그를 본 뒤 다음 말로 간다. 카탈로그부터 돌면 영어 화면의 "RSI 보는 법"에서 줄인 말 "RSI"가
+ * 한국어 카탈로그의 원문 그대로인 글을 앞지른다. 제목의 일부는 원문과 주제어만 찾고, 요청 로케일이 먼저다.
+ *
+ * 번역이 없어 한국어로 채운 글은 한국어 카탈로그의 차례에 찾는다. 요청 로케일의 글로 치면 영어 화면의 "이동평균선이란"에서
+ * 번역 없는 "이동평균선 설정하는 법"이 번역된 개념 글을 가린다.
  */
-async function findInOtherLanguages(
+async function findGuide(
     entries: readonly GuideEntry[],
     forms: readonly GuideQueryForm[],
     locale: Locale
-): Promise<GuideHit | null> {
+): Promise<GuideMatches | null> {
+    const own = entries.filter(entry => !entry.isFallback);
     const bySlug = new Map(entries.map(entry => [entry.slug, entry]));
-    for (const aliasLocale of ALIAS_LOCALES) {
-        if (aliasLocale === locale) continue;
-        const catalog = await loadGuideCatalog(aliasLocale);
-        if (catalog === null) continue;
-        const hit = findHit(searchableEntries(catalog), forms);
-        if (hit?.kind !== 'guide') continue;
-        const [best, ...others] = hit.matches.flatMap(
-            match => bySlug.get(match.slug) ?? []
-        );
-        if (best !== undefined)
-            return { kind: 'guide', matches: [best, ...others] };
-    }
+    const findIn = (
+        find: GuideFinder,
+        catalog: SearchCatalog,
+        text: string
+    ): GuideMatches | null => {
+        const [best, ...others] = (
+            find(catalog, text, GUIDE_MATCH_LIMIT) ?? []
+        ).flatMap(match => bySlug.get(match.slug) ?? []);
+        return best === undefined ? null : [best, ...others];
+    };
+
+    // 원문이 요청 로케일의 이름이면 다른 카탈로그를 읽을 필요가 없다.
+    const [original] = forms;
+    const direct =
+        original === undefined
+            ? null
+            : findIn(findByExactName, own, original.text);
+    if (direct !== null) return direct;
+
+    const catalogs = [own, ...(await loadOtherCatalogs(locale))];
+    for (const { text } of forms)
+        for (const catalog of catalogs) {
+            const matches = findIn(findByExactName, catalog, text);
+            if (matches !== null) return matches;
+        }
+    for (const catalog of catalogs)
+        for (const { text } of forms.filter(({ partial }) => partial)) {
+            const matches = findIn(findByTitle, catalog, text);
+            if (matches !== null) return matches;
+        }
     return null;
 }
 
@@ -224,20 +240,25 @@ async function recordMiss(query: string): Promise<void> {
     }
 }
 
-/** 화면 용어 사전의 결과. 글은 한국어뿐이라 다른 로케일에는 가이드의 ko 대체 본문처럼 `language`를 단다. */
+/** 화면 용어의 결과 모양. 글은 한국어뿐이라 다른 로케일에는 가이드의 ko 대체 본문처럼 `language`를 단다. */
+function screenTermView(term: GlossaryTerm, locale: Locale) {
+    return {
+        title: term.title,
+        meaning: term.meaning,
+        where: term.where,
+        how: term.how,
+        ...(locale === DEFAULT_LOCALE ? {} : { language: 'ko' as const }),
+    };
+}
+
+/** 가이드 글 없이 화면 용어만 있을 때. 용어에는 페이지가 없어 `url`은 `null`이다. */
 function glossaryResult(term: GlossaryTerm, locale: Locale) {
     return {
         asOf: new Date().toISOString(),
         source: 'siglens-guide',
         found: true,
         kind: 'glossary' as const,
-        best: {
-            title: term.title,
-            meaning: term.meaning,
-            where: term.where,
-            how: term.how,
-            ...(locale === DEFAULT_LOCALE ? {} : { language: 'ko' as const }),
-        },
+        best: { ...screenTermView(term, locale), url: null },
         others: [],
     };
 }
@@ -246,10 +267,11 @@ function glossaryResult(term: GlossaryTerm, locale: Locale) {
  * `get_guide` — SIGLENS 차트 가이드(캔들·차트 패턴·보조지표·전략 용어 항목과 질문형 실전 가이드)와 화면 용어 사전
  * (`lib/productGlossary.ts`) 검색.
  *
- * 허브 검색 UI와 같은 `searchGuide`를 쓴다. 최상위 1건만 본문을 싣고 나머지 최대 2건은
+ * 이름으로 찾는 규칙은 `lib/guideNames.ts`에 있다. 최상위 1건만 본문을 싣고 나머지 최대 2건은
  * 제목·요약·url만 — 도구 결과 상한 안에서 모델이 근거를 인용하고 링크를 걸 수 있게 한다.
  * 요청 로케일의 번역이 없으면 카탈로그가 ko 내용으로 채워 준다. 종목·계정과 무관한 공개
- * 콘텐츠라 게스트에게도 열려 있다. 한 번의 호출이 한국어·영어 이름을 모두 찾으므로 다시 부를 필요가 없고, 그래도 없으면
+ * 콘텐츠라 게스트에게도 열려 있다. 가이드 글과 화면 용어를 따로 찾아, 둘 다 있으면 글을 `best`로 두고 용어를
+ * `screenTerm`에 싣는다. 한 번의 호출이 한국어·영어 이름을 모두 찾으므로 다시 부를 필요가 없고, 그래도 없으면
  * `notes`가 일반 지식으로 설명하라고 알려 준다. 아무것도 찾지 못한 질의가 큐레이션 용어 해설 주제에 닿으면 그 주제 키만
  * `guide_topic_demand`에 기록해 반복되는 용어를 해설 대기열 후보로 올린다.
  */
@@ -258,17 +280,20 @@ export const getGuideTool: ToolExecutor = async (args, ctx) => {
     if (query === '') return { error: 'invalid_query' };
 
     const forms = guideQueryForms(query);
+    const term = findScreenTerm(forms);
     const catalog = await loadGuideCatalog(ctx.locale);
-    const entries = catalog === null ? [] : searchableEntries(catalog);
-    const hit = findHit(entries, forms);
-    // 화면 용어 사전은 코드에 있어 카탈로그를 못 읽어도 답할 수 있다.
-    if (hit?.kind === 'glossary') return glossaryResult(hit.term, ctx.locale);
-    if (catalog === null) return { found: false, reason: 'guide_unavailable' };
+    if (catalog === null) {
+        // 화면 용어 사전은 코드에 있어 카탈로그를 못 읽어도 답할 수 있다.
+        return term === null
+            ? { found: false, reason: 'guide_unavailable' }
+            : glossaryResult(term, ctx.locale);
+    }
 
-    const guideHit =
-        hit ?? (await findInOtherLanguages(entries, forms, ctx.locale));
+    const entries = searchableEntries(catalog);
+    const matches = await findGuide(entries, forms, ctx.locale);
     const asOf = new Date().toISOString();
-    if (guideHit?.kind !== 'guide') {
+    if (matches === null) {
+        if (term !== null) return glossaryResult(term, ctx.locale);
         await recordMiss(query);
         return {
             asOf,
@@ -279,7 +304,7 @@ export const getGuideTool: ToolExecutor = async (args, ctx) => {
         };
     }
 
-    const [best, ...others] = guideHit.matches;
+    const [best, ...others] = matches;
     const body = cutAtParagraph(best.bodyMd, GUIDE_BODY_MAX_CHARS);
     return {
         asOf,
@@ -294,6 +319,9 @@ export const getGuideTool: ToolExecutor = async (args, ctx) => {
             url: guideUrl(best, ctx.locale),
             ...fallbackLanguage(best),
         },
+        ...(term === null
+            ? {}
+            : { screenTerm: screenTermView(term, ctx.locale) }),
         others: others.map(entry => ({
             title: entry.title,
             category: entry.category,

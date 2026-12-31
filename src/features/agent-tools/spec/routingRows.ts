@@ -78,7 +78,7 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
     {
         requires: ['search_ticker'],
         // 종목 화면에서 넘어온 질문은 이름 뒤 괄호에 티커를 싣는다(`widgets/ask-ai-fab`). 그 티커로 바로 부르게 한다.
-        text: 'The user gives only a company name, without a ticker (삼성전자, 엔비디아, Apple) → search_ticker first, even when you believe you know the ticker, then the rows below for the resolved symbol. Use a ticker the user wrote, alone or in parentheses after the name (AAPL, 005930.KS, BTCUSD, "삼성전자(005930.KS)"), as it is, and search only after another tool answers that it does not know that symbol.',
+        text: 'The user gives only a company name, without a ticker (삼성전자, 엔비디아, Apple) → search_ticker first, even when you believe you know the ticker, then the rows below for the resolved symbol. Use a ticker the user wrote, alone or in parentheses (AAPL, 005930.KS, "삼성전자(005930.KS)"), as it is, but a bare code of a major coin (BTC, ETH) with nothing pointing to a stock or fund is the code plus USD (BTCUSD); search only after another tool does not know that symbol.',
     },
     {
         // Outlook questions want both tools, but either one alone still answers
@@ -281,9 +281,9 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
                 ? ', then get_bars_indicators for at most three of the flagged symbols'
                 : '';
             const scanFirst = available.has('scan_symbols')
-                ? ' Finding or ranking symbols by a condition (추세, 거래량, RSI, 상위 N개 중) is the scan row, not this one.'
+                ? " Finding or ranking symbols by a condition (추세, 거래량, RSI, 상위 N개 중) is the scan row, not this one. No scan group covers Korean stocks the user has not listed (코스피에서 RSI 낮은 종목): stay here with market 'kr' and say it shows only the flagged names. Tickers they list and their watchlist still go to the scan row."
                 : '';
-            return `Which sectors, stocks or coins are worth looking at now, or candidates to watch, with no symbol named → get_market_overview for the market the question is about ('kr' for Korean stocks, 'crypto' for coins, 'us' otherwise)${thenBars}. Read the scan for the market asked about only, and never run a fresh analysis to screen candidates.${scanFirst}`;
+            return `Which sectors, stocks or coins are worth looking at now, or candidates to watch, with no symbol named → get_market_overview for the market the question is about ('kr' for Korean stocks, 'crypto' for coins, 'us' otherwise)${thenBars}. Never run a fresh analysis to screen candidates.${scanFirst}`;
         },
     },
     {
@@ -378,10 +378,10 @@ export const AGENT_ROUTING_ROWS: readonly AgentRoutingRow[] = [
     },
     {
         // 앞선 답이 확인하지 못한 일을 사용자가 다시 말할 때다. 앞선 조회는 몇 분 전 것이고 최신 기사는 그 뒤에 나올 수
-        // 있어, 같은 대화의 결과로 답하지 않고 오늘 기사로 좁혀 다시 찾는다.
+        // 있어, 같은 대화의 결과로 답하지 않고 다시 찾는다. 첫 메시지의 소문이나 시세는 이 줄이 아니다.
         requires: ['web_search'],
         text: available =>
-            `The user repeats a fact your earlier answer could not confirm, or says they saw it reported (방금 기사 봤는데, 한다던데) → web_search again with \`freshness\` day${available.has('get_news') ? ', and get_news in the same step,' : ''} before you answer.`,
+            `The user repeats something your earlier answer in this conversation could not confirm (기사 봤는데 한다던데) → web_search again${available.has('get_news') ? ' and get_news in the same step' : ''} before you answer; \`freshness\` day only if they say it was just reported, else the period they name or none. For a price or a value a SIGLENS tool returns, call that tool again instead.`,
     },
     SCAN_SYMBOLS_ROUTING_ROW,
     {

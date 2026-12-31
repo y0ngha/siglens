@@ -265,6 +265,7 @@ describe('getGuideTool', () => {
             '무효화 기준이 뭐야?',
             '분석 화면의 무효화 기준',
             '시그렌즈 분석 화면에 나오는 무효화 기준',
+            'AI 분석의 무효화 기준',
         ])('"%s"는 화면 용어로 답한다', async query => {
             // 요약에 그 말이 들어 있을 뿐인 가이드 글이 화면 용어를 밀어내지 않는다.
             loadGuideCatalog.mockResolvedValue({
@@ -282,20 +283,34 @@ describe('getGuideTool', () => {
                     title: '흐름이 깨지는 가격',
                     meaning: expect.stringContaining('더는 맞지 않는다'),
                     where: expect.stringContaining('한눈에 보기'),
-                    how: expect.stringContaining('손절가'),
+                    how: expect.stringContaining('손절'),
+                    url: null,
                 },
                 others: [],
             });
             expect(recordMiss).not.toHaveBeenCalled();
         });
 
-        it('이름이 정확히 같은 가이드 글이 있으면 그 글이 먼저다', async () => {
-            loadGuideCatalog.mockResolvedValue({
-                entries: [entry({ slug: 'pullback', title: '눌림목' })],
+        it('가이드 글도 있으면 글을 best로 두고 화면 용어를 screenTerm에 함께 싣는다', async () => {
+            const { result } = await searchSeeds('눌림목');
+            expect(result).toMatchObject({
+                found: true,
+                best: { title: '눌림목 확인하는 법' },
+                screenTerm: {
+                    title: '눌림목',
+                    meaning: expect.stringContaining('메일 리포트'),
+                    where: expect.any(String),
+                    how: expect.any(String),
+                },
             });
-            const result = await getGuideTool({ query: '눌림목' }, ctx(), rt);
-            expect(result).toMatchObject({ best: { title: '눌림목' } });
             expect(result).not.toHaveProperty('kind');
+            expect(result).not.toHaveProperty('screenTerm.language');
+        });
+
+        it('화면 용어가 아닌 개념에는 screenTerm이 없다', async () => {
+            const { result } = await searchSeeds('RSI');
+            expect(result).toMatchObject({ best: { title: 'RSI' } });
+            expect(result).not.toHaveProperty('screenTerm');
         });
 
         it('다른 로케일에는 글이 한국어임을 밝힌다', async () => {
@@ -503,6 +518,421 @@ describe('getGuideTool', () => {
         expect(result.best.body).toBe(
             [paragraph, paragraph, paragraph].join('\n\n')
         );
+    });
+});
+
+/**
+ * 시드 가이드 글의 제목, 다른 이름, 요약에서 옮긴 글. 질의와 일부만 겹치는 글이 섞여 있다: 겹친다는 이유만으로 답이 되면
+ * 안 된다.
+ */
+const KO_SEEDS = [
+    entry({
+        slug: 'mean-reversion',
+        category: 'strategies',
+        title: '평균 회귀(단기 과매도 되돌림)',
+        aliases: ['단기 과매도 반등', '눌림목 반등'],
+    }),
+    entry({
+        slug: 'pullback-check',
+        category: 'howto',
+        title: '눌림목 확인하는 법',
+        aliases: ['눌림목 뜻', '눌림목이란'],
+    }),
+    entry({
+        slug: 'macd-v',
+        category: 'indicators',
+        title: 'MACD-V',
+        aliases: ['변동성 정규화 MACD', 'Volatility Normalised MACD'],
+        summary: 'upper band per bar',
+    }),
+    entry({
+        slug: 'atr',
+        category: 'indicators',
+        title: 'ATR',
+        aliases: ['평균진폭', 'Average True Range'],
+    }),
+    entry({
+        slug: 'bollinger-bands',
+        category: 'indicators',
+        title: '볼린저 밴드',
+        aliases: ['볼밴', 'Bollinger Bands'],
+    }),
+    entry({
+        slug: 'bollinger-percent-b',
+        category: 'indicators',
+        title: '볼린저 %B와 밴드폭',
+        aliases: ['%B', 'Bollinger %B'],
+    }),
+    entry({
+        slug: 'pivot-points',
+        category: 'strategies',
+        title: '피봇 포인트',
+        aliases: ['Pivot Points'],
+    }),
+    entry({
+        slug: 'smart-money-concepts',
+        category: 'indicators',
+        title: '스마트 머니 컨셉(SMC)',
+        aliases: ['Smart Money Concepts'],
+    }),
+    entry({
+        slug: 'three-soldiers-crows',
+        category: 'candlesticks',
+        title: '적삼병 / 흑삼병',
+        aliases: ['Three White Soldiers'],
+    }),
+    entry({
+        slug: 'head-and-shoulders',
+        category: 'chart-patterns',
+        title: '헤드앤숄더',
+        aliases: ['Head and Shoulders', 'H&S'],
+    }),
+    entry({
+        slug: 'ma',
+        category: 'indicators',
+        title: '이동평균선(MA)',
+        aliases: ['MA', '골든크로스', 'Moving Average'],
+    }),
+    entry({
+        slug: 'mfi',
+        category: 'indicators',
+        title: 'MFI(자금 흐름 지수)',
+        aliases: ['MFI', '자금흐름지수'],
+    }),
+    entry({
+        slug: 'rsi',
+        category: 'indicators',
+        title: 'RSI',
+        aliases: ['상대강도지수'],
+    }),
+    entry({
+        slug: 'gap-continuation',
+        category: 'candlesticks',
+        title: '갭 지속형(타스키 갭, 온넥, 인넥)',
+        aliases: ['갭 지속형'],
+    }),
+    entry({
+        slug: 'gap-analysis',
+        category: 'strategies',
+        title: '갭 분석',
+        aliases: ['갭 상승', '갭 하락', 'Gap Analysis'],
+    }),
+    entry({
+        slug: 'fibonacci',
+        category: 'strategies',
+        title: '피보나치 되돌림과 확장',
+        aliases: ['피보나치 되돌림'],
+    }),
+    entry({
+        slug: 'doji',
+        category: 'candlesticks',
+        title: '도지형 / 팽이형',
+        aliases: ['도지 캔들', 'Doji'],
+    }),
+    entry({
+        slug: 'broadening-formation',
+        category: 'chart-patterns',
+        title: '확산형',
+        aliases: ['확대형'],
+    }),
+    entry({
+        slug: 'ma-period-settings',
+        category: 'howto',
+        title: '이동평균선 설정하는 법',
+        aliases: ['이동평균선 설정'],
+    }),
+    entry({
+        slug: 'candle-basics',
+        category: 'candlesticks',
+        title: '캔들 차트 읽는 법',
+        aliases: ['봉차트', '양봉 음봉'],
+    }),
+    entry({
+        slug: 'three-methods',
+        category: 'candlesticks',
+        title: '상승 / 하락 삼법형',
+        aliases: ['상승 삼법형'],
+    }),
+    entry({
+        slug: 'breakout',
+        category: 'strategies',
+        title: '브레이크아웃',
+        aliases: ['돌파 매매', '박스권 돌파'],
+    }),
+    entry({
+        slug: 'dmi',
+        category: 'indicators',
+        title: 'DMI',
+        aliases: ['방향성 지수', '+DI -DI'],
+    }),
+    entry({
+        slug: 'stochastic',
+        category: 'indicators',
+        title: '스토캐스틱',
+        aliases: ['Stochastic Oscillator', '%K %D'],
+    }),
+    entry({
+        slug: 'chandelier-exit',
+        category: 'indicators',
+        title: '샹들리에 엑시트',
+        aliases: ['샹들리에 스톱'],
+    }),
+    entry({
+        slug: 'ascending-channel',
+        category: 'chart-patterns',
+        title: '상승 채널',
+        aliases: ['오름 채널'],
+    }),
+    entry({
+        slug: 'bullish-engulfing',
+        category: 'candlesticks',
+        title: '상승 장악형',
+        aliases: ['상승 포용형'],
+    }),
+    entry({
+        slug: 'rsi-how-to-read',
+        category: 'howto',
+        title: 'RSI 보는 법',
+        aliases: ['RSI 과매수 과매도 기준'],
+    }),
+    entry({
+        slug: 'trendline-drawing',
+        category: 'howto',
+        title: '추세선 그리는 법',
+        aliases: ['추세선 그리기'],
+    }),
+];
+/** 영어 번역이 있는 글. 번역이 없는 글은 한국어 글이 그대로 들어온다. */
+const EN_TRANSLATED = [
+    entry({
+        slug: 'rsi',
+        category: 'indicators',
+        title: 'RSI',
+        aliases: ['Relative Strength Index'],
+    }),
+    entry({
+        slug: 'candle-basics',
+        category: 'candlesticks',
+        title: 'How to Read Candlestick Charts',
+        aliases: ['Candlestick'],
+    }),
+    entry({
+        slug: 'chandelier-exit',
+        category: 'indicators',
+        title: 'Chandelier Exit',
+        aliases: ['ATR trailing stop'],
+    }),
+    entry({
+        slug: 'gap-analysis',
+        category: 'strategies',
+        title: 'Gap Analysis',
+        aliases: ['gap up'],
+    }),
+    entry({
+        slug: 'macd-v',
+        category: 'indicators',
+        title: 'MACD-V',
+        aliases: ['Volatility Normalised MACD'],
+    }),
+    entry({
+        slug: 'ma',
+        category: 'indicators',
+        title: 'Moving Average (MA)',
+        aliases: ['SMA', 'Golden Cross'],
+    }),
+    entry({
+        slug: 'fibonacci',
+        category: 'strategies',
+        title: 'Fibonacci Retracement and Extension',
+        aliases: ['Fibonacci levels'],
+    }),
+    entry({
+        slug: 'doji',
+        category: 'candlesticks',
+        title: 'Doji / Spinning Top',
+        aliases: ['Doji Candle'],
+    }),
+    entry({
+        slug: 'smart-money-concepts',
+        category: 'indicators',
+        title: 'Smart Money Concepts (SMC)',
+        aliases: ['Order Block'],
+    }),
+    entry({
+        slug: 'three-soldiers-crows',
+        category: 'candlesticks',
+        title: 'Three White Soldiers / Three Black Crows',
+        aliases: ['Three Soldiers'],
+    }),
+    entry({
+        slug: 'head-and-shoulders',
+        category: 'chart-patterns',
+        title: 'Head and Shoulders',
+        aliases: ['H&S'],
+    }),
+    entry({
+        slug: 'broadening-formation',
+        category: 'chart-patterns',
+        title: 'Broadening Formation',
+        aliases: ['Megaphone Pattern'],
+        summary: 'Each side keeps moving separately',
+    }),
+];
+const EN_SEEDS = [
+    ...EN_TRANSLATED,
+    ...KO_SEEDS.filter(
+        ko => !EN_TRANSLATED.some(en => en.slug === ko.slug)
+    ).map(ko => ({ ...ko, isFallback: true })),
+];
+
+async function searchSeeds(query: string, locale: 'ko' | 'en' = 'ko') {
+    loadGuideCatalog.mockImplementation((requested: string) =>
+        Promise.resolve({ entries: requested === 'ko' ? KO_SEEDS : EN_SEEDS })
+    );
+    return { result: await getGuideTool({ query }, ctx(locale), rt) };
+}
+
+describe('이름이 맞는 글만 답으로 쓴다', () => {
+    it.each([
+        'PER',
+        'PER이 뭐야',
+        'EPS가 뭐야?',
+        'rate',
+        'gold',
+        'separately',
+        '금',
+        '과열을 재는',
+        // 두 이름을 함께 적은 제목("상승 / 하락 삼법형")의 반쪽은 이름이 아니다.
+        '상승 패턴',
+        '상승 캔들',
+        'rising pattern',
+        // 이 이름으로 불리는 글이 없다: 다른 이름의 일부("양봉 음봉", "돌파 매매", "ATR trailing stop")일 뿐이다.
+        '양봉',
+        '돌파',
+        'trailing stop',
+    ])('"%s"에 엉뚱한 글을 돌려주지 않는다', async query => {
+        for (const locale of ['ko', 'en'] as const) {
+            const { result } = await searchSeeds(query, locale);
+            expect(result).toMatchObject({ found: false });
+        }
+    });
+
+    it.each([
+        ['%B', '볼린저 %B와 밴드폭'],
+        ['자금 흐름', 'MFI(자금 흐름 지수)'],
+        ['RSI', 'RSI'],
+        ['H&S', '헤드앤숄더'],
+        ['bollinger band', '볼린저 밴드'],
+        ['what is a bollinger band', '볼린저 밴드'],
+        ['pivot point', '피봇 포인트'],
+        ['smart money concept', '스마트 머니 컨셉(SMC)'],
+        ['three white soldier', '적삼병 / 흑삼병'],
+        ['head and shoulder', '헤드앤숄더'],
+        ['moving averages', '이동평균선(MA)'],
+        ['갭', '갭 분석'],
+        ['갭이 뭐야', '갭 분석'],
+        ['갭 뜻', '갭 분석'],
+        ['갭 상승', '갭 분석'],
+        ['이동평균선', '이동평균선(MA)'],
+        ['상승채널', '상승 채널'],
+        ['상승장악형', '상승 장악형'],
+        ['갭상승', '갭 분석'],
+        ['갭하락', '갭 분석'],
+        ['도지캔들', '도지형 / 팽이형'],
+        ['gaps', '갭 분석'],
+        ['이동 평균선', '이동평균선(MA)'],
+        ['RSI 보는 법', 'RSI 보는 법'],
+    ])('ko "%s" → %s', async (query, title) => {
+        const { result } = await searchSeeds(query);
+        expect(result).toMatchObject({ found: true, best: { title } });
+    });
+
+    it.each([
+        ['smart money concept', 'Smart Money Concepts (SMC)'],
+        ['three white soldier', 'Three White Soldiers / Three Black Crows'],
+        ['head and shoulder', 'Head and Shoulders'],
+        ['moving averages', 'Moving Average (MA)'],
+        // 번역이 없는 한국어 글의 제목("이동평균선 설정하는 법")이 개념 글을 가리지 않는다.
+        ['이동평균선이란', 'Moving Average (MA)'],
+        ['도지형', 'Doji / Spinning Top'],
+        ['피보나치', 'Fibonacci Retracement and Extension'],
+        // 줄인 말("RSI")이 영어 글과 같아도 원문 그대로인 한국어 글이 먼저다.
+        ['RSI 보는 법', 'RSI 보는 법'],
+        ['gaps', 'Gap Analysis'],
+    ])('en "%s" → %s', async (query, title) => {
+        const { result } = await searchSeeds(query, 'en');
+        expect(result).toMatchObject({ found: true, best: { title } });
+    });
+
+    it.each([
+        ['ko', '변동성'],
+        ['ko', '변동성이 뭐야'],
+        ['ko', 'volatility'],
+        ['en', 'what is volatility'],
+    ] as const)(
+        '%s "%s"는 다른 이름의 일부만 겹치는 MACD-V가 아니라 화면 용어로 답한다',
+        async (locale, query) => {
+            const { result } = await searchSeeds(query, locale);
+            expect(result).toMatchObject({
+                kind: 'glossary',
+                best: { title: '변동성' },
+            });
+        }
+    );
+
+    it('제목에 정말 그 말이 든 글이 있으면 글과 화면 용어를 함께 준다', async () => {
+        loadGuideCatalog.mockResolvedValue({
+            entries: [entry({ slug: 'ewma-volatility', title: 'EWMA 변동성' })],
+        });
+        expect(
+            await getGuideTool({ query: '변동성' }, ctx(), rt)
+        ).toMatchObject({
+            best: { title: 'EWMA 변동성' },
+            screenTerm: { title: '변동성' },
+        });
+    });
+
+    it('이름이 같은 글 뒤에는 제목에 그 말이 든 글을 최대 두 건 붙인다', async () => {
+        const { result } = await searchSeeds('이동평균선');
+        expect(result).toMatchObject({
+            others: [{ title: '이동평균선 설정하는 법' }],
+        });
+    });
+
+    it('제목이 맞은 글은 화면 용어와 함께 싣는다("눌림목")', async () => {
+        const { result } = await searchSeeds('눌림목');
+        expect(result).toMatchObject({
+            best: { title: '눌림목 확인하는 법' },
+            screenTerm: { title: '눌림목' },
+        });
+    });
+
+    it('이름이 같은 다른 언어의 글이 요청 로케일의 제목 일부 일치보다 먼저다', async () => {
+        loadGuideCatalog.mockImplementation((locale: string) =>
+            Promise.resolve({
+                entries:
+                    locale === 'ko'
+                        ? [
+                              entry({ slug: 'a', title: '박스 매매' }),
+                              entry({ slug: 'b', title: '횡보' }),
+                          ]
+                        : [
+                              entry({ slug: 'a', title: 'Box' }),
+                              entry({ slug: 'b', title: '박스' }),
+                          ],
+            })
+        );
+        expect(await getGuideTool({ query: '박스' }, ctx(), rt)).toMatchObject({
+            best: { title: '횡보' },
+        });
+    });
+
+    it('"무효화 기준"은 화면 용어만 돌려준다', async () => {
+        const { result } = await searchSeeds('무효화 기준');
+        expect(result).toMatchObject({
+            kind: 'glossary',
+            best: { title: '흐름이 깨지는 가격', url: null },
+        });
     });
 });
 
