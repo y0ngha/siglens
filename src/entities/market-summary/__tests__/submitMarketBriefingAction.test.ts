@@ -11,15 +11,12 @@ import {
     KR_DASHBOARD_SCOPE,
     US_DASHBOARD_SCOPE,
 } from '@/shared/config/dashboardScope';
+import { slotRedis } from '@/shared/test-utils/fakeSlotRedis';
 import { submitMarketBriefingAction } from '../actions/submitMarketBriefingAction';
 import {
     readLatestMarketBriefing,
     writeLatestMarketBriefing,
 } from '../api/latestMarketBriefing';
-import {
-    releaseMarketBriefingSlot,
-    tryAcquireMarketBriefingSlot,
-} from '../api/marketBriefingCooldown';
 import { getCachedMarketSummary } from '../api/marketSummaryCache';
 
 vi.mock('server-only', () => ({}));
@@ -42,10 +39,11 @@ vi.mock(
     () => ({ resolveBriefingMarketContext: mockResolveContext })
 );
 
-vi.mock('../api/marketBriefingCooldown', () => ({
-    tryAcquireMarketBriefingSlot: vi.fn(),
-    releaseMarketBriefingSlot: vi.fn(),
-}));
+// 생성 자리는 실물을 만료가 있는 가짜 Redis 위에서 돌린다.
+vi.mock('@/shared/cache/redisClient', async () => {
+    const { slotRedis } = await import('@/shared/test-utils/fakeSlotRedis');
+    return { getRedisClient: () => slotRedis.client };
+});
 
 vi.mock('../api/latestMarketBriefing', () => ({
     readLatestMarketBriefing: vi.fn(),
@@ -76,12 +74,9 @@ const mockRunBriefing = runBriefing as MockedFunction<typeof runBriefing>;
 const mockPeekBriefingCache = peekBriefingCache as MockedFunction<
     typeof peekBriefingCache
 >;
-const mockTryAcquire = tryAcquireMarketBriefingSlot as MockedFunction<
-    typeof tryAcquireMarketBriefingSlot
->;
-const mockRelease = releaseMarketBriefingSlot as MockedFunction<
-    typeof releaseMarketBriefingSlot
->;
+const SLOT_US = 'hub-prewarm:market-briefing-cooldown:us';
+/** 자리를 이미 누가 쥔 상태로 만든다. */
+const holdSlot = (state: string) => slotRedis.seed(SLOT_US, state, 600);
 const mockReadLatest = readLatestMarketBriefing as MockedFunction<
     typeof readLatestMarketBriefing
 >;
@@ -136,7 +131,7 @@ describe('submitMarketBriefingAction 함수는', () => {
         mockGetCachedMarketSummary.mockResolvedValue(summaryData);
         // 기본은 "캐시 miss + 슬롯 획득" — 생성 경로. 쿨다운 분기는 아래 describe에서 바꾼다.
         mockPeekBriefingCache.mockResolvedValue(null);
-        mockTryAcquire.mockResolvedValue(true);
+        slotRedis.reset();
         mockReadLatest.mockResolvedValue(null);
         mockReadSeed.mockResolvedValue(null);
         mockResolveContext.mockResolvedValue({});
@@ -209,7 +204,9 @@ describe('submitMarketBriefingAction 함수는', () => {
 
         const expectNoGeneration = () => {
             expect(mockRunBriefing).not.toHaveBeenCalled();
-            expect(mockTryAcquire).not.toHaveBeenCalled();
+            expect(
+                slotRedis.stateOf('hub-prewarm:market-briefing-cooldown:kr')
+            ).toBeNull();
         };
 
         it('캐시 적중이면 그 본문을 시각 없이 돌려준다', async () => {
@@ -256,7 +253,9 @@ describe('submitMarketBriefingAction 함수는', () => {
                 briefing: briefingResult,
                 scope: 'kr',
             });
-            expect(mockTryAcquire.mock.calls).toEqual([['kr']]);
+            expect(
+                slotRedis.stateOf('hub-prewarm:market-briefing-cooldown:kr')
+            ).toBe('cooldown');
             expect(mockRunBriefing).toHaveBeenCalledTimes(1);
         });
     });
@@ -305,6 +304,10 @@ describe('submitMarketBriefingAction 함수는', () => {
     });
 
     describe('scope 배선', () => {
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
         it("'kr'이면 KR 요약으로 브리핑을 만들고 응답에 scope를 실어 준다", async () => {
             mockRunBriefing.mockResolvedValue(briefingResult);
             mockGetCachedMarketSummary.mockResolvedValue(summaryData);
@@ -330,29 +333,23 @@ describe('submitMarketBriefingAction 함수는', () => {
         });
 
         it('알 수 없는 scope는 요약을 읽지 않고 server_error를 반환한다', async () => {
-            const errSpy = vi
-                .spyOn(console, 'error')
-                .mockImplementation(() => {});
+            vi.spyOn(console, 'error').mockImplementation(() => {});
             mockGetCachedMarketSummary.mockClear();
 
             const result = await submitMarketBriefingAction('jp');
 
             expect(result).toEqual({ ok: false, error: 'server_error' });
             expect(mockGetCachedMarketSummary).not.toHaveBeenCalled();
-            errSpy.mockRestore();
         });
 
         it("'crypto'는 isDashboardScopeId는 통과하지만 hasHubPage가 false라 요약을 읽지 않고 server_error를 반환한다", async () => {
-            const errSpy = vi
-                .spyOn(console, 'error')
-                .mockImplementation(() => {});
+            vi.spyOn(console, 'error').mockImplementation(() => {});
             mockGetCachedMarketSummary.mockClear();
 
             const result = await submitMarketBriefingAction('crypto');
 
             expect(result).toEqual({ ok: false, error: 'server_error' });
             expect(mockGetCachedMarketSummary).not.toHaveBeenCalled();
-            errSpy.mockRestore();
         });
     });
     /**
@@ -360,6 +357,10 @@ describe('submitMarketBriefingAction 함수는', () => {
      * 갈리므로, 키 miss마다 생성하던 때는 방문자가 거의 매분 LLM을 불렀다.
      */
     describe('생성 쿨다운', () => {
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
         const cachedResult: RunBriefingResult = {
             status: 'cached',
             briefing: { summary: 'cached-briefing' } as never,
@@ -377,8 +378,17 @@ describe('submitMarketBriefingAction 함수는', () => {
             const result = await submitMarketBriefingAction('us');
 
             expect(result).toEqual({ briefing: cachedResult, scope: 'us' });
-            expect(mockTryAcquire).not.toHaveBeenCalled();
+            expect(slotRedis.stateOf(SLOT_US)).toBeNull();
             expect(mockWriteLatest).not.toHaveBeenCalled();
+        });
+
+        it('캐시 hit은 생성이 아니므로 SSR seed를 다시 쓰지 않는다', async () => {
+            mockPeekBriefingCache.mockResolvedValue(cachedResult.briefing);
+            mockRunBriefing.mockResolvedValue(cachedResult);
+
+            await submitMarketBriefingAction('us');
+
+            expect(mockWriteSeed).not.toHaveBeenCalled();
         });
 
         it('miss + 슬롯 획득이면 생성하고 마지막 생성본과 SSR seed를 쓴다', async () => {
@@ -386,7 +396,6 @@ describe('submitMarketBriefingAction 함수는', () => {
 
             const result = await submitMarketBriefingAction('kr');
 
-            expect(mockTryAcquire).toHaveBeenCalledWith('kr');
             expect(mockRunBriefing).toHaveBeenCalledTimes(1);
             expect(result).toEqual({ briefing: briefingResult, scope: 'kr' });
             expect(mockWriteLatest).toHaveBeenCalledWith(KR_DASHBOARD_SCOPE, {
@@ -397,11 +406,13 @@ describe('submitMarketBriefingAction 함수는', () => {
                 'market-briefing:kr',
                 briefingResult.briefing
             );
-            expect(mockRelease).not.toHaveBeenCalled();
+            expect(
+                slotRedis.stateOf('hub-prewarm:market-briefing-cooldown:kr')
+            ).toBe('cooldown');
         });
 
         it('miss + 슬롯을 못 잡으면 runBriefing 없이 마지막 생성본을 cached로 돌려준다', async () => {
-            mockTryAcquire.mockResolvedValue(false);
+            holdSlot('cooldown');
             mockReadLatest.mockResolvedValue(latest);
 
             const result = await submitMarketBriefingAction('us');
@@ -415,7 +426,7 @@ describe('submitMarketBriefingAction 함수는', () => {
         });
 
         it('마지막 생성본이 없으면 SSR seed를 시각 없이(빈 generatedAt) 돌려준다', async () => {
-            mockTryAcquire.mockResolvedValue(false);
+            holdSlot('cooldown');
             mockReadSeed.mockResolvedValue({ summary: 'seed-briefing' });
 
             const result = await submitMarketBriefingAction('us');
@@ -432,8 +443,8 @@ describe('submitMarketBriefingAction 함수는', () => {
             });
         });
 
-        it('돌려줄 브리핑이 아예 없으면(콜드 스타트) 슬롯 없이 생성한다', async () => {
-            mockTryAcquire.mockResolvedValue(false);
+        it('돌려줄 브리핑이 아예 없으면(콜드 스타트) 쿨다운만 남은 슬롯을 넘겨받아 생성한다', async () => {
+            holdSlot('cooldown');
             mockRunBriefing.mockResolvedValue(briefingResult);
 
             const result = await submitMarketBriefingAction('us');
@@ -443,18 +454,41 @@ describe('submitMarketBriefingAction 함수는', () => {
             expect(mockWriteLatest).toHaveBeenCalled();
         });
 
-        it('슬롯을 잡은 생성이 실패하면 슬롯을 돌려주고 server_error를 반환한다', async () => {
-            const errSpy = vi
-                .spyOn(console, 'error')
-                .mockImplementation(() => {});
+        it('슬롯을 잡은 생성이 실패하면 슬롯을 대기로 바꾸고 server_error를 반환한다', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
             mockRunBriefing.mockRejectedValueOnce(new Error('llm down'));
 
             const result = await submitMarketBriefingAction('us');
 
             expect(result).toEqual({ ok: false, error: 'server_error' });
-            expect(mockRelease).toHaveBeenCalledWith('us');
+            expect(slotRedis.stateOf(SLOT_US)).toBe('backoff');
             expect(mockWriteLatest).not.toHaveBeenCalled();
-            errSpy.mockRestore();
+        });
+
+        it('요약이 빈 결과는 실패다 — 저장하지 않고 대기로 정리한다', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            mockRunBriefing.mockResolvedValue({
+                status: 'done',
+                briefing: { summary: ' ' } as never,
+                generatedAt: '2025-01-01T00:00:00Z',
+            });
+
+            const result = await submitMarketBriefingAction('us');
+
+            expect(result).toEqual({ ok: false, error: 'server_error' });
+            expect(slotRedis.stateOf(SLOT_US)).toBe('backoff');
+            expect(mockWriteLatest).not.toHaveBeenCalled();
+            expect(mockWriteSeed).not.toHaveBeenCalled();
+        });
+
+        it('캐시의 요약이 비었으면 없는 것으로 보고 슬롯을 잡아 다시 만든다', async () => {
+            mockPeekBriefingCache.mockResolvedValue({ summary: '' } as never);
+            mockRunBriefing.mockResolvedValue(briefingResult);
+
+            const result = await submitMarketBriefingAction('us');
+
+            expect(slotRedis.stateOf(SLOT_US)).toBe('cooldown');
+            expect(result).toEqual({ briefing: briefingResult, scope: 'us' });
         });
 
         it('실패 로그에는 에러 이름만 남기고 메시지는 싣지 않는다', async () => {
@@ -469,21 +503,66 @@ describe('submitMarketBriefingAction 함수는', () => {
                 '[submitMarketBriefingAction] failed:',
                 { name: 'Error', code: undefined }
             );
-            errSpy.mockRestore();
         });
 
-        it('남이 잡은 슬롯(콜드 스타트 생성)은 실패해도 돌려주지 않는다', async () => {
+        it('대기 중이고 저장된 브리핑도 없으면 모델을 부르지 않고 오류다', async () => {
+            holdSlot('backoff');
+
+            await expect(submitMarketBriefingAction('us')).resolves.toEqual({
+                ok: false,
+                error: 'server_error',
+            });
+            expect(mockRunBriefing).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            ['일반', false],
+            ['캐시 전용', true],
+        ])(
+            '콜드 스타트의 %s 방문이 이어져도 빈 답 뒤에는 한 번만 부른다',
+            async (_label, cacheOnly) => {
+                vi.spyOn(console, 'error').mockImplementation(() => {});
+                mockRunBriefing.mockResolvedValue({
+                    status: 'done',
+                    briefing: { summary: '' } as never,
+                    generatedAt: '2025-01-01T00:00:00Z',
+                });
+
+                await submitMarketBriefingAction('us', undefined, cacheOnly);
+                await submitMarketBriefingAction('us', undefined, cacheOnly);
+
+                expect(mockRunBriefing).toHaveBeenCalledTimes(1);
+            }
+        );
+
+        it('쓸 수 없는 답이어도 저장된 브리핑이 있으면 그것을 주고, 실패는 한 번 기록한다', async () => {
             const errSpy = vi
                 .spyOn(console, 'error')
                 .mockImplementation(() => {});
-            mockTryAcquire.mockResolvedValue(false);
-            mockRunBriefing.mockRejectedValueOnce(new Error('llm down'));
+            mockRunBriefing.mockRejectedValue(new SyntaxError('bad json'));
+            mockReadLatest.mockResolvedValue(latest);
 
-            const result = await submitMarketBriefingAction('us');
+            await expect(submitMarketBriefingAction('us')).resolves.toEqual({
+                briefing: { status: 'cached', ...latest },
+                scope: 'us',
+            });
+            expect(slotRedis.stateOf(SLOT_US)).toBe('backoff');
+            expect(errSpy.mock.calls).toEqual([
+                [
+                    '[submitMarketBriefingAction] failed, serving saved briefing:',
+                    { name: 'SyntaxError', code: undefined },
+                ],
+            ]);
+        });
 
-            expect(result).toEqual({ ok: false, error: 'server_error' });
-            expect(mockRelease).not.toHaveBeenCalled();
-            errSpy.mockRestore();
+        it('요약이 빈 SSR seed는 저장된 것으로 치지 않는다', async () => {
+            holdSlot('backoff');
+            mockReadSeed.mockResolvedValue({ summary: '' });
+
+            await expect(submitMarketBriefingAction('us')).resolves.toEqual({
+                ok: false,
+                error: 'server_error',
+            });
         });
     });
 });

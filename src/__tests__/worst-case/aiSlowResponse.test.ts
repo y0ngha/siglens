@@ -146,9 +146,9 @@ vi.mock(
 // --- Imports ---
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { STREAM_DEADLINE_MS } from '@/app/api/analysis/stream/_lib/withDeadline';
 import { POST } from '@/app/api/analysis/stream/route';
 import { runAnalysis } from '@/app/api/analysis/stream/runAnalysisBridge';
+import { STREAM_DEADLINE_MS } from '@/shared/config/streamDeadline';
 import { HEARTBEAT_INTERVAL_MS } from '@/shared/lib/sse/heartbeatStream';
 
 /**
@@ -198,12 +198,13 @@ describe('AI 응답 지연·연결 오류 최악 시나리오', () => {
 
     afterEach(() => {
         vi.useRealTimers();
+        vi.restoreAllMocks();
     });
 
     it('10분 마감 초과 → event:error 방출 + withDeadline 내부 signal이 abort된다', async () => {
         /**
          * runAnalysis는 절대 resolve하지 않는 promise를 반환한다 — LLM 응답이
-         * 끝없이 지연되는 상황을 시뮬레이션한다. withDeadline이 5분 뒤 자체
+         * 끝없이 지연되는 상황을 시뮬레이션한다. withDeadline이 마감(10분) 뒤 자체
          * AbortController를 abort하고 deadline promise를 reject한다.
          *
          * capturedSignal은 route가 runAnalysis에 전달한 signal이다.
@@ -281,7 +282,7 @@ describe('AI 응답 지연·연결 오류 최악 시나리오', () => {
 
     it('마감 전 응답 도착 → event:done을 방출하고 마감 타이머를 회수한다', async () => {
         /**
-         * 응답이 마감(5분) 전에 도착하면 withDeadline의 finally가 clearTimeout을 호출하고
+         * 응답이 마감(10분) 전에 도착하면 withDeadline의 finally가 clearTimeout을 호출하고
          * 에러 없이 done 이벤트가 방출된다. clearTimeout spy로 타이머 회수를 검증한다.
          */
         const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout');

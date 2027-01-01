@@ -123,6 +123,74 @@ describe('getCachedBarsWithIndicators', () => {
         expect(mockTtl).toHaveBeenCalledWith('5Min', T0, US_EQUITY_SESSION);
     });
 
+    describe('한국 마감 직후', () => {
+        /** `at`에 채운 항목이 `seconds`초에 처음 다시 계산되는지 본다. */
+        const expectLifetime = async (
+            at: string,
+            session: MarketSessionSpec,
+            seconds: number
+        ): Promise<void> => {
+            const { computeBarsEffectiveTtl } = await vi.importActual<
+                typeof import('@y0ngha/siglens-core')
+            >('@y0ngha/siglens-core');
+            mockTtl.mockImplementation(computeBarsEffectiveTtl as never);
+            mockFetch.mockResolvedValue(sampleBars);
+            const start = Date.parse(at);
+            const read = () =>
+                getCachedBarsWithIndicators(
+                    mockProvider,
+                    '005930.KS',
+                    '5Min',
+                    undefined,
+                    session
+                );
+
+            vi.setSystemTime(start);
+            await read();
+            vi.setSystemTime(start + seconds * 1000 - 1);
+            await read();
+            expect(mockFetch).toHaveBeenCalledTimes(1);
+            vi.setSystemTime(start + seconds * 1000);
+            await read();
+            expect(mockFetch).toHaveBeenCalledTimes(2);
+        };
+        // 2026-12-15(화). 한국의 다음 개장은 12-16T00:00Z, 미국의 그날 개장은 14:30Z다.
+        const CLOSED_31 = '2026-12-15T06:31:00Z';
+        const CLOSED_56 = '2026-12-15T06:56:00Z';
+        const HOUR = 3600;
+
+        it.each([
+            ['15:31 KST는 종가 체결을 기다려 5분', CLOSED_31, 300],
+            [
+                '15:56 KST도 직전에 적힌 Redis 항목을 읽을 수 있어 5분',
+                CLOSED_56,
+                300,
+            ],
+            [
+                '16:01 KST는 다음 개장까지',
+                '2026-12-15T07:01:00Z',
+                16 * HOUR + 59 * 60,
+            ],
+            ['장중(11:00 KST)은 60초', '2026-12-15T02:00:00Z', 60],
+        ])('한국: %s', async (_label, at, seconds) => {
+            await expectLifetime(at, KR_EQUITY_SESSION, seconds);
+        });
+
+        it.each([
+            [CLOSED_31, 7 * HOUR + 59 * 60],
+            [CLOSED_56, 7 * HOUR + 34 * 60],
+        ])('%s에 미국은 개장까지 그대로다', async (at, seconds) => {
+            await expectLifetime(at, US_EQUITY_SESSION, seconds);
+        });
+
+        it.each([CLOSED_31, CLOSED_56])(
+            '%s에 크립토는 60초 그대로다',
+            async at => {
+                await expectLifetime(at, CRYPTO_SESSION, 60);
+            }
+        );
+    });
+
     it('fmpSymbol·timeframe이 다르면 다른 항목이다', async () => {
         mockFetch.mockResolvedValue(sampleBars);
         await getCachedBarsWithIndicators(mockProvider, 'SPX', '1Day', '^SPX');

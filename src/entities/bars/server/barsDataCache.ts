@@ -5,10 +5,10 @@ import {
     type MarketSessionSpec,
     type Timeframe,
     US_EQUITY_SESSION,
-    computeBarsEffectiveTtl,
     fetchBarsWithIndicators,
 } from '@y0ngha/siglens-core';
 import { cache } from 'react';
+import { barsMemoryTtlSeconds } from '@/shared/api/market/closingQuotes';
 import {
     __resetMemoryLruForTests,
     createMemoryLru,
@@ -58,8 +58,8 @@ const barsInFlight = createSingleFlight<BarsData>();
  *
  * 캐시 레이어:
  *   1. React.cache — 요청 내 dedup(layout/page가 같은 TF prefetch 시 1회).
- *   2. 인스턴스 메모리 LRU(`BARS_MEMORY_MAX_ENTRIES`) — 시장 세션별 TTL(core
- *      `computeBarsEffectiveTtl`: 장중 60초, 장외는 다음 개장까지). 같은 키의 동시
+ *   2. 인스턴스 메모리 LRU(`BARS_MEMORY_MAX_ENTRIES`) — 시장 세션별 TTL
+ *      (`barsMemoryTtlSeconds`: 장중 60초, 장외는 다음 개장까지, 한국 마감 뒤 얼마간은 `AWAITING_CLOSE_TTL_SECONDS`). 같은 키의 동시
  *      miss는 `createSingleFlight`로 한 번의 계산에 접힌다.
  *   3. provider(`CachedMarketDataProvider`)의 Redis 캐시 — 원재료 봉만 담는다. 일봉은
  *      세션마다 증분 갱신되는 히스토리(`bars:eodhist`) + 60초 시세 스냅샷(`quote:snapshot`, 오늘 봉 포함),
@@ -75,7 +75,9 @@ const barsInFlight = createSingleFlight<BarsData>();
  * 오늘(60초)"로 나뉘어 Redis에 있다. 그래서 파생 값은 인스턴스 메모리에만 두고, 매분 다시 받는 것은
  * 오늘 봉 하나로 줄인다. 지표 재계산은 일봉 기준 ~20ms다.
  *
- * 신선도 상한은 Redis TTL과 같은 값을 메모리 TTL로 쓴다. 운영이 인스턴스 한 대라 교차 인스턴스 공유를
+ * 신선도 상한은 Redis TTL과 같은 값을 메모리 TTL로 쓴다. 예외는 한국 마감 직후다: 종가 체결을 기다리는 구간(`isAwaitingClosingQuotes`)이 끝난
+ * 뒤에도 그 안에서 적힌 Redis 항목이 만료될 때까지 짧은 TTL을 이어 간다. 그러지 않으면 그 항목을 읽은 메모리가 종가
+ * 없는 봉을 다음 개장까지 붙든다(`derivedCacheTtlSeconds`). 운영이 인스턴스 한 대라 교차 인스턴스 공유를
  * 잃는 비용은 롤링 배포 구간의 재계산 정도다. 옛 `bars:v2:<SYM>:<tf>` Redis 키는 더 이상 쓰지 않으며
  * TTL(최대 24h)로 저절로 사라진다.
  * (재확인: 대수는 ASG in-service 수, 사양은 launch template의 인스턴스 타입 —
@@ -98,7 +100,7 @@ export const getCachedBarsWithIndicators = cache(
         return barsInFlight.run(key, async () => {
             // TTL은 계산을 시작한 시각 기준으로 잰다.
             const ttlMs =
-                computeBarsEffectiveTtl(timeframe, new Date(), session) *
+                barsMemoryTtlSeconds(timeframe, new Date(), session) *
                 MS_PER_SECOND;
             // Retry(429/5xx + network)는 provider의 fmpGet(FMP_TRANSIENT_RETRY)에서 처리.
             const fresh = await fetchBarsWithIndicators(

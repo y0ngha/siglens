@@ -10,17 +10,19 @@ vi.mock('@y0ngha/siglens-core', async orig => ({
     peekMarketNewsDigestCache: vi.fn(),
 }));
 
+// 생성 자리는 실물을 만료가 있는 가짜 Redis 위에서 돌린다.
+vi.mock('@/shared/cache/redisClient', async () => {
+    const { slotRedis } = await import('@/shared/test-utils/fakeSlotRedis');
+    return { getRedisClient: () => slotRedis.client };
+});
 // 생성 쿨다운 — 기본은 "캐시 miss + 슬롯 획득"(아래 beforeEach). 쿨다운 분기는
 // '생성 쿨다운' describe에서 바꾼다.
 vi.mock(
     '@/entities/market-news/api/marketNewsDigestCooldown',
     async importOriginal => ({
-        // 슬롯을 쥘지 정하는 규칙(`keepsMarketNewsDigestSlot`)은 실물을 쓴다.
         ...(await importOriginal<
             typeof import('@/entities/market-news/api/marketNewsDigestCooldown')
         >()),
-        tryAcquireMarketNewsDigestSlot: vi.fn(),
-        releaseMarketNewsDigestSlot: vi.fn(),
         readLatestMarketNewsDigest: vi.fn(),
         writeLatestMarketNewsDigest: vi.fn(),
     })
@@ -74,22 +76,25 @@ import * as core from '@y0ngha/siglens-core';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
     readLatestMarketNewsDigest,
-    releaseMarketNewsDigestSlot,
-    tryAcquireMarketNewsDigestSlot,
     writeLatestMarketNewsDigest,
 } from '@/entities/market-news/api/marketNewsDigestCooldown';
 import { getMarketNewsList } from '@/entities/market-news/api/marketNewsRepository';
 import { isBot } from '@/shared/api/isBot';
+import { slotRedis } from '@/shared/test-utils/fakeSlotRedis';
 import koMessages from '../../../../messages/ko.json';
 import { DEFAULT_DIGEST_MODEL_ID } from '../lib/marketNewsConstants';
 
 // 3. 테스트
 
+const SLOT_KO = 'market-news:digest-cooldown:crypto:ko';
+/** 자리를 이미 누가 쥔 상태로 만든다. */
+const holdSlot = (state: string) => slotRedis.seed(SLOT_KO, state, 600);
+
 describe('submitMarketNewsDigestAction은', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         vi.mocked(core.peekMarketNewsDigestCache).mockResolvedValue(null);
-        vi.mocked(tryAcquireMarketNewsDigestSlot).mockResolvedValue(true);
+        slotRedis.reset();
         vi.mocked(readLatestMarketNewsDigest).mockResolvedValue(null);
     });
 
@@ -136,7 +141,7 @@ describe('submitMarketNewsDigestAction은', () => {
                 result: SAVED.digest,
             });
             expect(core.runMarketNewsDigest).not.toHaveBeenCalled();
-            expect(tryAcquireMarketNewsDigestSlot).not.toHaveBeenCalled();
+            expect(slotRedis.stateOf(SLOT_KO)).toBeNull();
         });
 
         it('저장된 것이 아무것도 없으면 일반 경로로 슬롯을 잡고 한 번 만든다', async () => {
@@ -149,7 +154,7 @@ describe('submitMarketNewsDigestAction은', () => {
                 status: 'done',
                 result: DIGEST,
             });
-            expect(tryAcquireMarketNewsDigestSlot).toHaveBeenCalledTimes(1);
+            expect(slotRedis.stateOf(SLOT_KO)).toBe('cooldown');
             expect(core.runMarketNewsDigest).toHaveBeenCalledTimes(1);
             expect(writeLatestMarketNewsDigest).toHaveBeenCalledWith(
                 'crypto',
@@ -179,26 +184,138 @@ describe('submitMarketNewsDigestAction은', () => {
                 result: EMPTY,
             });
         });
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
 
-        it('마지막 생성본을 돌려준다', async () => {
-            const digest = { ...EMPTY, currentDriverKo: '마지막 글' };
-            vi.mocked(readLatestMarketNewsDigest).mockResolvedValue({
-                digest,
-                generatedAt: '2026-12-09T21:05:00.000Z',
-            });
+        const FILLED = { ...EMPTY, currentDriverKo: '마지막 글' };
+        const LATEST = {
+            digest: FILLED,
+            generatedAt: '2026-12-09T21:05:00.000Z',
+        };
+
+        it('대기 중이면 생성 없이 마지막 생성본을 돌려준다', async () => {
+            holdSlot('backoff');
+            vi.mocked(readLatestMarketNewsDigest).mockResolvedValue(LATEST);
 
             await expect(submit()).resolves.toEqual({
                 status: 'cached',
-                result: digest,
+                result: FILLED,
             });
+            expect(core.runMarketNewsDigest).not.toHaveBeenCalled();
         });
 
-        it('마지막 생성본도 없으면 빈 글 대신 오류다', async () => {
+        it('대기가 끝나 슬롯을 잡으면 같은 키를 강제로 다시 만든다', async () => {
+            const fresh = { ...EMPTY, currentDriverKo: '새 글' };
+            vi.mocked(core.runMarketNewsDigest).mockResolvedValue({
+                status: 'done',
+                result: fresh,
+            });
+
+            await expect(submit()).resolves.toEqual({
+                status: 'done',
+                result: fresh,
+            });
+            expect(core.runMarketNewsDigest).toHaveBeenCalledWith(
+                expect.objectContaining({ force: true })
+            );
+            expect(slotRedis.stateOf(SLOT_KO)).toBe('cooldown');
+        });
+
+        it('다시 만든 답도 비었으면 대기로 정리하고 마지막 생성본을 돌려준다', async () => {
+            vi.mocked(core.runMarketNewsDigest).mockResolvedValue({
+                status: 'done',
+                result: EMPTY,
+            });
+            vi.mocked(readLatestMarketNewsDigest).mockResolvedValue(LATEST);
+
+            await expect(submit()).resolves.toEqual({
+                status: 'cached',
+                result: FILLED,
+            });
+            expect(slotRedis.stateOf(SLOT_KO)).toBe('backoff');
+            expect(writeLatestMarketNewsDigest).not.toHaveBeenCalled();
+        });
+
+        it('호출 자체가 실패해도 마지막 생성본이 있으면 그것을 주고, 실패는 한 번 기록한다', async () => {
+            const errSpy = vi
+                .spyOn(console, 'error')
+                .mockImplementation(() => {});
+            vi.mocked(core.runMarketNewsDigest).mockRejectedValue(
+                new Error('llm down')
+            );
+            vi.mocked(readLatestMarketNewsDigest).mockResolvedValue(LATEST);
+
+            await expect(submit()).resolves.toEqual({
+                status: 'cached',
+                result: FILLED,
+            });
+            expect(errSpy.mock.calls).toEqual([
+                [
+                    '[submitMarketNewsDigestAction] failed, serving saved digest:',
+                    expect.objectContaining({ message: 'llm down' }),
+                ],
+            ]);
+        });
+
+        it('대기 중이고 마지막 생성본도 없으면 모델을 부르지 않고 오류다', async () => {
+            holdSlot('backoff');
+
             await expect(submit()).resolves.toEqual({
                 status: 'error',
                 error: koMessages.app.api.stream.digestFailed,
             });
-            expect(tryAcquireMarketNewsDigestSlot).not.toHaveBeenCalled();
+            expect(core.runMarketNewsDigest).not.toHaveBeenCalled();
+        });
+
+        it('누가 만드는 중이고 마지막 생성본이 없으면 강제 없이 같은 생성에 합치고 자리는 그대로 둔다', async () => {
+            holdSlot('generating:other');
+            vi.mocked(core.runMarketNewsDigest).mockResolvedValue({
+                status: 'done',
+                result: FILLED,
+            });
+
+            await expect(submit()).resolves.toEqual({
+                status: 'done',
+                result: FILLED,
+            });
+            const [options] =
+                vi.mocked(core.runMarketNewsDigest).mock.lastCall ?? [];
+            expect(options).toEqual(
+                vi.mocked(core.peekMarketNewsDigestCache).mock.lastCall?.[0]
+            );
+            expect(options).not.toHaveProperty('force');
+            expect(slotRedis.valueOf(SLOT_KO)).toBe('generating:other');
+        });
+
+        it('합친 생성이 실패해도 쥔 쪽의 자리를 건드리지 않는다', async () => {
+            holdSlot('generating:other');
+
+            await expect(submit()).resolves.toMatchObject({ status: 'error' });
+            expect(slotRedis.valueOf(SLOT_KO)).toBe('generating:other');
+        });
+
+        it('자리를 적지 못하면(Redis 쓰기 실패) 강제로 다시 만들지 않는다', async () => {
+            slotRedis.setWriteFailure(true);
+
+            await expect(submit()).resolves.toMatchObject({ status: 'error' });
+            await submit();
+            for (const [options] of vi.mocked(core.runMarketNewsDigest).mock
+                .calls) {
+                expect(options).not.toHaveProperty('force');
+            }
+        });
+
+        it('빈 답이 이어져도 대기 동안 방문마다 부르지 않는다', async () => {
+            vi.mocked(core.runMarketNewsDigest).mockResolvedValue({
+                status: 'done',
+                result: EMPTY,
+            });
+
+            await submit();
+            await submit();
+
+            expect(core.runMarketNewsDigest).toHaveBeenCalledTimes(1);
         });
     });
 
@@ -350,7 +467,7 @@ describe('submitMarketNewsDigestAction은', () => {
             const r = await submitMarketNewsDigestAction('crypto', 'ko');
 
             expect(r.status).toBe('cached');
-            expect(tryAcquireMarketNewsDigestSlot).not.toHaveBeenCalled();
+            expect(slotRedis.stateOf(SLOT_KO)).toBeNull();
             expect(writeLatestMarketNewsDigest).not.toHaveBeenCalled();
         });
 
@@ -365,10 +482,10 @@ describe('submitMarketNewsDigestAction은', () => {
             const r = await submitMarketNewsDigestAction('crypto', 'en');
 
             expect(r.status).toBe('done');
-            expect(tryAcquireMarketNewsDigestSlot).toHaveBeenCalledWith(
-                'crypto',
-                'en'
-            );
+            expect(
+                slotRedis.stateOf('market-news:digest-cooldown:crypto:en')
+            ).toBe('cooldown');
+            expect(slotRedis.stateOf(SLOT_KO)).toBeNull();
             expect(writeLatestMarketNewsDigest).toHaveBeenCalledWith(
                 'crypto',
                 'en',
@@ -377,7 +494,7 @@ describe('submitMarketNewsDigestAction은', () => {
         });
 
         it('miss + 슬롯을 못 잡으면 core 호출 없이 마지막 생성본을 cached로 돌려준다', async () => {
-            vi.mocked(tryAcquireMarketNewsDigestSlot).mockResolvedValue(false);
+            holdSlot('cooldown');
             vi.mocked(readLatestMarketNewsDigest).mockResolvedValue({
                 digest: DIGEST as never,
                 generatedAt: '2026-12-09T21:05:00.000Z',
@@ -391,8 +508,8 @@ describe('submitMarketNewsDigestAction은', () => {
             expect(core.runMarketNewsDigest).not.toHaveBeenCalled();
         });
 
-        it('슬롯을 못 잡았는데 마지막 생성본도 없으면 생성한다(콜드 스타트)', async () => {
-            vi.mocked(tryAcquireMarketNewsDigestSlot).mockResolvedValue(false);
+        it('끝난 생성의 쿨다운만 남고 마지막 생성본이 없으면 생성한다(콜드 스타트)', async () => {
+            holdSlot('cooldown');
             vi.mocked(core.runMarketNewsDigest).mockResolvedValue({
                 status: 'done',
                 result: DIGEST as never,
@@ -406,7 +523,7 @@ describe('submitMarketNewsDigestAction은', () => {
             expect(writeLatestMarketNewsDigest).toHaveBeenCalled();
         });
 
-        it('슬롯을 잡은 생성이 실패하면 슬롯을 돌려준다', async () => {
+        it('슬롯을 잡은 생성이 실패하면 슬롯을 대기로 바꾼다', async () => {
             vi.mocked(core.runMarketNewsDigest).mockRejectedValue(
                 new Error('llm down')
             );
@@ -416,13 +533,11 @@ describe('submitMarketNewsDigestAction은', () => {
             const r = await submitMarketNewsDigestAction('crypto', 'ko');
 
             expect(r.status).toBe('error');
-            expect(releaseMarketNewsDigestSlot).toHaveBeenCalledWith(
-                'crypto',
-                'ko'
-            );
+            expect(slotRedis.stateOf(SLOT_KO)).toBe('backoff');
+            expect(slotRedis.secondsLeft(SLOT_KO)).toBeCloseTo(720, 0);
         });
 
-        it('본문이 빈 결과는 실패다 — 저장하지 않고 슬롯을 돌려준다', async () => {
+        it('본문이 빈 결과는 실패다 — 저장하지 않고 대기로 정리한다', async () => {
             vi.mocked(core.runMarketNewsDigest).mockResolvedValue({
                 status: 'done',
                 result: { ...DIGEST, currentDriverKo: '' } as never,
@@ -434,10 +549,7 @@ describe('submitMarketNewsDigestAction은', () => {
 
             expect(r.status).toBe('error');
             expect(writeLatestMarketNewsDigest).not.toHaveBeenCalled();
-            expect(releaseMarketNewsDigestSlot).toHaveBeenCalledWith(
-                'crypto',
-                'ko'
-            );
+            expect(slotRedis.stateOf(SLOT_KO)).toBe('backoff');
         });
 
         // core `RunMarketNewsDigestResult`는 던지지 않고도 LLM을 부르지 않은 상태를
@@ -454,10 +566,7 @@ describe('submitMarketNewsDigestAction은', () => {
                 const r = await submitMarketNewsDigestAction('crypto', 'ko');
 
                 expect(r.status).toBe(status);
-                expect(releaseMarketNewsDigestSlot).toHaveBeenCalledWith(
-                    'crypto',
-                    'ko'
-                );
+                expect(slotRedis.stateOf(SLOT_KO)).toBeNull();
                 expect(writeLatestMarketNewsDigest).not.toHaveBeenCalled();
             }
         );
@@ -476,12 +585,12 @@ describe('submitMarketNewsDigestAction은', () => {
                     await import('../actions/submitMarketNewsDigestAction');
                 await submitMarketNewsDigestAction('crypto', 'ko');
 
-                expect(releaseMarketNewsDigestSlot).not.toHaveBeenCalled();
+                expect(slotRedis.stateOf(SLOT_KO)).toBe('cooldown');
             }
         );
 
-        it('남이 잡은 슬롯(콜드 스타트 생성)은 실패해도 돌려주지 않는다', async () => {
-            vi.mocked(tryAcquireMarketNewsDigestSlot).mockResolvedValue(false);
+        it('콜드 스타트 생성이 실패하면 대기를 세워 다음 방문이 다시 부르지 않는다', async () => {
+            holdSlot('cooldown');
             vi.mocked(core.runMarketNewsDigest).mockRejectedValue(
                 new Error('llm down')
             );
@@ -491,7 +600,8 @@ describe('submitMarketNewsDigestAction은', () => {
             const r = await submitMarketNewsDigestAction('crypto', 'ko');
 
             expect(r.status).toBe('error');
-            expect(releaseMarketNewsDigestSlot).not.toHaveBeenCalled();
+            await submitMarketNewsDigestAction('crypto', 'ko');
+            expect(core.runMarketNewsDigest).toHaveBeenCalledTimes(1);
         });
 
         it('기사가 0건이면 peek·슬롯 없이 core로 넘긴다(no_news는 LLM을 부르지 않는다)', async () => {
@@ -506,7 +616,22 @@ describe('submitMarketNewsDigestAction은', () => {
 
             expect(r.status).toBe('no_news');
             expect(core.peekMarketNewsDigestCache).not.toHaveBeenCalled();
-            expect(tryAcquireMarketNewsDigestSlot).not.toHaveBeenCalled();
+            expect(slotRedis.stateOf(SLOT_KO)).toBeNull();
+        });
+
+        it('기사가 0건이면 다른 생성 뒤의 대기 중이어도 오류가 아니라 no_news다', async () => {
+            holdSlot('backoff');
+            vi.mocked(getMarketNewsList).mockResolvedValueOnce([]);
+            vi.mocked(core.runMarketNewsDigest).mockResolvedValue({
+                status: 'no_news',
+            });
+
+            const { submitMarketNewsDigestAction } =
+                await import('../actions/submitMarketNewsDigestAction');
+            await expect(
+                submitMarketNewsDigestAction('crypto', 'ko')
+            ).resolves.toEqual({ status: 'no_news' });
+            expect(slotRedis.stateOf(SLOT_KO)).toBe('backoff');
         });
     });
 });

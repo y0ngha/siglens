@@ -115,6 +115,9 @@ describe('peekMarketNewsDigestStatic', () => {
         cacheOptions.length = 0;
         staleEntries.clear();
     });
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
 
     it('(Happy) 캐시 hit → digest 그대로 반환', async () => {
         mockPeekMarketNewsDigestCache.mockResolvedValue(DIGEST_RESULT);
@@ -249,6 +252,37 @@ describe('peekMarketNewsDigestStatic', () => {
         );
     });
 
+    describe.each(['en', 'ja', 'zh'] as const)(
+        '프리웜이 굽지 않는 로케일(%s)은 빈 렌더를 표시하지 않는다',
+        locale => {
+            it('캐시도 마지막 생성본도 없을 때', async () => {
+                mockPeekMarketNewsDigestCache.mockResolvedValue(null);
+
+                await expect(
+                    peekMarketNewsDigestStatic('crypto', locale)
+                ).resolves.toBeNull();
+                expect(mockMarkSsrMiss).not.toHaveBeenCalled();
+            });
+
+            it('만료된 옛 항목만 남았을 때', async () => {
+                staleEntries.set(
+                    `market-news-digest-peek-static:v2|crypto|${locale}`,
+                    {
+                        digest: DIGEST_RESULT,
+                        fallback: false,
+                        generatedAt: null,
+                    }
+                );
+                mockPeekMarketNewsDigestCache.mockResolvedValue(null);
+
+                await expect(
+                    peekMarketNewsDigestStatic('crypto', locale)
+                ).resolves.toBeNull();
+                expect(mockMarkSsrMiss).not.toHaveBeenCalled();
+            });
+        }
+    );
+
     it('(Happy) 캐시 hit면 SSR miss를 표시하지 않는다', async () => {
         mockPeekMarketNewsDigestCache.mockResolvedValue(DIGEST_RESULT);
 
@@ -273,8 +307,6 @@ describe('peekMarketNewsDigestStatic', () => {
         expect(mockMarkSsrMiss).toHaveBeenCalledWith(
             'market-news:digest:crypto'
         );
-
-        consoleErrorSpy.mockRestore();
     });
 
     /**

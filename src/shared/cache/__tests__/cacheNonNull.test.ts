@@ -23,6 +23,9 @@ describe('cacheNonNull', () => {
             (fn: () => Promise<unknown>) => () => fn()
         );
     });
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
 
     it('null이 아니면 값을 그대로 돌려주고 표시하지 않는다', async () => {
         const result = await cacheNonNull(
@@ -59,8 +62,27 @@ describe('cacheNonNull', () => {
         expect(mocks.markSsrMiss).toHaveBeenCalledWith('tag:a');
         // 정상적인 null은 에러 로그를 남기지 않는다.
         expect(errorSpy).not.toHaveBeenCalled();
-        errorSpy.mockRestore();
     });
+
+    it.each([
+        ['null', async () => null],
+        [
+            '예외',
+            async () => {
+                throw new Error('redis down');
+            },
+        ],
+    ])(
+        'markMiss가 false면 %s이어도 표시하지 않고 null을 돌려준다',
+        async (_label, fetcher) => {
+            vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+            await expect(
+                cacheNonNull(fetcher, ['k'], { ...OPTIONS, markMiss: false })
+            ).resolves.toBeNull();
+            expect(mocks.markSsrMiss).not.toHaveBeenCalled();
+        }
+    );
 
     it('예상 밖 에러는 로그를 남기고 null로 degrade하며 표시한다', async () => {
         const errorSpy = vi
@@ -81,6 +103,5 @@ describe('cacheNonNull', () => {
             expect.objectContaining({ message: 'redis down' })
         );
         expect(mocks.markSsrMiss).toHaveBeenCalledWith('tag:a');
-        errorSpy.mockRestore();
     });
 });

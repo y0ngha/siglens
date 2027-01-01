@@ -1,0 +1,278 @@
+{
+    "meta": {
+        "currency": "KRW",
+        "symbol": "005930.KS",
+        "exchangeName": "KSC",
+        "isCMEFuture": false,
+        "fullExchangeName": "KSE",
+        "instrumentType": "EQUITY",
+        "firstTradeDate": "2000-01-04T00:00:00.000Z",
+        "regularMarketTime": "2026-12-30T06:30:15.000Z",
+        "hasPrePostMarketData": false,
+        "gmtoffset": 32400,
+        "timezone": "KST",
+        "exchangeTimezoneName": "Asia/Seoul",
+        "regularMarketPrice": 176100,
+        "regularMarketChangePercent": -2.761,
+        "fulldayPrice": 176100,
+        "fulldayChange": -5000,
+        "fulldayChangePercent": -2.761,
+        "fiftyTwoWeekHigh": 374500,
+        "fiftyTwoWeekLow": 120200,
+        "regularMarketDayHigh": 177600,
+        "regularMarketDayLow": 175100,
+        "regularMarketVolume": 13174426,
+        "longName": "Samsung Electronics Co., Ltd.",
+        "shortName": "SamsungElec",
+        "chartPreviousClose": 181100,
+        "previousClose": 181100,
+        "scale": 3,
+        "priceHint": 2,
+        "currentTradingPeriod": {
+            "pre": {
+                "timezone": "KST",
+                "end": "2026-12-30T00:00:00.000Z",
+                "start": "2026-12-29T22:30:00.000Z",
+                "gmtoffset": 32400
+            },
+            "regular": {
+                "timezone": "KST",
+                "end": "2026-12-30T06:00:00.000Z",
+                "start": "2026-12-30T00:00:00.000Z",
+                "gmtoffset": 32400
+            },
+            "post": {
+                "timezone": "KST",
+                "end": "2026-12-30T09:00:00.000Z",
+                "start": "2026-12-30T06:00:00.000Z",
+                "gmtoffset": 32400
+            }
+        },
+        "tradingPeriods": [
+            [
+                {
+                    "timezone": "KST",
+                    "end": 1798610400,
+                    "start": 1798588800,
+                    "gmtoffset": 32400
+                }
+            ]
+        ],
+        "dataGranularity": "15m",
+        "range": "",
+        "validRanges": [
+            "1d",
+            "5d",
+            "1mo",
+            "3mo",
+            "6mo",
+            "1y",
+            "2y",
+            "5y",
+            "10y",
+            "max"
+        ]
+    },
+    "quotes": [
+        {
+            "date": "2026-12-30T00:00:00.000Z",
+            "high": 177600,
+            "volume": 828556,
+            "open": 177300,
+            "low": 175300,
+            "close": 175800
+        },
+        {
+            "date": "2026-12-30T00:15:00.000Z",
+            "high": 176100,
+            "volume": 515551,
+            "open": 175750,
+            "low": 175300,
+            "close": 175650
+        },
+        {
+            "date": "2026-12-30T00:30:00.000Z",
+            "high": 176900,
+            "volume": 312691,
+            "open": 175600,
+            "low": 175600,
+            "close": 176500
+        },
+        {
+            "date": "2026-12-30T00:45:00.000Z",
+            "high": 177400,
+            "volume": 267034,
+            "open": 176500,
+            "low": 176000,
+            "close": 177300
+        },
+        {
+            "date": "2026-12-30T01:00:00.000Z",
+            "high": 177400,
+            "volume": 354134,
+            "open": 177400,
+            "low": 175900,
+            "close": 176000
+        },
+        {
+            "date": "2026-12-30T01:15:00.000Z",
+            "high": 176100,
+            "volume": 350239,
+            "open": 176100,
+            "low": 175600,
+            "close": 175800
+        },
+        {
+            "date": "2026-12-30T01:30:00.000Z",
+            "high": 176600,
+            "volume": 241678,
+            "open": 175800,
+            "low": 175800,
+            "close": 176200
+        },
+        {
+            "date": "2026-12-30T01:45:00.000Z",
+            "high": 176500,
+            "volume": 244270,
+            "open": 176200,
+            "low": 175900,
+            "close": 176000
+        },
+        {
+            "date": "2026-12-30T02:00:00.000Z",
+            "high": 176000,
+            "volume": 248850,
+            "open": 175900,
+            "low": 175600,
+            "close": 175700
+        },
+        {
+            "date": "2026-12-30T02:15:00.000Z",
+            "high": 175900,
+            "volume": 262666,
+            "open": 175700,
+            "low": 175500,
+            "close": 175900
+        },
+        {
+            "date": "2026-12-30T02:30:00.000Z",
+            "high": 176100,
+            "volume": 215396,
+            "open": 175900,
+            "low": 175700,
+            "close": 175850
+        },
+        {
+            "date": "2026-12-30T02:45:00.000Z",
+            "high": 175850,
+            "volume": 287282,
+            "open": 175850,
+            "low": 175400,
+            "close": 175800
+        },
+        {
+            "date": "2026-12-30T03:00:00.000Z",
+            "high": 176400,
+            "volume": 157535,
+            "open": 175800,
+            "low": 175500,
+            "close": 176100
+        },
+        {
+            "date": "2026-12-30T03:15:00.000Z",
+            "high": 176400,
+            "volume": 122398,
+            "open": 176200,
+            "low": 175900,
+            "close": 176100
+        },
+        {
+            "date": "2026-12-30T03:30:00.000Z",
+            "high": 176200,
+            "volume": 181364,
+            "open": 176000,
+            "low": 175500,
+            "close": 175600
+        },
+        {
+            "date": "2026-12-30T03:45:00.000Z",
+            "high": 175700,
+            "volume": 261524,
+            "open": 175600,
+            "low": 175400,
+            "close": 175500
+        },
+        {
+            "date": "2026-12-30T04:00:00.000Z",
+            "high": 175800,
+            "volume": 263660,
+            "open": 175400,
+            "low": 175400,
+            "close": 175700
+        },
+        {
+            "date": "2026-12-30T04:15:00.000Z",
+            "high": 175700,
+            "volume": 154506,
+            "open": 175600,
+            "low": 175400,
+            "close": 175400
+        },
+        {
+            "date": "2026-12-30T04:30:00.000Z",
+            "high": 175500,
+            "volume": 242514,
+            "open": 175400,
+            "low": 175300,
+            "close": 175350
+        },
+        {
+            "date": "2026-12-30T04:45:00.000Z",
+            "high": 175500,
+            "volume": 295520,
+            "open": 175400,
+            "low": 175100,
+            "close": 175300
+        },
+        {
+            "date": "2026-12-30T05:00:00.000Z",
+            "high": 176000,
+            "volume": 231005,
+            "open": 175300,
+            "low": 175200,
+            "close": 175800
+        },
+        {
+            "date": "2026-12-30T05:15:00.000Z",
+            "high": 176200,
+            "volume": 249362,
+            "open": 175800,
+            "low": 175600,
+            "close": 175800
+        },
+        {
+            "date": "2026-12-30T05:30:00.000Z",
+            "high": 176000,
+            "volume": 285235,
+            "open": 175900,
+            "low": 175600,
+            "close": 175700
+        },
+        {
+            "date": "2026-12-30T05:45:00.000Z",
+            "high": 176000,
+            "volume": 461854,
+            "open": 175700,
+            "low": 175500,
+            "close": 175800
+        },
+        {
+            "date": "2026-12-30T06:00:00.000Z",
+            "high": 176100,
+            "volume": 0,
+            "open": 176100,
+            "low": 176100,
+            "close": 176100
+        }
+    ]
+}

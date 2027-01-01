@@ -108,6 +108,26 @@ describe('peekMacroBriefingStatic', () => {
         expect(mockReadSeed).toHaveBeenCalledWith(MACRO_BRIEFING_SEED_SURFACE);
     });
 
+    it('캐시의 요약이 비었으면 없는 것으로 보고 seed로 물러난다', async () => {
+        mockPeek.mockResolvedValue(entry(''));
+        mockReadSeed.mockResolvedValue(entry('seed'));
+
+        await expect(
+            peekMacroBriefingStatic(SNAPSHOT, '2026-06-17', resolveContext)
+        ).resolves.toEqual(entry('seed'));
+    });
+
+    it.each([
+        ['봉투', entry(' ')],
+        ['봉투가 아닌 옛 형식', macro('')],
+    ])('seed(%s)의 요약이 비었으면 null이다', async (_label, seed) => {
+        mockReadSeed.mockResolvedValue(seed);
+
+        await expect(
+            peekMacroBriefingStatic(SNAPSHOT, '2026-06-17', resolveContext)
+        ).resolves.toBeNull();
+    });
+
     it('core peek이 hit면 seed를 읽지 않는다', async () => {
         mockPeek.mockResolvedValue(entry('live'));
 

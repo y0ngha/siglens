@@ -6,11 +6,7 @@
  * 둘 다 화면·빌드에는 아무 흔적이 없어서 테스트로만 잡힌다.
  */
 const mocks = vi.hoisted(() => ({
-    slotAcquire: vi.fn(),
-    slotRelease: vi.fn(),
     readLatestDigest: vi.fn(),
-    digestSlotAcquire: vi.fn(),
-    digestSlotRelease: vi.fn(),
     writeLatestMarketBriefing: vi.fn(),
     writeLatestMarketNewsDigest: vi.fn(),
     runBriefing: vi.fn(),
@@ -107,22 +103,19 @@ vi.mock('@/shared/cache/hubContentStamp', () => ({
 vi.mock('@/shared/cache/ssrMissMarker', () => ({
     consumeSsrMiss: mocks.consumeSsrMiss,
 }));
-// 시장 브리핑 생성 슬롯(방문자 경로와 공유하는 `SET NX` 키).
-vi.mock('@/entities/market-summary/api/marketBriefingCooldown', () => ({
-    tryAcquireMarketBriefingSlot: mocks.slotAcquire,
-    releaseMarketBriefingSlot: mocks.slotRelease,
-}));
+// 생성 자리는 실물을 만료가 있는 가짜 Redis 위에서 돌린다.
+vi.mock('@/shared/cache/redisClient', async () => {
+    const { slotRedis } = await import('@/shared/test-utils/fakeSlotRedis');
+    return { getRedisClient: () => slotRedis.client };
+});
 vi.mock(
     '@/entities/market-news/api/marketNewsDigestCooldown',
     async importOriginal => ({
-        // 슬롯을 쥘지 정하는 규칙(`keepsMarketNewsDigestSlot`)은 실물을 쓴다.
         ...(await importOriginal<
             typeof import('@/entities/market-news/api/marketNewsDigestCooldown')
         >()),
         writeLatestMarketNewsDigest: mocks.writeLatestMarketNewsDigest,
         readLatestMarketNewsDigest: mocks.readLatestDigest,
-        tryAcquireMarketNewsDigestSlot: mocks.digestSlotAcquire,
-        releaseMarketNewsDigestSlot: mocks.digestSlotRelease,
     })
 );
 vi.mock('@/entities/market-summary/api/latestMarketBriefing', () => ({
@@ -178,8 +171,20 @@ import {
 import { DASHBOARD_SCOPES } from '@/shared/config/dashboardScope';
 import { SITE_URL } from '@/shared/lib/seo';
 import { defined } from '@/shared/test-utils/defined';
+import { slotRedis } from '@/shared/test-utils/fakeSlotRedis';
 
 const NEWS_ROW = { id: 'n1' };
+
+const briefingSlotKey = (scopeId: string) =>
+    `hub-prewarm:market-briefing-cooldown:${scopeId}`;
+const digestSlotKey = (category: string) =>
+    `market-news:digest-cooldown:${category}:ko`;
+const MACRO_SLOT_KEY = 'hub-prewarm:macro-briefing-slot';
+
+/** 모든 시장 브리핑(또는 다이제스트)의 자리를 쿨다운으로 채운다. */
+const coolDown = (keys: readonly string[]): void => {
+    for (const key of keys) slotRedis.seed(key, 'cooldown', 3600);
+};
 
 /**
  * 캐시의 **실제 계약**을 흉내 낸다 — 생성 전에는 비어 있고, 생성 뒤에 값이 보인다.
@@ -221,16 +226,13 @@ function calendarUnchanged(): void {
  */
 const MACRO_GENERATED_AT = '2026-10-04T04:30:00.000Z';
 const MACRO_ENTRY = {
-    briefing: { briefing: 'y' },
+    briefing: { summary: 'y' },
     generatedAt: MACRO_GENERATED_AT,
 };
 
 function allSucceed(): void {
-    mocks.slotAcquire.mockResolvedValue(true);
-    mocks.slotRelease.mockResolvedValue(undefined);
+    slotRedis.reset();
     mocks.readLatestDigest.mockResolvedValue(null);
-    mocks.digestSlotAcquire.mockResolvedValue(true);
-    mocks.digestSlotRelease.mockResolvedValue(undefined);
     mocks.getCachedMarketSummary.mockResolvedValue({ summary: true });
     mocks.marketBriefingContextOf.mockReturnValue({ ctx: true });
     mocks.getEconomySnapshot.mockResolvedValue({ snapshot: true });
@@ -262,14 +264,14 @@ function allSucceed(): void {
         enriched: 1,
     });
     mocks.resolveBriefingMarketContext.mockResolvedValue({});
-    mocks.runBriefing.mockResolvedValue({ briefing: 'x' });
-    mocks.runMacroBriefing.mockResolvedValue({ briefing: 'y' });
+    mocks.runBriefing.mockResolvedValue({ briefing: { summary: 'x' } });
+    mocks.runMacroBriefing.mockResolvedValue({ briefing: { summary: 'y' } });
     mocks.runMarketNewsDigest.mockResolvedValue({
         status: 'done',
         result: { currentDriverKo: 'z', keyEventsKo: [] },
     });
     mocks.peekBriefingCache.mockImplementation(
-        fillsAfterRun(mocks.runBriefing, { briefing: 'x' })
+        fillsAfterRun(mocks.runBriefing, { summary: 'x' })
     );
     mocks.peekMacroBriefingCacheEntry.mockImplementation(
         fillsAfterRun(mocks.runMacroBriefing, MACRO_ENTRY)
@@ -370,6 +372,10 @@ describe('runHubPrewarm', () => {
         vi.clearAllMocks();
         allSucceed();
     });
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.useRealTimers();
+    });
 
     it('전부 성공하면 대상 수만큼 생성하고 태그를 턴다', async () => {
         const result = await runHubPrewarm();
@@ -385,15 +391,12 @@ describe('runHubPrewarm', () => {
 
     it('하나가 던져도 나머지는 계속 굽는다', async () => {
         mocks.runMacroBriefing.mockRejectedValue(new Error('provider down'));
-        const errorSpy = vi
-            .spyOn(console, 'error')
-            .mockImplementation(() => {});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
 
         const result = await runHubPrewarm();
 
         expect(result.failed).toBe(1);
         expect(result.generated).toBe(hubTargets().length - 1);
-        errorSpy.mockRestore();
     });
 
     /**
@@ -421,7 +424,6 @@ describe('runHubPrewarm', () => {
             'economy:briefing',
             'max'
         );
-        errorSpy.mockRestore();
     });
 
     /**
@@ -445,7 +447,6 @@ describe('runHubPrewarm', () => {
 
         expect(result.keyMismatch).toBe(0);
         expect(result.generated).toBe(hubTargets().length);
-        vi.useRealTimers();
     });
 
     /**
@@ -472,8 +473,6 @@ describe('runHubPrewarm', () => {
                 message: expect.stringContaining('unit timeout'),
             })
         );
-        errorSpy.mockRestore();
-        vi.useRealTimers();
     });
 
     it('마감을 넘기면 남은 대상을 건너뛴다 — 심볼 배치 예산을 지킨다', async () => {
@@ -522,7 +521,7 @@ describe('runHubPrewarm', () => {
      * 나간다 — 이 레포가 이미 겪은 ISR 과금 패턴이다(src/app/CLAUDE.md#AP-2).
      */
     it('이미 캐시에 있으면 생성도 무효화도 하지 않는다', async () => {
-        mocks.peekBriefingCache.mockResolvedValue({ briefing: 'x' });
+        mocks.peekBriefingCache.mockResolvedValue({ summary: 'x' });
         mocks.peekMacroBriefingCacheEntry.mockResolvedValue(MACRO_ENTRY);
         mocks.peekMarketNewsDigestCache.mockResolvedValue({
             currentDriverKo: 'z',
@@ -580,7 +579,7 @@ describe('runHubPrewarm', () => {
         for (const scope of PAGE_SCOPES) {
             expect(mocks.writeHubSsrSeed).toHaveBeenCalledWith(
                 marketBriefingSeedSurface(scope),
-                { briefing: 'x' }
+                { summary: 'x' }
             );
         }
         expect(mocks.writeHubSsrSeed).toHaveBeenCalledWith(
@@ -590,7 +589,7 @@ describe('runHubPrewarm', () => {
     });
 
     it('이미 캐시에 있어도 seed는 갱신한다 — 값이 이미 손에 있다', async () => {
-        mocks.peekBriefingCache.mockResolvedValue({ briefing: 'x' });
+        mocks.peekBriefingCache.mockResolvedValue({ summary: 'x' });
         mocks.peekMacroBriefingCacheEntry.mockResolvedValue(MACRO_ENTRY);
         mocks.peekMarketNewsDigestCache.mockResolvedValue({
             currentDriverKo: 'z',
@@ -604,7 +603,7 @@ describe('runHubPrewarm', () => {
         for (const scope of PAGE_SCOPES) {
             expect(mocks.writeHubSsrSeed).toHaveBeenCalledWith(
                 marketBriefingSeedSurface(scope),
-                { briefing: 'x' }
+                { summary: 'x' }
             );
         }
         expect(mocks.writeHubSsrSeed).toHaveBeenCalledWith(
@@ -654,6 +653,9 @@ describe('runHubPrewarm — 뉴스 카테고리 적재', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         allSucceed();
+    });
+    afterEach(() => {
+        vi.restoreAllMocks();
     });
 
     it('카테고리마다 다이제스트를 읽기 전에 상한을 걸어 적재한다', async () => {
@@ -890,9 +892,7 @@ describe('runHubPrewarm — 뉴스 카테고리 적재', () => {
 
     it('적재가 던져도 다이제스트는 DB 기사로 계속 굽는다(fail-open)', async () => {
         mocks.ingestMarketNewsCategory.mockRejectedValue(new Error('db down'));
-        const errorSpy = vi
-            .spyOn(console, 'error')
-            .mockImplementation(() => undefined);
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
         const result = await runHubPrewarm();
 
@@ -901,7 +901,6 @@ describe('runHubPrewarm — 뉴스 카테고리 적재', () => {
         );
         expect(mocks.markCronIngested).not.toHaveBeenCalled();
         expect(result.failed).toBe(0);
-        errorSpy.mockRestore();
     });
 });
 
@@ -915,6 +914,9 @@ describe('runHubPrewarm — 경제 캘린더', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         allSucceed();
+    });
+    afterEach(() => {
+        vi.restoreAllMocks();
     });
 
     it('거시 브리핑 뒤, 뉴스 다이제스트 앞에 국가별로 놓인다', () => {
@@ -1053,9 +1055,7 @@ describe('runHubPrewarm — 경제 캘린더', () => {
             pending: 0,
         });
         mocks.translateUnresolvedCalendarIndicators.mockResolvedValue(0);
-        const errorSpy = vi
-            .spyOn(console, 'error')
-            .mockImplementation(() => undefined);
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
         const result = await runHubPrewarm();
 
@@ -1067,7 +1067,6 @@ describe('runHubPrewarm — 경제 캘린더', () => {
         ).toHaveBeenCalledTimes(CALENDAR_COUNTRIES.length);
         expect(result.failed).toBe(0);
         expect(result.alreadyFresh).toBe(CALENDAR_COUNTRIES.length);
-        errorSpy.mockRestore();
     });
 
     it('분석·번역이 던져도 대상은 실패로 세지 않는다', async () => {
@@ -1079,15 +1078,12 @@ describe('runHubPrewarm — 경제 캘린더', () => {
             status: 'ok',
             changed: 0,
         });
-        const errorSpy = vi
-            .spyOn(console, 'error')
-            .mockImplementation(() => undefined);
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
         const result = await runHubPrewarm();
 
         expect(result.failed).toBe(0);
         expect(result.alreadyFresh).toBe(CALENDAR_COUNTRIES.length);
-        errorSpy.mockRestore();
     });
 });
 
@@ -1102,7 +1098,7 @@ describe('runHubPrewarm — SSR miss 표시', () => {
     });
 
     function alreadyFreshAll(): void {
-        mocks.peekBriefingCache.mockResolvedValue({ briefing: 'x' });
+        mocks.peekBriefingCache.mockResolvedValue({ summary: 'x' });
         mocks.peekMacroBriefingCacheEntry.mockResolvedValue(MACRO_ENTRY);
         mocks.peekMarketNewsDigestCache.mockResolvedValue({
             currentDriverKo: 'z',
@@ -1246,36 +1242,45 @@ describe('runHubPrewarm — 시장 브리핑 쿨다운', () => {
         vi.clearAllMocks();
         allSucceed();
     });
-
-    it('굽기 전에 시장별 생성 슬롯을 잡는다 — 방문자와 같은 `SET NX` 키', async () => {
-        await runHubPrewarm();
-
-        expect(mocks.runBriefing).toHaveBeenCalledTimes(PAGE_SCOPES.length);
-        for (const scope of PAGE_SCOPES) {
-            expect(mocks.slotAcquire).toHaveBeenCalledWith(scope.id);
-        }
-        // 슬롯은 runBriefing보다 먼저 잡혀야 한다 — 생성 중 방문자 중복 생성을 막는 요점.
-        expect(mocks.slotAcquire.mock.invocationCallOrder[0]).toBeLessThan(
-            mocks.runBriefing.mock.invocationCallOrder[0]!
-        );
-        expect(mocks.slotRelease).not.toHaveBeenCalled();
+    afterEach(() => {
+        vi.restoreAllMocks();
     });
 
-    it('생성(runBriefing)이 실패하면 슬롯을 돌려준다', async () => {
+    it('굽는 동안 시장별 자리가 생성 중이고, 끝나면 1시간 쿨다운이다 — 방문자와 같은 키', async () => {
+        const during: unknown[] = [];
+        mocks.runBriefing.mockImplementation(async () => {
+            during.push(
+                slotRedis.stateOf(
+                    briefingSlotKey(defined(PAGE_SCOPES[during.length]).id)
+                )
+            );
+            return { briefing: { summary: 'x' } };
+        });
+
+        await runHubPrewarm();
+
+        expect(during).toEqual(PAGE_SCOPES.map(() => 'generating'));
+        for (const scope of PAGE_SCOPES) {
+            expect(slotRedis.stateOf(briefingSlotKey(scope.id))).toBe(
+                'cooldown'
+            );
+        }
+    });
+
+    it('생성(runBriefing)이 실패하면 슬롯을 대기로 바꾼다', async () => {
         mocks.runBriefing.mockRejectedValue(new Error('llm down'));
         // 실패한 run도 `fillsAfterRun`이 "채워짐"으로 세므로, peek를 늘 비워
         // 시장마다 생성 경로를 타게 한다.
         mocks.peekBriefingCache.mockResolvedValue(null);
-        const errorSpy = vi
-            .spyOn(console, 'error')
-            .mockImplementation(() => undefined);
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
         await runHubPrewarm();
 
         for (const scope of PAGE_SCOPES) {
-            expect(mocks.slotRelease).toHaveBeenCalledWith(scope.id);
+            expect(slotRedis.stateOf(briefingSlotKey(scope.id))).toBe(
+                'backoff'
+            );
         }
-        errorSpy.mockRestore();
     });
 
     it('실제로 생성(done)했으면 방문자 쿨다운 폴백용 마지막 생성본을 시장별로 남긴다', async () => {
@@ -1312,7 +1317,7 @@ describe('runHubPrewarm — 시장 브리핑 쿨다운', () => {
     });
 
     it('쿨다운 중이면 굽지 않고 cooldown으로 센다 — 표시도 태그도 건드리지 않는다', async () => {
-        mocks.slotAcquire.mockResolvedValue(false);
+        coolDown(PAGE_SCOPES.map(scope => briefingSlotKey(scope.id)));
 
         mocks.consumeSsrMiss.mockResolvedValue(true);
 
@@ -1320,7 +1325,6 @@ describe('runHubPrewarm — 시장 브리핑 쿨다운', () => {
 
         expect(result.skippedByCooldown).toBe(PAGE_SCOPES.length);
         expect(mocks.runBriefing).not.toHaveBeenCalled();
-        expect(mocks.slotRelease).not.toHaveBeenCalled();
         // 값이 있는지 모르므로 SSR miss 표시를 소비하거나 태그를 털지 않는다 —
         // 털면 페이지가 다시 null로 렌더되며 tick당 쓰기 루프가 된다.
         for (const scope of PAGE_SCOPES) {
@@ -1333,25 +1337,21 @@ describe('runHubPrewarm — 시장 브리핑 쿨다운', () => {
     });
 
     it('캐시 HIT이면 슬롯을 잡지 않는다 — seed만 갱신한다', async () => {
-        mocks.peekBriefingCache.mockResolvedValue({ briefing: 'x' });
+        mocks.peekBriefingCache.mockResolvedValue({ summary: 'x' });
 
         await runHubPrewarm();
 
         expect(mocks.runBriefing).not.toHaveBeenCalled();
-        expect(mocks.slotAcquire).not.toHaveBeenCalled();
+        expect(slotRedis.stateOf(briefingSlotKey('us'))).toBeNull();
     });
 
     it('되읽기에 실패해도(keyMismatch) 슬롯은 돌려주지 않는다 — LLM 비용은 이미 나갔다', async () => {
         mocks.peekBriefingCache.mockResolvedValue(null);
-        const errorSpy = vi
-            .spyOn(console, 'error')
-            .mockImplementation(() => undefined);
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
         await runHubPrewarm();
 
-        expect(mocks.slotAcquire).toHaveBeenCalledTimes(PAGE_SCOPES.length);
-        expect(mocks.slotRelease).not.toHaveBeenCalled();
-        errorSpy.mockRestore();
+        expect(slotRedis.stateOf(briefingSlotKey('us'))).toBe('cooldown');
     });
 });
 
@@ -1370,19 +1370,10 @@ describe('runHubPrewarm — 뉴스 다이제스트 쿨다운', () => {
 
     afterEach(() => {
         vi.restoreAllMocks();
+        vi.useRealTimers();
     });
 
     it('같은 시간 안에 두 번 돌면 기사 구성이 바뀌어도 카테고리마다 한 번만 만든다', async () => {
-        const held = new Set<string>();
-        mocks.digestSlotAcquire.mockImplementation(
-            async (category: string, locale: string) => {
-                const key = `${category}:${locale}`;
-                if (held.has(key)) return false;
-                held.add(key);
-                return true;
-            }
-        );
-
         await runHubPrewarm();
         // 상위 기사가 바뀌어 두 번째 tick의 캐시 키는 모두 miss다(`fillsAfterRun`은 생성마다 한 번만 채운다).
         mocks.selectAggregateNewsItems.mockReturnValue([{ id: 'n2' }]);
@@ -1391,30 +1382,20 @@ describe('runHubPrewarm — 뉴스 다이제스트 쿨다운', () => {
         expect(mocks.runMarketNewsDigest).toHaveBeenCalledTimes(
             CATEGORIES.length
         );
-        expect(second.skippedByCooldown).toBe(CATEGORIES.length);
-        expect([...held].toSorted()).toEqual(
-            CATEGORIES.map(category => `${category}:ko`).toSorted()
+        // 같은 시간의 시장 브리핑도 함께 쿨다운이다.
+        expect(second.skippedByCooldown).toBe(
+            CATEGORIES.length + PAGE_SCOPES.length
         );
     });
 
-    it('슬롯은 생성 전에 잡고, 성공하면 돌려주지 않는다', async () => {
-        await runHubPrewarm();
-
-        const [firstRun] = mocks.runMarketNewsDigest.mock.invocationCallOrder;
-        expect(
-            mocks.digestSlotAcquire.mock.invocationCallOrder[0]
-        ).toBeLessThan(defined(firstRun));
-        expect(mocks.digestSlotRelease).not.toHaveBeenCalled();
-    });
-
     it.each([
-        ['miss_no_trigger', 1],
-        ['no_news', 1],
-        ['cached', 0],
-        ['done', 0],
+        ['miss_no_trigger', null],
+        ['no_news', null],
+        ['cached', 'cooldown'],
+        ['done', 'cooldown'],
     ])(
-        '되읽기가 비어도, 결과가 %s면 카테고리마다 슬롯을 %i번 돌려준다',
-        async (status, releases) => {
+        '되읽기가 비어도, 결과가 %s면 카테고리마다 슬롯은 %s다',
+        async (status, slot) => {
             vi.spyOn(console, 'error').mockImplementation(() => undefined);
             mocks.peekMarketNewsDigestCache.mockResolvedValue(null);
             mocks.runMarketNewsDigest.mockResolvedValue({
@@ -1430,16 +1411,14 @@ describe('runHubPrewarm — 뉴스 다이제스트 쿨다운', () => {
             const result = await running;
 
             expect(result.keyMismatch).toBe(CATEGORIES.length);
-            expect(mocks.digestSlotRelease.mock.calls).toEqual(
-                releases === 1
-                    ? CATEGORIES.map(category => [category, 'ko'])
-                    : []
-            );
+            expect(
+                CATEGORIES.map(c => slotRedis.stateOf(digestSlotKey(c)))
+            ).toEqual(CATEGORIES.map(() => slot));
         }
     );
 
     it('쿨다운 중이고 저장된 글도 없으면 SSR miss 표시도 태그도 건드리지 않는다', async () => {
-        mocks.digestSlotAcquire.mockResolvedValue(false);
+        coolDown(CATEGORIES.map(digestSlotKey));
         mocks.consumeSsrMiss.mockResolvedValue(true);
 
         await runHubPrewarm();
@@ -1463,7 +1442,7 @@ describe('runHubPrewarm — 뉴스 다이제스트 쿨다운', () => {
         );
 
         beforeEach(() => {
-            mocks.digestSlotAcquire.mockResolvedValue(false);
+            coolDown(CATEGORIES.map(digestSlotKey));
             mocks.readLatestDigest.mockResolvedValue({
                 digest: SAVED,
                 generatedAt: '2026-12-09T21:05:00.000Z',
@@ -1502,7 +1481,7 @@ describe('runHubPrewarm — 뉴스 다이제스트 쿨다운', () => {
         );
     });
 
-    it('본문이 빈 결과는 실패로 세고, 마지막 생성본으로 남기지 않고 슬롯을 돌려준다', async () => {
+    it('본문이 빈 결과는 실패로 세고, 마지막 생성본으로 남기지 않고 대기로 정리한다', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
         mocks.runMarketNewsDigest.mockResolvedValue({
             status: 'done',
@@ -1514,15 +1493,18 @@ describe('runHubPrewarm — 뉴스 다이제스트 쿨다운', () => {
 
         expect(result.failed).toBe(CATEGORIES.length);
         expect(mocks.writeLatestMarketNewsDigest).not.toHaveBeenCalled();
-        expect(mocks.digestSlotRelease).toHaveBeenCalledTimes(
-            CATEGORIES.length
-        );
+        expect(
+            CATEGORIES.map(c => slotRedis.stateOf(digestSlotKey(c)))
+        ).toEqual(CATEGORIES.map(() => 'backoff'));
     });
 
-    it('캐시에 남은 빈 결과는 쿨다운과 따로 세고 로그를 남기며, tick마다 다시 만들지 않는다', async () => {
+    it('대기 중에 캐시에 남은 빈 결과는 쿨다운과 따로 세고 로그를 남기며, 다시 만들지 않는다', async () => {
         const errorSpy = vi
             .spyOn(console, 'error')
             .mockImplementation(() => undefined);
+        for (const category of CATEGORIES) {
+            slotRedis.seed(digestSlotKey(category), 'backoff', 720);
+        }
         mocks.peekMarketNewsDigestCache.mockResolvedValue({
             currentDriverKo: '',
             keyEventsKo: [],
@@ -1541,7 +1523,6 @@ describe('runHubPrewarm — 뉴스 다이제스트 쿨다운', () => {
             ])
         );
         expect(mocks.runMarketNewsDigest).not.toHaveBeenCalled();
-        expect(mocks.digestSlotAcquire).not.toHaveBeenCalled();
     });
 
     it('캐시 HIT이면 슬롯을 잡지 않는다', async () => {
@@ -1551,10 +1532,10 @@ describe('runHubPrewarm — 뉴스 다이제스트 쿨다운', () => {
 
         await runHubPrewarm();
 
-        expect(mocks.digestSlotAcquire).not.toHaveBeenCalled();
+        expect(slotRedis.stateOf(digestSlotKey('general'))).toBeNull();
     });
 
-    it('생성이 실패하면 슬롯을 돌려주고 실패로 센다', async () => {
+    it('생성이 실패하면 슬롯을 대기로 바꾸고 실패로 센다', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
         mocks.runMarketNewsDigest.mockRejectedValue(new Error('llm down'));
         mocks.peekMarketNewsDigestCache.mockResolvedValue(null);
@@ -1563,11 +1544,242 @@ describe('runHubPrewarm — 뉴스 다이제스트 쿨다운', () => {
 
         expect(result.failed).toBe(CATEGORIES.length);
         for (const category of CATEGORIES) {
-            expect(mocks.digestSlotRelease).toHaveBeenCalledWith(
-                category,
-                'ko'
-            );
+            expect(slotRedis.stateOf(digestSlotKey(category))).toBe('backoff');
         }
+    });
+});
+
+/**
+ * 모델의 답을 쓸 수 없을 때 — 시계를 옮기며 5분 tick을 이어 부른다.
+ * core의 캐시는 대상별 맵으로 흉내 낸다(빈 결과도 저장하고, `force`가 없으면 그 값을 돌려준다).
+ */
+describe('runHubPrewarm — 쓸 수 없는 답 뒤의 대기', () => {
+    const CATEGORIES = Object.keys(CATEGORY_CONFIG);
+    const EMPTY_DIGEST = { currentDriverKo: '', keyEventsKo: [] };
+    const GOOD_DIGEST = { currentDriverKo: '새 글', keyEventsKo: [] };
+    const GENERATED_AT = '2026-12-15T02:00:00.000Z';
+    const START = Date.parse(GENERATED_AT);
+
+    const digestKey = ({ news }: { news: unknown }) => JSON.stringify(news);
+
+    /** `minute`분에 tick을 한 번 돌린다. 되읽기 재시도의 대기는 시각을 바꾸지 않고 넘긴다. */
+    const tickAt = async (minute: number) => {
+        vi.setSystemTime(START + minute * 60_000);
+        return runHubPrewarm();
+    };
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        allSucceed();
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
+
+    describe('뉴스 다이제스트', () => {
+        /** 모델의 답. 테스트가 바꾼다. */
+        let answer: unknown = EMPTY_DIGEST;
+        const cache = new Map<string, unknown>();
+
+        beforeEach(() => {
+            answer = EMPTY_DIGEST;
+            cache.clear();
+            const keyOf = (o: { category: string; news: unknown }) =>
+                `${o.category}:${digestKey(o)}`;
+            mocks.peekMarketNewsDigestCache.mockImplementation(
+                async o => cache.get(keyOf(o)) ?? null
+            );
+            mocks.runMarketNewsDigest.mockImplementation(async o => {
+                const hit = cache.get(keyOf(o));
+                if (hit !== undefined && o.force !== true)
+                    return { status: 'cached', result: hit };
+                cache.set(keyOf(o), answer);
+                return { status: 'done', result: answer };
+            });
+        });
+
+        it('기사 묶음이 같으면 대기 동안 그대로 두고, 끝나면 같은 키를 강제로 다시 만든다', async () => {
+            const first = await tickAt(0);
+            const waiting = [await tickAt(5), await tickAt(10)];
+            answer = GOOD_DIGEST;
+            const retried = await tickAt(15);
+
+            expect(first.failed).toBe(CATEGORIES.length);
+            expect(waiting.map(r => r.emptyBody)).toEqual([
+                CATEGORIES.length,
+                CATEGORIES.length,
+            ]);
+            expect(mocks.runMarketNewsDigest).toHaveBeenCalledTimes(
+                CATEGORIES.length * 2
+            );
+            expect(
+                mocks.runMarketNewsDigest.mock.calls.map(([o]) => o.force)
+            ).toEqual([
+                ...CATEGORIES.map(() => undefined),
+                ...CATEGORIES.map(() => true),
+            ]);
+            expect(retried).toMatchObject({ failed: 0, emptyBody: 0 });
+            expect(mocks.writeLatestMarketNewsDigest).toHaveBeenCalledWith(
+                'general',
+                'ko',
+                GOOD_DIGEST
+            );
+        });
+
+        it('기사 묶음이 바뀌어도 대기 동안은 만들지 않는다', async () => {
+            await tickAt(0);
+            mocks.selectAggregateNewsItems.mockReturnValue([{ id: 'n2' }]);
+            const waiting = await tickAt(10);
+
+            // 첫 tick에 성공한 시장 브리핑도 1시간 쿨다운 중이다.
+            expect(waiting.skippedByCooldown).toBe(
+                CATEGORIES.length + PAGE_SCOPES.length
+            );
+            expect(mocks.runMarketNewsDigest).toHaveBeenCalledTimes(
+                CATEGORIES.length
+            );
+
+            await tickAt(15);
+            // 새 키에는 빈 캐시가 없어 강제하지 않는다.
+            expect(
+                mocks.runMarketNewsDigest.mock.lastCall?.[0]
+            ).not.toHaveProperty('force');
+        });
+
+        it('대기 뒤 좋은 결과가 나오면 대기가 사라지고 보통의 1시간 쿨다운이 선다', async () => {
+            await tickAt(0);
+            answer = GOOD_DIGEST;
+            await tickAt(15);
+
+            expect(slotRedis.stateOf(digestSlotKey('general'))).toBe(
+                'cooldown'
+            );
+            expect(slotRedis.secondsLeft(digestSlotKey('general'))).toBe(3600);
+            expect((await tickAt(20)).emptyBody).toBe(0);
+        });
+
+        it('강제로 다시 만든 직후 되읽기가 아직 옛 빈 값이면 생성으로 세지 않는다', async () => {
+            await tickAt(0);
+            mocks.peekMarketNewsDigestCache.mockResolvedValue(EMPTY_DIGEST);
+            mocks.runMarketNewsDigest.mockResolvedValue({
+                status: 'done',
+                result: GOOD_DIGEST,
+            });
+            vi.useRealTimers();
+            vi.useFakeTimers();
+            vi.setSystemTime(START + 15 * 60_000);
+            const running = runHubPrewarm();
+            await vi.advanceTimersByTimeAsync(20_000);
+
+            expect((await running).keyMismatch).toBe(CATEGORIES.length);
+        });
+    });
+
+    describe.each([
+        ['해석 실패', () => Promise.reject(new SyntaxError('bad json'))],
+        [
+            '빈 요약',
+            () =>
+                Promise.resolve({
+                    status: 'done',
+                    briefing: { summary: '' },
+                    generatedAt: GENERATED_AT,
+                }),
+        ],
+    ])('브리핑: %s', (_label, unusable) => {
+        const good = (summary: string) => ({
+            status: 'done',
+            briefing: { summary },
+            generatedAt: GENERATED_AT,
+        });
+
+        it('시장 브리핑은 12분 대기 뒤에만 다시 만들고, 성공하면 1시간 쿨다운이 선다', async () => {
+            mocks.peekBriefingCache.mockResolvedValue(null);
+            mocks.runBriefing.mockImplementation(unusable);
+
+            const first = await tickAt(0);
+            await tickAt(5);
+            await tickAt(10);
+
+            expect(first.failed).toBe(PAGE_SCOPES.length);
+            expect(mocks.runBriefing).toHaveBeenCalledTimes(PAGE_SCOPES.length);
+            expect(mocks.writeLatestMarketBriefing).not.toHaveBeenCalled();
+            expect(mocks.writeHubSsrSeed).not.toHaveBeenCalledWith(
+                marketBriefingSeedSurface(DASHBOARD_SCOPES.us),
+                expect.anything()
+            );
+
+            mocks.runBriefing.mockClear();
+            mocks.runBriefing.mockResolvedValue(good('회복'));
+            mocks.peekBriefingCache.mockImplementation(
+                fillsAfterRun(mocks.runBriefing, { summary: '회복' })
+            );
+            await tickAt(15);
+
+            expect(mocks.runBriefing).toHaveBeenCalledTimes(PAGE_SCOPES.length);
+            expect(slotRedis.stateOf(briefingSlotKey('us'))).toBe('cooldown');
+            expect(slotRedis.secondsLeft(briefingSlotKey('us'))).toBe(3600);
+        });
+
+        it('거시 브리핑은 12분 대기 뒤에만 다시 만들고, 성공하면 자리를 돌려준다', async () => {
+            mocks.peekMacroBriefingCacheEntry.mockResolvedValue(null);
+            mocks.runMacroBriefing.mockImplementation(unusable);
+
+            const first = await tickAt(0);
+            const waiting = await tickAt(5);
+            await tickAt(10);
+
+            expect(first.failed).toBe(1);
+            expect(waiting.failed).toBe(0);
+            expect(mocks.runMacroBriefing).toHaveBeenCalledTimes(1);
+            expect(slotRedis.stateOf(MACRO_SLOT_KEY)).toBe('backoff');
+
+            mocks.runMacroBriefing.mockClear();
+            mocks.runMacroBriefing.mockResolvedValue(good('회복'));
+            mocks.peekMacroBriefingCacheEntry.mockImplementation(
+                fillsAfterRun(mocks.runMacroBriefing, MACRO_ENTRY)
+            );
+            await tickAt(15);
+
+            expect(mocks.runMacroBriefing).toHaveBeenCalledTimes(1);
+            expect(slotRedis.stateOf(MACRO_SLOT_KEY)).toBeNull();
+        });
+    });
+
+    it('거시 브리핑의 되읽기가 비면 다음 tick에 다시 부르지 않게 대기를 세운다', async () => {
+        mocks.peekMacroBriefingCacheEntry.mockResolvedValue(null);
+
+        const first = await tickAt(0);
+        await tickAt(5);
+
+        expect(first.keyMismatch).toBe(1);
+        expect(mocks.runMacroBriefing).toHaveBeenCalledTimes(1);
+    });
+
+    it('이미 캐시된 빈 브리핑은 있는 것으로 치지 않고 다시 만든다', async () => {
+        mocks.peekBriefingCache.mockImplementation(async () =>
+            mocks.runBriefing.mock.calls.length === 0
+                ? { summary: '' }
+                : { summary: 'x' }
+        );
+        mocks.peekMacroBriefingCacheEntry.mockImplementation(async () =>
+            mocks.runMacroBriefing.mock.calls.length === 0
+                ? { briefing: { summary: ' ' }, generatedAt: GENERATED_AT }
+                : MACRO_ENTRY
+        );
+
+        await tickAt(0);
+
+        expect(mocks.runBriefing).toHaveBeenCalled();
+        expect(mocks.runMacroBriefing).toHaveBeenCalledTimes(1);
+        expect(mocks.writeHubSsrSeed.mock.calls).not.toContainEqual([
+            expect.anything(),
+            { summary: '' },
+        ]);
     });
 });
 
@@ -1576,6 +1788,9 @@ describe('runHubPrewarm — 경제 캘린더 실패 집계', () => {
         vi.clearAllMocks();
         allSucceed();
     });
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
 
     it('적재와 분석이 둘 다 실패하면 failed로 센다 — 장애가 "캐시 신선"으로 묻히지 않게', async () => {
         mocks.ingestEconomicCalendar.mockResolvedValue({
@@ -1583,14 +1798,11 @@ describe('runHubPrewarm — 경제 캘린더 실패 집계', () => {
         });
         mocks.analyzeEconomicEvents.mockRejectedValue(new Error('db down'));
         mocks.translateUnresolvedCalendarIndicators.mockResolvedValue(0);
-        const errorSpy = vi
-            .spyOn(console, 'error')
-            .mockImplementation(() => undefined);
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
         const result = await runHubPrewarm();
 
         expect(result.failed).toBe(CALENDAR_COUNTRIES.length);
-        errorSpy.mockRestore();
     });
 
     it('적재만 실패하고 분석이 정상이면 fail-open으로 계속 간다', async () => {
@@ -1616,6 +1828,9 @@ describe('runHubPrewarm — 새로 구운 허브 URL (IndexNow 제출용)', () =
         allSucceed();
         // 기본은 "본문 변경 없음" — 개별 테스트가 true로 바꾸므로 구현이 새지 않게 되돌린다.
         mocks.recordHubContentStamp.mockResolvedValue(false);
+    });
+    afterEach(() => {
+        vi.restoreAllMocks();
     });
 
     const NEWS_URLS = Object.values(CATEGORY_CONFIG).map(
@@ -1659,7 +1874,7 @@ describe('runHubPrewarm — 새로 구운 허브 URL (IndexNow 제출용)', () =
     });
 
     it('이미 캐시에 있어 굽지 않은 허브는 싣지 않는다', async () => {
-        mocks.peekBriefingCache.mockResolvedValue({ briefing: 'x' });
+        mocks.peekBriefingCache.mockResolvedValue({ summary: 'x' });
         mocks.peekMacroBriefingCacheEntry.mockResolvedValue(MACRO_ENTRY);
         mocks.peekMarketNewsDigestCache.mockResolvedValue({
             currentDriverKo: 'z',
@@ -1673,7 +1888,7 @@ describe('runHubPrewarm — 새로 구운 허브 URL (IndexNow 제출용)', () =
     });
 
     it('이미 캐시에 있지만 본문 스탬프가 바뀐 허브는 changedUrls에 싣는다 — generatedUrls와 겹치지 않는다', async () => {
-        mocks.peekBriefingCache.mockResolvedValue({ briefing: 'x' });
+        mocks.peekBriefingCache.mockResolvedValue({ summary: 'x' });
         mocks.peekMacroBriefingCacheEntry.mockResolvedValue(MACRO_ENTRY);
         mocks.peekMarketNewsDigestCache.mockResolvedValue({
             currentDriverKo: 'z',
@@ -1700,7 +1915,7 @@ describe('runHubPrewarm — 새로 구운 허브 URL (IndexNow 제출용)', () =
     });
 
     it('이미 캐시에 있지만 스탬프가 바뀐 허브는 태그를 턴다 — ISR HTML이 옛 본문을 들고 있지 않게', async () => {
-        mocks.peekBriefingCache.mockResolvedValue({ briefing: 'x' });
+        mocks.peekBriefingCache.mockResolvedValue({ summary: 'x' });
         mocks.peekMacroBriefingCacheEntry.mockResolvedValue(MACRO_ENTRY);
         mocks.peekMarketNewsDigestCache.mockResolvedValue({
             currentDriverKo: 'z',
@@ -1732,7 +1947,7 @@ describe('runHubPrewarm — 새로 구운 허브 URL (IndexNow 제출용)', () =
     });
 
     it('스탬프가 그대로면 alreadyFresh 허브의 태그를 털지 않는다', async () => {
-        mocks.peekBriefingCache.mockResolvedValue({ briefing: 'x' });
+        mocks.peekBriefingCache.mockResolvedValue({ summary: 'x' });
         mocks.peekMacroBriefingCacheEntry.mockResolvedValue(MACRO_ENTRY);
         mocks.peekMarketNewsDigestCache.mockResolvedValue({
             currentDriverKo: 'z',
@@ -1746,7 +1961,7 @@ describe('runHubPrewarm — 새로 구운 허브 URL (IndexNow 제출용)', () =
     });
 
     it('스탬프가 그대로(같은 본문)면 changedUrls는 비어 있다', async () => {
-        mocks.peekBriefingCache.mockResolvedValue({ briefing: 'x' });
+        mocks.peekBriefingCache.mockResolvedValue({ summary: 'x' });
         mocks.peekMacroBriefingCacheEntry.mockResolvedValue(MACRO_ENTRY);
         mocks.peekMarketNewsDigestCache.mockResolvedValue({
             currentDriverKo: 'z',
@@ -1783,9 +1998,7 @@ describe('runHubPrewarm — 새로 구운 허브 URL (IndexNow 제출용)', () =
 
     it('되읽기에 실패한(keyMismatch) 허브는 싣지 않는다 — 값이 있다는 확인이 없다', async () => {
         mocks.peekBriefingCache.mockResolvedValue(null);
-        const errorSpy = vi
-            .spyOn(console, 'error')
-            .mockImplementation(() => undefined);
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
         const result = await runHubPrewarm();
 
@@ -1794,7 +2007,6 @@ describe('runHubPrewarm — 새로 구운 허브 URL (IndexNow 제출용)', () =
         expect(result.generatedUrls).not.toContain(`${SITE_URL}/market/kr`);
         // 나머지 허브는 정상으로 구워졌다 — 불일치가 다른 대상의 기록을 막지 않는다.
         expect(result.generatedUrls).toContain(`${SITE_URL}/economy/kr`);
-        errorSpy.mockRestore();
     });
 
     it('실패한 허브는 싣지 않는다', async () => {
@@ -1802,9 +2014,7 @@ describe('runHubPrewarm — 새로 구운 허브 URL (IndexNow 제출용)', () =
         // `fillsAfterRun`은 run 호출 횟수로 값을 내주므로, 던지는 run 뒤의 다음
         // 카테고리가 "이미 캐시에 있음"으로 빠진다 — 항상 비어 있게 고정한다.
         mocks.peekMarketNewsDigestCache.mockResolvedValue(null);
-        const errorSpy = vi
-            .spyOn(console, 'error')
-            .mockImplementation(() => undefined);
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
         const result = await runHubPrewarm();
 
@@ -1812,11 +2022,10 @@ describe('runHubPrewarm — 새로 구운 허브 URL (IndexNow 제출용)', () =
         for (const url of NEWS_URLS) {
             expect(result.generatedUrls).not.toContain(url);
         }
-        errorSpy.mockRestore();
     });
 
     it('쿨다운 중인 시장 브리핑은 싣지 않는다', async () => {
-        mocks.slotAcquire.mockResolvedValue(false);
+        coolDown(PAGE_SCOPES.map(scope => briefingSlotKey(scope.id)));
 
         const result = await runHubPrewarm();
 
@@ -1851,6 +2060,9 @@ describe('runHubPrewarm — 본문 스탬프(RSS pubDate 근거)', () => {
         vi.clearAllMocks();
         allSucceed();
     });
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
 
     const FIXED_MS = Date.parse('2026-10-04T05:00:00.000Z');
     const CATEGORIES = Object.keys(CATEGORY_CONFIG);
@@ -1869,13 +2081,13 @@ describe('runHubPrewarm — 본문 스탬프(RSS pubDate 근거)', () => {
             expect(stampCallsFor(rssMarketSurface(scope.id))).toEqual([
                 [
                     rssMarketSurface(scope.id),
-                    { briefing: 'x' },
+                    { summary: 'x' },
                     new Date(FIXED_MS),
                 ],
             ]);
         }
         expect(stampCallsFor(RSS_ECONOMY_SURFACE)).toEqual([
-            [RSS_ECONOMY_SURFACE, { briefing: 'y' }, new Date(FIXED_MS)],
+            [RSS_ECONOMY_SURFACE, { summary: 'y' }, new Date(FIXED_MS)],
         ]);
         for (const category of CATEGORIES) {
             expect(stampCallsFor(rssNewsSurface(category))).toEqual([
@@ -1889,9 +2101,9 @@ describe('runHubPrewarm — 본문 스탬프(RSS pubDate 근거)', () => {
     });
 
     it('이미 캐시에 있던 본문도 스탬프를 남긴다 — 같은 해시면 시각이 유지되므로 매 tick 불러도 안전하다', async () => {
-        mocks.peekBriefingCache.mockResolvedValue({ briefing: 'cached-m' });
+        mocks.peekBriefingCache.mockResolvedValue({ summary: 'cached-m' });
         mocks.peekMacroBriefingCacheEntry.mockResolvedValue({
-            briefing: { briefing: 'cached-e' },
+            briefing: { summary: 'cached-e' },
             generatedAt: MACRO_GENERATED_AT,
         });
         mocks.peekMarketNewsDigestCache.mockResolvedValue({
@@ -1904,11 +2116,11 @@ describe('runHubPrewarm — 본문 스탬프(RSS pubDate 근거)', () => {
         expect(result.alreadyFresh).toBe(hubTargets().length);
         for (const scope of PAGE_SCOPES) {
             expect(stampCallsFor(rssMarketSurface(scope.id))[0]?.[1]).toEqual({
-                briefing: 'cached-m',
+                summary: 'cached-m',
             });
         }
         expect(stampCallsFor(RSS_ECONOMY_SURFACE)[0]?.[1]).toEqual({
-            briefing: 'cached-e',
+            summary: 'cached-e',
         });
         for (const category of CATEGORIES) {
             expect(stampCallsFor(rssNewsSurface(category))[0]?.[1]).toEqual({
@@ -1918,7 +2130,7 @@ describe('runHubPrewarm — 본문 스탬프(RSS pubDate 근거)', () => {
     });
 
     it('쿨다운 중인 시장 브리핑은 확인한 본문이 없으므로 스탬프를 남기지 않는다', async () => {
-        mocks.slotAcquire.mockResolvedValue(false);
+        coolDown(PAGE_SCOPES.map(scope => briefingSlotKey(scope.id)));
 
         await runHubPrewarm();
 
@@ -1941,28 +2153,22 @@ describe('runHubPrewarm — 본문 스탬프(RSS pubDate 근거)', () => {
 
     it('되읽기에 실패한 허브는 스탬프를 남기지 않는다 — 확인된 본문이 없다', async () => {
         mocks.peekBriefingCache.mockResolvedValue(null);
-        const errorSpy = vi
-            .spyOn(console, 'error')
-            .mockImplementation(() => undefined);
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
         await runHubPrewarm();
 
         for (const scope of PAGE_SCOPES) {
             expect(stampCallsFor(rssMarketSurface(scope.id))).toEqual([]);
         }
-        errorSpy.mockRestore();
     });
 
     it('생성이 실패한 허브는 스탬프를 남기지 않는다', async () => {
         mocks.runMacroBriefing.mockRejectedValue(new Error('provider down'));
-        const errorSpy = vi
-            .spyOn(console, 'error')
-            .mockImplementation(() => undefined);
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
         await runHubPrewarm();
 
         expect(stampCallsFor(RSS_ECONOMY_SURFACE)).toEqual([]);
-        errorSpy.mockRestore();
     });
 });
 

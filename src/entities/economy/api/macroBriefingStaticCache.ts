@@ -7,6 +7,7 @@ import {
 } from '@y0ngha/siglens-core';
 import { cacheNonNull } from '@/shared/cache/cacheNonNull';
 import { readHubSsrSeed } from '@/shared/cache/hubSsrSeed';
+import { hasBriefingSummary } from '@/shared/cache/usableBriefing';
 import { SECONDS_PER_DAY } from '@/shared/config/time';
 import type { BriefingMarketContextOption } from '@/shared/lib/types';
 
@@ -38,6 +39,9 @@ export async function readMacroBriefingSeed(): Promise<MacroBriefingCacheEntry |
         MacroBriefingCacheEntry | MacroBriefingResponse
     >(MACRO_BRIEFING_SEED_SURFACE);
     if (seed === null) return null;
+    // 요약이 빈 브리핑은 없는 것으로 본다.
+    if (!hasBriefingSummary(isSeedEnvelope(seed) ? seed.briefing : seed))
+        return null;
     if (isSeedEnvelope(seed)) {
         return {
             briefing: seed.briefing,
@@ -75,16 +79,21 @@ export function peekMacroBriefingStatic(
     // `cacheNonNull` — miss(`null`)는 캐시하지 않고 SSR miss로 표시한다. 예전에는 그
     // `null`이 24h 굳어, 방문자가 곧 브리핑을 생성해도 페이지는 하루 내내 비어 있었다.
     return cacheNonNull(
-        async () =>
+        async () => {
             // 이유는 `briefingStaticCache`와 같다 — 입력 파생 키라 프리웜이 쓴 값을
             // 나중에 같은 키로 읽지 못한다. SSR seed가 그 공백을 메운다.
             // 시장 기대 옵션은 쓰기 경로(생성·프리웜)와 같은 값이어야 같은 키를 읽는다. economy 슬라이스는 시장 기대 슬라이스를
             // import할 수 없어(순환) 호출부(app·features)가 `resolveBriefingMarketContext`를 넘긴다. 캐시 안에서 불러야 ISR이 동적이 되지 않는다.
-            (await peekMacroBriefingCacheEntry(
+            const cached = await peekMacroBriefingCacheEntry(
                 snapshot,
                 undefined,
                 await resolveMarketContext()
-            )) ?? (await readMacroBriefingSeed()),
+            );
+            // 요약이 빈 브리핑은 없는 것으로 본다.
+            if (cached !== null && hasBriefingSummary(cached.briefing))
+                return cached;
+            return readMacroBriefingSeed();
+        },
         // 시장 기대 옵션(스위치·값)은 키에 없다: 키에 넣으려면 캐시 밖에서 읽어야 하는데 그러면 ISR이 동적으로 뒤집힌다. 그래서
         // 스위치를 켜거나 끄거나 시장 기대 값이 바뀌어도 이 엔트리는 최대 `revalidate`(24시간) 동안 이전 상태로 남는다.
         // 바로 반영해야 하면 `MACRO_BRIEFING_CACHE_TAG`를 무효화한다.

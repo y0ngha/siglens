@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { STREAM_DEADLINE_MS } from '@/shared/config/streamDeadline';
 import { LocalizedStreamError } from '@/shared/lib/sse/LocalizedStreamError';
-import { STREAM_DEADLINE_MS, withDeadline } from '../withDeadline';
+import { withDeadline } from '../withDeadline';
 
 describe('withDeadline', () => {
     beforeEach(() => {
