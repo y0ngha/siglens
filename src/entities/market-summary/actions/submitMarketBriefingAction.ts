@@ -2,15 +2,18 @@
 
 import {
     peekBriefingCache,
-    runBriefing,
     type MarketBriefingContext,
-    type MarketBriefingResponse,
     type MarketSummaryData,
     type RunBriefingResult,
 } from '@y0ngha/siglens-core';
 import { resolveBriefingMarketContext } from '@/entities/market-expectations/api/resolveBriefingMarketContext';
 import { marketDataProviderFor } from '@/shared/api/market/getMarketDataProvider';
-import { readHubSsrSeed, writeHubSsrSeed } from '@/shared/cache/hubSsrSeed';
+import {
+    takeVisitorTurn,
+    type GenerationLease,
+} from '@/shared/cache/generationSlot';
+import { writeHubSsrSeed } from '@/shared/cache/hubSsrSeed';
+import { hasBriefingSummary } from '@/shared/cache/usableBriefing';
 import {
     dashboardScopeOf,
     isPageDashboardScopeId,
@@ -21,60 +24,45 @@ import type {
     BriefingMarketContextOption,
     MarketBriefingActionResult,
 } from '@/shared/lib/types';
-import { marketBriefingSeedSurface } from '../api/briefingStaticCache';
 import {
-    readLatestMarketBriefing,
-    writeLatestMarketBriefing,
-} from '../api/latestMarketBriefing';
-import {
-    releaseMarketBriefingSlot,
-    tryAcquireMarketBriefingSlot,
-} from '../api/marketBriefingCooldown';
+    marketBriefingSeedSurface,
+    readMarketBriefingSeed,
+} from '../api/briefingStaticCache';
+import { generateMarketBriefing } from '../api/generateMarketBriefing';
+import { readLatestMarketBriefing } from '../api/latestMarketBriefing';
+import { marketBriefingSlot } from '../api/marketBriefingCooldown';
 import { getCachedMarketSummary } from '../api/marketSummaryCache';
 import { marketBriefingContextOf } from '../lib/marketBriefingContext';
 
 /**
- * runBriefing을 부르고, 실제로 생성됐으면(`done`) 그 본문을 기록한다.
+ * 브리핑을 만들고({@link generateMarketBriefing}), 실제로 생성됐으면(`done`) 페이지 peek가 키 miss 때 물러나는 seed도
+ * 최신으로 둔다 — 크론이 생성할 때와 같다. 예외는 그대로 올려 액션의 catch가 `server_error`로 바꾸게 한다.
  *
- * `ownsSlot`은 이 호출이 생성 슬롯을 잡았는지다. 잡은 호출이 실패하면 슬롯을 돌려줘
- * 다음 방문자가 다시 시도하게 한다 — 남이 잡은 슬롯(콜드 스타트 경로)은 건드리지 않는다.
- * 예외는 그대로 올려 액션의 catch가 `server_error`로 바꾸게 한다.
- *
- * 캐시 hit 경로도 이 함수를 지난다(`ownsSlot: false`). peek 직후 시간 버킷이 넘어가
+ * 캐시 hit 경로도 이 함수를 지난다(`lease: null`). peek 직후 시간 버킷이 넘어가
  * runBriefing이 생성으로 바뀌는 드문 경우에도 그 본문이 기록되게 하려는 것이다.
  */
-async function runAndRecordBriefing(
+async function generateAndSeedBriefing(
     summary: MarketSummaryData,
     context: MarketBriefingContext,
     scope: DashboardScope,
     signal: AbortSignal | undefined,
-    ownsSlot: boolean,
+    lease: GenerationLease | null,
     marketContext: BriefingMarketContextOption
 ): Promise<RunBriefingResult> {
-    try {
-        const result = await runBriefing(summary, context, {
-            signal,
-            ...marketContext,
-        });
-        if (result.status === 'done') {
-            // 쿨다운에 막힌 방문자가 받을 값(`latestMarketBriefing`)과 페이지 peek가
-            // 키 miss 때 물러나는 seed를 함께 최신으로 둔다 — 크론이 생성할 때와 같다.
-            await Promise.all([
-                writeLatestMarketBriefing(scope, {
-                    briefing: result.briefing,
-                    generatedAt: result.generatedAt,
-                }),
-                writeHubSsrSeed(
-                    marketBriefingSeedSurface(scope),
-                    result.briefing
-                ),
-            ]);
-        }
-        return result;
-    } catch (error) {
-        if (ownsSlot) await releaseMarketBriefingSlot(scope.id);
-        throw error;
+    const result = await generateMarketBriefing(
+        scope,
+        summary,
+        context,
+        { signal, ...marketContext },
+        lease
+    );
+    if (result.status === 'done') {
+        await writeHubSsrSeed(
+            marketBriefingSeedSurface(scope),
+            result.briefing
+        );
     }
+    return result;
 }
 
 /**
@@ -92,9 +80,7 @@ async function readFallbackBriefing(
             generatedAt: latest.generatedAt,
         };
     }
-    const seed = await readHubSsrSeed<MarketBriefingResponse>(
-        marketBriefingSeedSurface(scope)
-    );
+    const seed = await readMarketBriefingSeed(scope);
     return seed === null
         ? null
         : { status: 'cached', briefing: seed, generatedAt: '' };
@@ -114,8 +100,9 @@ async function readFallbackBriefing(
  * 일반 경로는 키 miss일 때 시장별 1시간 생성 슬롯(`marketBriefingCooldown` — 크론과 같은 키)을 잡은 호출만
  * 생성한다. core 캐시 키(시각 버킷 + 모델 + **시세 해시**)가 장중 요약이 갱신될 때마다(미국 1분·한국 5분) 갈려, 슬롯이
  * 없으면 방문자가 거의 매분 LLM 호출을 일으킨다(2026-10 비용 감사). 못 잡은 호출은 마지막 생성본
- * (`latestMarketBriefing`) → SSR seed 순으로 이미 만든 브리핑을 돌려준다. 둘 다 없을 때(배포 직후 같은 콜드 스타트)만
- * 슬롯 없이 생성한다 — 빈 카드보다 낫고, 생성되는 순간 마지막 생성본이 채워져 다음 방문자부터는 막힌다.
+ * (`latestMarketBriefing`) → SSR seed 순으로 이미 만든 브리핑을 돌려준다. 둘 다 없는 콜드 스타트면 끝난 생성의 쿨다운만
+ * 남은 슬롯을 넘겨받아 만든다 — 빈 카드보다 낫고, 생성되는 순간 마지막 생성본이 채워진다. 누가 만드는 중이면 core가 합쳐
+ * 주는 그 결과를 받고, 실패 뒤의 대기 중이면 만들지 않고 오류를 준다(`takeVisitorTurn`).
  *
  * runBriefing 결과는 `cached`|`done`뿐이라(core `RunBriefingResult`) 다이제스트처럼
  * "던지지 않았지만 생성도 안 한" 상태를 따로 슬롯 반환할 필요가 없다.
@@ -152,12 +139,15 @@ export async function submitMarketBriefingAction(
         // 경로로 받는다 — peek는 본문만 주고 생성 시각을 주지 않는다.
         // 시장 기대 옵션도 키에 접힌다 — peek와 run이 **같은 값**을 받아야 한다.
         const marketContext = await resolveBriefingMarketContext();
-        const cached = await peekBriefingCache(
+        const peeked = await peekBriefingCache(
             summary,
             context,
             undefined,
             marketContext
         );
+        // 요약이 빈 브리핑이 캐시에 있으면 없는 것으로 본다.
+        const cached =
+            peeked !== null && hasBriefingSummary(peeked) ? peeked : null;
         if (cacheOnly) {
             // 저장된 것이 있으면 runBriefing을 부르지 않는다 — peek 직후 시간 버킷이 넘어가면 생성으로 바뀐다. 대신 생성 시각은 모른다.
             const stored =
@@ -171,24 +161,37 @@ export async function submitMarketBriefingAction(
             if (stored !== null)
                 return { briefing: stored, scope: resolved.id };
         }
-        const isCached = cached !== null;
-        const ownsSlot =
-            !isCached && (await tryAcquireMarketBriefingSlot(resolved.id));
-        if (!isCached && !ownsSlot) {
-            const fallback = await readFallbackBriefing(resolved);
-            if (fallback !== null) {
-                return { briefing: fallback, scope: resolved.id };
-            }
+        const turn =
+            cached === null
+                ? await takeVisitorTurn(marketBriefingSlot, resolved.id, () =>
+                      readFallbackBriefing(resolved)
+                  )
+                : null;
+        if (turn?.kind === 'stored') {
+            return turn.saved === null
+                ? { ok: false, error: 'server_error' }
+                : { briefing: turn.saved, scope: resolved.id };
         }
-        const briefing = await runAndRecordBriefing(
-            summary,
-            context,
-            resolved,
-            signal,
-            ownsSlot,
-            marketContext
-        );
-        return { briefing, scope: resolved.id };
+        try {
+            const briefing = await generateAndSeedBriefing(
+                summary,
+                context,
+                resolved,
+                signal,
+                turn?.kind === 'generate' ? turn.lease : null,
+                marketContext
+            );
+            return { briefing, scope: resolved.id };
+        } catch (error) {
+            // 만들지 못했으면 이미 있는 브리핑이 오류보다 낫다. 없으면 바깥 catch가 기록한다.
+            const saved = await readFallbackBriefing(resolved);
+            if (saved === null) throw error;
+            logActionError(
+                '[submitMarketBriefingAction] failed, serving saved briefing:',
+                error
+            );
+            return { briefing: saved, scope: resolved.id };
+        }
     } catch (e) {
         logActionError('[submitMarketBriefingAction] failed:', e);
         return { ok: false, error: 'server_error' };

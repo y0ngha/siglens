@@ -1,9 +1,12 @@
 import {
     CRYPTO_SESSION,
     FEAR_GREED_LOOKBACK_DAYS,
+    US_EQUITY_SESSION,
+    computeBarsEffectiveTtl,
     type Bar,
     type GetBarsOptions,
     type MarketQuote,
+    type MarketSessionSpec,
 } from '@y0ngha/siglens-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CachedMarketDataProvider } from '@/shared/api/market/CachedMarketDataProvider';
@@ -1588,31 +1591,35 @@ describe('CachedMarketDataProvider', () => {
             });
             const provider = providerOver(getBars);
 
-            appendRollDay();
-            vi.setSystemTime(ROLL_AT);
-            const decodesBefore = eodDecodes.count;
-            const pending = Promise.all([
-                provider.getBars(fullOpts),
-                provider.getBars({ ...fullOpts, from: '2025-06-01' }),
-                providerOver(getBars).getBars(fullOpts),
-                providerOver(getBars).getBars({
-                    ...fullOpts,
-                    from: '2024-06-30',
-                }),
-            ]);
-            // every caller has read and decoded the stale entry → one owner, three waiters
-            await waitForEodDecodes(decodesBefore, 4);
-            release();
-            const results = await pending;
+            try {
+                appendRollDay();
+                vi.setSystemTime(ROLL_AT);
+                const decodesBefore = eodDecodes.count;
+                const pending = Promise.all([
+                    provider.getBars(fullOpts),
+                    provider.getBars({ ...fullOpts, from: '2025-06-01' }),
+                    providerOver(getBars).getBars(fullOpts),
+                    providerOver(getBars).getBars({
+                        ...fullOpts,
+                        from: '2024-06-30',
+                    }),
+                ]);
+                // every caller has read and decoded the stale entry → one owner, three waiters
+                await waitForEodDecodes(decodesBefore, 4);
+                release();
+                const results = await pending;
 
-            // exactly one refresh for the four concurrent callers
-            expect(getBars).toHaveBeenCalledTimes(1);
-            expect(results[0]).toEqual(
-                expectedWindow('2026-06-30', WINDOW_START_AFTER_ROLL)
-            );
-            expect(results[1]).toEqual(
-                expectedWindow('2026-06-30', '2025-06-01')
-            );
+                // exactly one refresh for the four concurrent callers
+                expect(getBars).toHaveBeenCalledTimes(1);
+                expect(results[0]).toEqual(
+                    expectedWindow('2026-06-30', WINDOW_START_AFTER_ROLL)
+                );
+                expect(results[1]).toEqual(
+                    expectedWindow('2026-06-30', '2025-06-01')
+                );
+            } finally {
+                release();
+            }
         });
 
         it('an upstream error during the refresh propagates and keeps the previous entry', async () => {
@@ -1830,43 +1837,52 @@ describe('CachedMarketDataProvider', () => {
             });
             const provider = providerOver(getBars);
 
-            vi.setSystemTime(ROLL_AT); // owner: L = 06-30
-            const owner = provider.getBars(fullOpts);
-            // The owner is in its fetcher (in-flight registered) once its upstream call starts.
-            await vi.waitFor(() => expect(getBars).toHaveBeenCalledTimes(1));
-            vi.setSystemTime(new Date('2026-06-30T15:00:00Z')); // waiter: L = 06-29
-            const decodesBefore = eodDecodes.count;
-            const waiter = provider.getBars(fullOpts);
-            await waitForEodDecodes(decodesBefore, 1); // the waiter has joined the in-flight
-            release();
-            const [ownerBars, waiterBars] = await Promise.all([owner, waiter]);
+            try {
+                vi.setSystemTime(ROLL_AT); // owner: L = 06-30
+                const owner = provider.getBars(fullOpts);
+                // The owner is in its fetcher (in-flight registered) once its upstream call starts.
+                await vi.waitFor(() =>
+                    expect(getBars).toHaveBeenCalledTimes(1)
+                );
+                vi.setSystemTime(new Date('2026-06-30T15:00:00Z')); // waiter: L = 06-29
+                const decodesBefore = eodDecodes.count;
+                const waiter = provider.getBars(fullOpts);
+                await waitForEodDecodes(decodesBefore, 1); // the waiter has joined the in-flight
+                release();
+                const [ownerBars, waiterBars] = await Promise.all([
+                    owner,
+                    waiter,
+                ]);
 
-            const ownerWindow = expectedWindow(
-                '2026-06-30',
-                addDays(WINDOW_START, 1)
-            );
-            const waiterWindow = expectedWindow('2026-06-29', WINDOW_START);
-            expect(ownerBars).toEqual(ownerWindow);
-            // the waiter's own lastClosed: nothing after 06-29, full window from its own start
-            expect(waiterBars).toEqual(waiterWindow);
-            // owner: one overlap fetch; waiter: one full fetch ending at its own lastClosed
-            expect(getBars).toHaveBeenCalledTimes(2);
-            expect(getBars).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    from: '2026-06-25',
-                    before: '2026-06-30',
-                })
-            );
-            expect(getBars).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    from: WINDOW_START,
-                    before: '2026-06-29',
-                })
-            );
-            // Redis keeps the owner's entry; the waiter's uncached result did not overwrite it.
-            const entry = await readEodEntry('AAPL');
-            expect(entry?.asOf).toBe('2026-06-30');
-            expect(entry?.bars.at(-1)?.time).toBe(utcSeconds('2026-06-30'));
+                const ownerWindow = expectedWindow(
+                    '2026-06-30',
+                    addDays(WINDOW_START, 1)
+                );
+                const waiterWindow = expectedWindow('2026-06-29', WINDOW_START);
+                expect(ownerBars).toEqual(ownerWindow);
+                // the waiter's own lastClosed: nothing after 06-29, full window from its own start
+                expect(waiterBars).toEqual(waiterWindow);
+                // owner: one overlap fetch; waiter: one full fetch ending at its own lastClosed
+                expect(getBars).toHaveBeenCalledTimes(2);
+                expect(getBars).toHaveBeenCalledWith(
+                    expect.objectContaining({
+                        from: '2026-06-25',
+                        before: '2026-06-30',
+                    })
+                );
+                expect(getBars).toHaveBeenCalledWith(
+                    expect.objectContaining({
+                        from: WINDOW_START,
+                        before: '2026-06-29',
+                    })
+                );
+                // Redis keeps the owner's entry; the waiter's uncached result did not overwrite it.
+                const entry = await readEodEntry('AAPL');
+                expect(entry?.asOf).toBe('2026-06-30');
+                expect(entry?.bars.at(-1)?.time).toBe(utcSeconds('2026-06-30'));
+            } finally {
+                release();
+            }
         });
 
         it("a waiter whose from is older than the owner's window gets its own wider fetch; the stored entry keeps the owner's window", async () => {
@@ -1881,28 +1897,41 @@ describe('CachedMarketDataProvider', () => {
                 return base(o);
             });
             const provider = providerOver(getBars);
-            const older = addDays(WINDOW_START_AFTER_ROLL, -20);
 
-            vi.setSystemTime(ROLL_AT);
-            const owner = provider.getBars(fullOpts);
-            await vi.waitFor(() => expect(getBars).toHaveBeenCalledTimes(1));
-            const decodesBefore = eodDecodes.count;
-            const waiter = provider.getBars({ ...fullOpts, from: older });
-            await waitForEodDecodes(decodesBefore, 1);
-            release();
-            const [ownerBars, waiterBars] = await Promise.all([owner, waiter]);
+            try {
+                const older = addDays(WINDOW_START_AFTER_ROLL, -20);
 
-            expect(ownerBars).toEqual(
-                expectedWindow('2026-06-30', WINDOW_START_AFTER_ROLL)
-            );
-            // satisfies the waiter's own from, which the owner's value could not cover
-            expect(waiterBars).toEqual(expectedWindow('2026-06-30', older));
-            expect(getBars).toHaveBeenCalledTimes(2);
-            expect(getBars).toHaveBeenCalledWith(
-                expect.objectContaining({ from: older, before: '2026-06-30' })
-            );
-            const entry = await readEodEntry('AAPL');
-            expect(entry?.from).toBe(WINDOW_START_AFTER_ROLL);
+                vi.setSystemTime(ROLL_AT);
+                const owner = provider.getBars(fullOpts);
+                await vi.waitFor(() =>
+                    expect(getBars).toHaveBeenCalledTimes(1)
+                );
+                const decodesBefore = eodDecodes.count;
+                const waiter = provider.getBars({ ...fullOpts, from: older });
+                await waitForEodDecodes(decodesBefore, 1);
+                release();
+                const [ownerBars, waiterBars] = await Promise.all([
+                    owner,
+                    waiter,
+                ]);
+
+                expect(ownerBars).toEqual(
+                    expectedWindow('2026-06-30', WINDOW_START_AFTER_ROLL)
+                );
+                // satisfies the waiter's own from, which the owner's value could not cover
+                expect(waiterBars).toEqual(expectedWindow('2026-06-30', older));
+                expect(getBars).toHaveBeenCalledTimes(2);
+                expect(getBars).toHaveBeenCalledWith(
+                    expect.objectContaining({
+                        from: older,
+                        before: '2026-06-30',
+                    })
+                );
+                const entry = await readEodEntry('AAPL');
+                expect(entry?.from).toBe(WINDOW_START_AFTER_ROLL);
+            } finally {
+                release();
+            }
         });
 
         it('a request older than the cached window refetches from that from instead of extending', async () => {
@@ -1955,6 +1984,73 @@ describe('CachedMarketDataProvider', () => {
             expect(typeof lastSetTtl.value).toBe('number');
         });
     });
+
+    describe('한국 마감 직후의 봉 TTL', () => {
+        const ttlAt = async (
+            iso: string,
+            session: MarketSessionSpec,
+            options: Partial<GetBarsOptions> = {}
+        ): Promise<number | undefined> => {
+            reset();
+            vi.setSystemTime(new Date(iso));
+            const p = new CachedMarketDataProvider(makeInner(), session);
+            await p.getBars(barsOpts({ symbol: '005930.KS', ...options }));
+            return lastSetTtl.value;
+        };
+        /** 2026-12-15(화). 다음 개장은 12-16 09:00 KST = 12-16T00:00Z. */
+        const CLOSED_31 = '2026-12-15T06:31:00Z';
+        const CLOSED_56 = '2026-12-15T06:56:00Z';
+
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ['Date'] });
+        });
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('15:31 KST에는 종가 체결이 아직 안 실려 5분만 둔다', async () => {
+            expect(await ttlAt(CLOSED_31, KR_EQUITY_SESSION)).toBe(300);
+        });
+
+        it('15:56 KST에는 다음 개장까지 둔다', async () => {
+            expect(await ttlAt(CLOSED_56, KR_EQUITY_SESSION)).toBe(
+                17 * SECONDS_PER_HOUR + 4 * 60
+            );
+        });
+
+        it('장중에는 60초다', async () => {
+            expect(await ttlAt('2026-12-15T02:00:00Z', KR_EQUITY_SESSION)).toBe(
+                60
+            );
+        });
+
+        it.each([
+            [CLOSED_31, 300],
+            [CLOSED_56, 17 * SECONDS_PER_HOUR + 4 * 60],
+        ])('짧은 창의 일봉 요청도 같다(%s)', async (at, seconds) => {
+            expect(
+                await ttlAt(at, KR_EQUITY_SESSION, {
+                    timeframe: '1Day',
+                    from: '2026-12-10',
+                })
+            ).toBe(seconds);
+        });
+
+        it.each([CLOSED_31, CLOSED_56])(
+            '%s에 미국과 크립토는 세션 TTL 그대로다',
+            async at => {
+                expect(await ttlAt(at, US_EQUITY_SESSION)).toBe(
+                    computeBarsEffectiveTtl(
+                        '5Min',
+                        new Date(at),
+                        US_EQUITY_SESSION
+                    )
+                );
+                expect(await ttlAt(at, CRYPTO_SESSION)).toBe(60);
+            }
+        );
+    });
+
     describe('history L1 (instance memory)', () => {
         beforeEach(() => {
             resetSharedState();

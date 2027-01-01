@@ -7,11 +7,16 @@ import {
     getSectorSignals,
 } from '@y0ngha/siglens-core';
 import { cache } from 'react';
+import {
+    AWAITING_CLOSE_TTL_SECONDS,
+    derivedCacheTtlSeconds,
+} from '@/shared/api/market/closingQuotes';
 import { dashboardCacheTtlSeconds } from '@/shared/api/market/dashboardCacheTtl';
+import { sessionSpecForDashboardScope } from '@/shared/api/market/sessionSpecFor';
 import { createCacheConfigFingerprint } from '@/shared/cache/configFingerprint';
 import { getOrSetCache } from '@/shared/cache/getOrSetCache';
 import type { DashboardScope } from '@/shared/config/dashboardScope';
-import { SECONDS_PER_MINUTE } from '@/shared/config/time';
+import { SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from '@/shared/config/time';
 
 /** sector signals도 bars 일봉 TTL 정책을 재사용 — timeframe과 무관한 placeholder. */
 const SIGNALS_TTL_TIMEFRAME = '1Day' as const satisfies Timeframe;
@@ -27,16 +32,38 @@ const SIGNALS_TTL_TIMEFRAME = '1Day' as const satisfies Timeframe;
  */
 export const SECTOR_SIGNALS_DAILY_MIN_TTL_SECONDS = 5 * SECONDS_PER_MINUTE;
 
-/** 스캔 결과 캐시 TTL — scope 세션 TTL에 일봉 하한을 적용한다. */
+/**
+ * core `getSectorSignals`가 스캔 결과를 따로 캐시하는 시간(초). core의 `SECTOR_SIGNALS_TTL_BY_TIMEFRAME`과 같은 값으로,
+ * 공개 진입점에 없어 옮겨 적었다. 두 값이 갈라지면 `coreScanTtlParity.test.ts`가 실패한다.
+ */
+export const CORE_SCAN_TTL_SECONDS: Readonly<
+    Record<DashboardTimeframe, number>
+> = {
+    '1Day': SECONDS_PER_HOUR,
+    '1Hour': 15 * SECONDS_PER_MINUTE,
+    '15Min': 5 * SECONDS_PER_MINUTE,
+};
+
+/**
+ * 스캔 결과 캐시 TTL — scope 세션 TTL에 일봉 하한을 적용한다.
+ *
+ * 이 캐시는 provider의 시세·봉 캐시와 core의 스캔 캐시에서 채워진다. 한국 마감 뒤에는 두 층에 종가 없는 값이 남아 있을 수
+ * 있는 동안 짧은 TTL을 이어 간다(`derivedCacheTtlSeconds`).
+ */
 export function sectorSignalsTtlSeconds(
     scope: DashboardScope,
     timeframe: DashboardTimeframe,
     now: Date
 ): number {
     const ttl = dashboardCacheTtlSeconds(scope.id, SIGNALS_TTL_TIMEFRAME, now);
-    return timeframe === '1Day'
-        ? Math.max(ttl, SECTOR_SIGNALS_DAILY_MIN_TTL_SECONDS)
-        : ttl;
+    return derivedCacheTtlSeconds(
+        timeframe === '1Day'
+            ? Math.max(ttl, SECTOR_SIGNALS_DAILY_MIN_TTL_SECONDS)
+            : ttl,
+        now,
+        sessionSpecForDashboardScope(scope.id),
+        [AWAITING_CLOSE_TTL_SECONDS, CORE_SCAN_TTL_SECONDS[timeframe]]
+    );
 }
 
 /**

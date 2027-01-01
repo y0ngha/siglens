@@ -1,0 +1,134 @@
+{
+    "meta": {
+        "currency": "KRW",
+        "symbol": "005930.KS",
+        "exchangeName": "KSC",
+        "isCMEFuture": false,
+        "fullExchangeName": "KSE",
+        "instrumentType": "EQUITY",
+        "firstTradeDate": "2000-01-04T00:00:00.000Z",
+        "regularMarketTime": "2026-12-30T06:30:15.000Z",
+        "hasPrePostMarketData": false,
+        "gmtoffset": 32400,
+        "timezone": "KST",
+        "exchangeTimezoneName": "Asia/Seoul",
+        "regularMarketPrice": 176100,
+        "regularMarketChangePercent": -2.761,
+        "fulldayPrice": 176100,
+        "fulldayChange": -5000,
+        "fulldayChangePercent": -2.761,
+        "fiftyTwoWeekHigh": 374500,
+        "fiftyTwoWeekLow": 120200,
+        "regularMarketDayHigh": 177600,
+        "regularMarketDayLow": 175100,
+        "regularMarketVolume": 13174426,
+        "longName": "Samsung Electronics Co., Ltd.",
+        "shortName": "SamsungElec",
+        "chartPreviousClose": 181100,
+        "previousClose": 181100,
+        "scale": 3,
+        "priceHint": 2,
+        "currentTradingPeriod": {
+            "pre": {
+                "timezone": "KST",
+                "start": "2026-12-29T22:30:00.000Z",
+                "end": "2026-12-30T00:00:00.000Z",
+                "gmtoffset": 32400
+            },
+            "regular": {
+                "timezone": "KST",
+                "start": "2026-12-30T00:00:00.000Z",
+                "end": "2026-12-30T06:00:00.000Z",
+                "gmtoffset": 32400
+            },
+            "post": {
+                "timezone": "KST",
+                "start": "2026-12-30T06:00:00.000Z",
+                "end": "2026-12-30T09:00:00.000Z",
+                "gmtoffset": 32400
+            }
+        },
+        "tradingPeriods": [
+            [
+                {
+                    "timezone": "KST",
+                    "start": 1798588800,
+                    "end": 1798610400,
+                    "gmtoffset": 32400
+                }
+            ]
+        ],
+        "dataGranularity": "1h",
+        "range": "",
+        "validRanges": [
+            "1d",
+            "5d",
+            "1mo",
+            "3mo",
+            "6mo",
+            "1y",
+            "2y",
+            "5y",
+            "10y",
+            "max"
+        ]
+    },
+    "quotes": [
+        {
+            "date": "2026-12-30T00:00:00.000Z",
+            "high": 177600,
+            "volume": 0,
+            "open": 177300,
+            "low": 175300,
+            "close": 177300
+        },
+        {
+            "date": "2026-12-30T01:00:00.000Z",
+            "high": 177400,
+            "volume": 1190321,
+            "open": 177400,
+            "low": 175600,
+            "close": 176000
+        },
+        {
+            "date": "2026-12-30T02:00:00.000Z",
+            "high": 176100,
+            "volume": 1014194,
+            "open": 175900,
+            "low": 175400,
+            "close": 175800
+        },
+        {
+            "date": "2026-12-30T03:00:00.000Z",
+            "high": 176400,
+            "volume": 722821,
+            "open": 175800,
+            "low": 175400,
+            "close": 175500
+        },
+        {
+            "date": "2026-12-30T04:00:00.000Z",
+            "high": 175800,
+            "volume": 956200,
+            "open": 175400,
+            "low": 175100,
+            "close": 175300
+        },
+        {
+            "date": "2026-12-30T05:00:00.000Z",
+            "high": 176200,
+            "volume": 1227456,
+            "open": 175300,
+            "low": 175200,
+            "close": 175800
+        },
+        {
+            "date": "2026-12-30T06:00:00.000Z",
+            "high": 176100,
+            "volume": 0,
+            "open": 176100,
+            "low": 176100,
+            "close": 176100
+        }
+    ]
+}

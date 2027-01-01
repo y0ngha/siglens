@@ -3,19 +3,18 @@ import {
     peekBriefingCache,
     peekMacroBriefingCacheEntry,
     peekMarketNewsDigestCache,
-    runBriefing,
-    runMacroBriefing,
-    runMarketNewsDigest,
 } from '@y0ngha/siglens-core';
 import { revalidateTag } from 'next/cache';
 import { analyzeEconomicEvents } from '@/entities/economy/api/analyzeEconomicEvents';
 import { getEconomySnapshot } from '@/entities/economy/api/economySnapshotCache';
 import { ECONOMY_SNAPSHOT_CACHE_TAG } from '@/entities/economy/api/economySnapshotStaticCache';
 import { ingestEconomicCalendar } from '@/entities/economy/api/ingestEconomicCalendar';
+import { macroBriefingSlot } from '@/entities/economy/api/macroBriefingSlot';
 import {
     MACRO_BRIEFING_CACHE_TAG,
     MACRO_BRIEFING_SEED_SURFACE,
 } from '@/entities/economy/api/macroBriefingStaticCache';
+import { runUsableMacroBriefing } from '@/entities/economy/api/runUsableMacroBriefing';
 import { translateUnresolvedCalendarIndicators } from '@/entities/economy/api/translateIndicators';
 import {
     CALENDAR_COUNTRY,
@@ -25,13 +24,11 @@ import {
 import { shouldCacheEconomySnapshot } from '@/entities/economy/lib/economyCompleteness';
 import type { CalendarCountry } from '@/entities/economy/model';
 import { resolveBriefingMarketContext } from '@/entities/market-expectations/api/resolveBriefingMarketContext';
+import { generateMarketNewsDigest } from '@/entities/market-news/api/generateMarketNewsDigest';
 import { ingestMarketNewsCategory } from '@/entities/market-news/api/ingestMarketNewsCategory';
 import {
-    keepsMarketNewsDigestSlot,
+    marketNewsDigestSlot,
     readLatestMarketNewsDigest,
-    releaseMarketNewsDigestSlot,
-    tryAcquireMarketNewsDigestSlot,
-    writeLatestMarketNewsDigest,
 } from '@/entities/market-news/api/marketNewsDigestCooldown';
 import { marketNewsDigestCacheTag } from '@/entities/market-news/api/marketNewsDigestStaticCache';
 import {
@@ -56,11 +53,8 @@ import {
     marketBriefingCacheTag,
     marketBriefingSeedSurface,
 } from '@/entities/market-summary/api/briefingStaticCache';
-import { writeLatestMarketBriefing } from '@/entities/market-summary/api/latestMarketBriefing';
-import {
-    releaseMarketBriefingSlot,
-    tryAcquireMarketBriefingSlot,
-} from '@/entities/market-summary/api/marketBriefingCooldown';
+import { generateMarketBriefing } from '@/entities/market-summary/api/generateMarketBriefing';
+import { marketBriefingSlot } from '@/entities/market-summary/api/marketBriefingCooldown';
 import { getCachedMarketSummary } from '@/entities/market-summary/api/marketSummaryCache';
 import { marketBriefingContextOf } from '@/entities/market-summary/lib/marketBriefingContext';
 import { MAX_AGGREGATE_NEWS_ITEMS } from '@/entities/news-article/lib/newsAnalysisSelection';
@@ -81,6 +75,7 @@ import {
 import { recordHubContentStamp } from '@/shared/cache/hubContentStamp';
 import { writeHubSsrSeed } from '@/shared/cache/hubSsrSeed';
 import { consumeSsrMiss } from '@/shared/cache/ssrMissMarker';
+import { hasBriefingSummary } from '@/shared/cache/usableBriefing';
 import type { NavRegionId } from '@/shared/config/assetClassNav';
 import { DASHBOARD_SCOPES } from '@/shared/config/dashboardScope';
 import { PREWARM_PROVIDER_FALLBACK } from '@/shared/config/prewarm';
@@ -193,7 +188,7 @@ type HubOutcome =
     | 'noData'
     | 'keyMismatch'
     /**
-     * 쿨다운 중이라 굽지 않았다(시장 브리핑·뉴스 다이제스트). `alreadyFresh`와 갈라 세는 이유: 그쪽은
+     * 쿨다운이나 대기 중이라 굽지 않았다(시장·거시 브리핑, 뉴스 다이제스트). `alreadyFresh`와 갈라 세는 이유: 그쪽은
      * "값이 있음을 확인했다"는 뜻이라 SSR miss 표시를 소비하고 태그를 턴다. 쿨다운
      * 중에는 값이 있는지 **모른다** — 거기서 털면 페이지가 다시 `null`로 렌더되며
      * 표시를 새로 세우고, 다음 tick이 또 터는 tick당 ISR 쓰기 루프가 된다. 페이지가 물러날 저장된 본문이
@@ -201,8 +196,8 @@ type HubOutcome =
      */
     | 'cooldown'
     /**
-     * core 캐시에 본문이 빈 다이제스트(깨진 모델 응답)가 들어 있다. 기사 구성이 바뀌어 새 키가 될 때까지 다시
-     * 만들지 않는다 — 같은 입력을 tick마다 다시 태우지 않게. 쿨다운과 달리 고장 신호라 따로 센다.
+     * core 캐시에 본문이 빈 다이제스트(깨진 모델 응답)가 들어 있고 아직 대기 중이다(`GENERATION_BACKOFF_SECONDS`).
+     * 대기가 끝나면 같은 키를 강제로 다시 만든다. 쿨다운과 달리 고장 신호라 따로 센다.
      */
     | 'emptyBody';
 
@@ -236,7 +231,7 @@ export interface HubPrewarmResult {
     readonly keyMismatch: number;
     readonly failed: number;
     readonly skippedByDeadline: number;
-    /** 쿨다운으로 굽지 않은 수(시장 브리핑·뉴스 다이제스트). */
+    /** 쿨다운이나 대기로 굽지 않은 수(시장·거시 브리핑, 뉴스 다이제스트). */
     readonly skippedByCooldown: number;
     /** core 캐시의 다이제스트 본문이 비어 있던 수 — 깨진 모델 응답 신호. */
     readonly emptyBody: number;
@@ -336,13 +331,18 @@ function marketBriefingTargets(now: () => number): HubTarget[] {
                 const stampSurface = rssMarketSurface(scope.id);
                 // 시장 기대 옵션도 키에 접힌다 — peek와 run에 **같은 값**을 한 번만 만들어 넘긴다.
                 const marketContext = await resolveBriefingMarketContext();
-                const peek = () =>
-                    peekBriefingCache(
+                // 요약이 빈 브리핑은 없는 것으로 본다 — 그대로 두면 seed와 RSS에 빈 글이 실린다.
+                const peek = async () => {
+                    const briefing = await peekBriefingCache(
                         summary,
                         context,
                         undefined,
                         marketContext
                     );
+                    return briefing !== null && hasBriefingSummary(briefing)
+                        ? briefing
+                        : null;
+                };
                 const cached = await peek();
                 if (cached !== null) {
                     // 이미 손에 있는 값이다 — seed를 최신으로 유지하는 비용은 SET 한 번.
@@ -362,28 +362,17 @@ function marketBriefingTargets(now: () => number): HubTarget[] {
                 // 확인과 표시가 갈라져 있으면 이 생성(최대 `HUB_UNIT_TIMEOUT_MS`) 동안
                 // 방문자가 슬롯을 잡아 같은 브리핑을 한 번 더 만들고, 유닛이 시간 초과로
                 // 끊기면 표시가 아예 남지 않는다.
-                if (!(await tryAcquireMarketBriefingSlot(scope.id))) {
-                    return runResult('cooldown');
-                }
-                const generated = await runBriefing(
+                const lease = await marketBriefingSlot.claim(scope.id);
+                if (lease === null) return runResult('cooldown');
+                // 실패하면 슬롯을 짧은 대기로 바꾸고 던진다. 성공하면 1시간 쿨다운이 선다 — 되읽기 실패(`keyMismatch`)여도 LLM 비용은 이미
+                // 나갔으므로, 다음 tick에 같은 호출을 반복하지 않게 한다.
+                await generateMarketBriefing(
+                    scope,
                     summary,
                     context,
-                    marketContext
-                ).catch(async (error: unknown) => {
-                    // 생성 자체가 실패하면 비용이 나가지 않았으므로 슬롯을 돌려준다.
-                    await releaseMarketBriefingSlot(scope.id);
-                    throw error;
-                });
-                // 여기부터는 슬롯을 돌려주지 않는다 — 되읽기 실패(`keyMismatch`)여도 LLM
-                // 비용은 이미 나갔으므로, 다음 tick에 같은 호출을 반복하지 않게 한다.
-                if (generated.status === 'done') {
-                    // 쿨다운에 막힌 방문자가 받을 마지막 생성본. 되읽기와 무관하게 손에 있는
-                    // 값이다(`keyMismatch`여도 본문 자체는 정상이다).
-                    await writeLatestMarketBriefing(scope, {
-                        briefing: generated.briefing,
-                        generatedAt: generated.generatedAt,
-                    });
-                }
+                    marketContext,
+                    lease
+                );
                 const readBack = await readBackWithRetry(peek);
                 if (readBack === null) return runResult('keyMismatch');
                 await writeHubSsrSeed(surface, readBack);
@@ -531,8 +520,17 @@ function macroBriefingTarget(now: () => number): HubTarget {
             await repairDegradedEconomySnapshot(snapshot);
             // 시장 기대 옵션도 키에 접힌다 — peek와 run에 같은 값을 넘긴다.
             const marketContext = await resolveBriefingMarketContext();
-            const peek = () =>
-                peekMacroBriefingCacheEntry(snapshot, undefined, marketContext);
+            // 요약이 빈 브리핑은 없는 것으로 본다(시장 브리핑과 같다).
+            const peek = async () => {
+                const entry = await peekMacroBriefingCacheEntry(
+                    snapshot,
+                    undefined,
+                    marketContext
+                );
+                return entry !== null && hasBriefingSummary(entry.briefing)
+                    ? entry
+                    : null;
+            };
             // seed에는 본문과 함께 생성 시각을 둔다 — 화면이 seed로 그려진 브리핑에도
             // "생성 시각"을 보여 준다. RSS 스탬프 해시는 본문(briefing)만 대조한다.
             const cached = await peek();
@@ -543,9 +541,16 @@ function macroBriefingTarget(now: () => number): HubTarget {
                     await stampBody(RSS_ECONOMY_SURFACE, cached.briefing, now)
                 );
             }
-            await runMacroBriefing(snapshot, marketContext);
+            // 방문자가 만드는 중이거나 직전 답을 쓸 수 없어 대기 중이면 만들지 않는다.
+            const lease = await macroBriefingSlot.claim();
+            if (lease === null) return runResult('cooldown');
+            await runUsableMacroBriefing(snapshot, marketContext, lease);
             const readBack = await readBackWithRetry(peek);
-            if (readBack === null) return runResult('keyMismatch');
+            if (readBack === null) {
+                // 비용은 나갔는데 저장된 것이 없다 — 다음 tick에 같은 호출을 반복하지 않게 대기를 세운다.
+                await (await macroBriefingSlot.claim())?.fail();
+                return runResult('keyMismatch');
+            }
             await writeHubSsrSeed(MACRO_BRIEFING_SEED_SURFACE, readBack);
             return runResult(
                 'generated',
@@ -681,62 +686,55 @@ function newsDigestTargets(now: () => number): HubTarget[] {
                 // 아예 빼 둔다), 여기서는 **run과 완전히 같은 객체**를 쓰는 것이
                 // 목적이다 — 되읽기가 잡으려는 사고가 바로 "run과 peek의 입력이
                 // 갈려 키가 어긋나는 것"이라, 한쪽만 손질하면 그 검증이 약해진다.
-                const peek = () => peekMarketNewsDigestCache(options);
                 const stampSurface = rssNewsSurface(category);
-                const cached = await peek();
-                if (cached !== null && !hasDigestBody(cached)) {
-                    return savedDigestResult('emptyBody', category, now);
-                }
-                if (cached !== null) {
+                const cached = await peekMarketNewsDigestCache(options);
+                const isCachedEmpty = cached !== null && !hasDigestBody(cached);
+                if (cached !== null && !isCachedEmpty) {
                     return runResult(
                         'alreadyFresh',
                         await stampBody(stampSurface, cached, now)
                     );
                 }
                 // 생성 슬롯은 방문자 경로(`submitMarketNewsDigestAction`)와 공유한다. 근거와 순서(생성 전에
-                // 잡고, 생성이 실패하거나 일어나지 않았을 때만 돌려준다)는 위 시장 브리핑과 같다.
-                if (
-                    !(await tryAcquireMarketNewsDigestSlot(
+                // 잡는다)는 위 시장 브리핑과 같다. 본문이 빈 캐시도 슬롯을 잡아야(대기가 끝나야) 다시 만든다.
+                const lease = await marketNewsDigestSlot.claim({
+                    category,
+                    locale: DEFAULT_LOCALE,
+                });
+                if (lease === null) {
+                    return savedDigestResult(
+                        isCachedEmpty ? 'emptyBody' : 'cooldown',
                         category,
-                        DEFAULT_LOCALE
-                    ))
-                ) {
-                    return savedDigestResult('cooldown', category, now);
+                        now
+                    );
                 }
                 // 프로바이더 폴백은 **키 성분이 아니다.** 이 레포의 모든 프리웜·
                 // 백필 호출부가 켜 두는 값이고, core JSDoc도 "SEO prewarm"을 그
                 // 대상으로 명시한다 — 지켜보는 사람이 없어 수동 재시도가 불가능한
                 // 경로라 DeepSeek가 흔들리면 폴백 모델(gpt-6-luna)로 넘어가야 한다.
-                const generated = await runMarketNewsDigest({
-                    ...options,
-                    providerFallback: PREWARM_PROVIDER_FALLBACK,
-                }).catch(async (error: unknown) => {
-                    await releaseMarketNewsDigestSlot(category, DEFAULT_LOCALE);
-                    throw error;
-                });
-                if (!keepsMarketNewsDigestSlot(generated.status)) {
-                    await releaseMarketNewsDigestSlot(category, DEFAULT_LOCALE);
-                }
-                // 방문자 생성 슬롯(`marketNewsDigestCooldown`)에 막힌 방문자가 받을
-                // 마지막 생성본. 되읽기와 무관하게 손에 있는 값이다.
-                if (generated.status === 'done') {
-                    if (!hasDigestBody(generated.result)) {
-                        // 생성 실패와 같이 다룬다 — 빈 글을 남기지 않고 슬롯을 돌려준다.
-                        await releaseMarketNewsDigestSlot(
-                            category,
-                            DEFAULT_LOCALE
-                        );
-                        throw new Error(`digest has no body: ${category}`);
-                    }
-                    await writeLatestMarketNewsDigest(
+                // 쓸 수 있는 본문이면 쿨다운에 막힌 방문자가 받을 마지막 생성본도 남긴다. 실패하면
+                // 슬롯을 대기로 바꾸고 던진다 — 방문자 경로와 같은 함수다.
+                await generateMarketNewsDigest(
+                    {
+                        ...options,
+                        providerFallback: PREWARM_PROVIDER_FALLBACK,
+                    },
+                    {
                         category,
-                        DEFAULT_LOCALE,
-                        generated.result
-                    );
-                }
+                        locale: DEFAULT_LOCALE,
+                        lease,
+                        isCachedEmpty,
+                    }
+                );
                 // 다이제스트는 seed를 따로 두지 않는다 — 정적 peek이 같은 쿼리로 입력을 다시 만들어
                 // 키가 맞고, 그사이 기사 구성이 바뀌었으면 위의 마지막 생성본으로 물러난다.
-                const readBack = await readBackWithRetry(peek);
+                // 본문이 빈 값은 아직 덮이지 않은 옛 결과다 — core는 캐시 쓰기를 기다리지 않는다.
+                const readBack = await readBackWithRetry(async () => {
+                    const digest = await peekMarketNewsDigestCache(options);
+                    return digest !== null && hasDigestBody(digest)
+                        ? digest
+                        : null;
+                });
                 if (readBack === null) return runResult('keyMismatch');
                 return runResult(
                     'generated',

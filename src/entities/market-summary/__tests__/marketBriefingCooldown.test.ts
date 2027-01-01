@@ -1,24 +1,11 @@
-vi.mock('server-only', () => ({}));
-
-const { mockSet, mockDel, mockRedis } = vi.hoisted(() => {
-    const mockSet = vi.fn();
-    const mockDel = vi.fn();
-    const mockRedis: Pick<import('@upstash/redis').Redis, 'set' | 'del'> = {
-        set: mockSet,
-        del: mockDel,
-    };
-    return { mockSet, mockDel, mockRedis };
+// 생성 자리는 실물을 만료가 있는 가짜 Redis 위에서 돌린다.
+vi.mock('@/shared/cache/redisClient', async () => {
+    const { slotRedis } = await import('@/shared/test-utils/fakeSlotRedis');
+    return { getRedisClient: () => slotRedis.client };
 });
 
-vi.mock('@/shared/cache/redisClient', () => ({
-    getRedisClient: vi.fn(() => mockRedis),
-}));
-
-import { getRedisClient } from '@/shared/cache/redisClient';
-import {
-    releaseMarketBriefingSlot,
-    tryAcquireMarketBriefingSlot,
-} from '../api/marketBriefingCooldown';
+import { slotRedis } from '@/shared/test-utils/fakeSlotRedis';
+import { marketBriefingSlot } from '../api/marketBriefingCooldown';
 
 /**
  * 크론과 방문자가 **같은 키**를 잡는다 — 한쪽이 만든 시간엔 다른 쪽이 만들지 않는다.
@@ -26,76 +13,30 @@ import {
  */
 const US_KEY = 'hub-prewarm:market-briefing-cooldown:us';
 
-describe('marketBriefingCooldown', () => {
+describe('marketBriefingSlot', () => {
     beforeEach(() => {
-        vi.clearAllMocks();
-        vi.mocked(getRedisClient).mockReturnValue(
-            mockRedis as unknown as import('@upstash/redis').Redis
-        );
+        vi.useFakeTimers({ toFake: ['Date'] });
+        slotRedis.reset();
+    });
+    afterEach(() => {
+        vi.useRealTimers();
     });
 
-    describe('tryAcquireMarketBriefingSlot', () => {
-        it('SET NX EX 1h로 슬롯을 잡으면 true', async () => {
-            mockSet.mockResolvedValue('OK');
+    it('시장마다 따로이고, 성공 뒤에는 1시간 쿨다운이 선다', async () => {
+        await (await marketBriefingSlot.claim('us'))?.complete();
 
-            expect(await tryAcquireMarketBriefingSlot('us')).toBe(true);
-            expect(mockSet).toHaveBeenCalledWith(US_KEY, '1', {
-                nx: true,
-                ex: 3600,
-            });
-        });
-
-        it('이미 잡혀 있으면(SET NX가 null) false', async () => {
-            mockSet.mockResolvedValue(null);
-
-            expect(await tryAcquireMarketBriefingSlot('kr')).toBe(false);
-        });
-
-        it('Redis 미설정이면 fail-open(true)', async () => {
-            vi.mocked(getRedisClient).mockReturnValue(null);
-
-            expect(await tryAcquireMarketBriefingSlot('us')).toBe(true);
-            expect(mockSet).not.toHaveBeenCalled();
-        });
-
-        it('Redis 장애면 fail-open(true)', async () => {
-            const errSpy = vi
-                .spyOn(console, 'error')
-                .mockImplementation(() => {});
-            mockSet.mockRejectedValue(new Error('down'));
-
-            expect(await tryAcquireMarketBriefingSlot('us')).toBe(true);
-            errSpy.mockRestore();
-        });
+        expect(slotRedis.stateOf(US_KEY)).toBe('cooldown');
+        expect(slotRedis.secondsLeft(US_KEY)).toBe(3600);
+        await expect(marketBriefingSlot.claim('us')).resolves.toBeNull();
+        await expect(marketBriefingSlot.claim('kr')).resolves.not.toBeNull();
     });
 
-    describe('releaseMarketBriefingSlot', () => {
-        it('같은 키를 DEL한다', async () => {
-            mockDel.mockResolvedValue(1);
+    it('배포 전 형식(`1`)으로 남은 쿨다운도 이어진다', async () => {
+        slotRedis.seed(US_KEY, '1', 100);
 
-            await releaseMarketBriefingSlot('us');
-
-            expect(mockDel).toHaveBeenCalledWith(US_KEY);
-        });
-
-        it('Redis 장애는 삼킨다', async () => {
-            const errSpy = vi
-                .spyOn(console, 'error')
-                .mockImplementation(() => {});
-            mockDel.mockRejectedValue(new Error('down'));
-
-            await expect(releaseMarketBriefingSlot('us')).resolves.toBe(
-                undefined
-            );
-            errSpy.mockRestore();
-        });
-
-        it('Redis 미설정이면 아무것도 하지 않는다', async () => {
-            vi.mocked(getRedisClient).mockReturnValue(null);
-
-            await releaseMarketBriefingSlot('us');
-
-            expect(mockDel).not.toHaveBeenCalled();
+        await expect(marketBriefingSlot.read('us')).resolves.toEqual({
+            state: 'cooldown',
+            value: '1',
         });
     });
 });

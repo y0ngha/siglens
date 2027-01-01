@@ -1,13 +1,12 @@
 import 'server-only';
 import { computeBarsEffectiveTtl, type Timeframe } from '@y0ngha/siglens-core';
 import {
-    KR_EQUITY_SESSION,
-    sessionSpecForDashboardScope,
-} from '@/shared/api/market/sessionSpecFor';
+    AWAITING_CLOSE_TTL_SECONDS,
+    isAwaitingClosingQuotes,
+    quoteDelayMinutesOf,
+} from '@/shared/api/market/closingQuotes';
+import { sessionSpecForDashboardScope } from '@/shared/api/market/sessionSpecFor';
 import type { DashboardScopeId } from '@/shared/config/dashboardScope';
-import { getDescriptor } from '@/shared/config/marketProfile/registry';
-import { MS_PER_MINUTE } from '@/shared/config/time';
-import { lastSessionCloseAtOrBefore } from '@/shared/lib/marketSessionDate';
 
 /**
  * 서버 캐시(`sectorSignalsCache`, `marketSummaryCache`)만 쓰는 대시보드 TTL 계산.
@@ -30,24 +29,6 @@ import { lastSessionCloseAtOrBefore } from '@/shared/lib/marketSessionDate';
  */
 const KR_MIN_CACHE_TTL_SECONDS = 300;
 
-/** 시세 지연(`quoteDelayMinutes`)에 더하는 여유(분). 종가가 지연 시세에 실리는 시각이 조금 늦어도 받게 한다. */
-const KR_CLOSE_QUOTE_MARGIN_MINUTES = 5;
-
-/**
- * 한국 장이 끝난 직후라 지연 시세가 아직 종가에 닿지 않았는가. 이때 "다음 개장까지" 두면 마감 뒤 첫 요청이 받은 20분 전
- * 값(15:31에 읽으면 15:11 값)이 다음 개장까지 남는다.
- */
-function isAwaitingKrClosingQuotes(now: Date): boolean {
-    const close = lastSessionCloseAtOrBefore(KR_EQUITY_SESSION, now);
-    const waitMinutes =
-        getDescriptor('kr-equity').quoteDelayMinutes +
-        KR_CLOSE_QUOTE_MARGIN_MINUTES;
-    return (
-        close !== null &&
-        now.getTime() - close.getTime() < waitMinutes * MS_PER_MINUTE
-    );
-}
-
 /**
  * scope에 맞는 대시보드 캐시 TTL(초). 세션 분기 + 한국 하한 + 한국 마감 직후의 짧은 TTL을 한 곳에서 적용한다.
  *
@@ -60,13 +41,10 @@ export function dashboardCacheTtlSeconds(
     timeframe: Timeframe,
     now: Date
 ): number {
-    const ttl = computeBarsEffectiveTtl(
-        timeframe,
-        now,
-        sessionSpecForDashboardScope(scope)
-    );
+    const session = sessionSpecForDashboardScope(scope);
+    const ttl = computeBarsEffectiveTtl(timeframe, now, session);
     if (scope !== 'kr') return ttl;
-    return isAwaitingKrClosingQuotes(now)
-        ? KR_MIN_CACHE_TTL_SECONDS
+    return isAwaitingClosingQuotes(session, quoteDelayMinutesOf(session), now)
+        ? AWAITING_CLOSE_TTL_SECONDS
         : Math.max(ttl, KR_MIN_CACHE_TTL_SECONDS);
 }

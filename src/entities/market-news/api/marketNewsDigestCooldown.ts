@@ -3,7 +3,7 @@ import type {
     NewsAnalysisResponse,
     RunMarketNewsDigestResult,
 } from '@y0ngha/siglens-core';
-import { createRedisSlot } from '@/shared/cache/createRedisSlot';
+import { createGenerationSlot } from '@/shared/cache/generationSlot';
 import { readHubSsrSeed, writeHubSsrSeed } from '@/shared/cache/hubSsrSeed';
 import { SECONDS_PER_HOUR } from '@/shared/config/time';
 import type { Locale } from '@/shared/i18n/locales';
@@ -28,7 +28,8 @@ interface DigestScope {
     readonly locale: Locale;
 }
 
-const digestSlot = createRedisSlot(
+/** 카테고리 × 로케일의 생성 자리. 실패 뒤의 대기와 Redis 장애 때의 동작은 `createGenerationSlot`을 본다. */
+export const marketNewsDigestSlot = createGenerationSlot(
     ({ category, locale }: DigestScope) =>
         `market-news:digest-cooldown:${category}:${locale}`,
     MARKET_NEWS_DIGEST_COOLDOWN_SECONDS,
@@ -48,26 +49,6 @@ export interface LatestMarketNewsDigest {
  */
 function latestDigestSurface({ category, locale }: DigestScope): string {
     return `market-news-digest-latest:v2:${category}:${locale}`;
-}
-
-/**
- * 이번 시간의 생성 슬롯을 잡는다. Redis를 쓸 수 없으면 fail-open(true)이다.
- *
- * @returns 슬롯을 잡았으면 true. 이번 시간에 누군가 이미 만들었으면 false.
- */
-export function tryAcquireMarketNewsDigestSlot(
-    category: NewsFeedCategoryId,
-    locale: Locale
-): Promise<boolean> {
-    return digestSlot.tryAcquire({ category, locale });
-}
-
-/** 생성 실패 시 슬롯을 돌려줘 다음 방문자가 다시 시도하게 한다. */
-export function releaseMarketNewsDigestSlot(
-    category: NewsFeedCategoryId,
-    locale: Locale
-): Promise<void> {
-    return digestSlot.release({ category, locale });
 }
 
 /**

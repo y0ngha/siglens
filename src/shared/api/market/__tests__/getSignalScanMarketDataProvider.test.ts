@@ -5,10 +5,17 @@ const { mockIsE2E, sharedProvider, createSpacerSpy, cachedCtorOptions } =
         createSpacerSpy: vi.fn(),
         cachedCtorOptions: vi.fn(),
     }));
+// 생성 자리는 실물을 만료가 있는 가짜 Redis 위에서 돌린다.
+vi.mock('@/shared/cache/redisClient', async () => {
+    const { slotRedis } = await import('@/shared/test-utils/fakeSlotRedis');
+    return { getRedisClient: () => slotRedis.client };
+});
 vi.mock('@/shared/api/e2eEnv', () => ({ isE2E: mockIsE2E }));
 vi.mock('@/shared/api/market/getMarketDataProvider', () => ({
     marketDataProviderFor: () => ({
-        getBars: vi.fn(),
+        getBars: vi.fn(async () => [
+            { time: 1, open: 1, high: 1, low: 1, close: 1, volume: 1 },
+        ]),
         getQuote: vi.fn(),
         getTodayBar: vi.fn(),
         getQuoteSnapshot: vi.fn(),
@@ -58,10 +65,14 @@ import {
     SIGNAL_SCAN_HISTORY_MEMORY_ENTRIES,
     SIGNAL_SCAN_PACING_MS,
 } from '@/shared/api/market/getSignalScanMarketDataProvider';
+import { slotRedis } from '@/shared/test-utils/fakeSlotRedis';
 
 describe('getSignalScanMarketDataProvider', () => {
     beforeEach(() => {
         mockIsE2E.mockReturnValue(false);
+    });
+    afterEach(() => {
+        vi.useRealTimers();
     });
 
     it('시장마다 캐시 provider를 만들고, 같은 시장은 같은 인스턴스를 돌려준다', () => {
@@ -80,6 +91,22 @@ describe('getSignalScanMarketDataProvider', () => {
         );
         expect(createSpacerSpy).toHaveBeenCalledWith(SIGNAL_SCAN_PACING_MS.us);
         expect(createSpacerSpy).toHaveBeenCalledWith(SIGNAL_SCAN_PACING_MS.kr);
+    });
+
+    it('한국 마감 직후에 읽은 봉은 공유 provider와 같이 5분만 둔다', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-15T06:31:00Z'));
+        slotRedis.reset();
+
+        await getSignalScanMarketDataProvider('kr').provider.getBars({
+            symbol: '005930.KS',
+            timeframe: '1Day',
+            from: '2026-12-10',
+        });
+
+        expect(
+            slotRedis.secondsLeft('bars:raw:005930.KS:1Day:2026-12-10::')
+        ).toBe(300);
     });
 
     it('아직 업스트림을 부르지 않았으면 호출 수는 0이다', () => {

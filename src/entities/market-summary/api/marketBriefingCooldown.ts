@@ -1,5 +1,5 @@
 import 'server-only';
-import { createRedisSlot } from '@/shared/cache/createRedisSlot';
+import { createGenerationSlot } from '@/shared/cache/generationSlot';
 import type { DashboardScopeId } from '@/shared/config/dashboardScope';
 import { SECONDS_PER_HOUR } from '@/shared/config/time';
 
@@ -18,41 +18,14 @@ import { SECONDS_PER_HOUR } from '@/shared/config/time';
  */
 const MARKET_BRIEFING_COOLDOWN_SECONDS = SECONDS_PER_HOUR;
 
-const LOG_PREFIX = '[market-briefing-cooldown]';
-
-function cooldownKey(scopeId: DashboardScopeId): string {
-    return `hub-prewarm:market-briefing-cooldown:${scopeId}`;
-}
-
 /**
- * 크론과 방문자가 함께 쓰는 생성 슬롯 — 둘 다 생성 **전에** `SET NX`로 잡아 한 명만
- * 통과시킨다(확인과 표시를 가르면 그 사이 생성 동안 다른 쪽이 또 만든다). Redis를 쓸 수
- * 없으면 fail-open(생성 허용)이다(`createRedisSlot`).
+ * 크론과 방문자가 함께 쓰는 생성 자리 — 둘 다 생성 **전에** 잡아 한 명만 통과시킨다(확인과 표시를 가르면 그 사이 생성 동안
+ * 다른 쪽이 또 만든다). 실패 뒤의 대기와 Redis 장애 때의 동작은 `createGenerationSlot`을 본다. 생성이 끝난 뒤의 실패(크론
+ * 되읽기 등)에는 쿨다운을 그대로 둔다 — 비용은 이미 나갔다.
  */
-const marketBriefingSlot = createRedisSlot(
-    cooldownKey,
+export const marketBriefingSlot = createGenerationSlot(
+    (scopeId: DashboardScopeId) =>
+        `hub-prewarm:market-briefing-cooldown:${scopeId}`,
     MARKET_BRIEFING_COOLDOWN_SECONDS,
-    LOG_PREFIX
+    '[market-briefing-cooldown]'
 );
-
-/**
- * 이번 시간의 생성 슬롯을 잡는다.
- *
- * @returns 슬롯을 잡았으면 true. 이미 누군가(크론 포함) 이번 시간에 만들었으면 false.
- */
-export function tryAcquireMarketBriefingSlot(
-    scopeId: DashboardScopeId
-): Promise<boolean> {
-    return marketBriefingSlot.tryAcquire(scopeId);
-}
-
-/**
- * 생성(LLM 호출)이 실패했을 때 슬롯을 돌려준다 — 남겨 두면 한 시간 동안 아무도 다시
- * 시도하지 않고, 돌려줄 브리핑도 없는 방문자가 플레이스홀더만 본다. 생성이 끝난 뒤의
- * 실패(크론 되읽기 등)에는 부르지 않는다 — 비용은 이미 나갔다.
- */
-export function releaseMarketBriefingSlot(
-    scopeId: DashboardScopeId
-): Promise<void> {
-    return marketBriefingSlot.release(scopeId);
-}

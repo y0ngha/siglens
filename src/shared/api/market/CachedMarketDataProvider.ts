@@ -8,7 +8,6 @@ import {
     type Timeframe,
     FEAR_GREED_LOOKBACK_DAYS,
     US_EQUITY_SESSION,
-    computeBarsEffectiveTtl,
 } from '@y0ngha/siglens-core';
 import { getOrSetCache } from '@/shared/cache/getOrSetCache';
 import {
@@ -22,6 +21,7 @@ import {
     zonedDate,
 } from '@/shared/lib/marketSessionDate';
 import { isoDateDaysAgo, sliceFrom, utcMidnightSeconds } from './barsWindow';
+import { barsCacheTtlSeconds } from './closingQuotes';
 import { type EodHistoryDeps, getEodHistory } from './eodHistoryCache';
 import {
     EXTENDED_HISTORY_MEMORY_MAX_ENTRIES,
@@ -115,7 +115,7 @@ const QUOTE_TTL_TIMEFRAME = '1Day' as const satisfies Timeframe;
  * 쓴다(`sectorSignalsProviderFor`). 적용은 getCachedMarketDataProvider 팩토리가 담당.
  *
  * `session`은 core의 `MarketSessionSpec`으로 시장 세션 특성(개폐장 시간, 24/7 여부)을
- * 기술한다. `computeBarsEffectiveTtl`이 세션을 참고해 적절한 Redis TTL을 결정한다.
+ * 기술한다. `barsCacheTtlSeconds`가 세션을 참고해 적절한 Redis TTL을 결정한다.
  * crypto는 `CRYPTO_SESSION`(always-open), us-equity는 `US_EQUITY_SESSION`(ET 정규장).
  */
 export class CachedMarketDataProvider
@@ -151,7 +151,7 @@ export class CachedMarketDataProvider
     }
 
     private ttl(timeframe: Timeframe): number {
-        return computeBarsEffectiveTtl(timeframe, new Date(), this.session);
+        return barsCacheTtlSeconds(timeframe, new Date(), this.session);
     }
 
     /**

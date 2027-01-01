@@ -7,9 +7,17 @@ vi.mock('@/shared/cache/hubSsrSeed', () => ({
     },
 }));
 
+// 생성 자리는 실물을 만료가 있는 가짜 Redis 위에서 돌린다.
+vi.mock('@/shared/cache/redisClient', async () => {
+    const { slotRedis } = await import('@/shared/test-utils/fakeSlotRedis');
+    return { getRedisClient: () => slotRedis.client };
+});
+
 import type { NewsAnalysisResponse } from '@y0ngha/siglens-core';
+import { slotRedis } from '@/shared/test-utils/fakeSlotRedis';
 import {
     keepsMarketNewsDigestSlot,
+    marketNewsDigestSlot,
     readLatestMarketNewsDigest,
     writeLatestMarketNewsDigest,
 } from '../api/marketNewsDigestCooldown';
@@ -29,6 +37,27 @@ describe('keepsMarketNewsDigestSlot', () => {
         ['no_news', false],
     ] as const)('%s → %s', (status, keeps) => {
         expect(keepsMarketNewsDigestSlot(status)).toBe(keeps);
+    });
+});
+
+describe('marketNewsDigestSlot', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('카테고리·로케일마다 따로이고, 성공 뒤에는 1시간 쿨다운이 선다', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        slotRedis.reset();
+        const key = 'market-news:digest-cooldown:general:en';
+        const scope = { category: 'general', locale: 'en' } as const;
+
+        await (await marketNewsDigestSlot.claim(scope))?.complete();
+
+        expect(slotRedis.stateOf(key)).toBe('cooldown');
+        expect(slotRedis.secondsLeft(key)).toBe(3600);
+        await expect(
+            marketNewsDigestSlot.claim({ category: 'general', locale: 'ko' })
+        ).resolves.not.toBeNull();
     });
 });
 

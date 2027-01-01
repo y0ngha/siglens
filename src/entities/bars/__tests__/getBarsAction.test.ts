@@ -36,11 +36,14 @@ vi.mock('@/entities/ticker/lib/resolveMarketProfileStatic', () => ({
     resolveMarketProfileStatic: vi.fn().mockResolvedValue('us-equity'),
 }));
 
-vi.mock('@/shared/api/market/sessionSpecFor', async () => {
+vi.mock('@/shared/api/market/sessionSpecFor', async importOriginal => {
     const { US_EQUITY_SESSION, CRYPTO_SESSION } = await vi.importActual<
         typeof import('@y0ngha/siglens-core')
     >('@y0ngha/siglens-core');
     return {
+        ...(await importOriginal<
+            typeof import('@/shared/api/market/sessionSpecFor')
+        >()),
         sessionSpecFor: vi.fn((profile: string) =>
             profile === 'crypto' ? CRYPTO_SESSION : US_EQUITY_SESSION
         ),

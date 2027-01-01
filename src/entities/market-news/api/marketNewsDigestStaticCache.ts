@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { cacheNonNull } from '@/shared/cache/cacheNonNull';
 import { markSsrMiss } from '@/shared/cache/ssrMissMarker';
 import { SECONDS_PER_HALF_DAY } from '@/shared/config/time';
-import type { Locale } from '@/shared/i18n/locales';
+import { DEFAULT_LOCALE, type Locale } from '@/shared/i18n/locales';
 import {
     CATEGORY_CONFIG,
     type NewsFeedCategoryId,
@@ -46,6 +46,9 @@ export function marketNewsDigestCacheTag(category: NewsFeedCategoryId): string {
  * 있는데, 그것을 새로 고치는 길은 둘이다: 크론이 다이제스트를 만들거나 처음 보는 본문을 확인하면 이 태그를 털고, 화면은
  * `fallback`이면 새 글을 요청한다(`useMarketNewsDigest`).
  *
+ * miss 표시는 기본 로케일에서만 남긴다. 프리웜은 그 로케일만 굽는데 태그에는 로케일이 없어, 다른 로케일의 빈 렌더가 표시를
+ * 남기면 프리웜이 멀쩡한 기본 로케일 페이지를 tick마다 턴다.
+ *
  * 키의 `v2`는 본문만 저장하던 옛 항목과 가른다 — 캐시는 배포를 넘어 남는다.
  */
 export async function peekMarketNewsDigestStatic(
@@ -53,6 +56,7 @@ export async function peekMarketNewsDigestStatic(
     locale: Locale
 ): Promise<MarketNewsDigestSeed | null> {
     const run = { foundNothing: false };
+    const marksMiss = locale === DEFAULT_LOCALE;
     // `cacheNonNull` — miss(`null`)는 캐시하지 않고 SSR miss로 표시한다. 예전에는 그
     // `null`이 12h 굳어, 방문자가 곧 다이제스트를 생성해도 페이지는 반나절 비어 있었다.
     // 읽기 실패도 옛 항목이 없으면 `null`(플레이스홀더)로 degrade한다 — 예전 try/catch와 같다.
@@ -66,12 +70,13 @@ export async function peekMarketNewsDigestStatic(
         {
             revalidate: SECONDS_PER_HALF_DAY,
             tags: [marketNewsDigestCacheTag(category)],
+            markMiss: marksMiss,
         }
     );
     // 이 호출에서 콜백이 끝까지 돌아 아무것도 없었는데 값이 왔다면 만료된 옛 항목이다(콜백이 던지면 `unstable_cache`가
     // 돌려준다). 지금 글로 내보내지 않는다. 이때는 `cacheNonNull`이 miss를 모르므로 표시도 여기서 한다.
     if (seed !== null && run.foundNothing) {
-        await markSsrMiss(marketNewsDigestCacheTag(category));
+        if (marksMiss) await markSsrMiss(marketNewsDigestCacheTag(category));
         return null;
     }
     return seed;
