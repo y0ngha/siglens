@@ -143,8 +143,22 @@ describe('TAB_SEAMS', () => {
         expect(mockPrewarmOverall).toHaveBeenCalledWith(
             'AAPL',
             'Apple Inc.',
+            undefined,
             false
         );
+    });
+
+    it('passes a provider symbol that differs from the ticker to technical and overall alike', async () => {
+        const ctx = {
+            symbol: 'VIX',
+            companyName: 'CBOE Volatility Index',
+            fmpSymbol: '^VIX',
+        };
+        await TAB_SEAMS.technical(ctx);
+        await TAB_SEAMS.overall(ctx);
+        const expected = ['VIX', 'CBOE Volatility Index', '^VIX', false];
+        expect(mockPrewarmTechnical).toHaveBeenCalledWith(...expected);
+        expect(mockPrewarmOverall).toHaveBeenCalledWith(...expected);
     });
 
     it('dispatches fundamental with force=false', async () => {

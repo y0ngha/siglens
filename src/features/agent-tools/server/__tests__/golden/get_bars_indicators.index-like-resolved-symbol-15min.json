@@ -126,7 +126,9 @@
                 "maAlignment": {
                     "order": ["MA60", "MA5", "MA20"],
                     "alignment": "mixed",
-                    "stage": 5
+                    "stage": 5,
+                    "prevStage": 4,
+                    "barsSinceChange": 1
                 },
                 "maCross50_200": null,
                 "closeStreak": null
@@ -1426,7 +1428,9 @@
                 "maAlignment": {
                     "order": ["MA60", "MA5", "MA20"],
                     "alignment": "mixed",
-                    "stage": 5
+                    "stage": 5,
+                    "prevStage": 4,
+                    "barsSinceChange": 1
                 },
                 "maCross50_200": null,
                 "closeStreak": null

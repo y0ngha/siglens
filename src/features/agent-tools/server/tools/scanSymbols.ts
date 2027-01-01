@@ -1,8 +1,7 @@
 import 'server-only';
 import { fetchBarsWithIndicators, type Timeframe } from '@y0ngha/siglens-core';
 import { staleKrListingDate } from '@/entities/ticker/lib/freshness';
-import { marketProfileForAssetInfo } from '@/entities/ticker/lib/resolveMarketProfile';
-import { resolveAssetInfoOrNull } from '@/entities/ticker/server/resolveAssetInfo';
+import { resolveAssetLookup } from '@/entities/ticker/server/resolveAssetInfo';
 import { loadWatchlistNewestFirst } from '@/entities/watchlist/server/loadWatchlistNewestFirst';
 import { barClockAt } from '@/features/agent-tools/lib/barRelations';
 import {
@@ -28,6 +27,7 @@ import {
 } from '@/features/agent-tools/lib/scanUniverse';
 import type { ToolExecutor } from '@/features/agent-tools/model';
 import { boundedStep } from '@/features/agent-tools/server/boundedStep';
+import { toolMarketOf } from '@/features/agent-tools/server/toolMarket';
 import { TIMEFRAME_ENUM } from '@/features/agent-tools/spec/toolSchema';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
@@ -89,8 +89,11 @@ async function readSymbol(
     now: Date
 ): Promise<SymbolOutcome> {
     try {
-        const asset = await resolveAssetInfoOrNull(symbol, TOOL);
-        const profile = marketProfileForAssetInfo(asset);
+        const lookup = await resolveAssetLookup(symbol, TOOL);
+        const { asset } = lookup;
+        const market = toolMarketOf(symbol, lookup);
+        if (market === null) return fail(symbol, 'failed');
+        const { profile } = market;
         const session = sessionSpecFor(profile);
         // 파생 봉 메모리 LRU(`getCachedBarsWithIndicators`, 48칸)를 거치지 않는다: 50종목 스캔이 그 칸을 통째로 밀어내
         // 종목 페이지의 뜨거운 항목을 쫓아낸다. provider의 Redis 캐시(공유 일봉 이력 + 60초 오늘 봉)는 그대로 쓴다.
@@ -102,6 +105,7 @@ async function readSymbol(
         );
         const latest = bars.at(-1);
         if (latest === undefined) return fail(symbol, 'no_data');
+        if (market.isUnconfirmed) return fail(symbol, 'failed');
         // 한국의 죽은 리스팅은 묵은 봉을 "현재"로 내보내지 않는다(`get_bars_indicators`와 같은 판정).
         if (
             staleKrListingDate(

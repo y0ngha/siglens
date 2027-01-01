@@ -15,7 +15,12 @@ vi.mock('@/shared/api/market/getCachedMarketDataProvider', () => ({
     getCachedMarketDataProvider: () => ({}),
 }));
 vi.mock('@/entities/ticker/server/resolveAssetInfo', () => ({
-    resolveAssetInfoOrNull: asset.info,
+    // 거절된 조회는 실패(`lookupFailed`), null로 끝난 조회는 "모르는 심볼"이다.
+    resolveAssetLookup: (symbol: string) =>
+        asset.info(symbol).then(
+            (found: unknown) => ({ asset: found, lookupFailed: false }),
+            () => ({ asset: null, lookupFailed: true })
+        ),
 }));
 vi.mock('@/entities/watchlist/api', () => ({
     DrizzleWatchlistRepository: class {
@@ -104,7 +109,7 @@ beforeEach(() => {
     vi.resetAllMocks();
     flight.active = 0;
     flight.peak = 0;
-    asset.info.mockResolvedValue(null);
+    asset.info.mockImplementation(async (symbol: string) => ({ symbol }));
     db.client.mockReturnValue({ db: {} });
     watchlist.findByUser.mockResolvedValue([]);
 });
@@ -343,6 +348,46 @@ describe('scan_symbols — 직접 지정', () => {
         expect(out.notes).toEqual([
             expect.stringContaining('4 symbols beyond the first 30'),
         ]);
+    });
+
+    it.each([
+        ['조회가 실패하면 봉을 읽지 않고', 'reject', 0],
+        ['조회가 모른다고 답했는데 봉이 있으면', 'null', 1],
+    ])(
+        '시장을 확정하지 못한 코인 모양 심볼: %s failed로 돌린다',
+        async (_, lookup, reads) => {
+            asset.info.mockImplementation(async (symbol: string) => {
+                if (symbol !== 'BTCUSD') return { symbol };
+                if (lookup === 'reject') throw new Error('db down');
+                return null;
+            });
+            serveSeries({ OK: series(1, 1), BTCUSD: series(2, 1) });
+            const out = result(
+                await run({
+                    universe: 'custom',
+                    symbols: ['BTCUSD', 'OK'],
+                    timeframe: '1Day',
+                })
+            );
+            expect(out.errors).toEqual(['BTCUSD:failed']);
+            expect(linesOf(out)).toHaveLength(1);
+            expect(
+                fetchBars.mock.calls.filter(([, symbol]) => symbol === 'BTCUSD')
+            ).toHaveLength(reads);
+        }
+    );
+
+    it('조회가 모른다고 답했고 봉도 없으면 no_data다', async () => {
+        asset.info.mockResolvedValue(null);
+        serveSeries({});
+        const out = result(
+            await run({
+                universe: 'custom',
+                symbols: ['ZZZZ'],
+                timeframe: '1Day',
+            })
+        );
+        expect(out.errors).toEqual(['ZZZZ:no_data']);
     });
 
     it('한국 죽은 리스팅은 묵은 봉을 내보내지 않고 stale_listing으로 돌린다', async () => {

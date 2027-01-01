@@ -87,6 +87,15 @@ describe('mapFedFundsChart (ZQF27.CBT 2026-12-10 실응답)', () => {
         });
     });
 
+    it('객체가 아닌 봉은 건너뛰고 나머지 봉을 쓴다', () => {
+        expect(
+            map({
+                ...zqF27Chart,
+                quotes: [null, ...zqF27Chart.quotes, null, 'x'],
+            })
+        ).toMatchObject({ price: 95.835, volume: 7184 });
+    });
+
     it('종가가 없는 마지막 봉은 건너뛰고 직전 봉을 쓴다', () => {
         const withEmptyTail = {
             ...zqF27Chart,

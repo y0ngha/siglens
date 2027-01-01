@@ -52,6 +52,7 @@ import {
     truncateToolResult,
 } from '@/features/agent-tools/lib/truncate';
 import { getPriceStatsTool } from '@/features/agent-tools/server/tools/getPriceStats';
+import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
 import { isRecord } from '@/shared/lib/isRecord';
 
 const ctx = {
@@ -373,6 +374,101 @@ describe('getPriceStatsTool — result', () => {
                 ([subjects]) => subjects[0]?.closes === closes
             )
         ).toBeDefined();
+    });
+
+    it('if the loader ever hands over an unusable row (its sources drop them today), core names it in the notes', async () => {
+        loaders.symbol.mockResolvedValue(
+            loaded(
+                US_CLOSES.map(row =>
+                    row.date === '2026-11-18' ? { ...row, close: 0 } : row
+                )
+            )
+        );
+        const result = await run({ symbols: ['AAPL'], dates: ['2026-11-18'] });
+        expect(subjectsOf(result)[0]).toMatchObject({
+            closes: [
+                {
+                    requestedDate: '2026-11-18',
+                    date: null,
+                    close: null,
+                    status: 'unusable_price',
+                },
+            ],
+        });
+        expect(result).toMatchObject({
+            notes: [
+                PRICE_STATS_NOTE_TEMPLATES.rowsUnusable('AAPL', ['2026-11-18']),
+                PRICE_STATS_NOTE_TEMPLATES.datesUnusablePrice('AAPL', [
+                    '2026-11-18',
+                ]),
+            ],
+        });
+    });
+
+    it('passes each subject the schedule of its own exchange', async () => {
+        asset.info.mockImplementation(async (symbol: string) => ({
+            symbol,
+            name: symbol,
+            ...(symbol === '005930.KS' ? { marketProfile: 'kr-equity' } : {}),
+            ...(symbol === 'BTCUSD' ? { marketProfile: 'crypto' } : {}),
+        }));
+        await run({ symbols: ['AAPL', '005930.KS', 'BTCUSD'] });
+        expect(core.compute).toHaveBeenCalledExactlyOnceWith(
+            [
+                ['AAPL', 'us-equity'] as const,
+                ['005930.KS', 'kr-equity'] as const,
+                ['BTCUSD', 'crypto'] as const,
+            ].map(([label, profile]) =>
+                expect.objectContaining({
+                    label,
+                    sessionSpec: sessionSpecFor(profile),
+                })
+            ),
+            expect.anything()
+        );
+    });
+
+    it('a holiday after the last close reads as the previous session and raises no missing-close note', async () => {
+        // 2026-11-26 is Thanksgiving: the exchange has no session.
+        vi.setSystemTime(new Date('2026-11-26T18:00:00Z'));
+        loaders.symbol.mockResolvedValue(
+            loaded(weekdayCloses('2024-01-01', '2026-11-25'))
+        );
+        const result = await run({ symbols: ['AAPL'], dates: ['2026-11-26'] });
+        expect(subjectsOf(result)[0]).toMatchObject({
+            closes: [
+                {
+                    requestedDate: '2026-11-26',
+                    date: '2026-11-25',
+                    status: 'previous_session',
+                },
+            ],
+        });
+        expect(result).toMatchObject({
+            notes: [
+                PRICE_STATS_NOTE_TEMPLATES.datesPreviousSession('AAPL', [
+                    '2026-11-26 → 2026-11-25',
+                ]),
+            ],
+        });
+    });
+
+    it('if an unusable row follows the last usable close, a stale Korean listing is still judged by that close', async () => {
+        loaders.symbol.mockResolvedValue(
+            loaded([
+                ...weekdayCloses('2024-01-01', '2026-01-09'),
+                { date: '2026-11-19', close: 0 },
+            ])
+        );
+        const result = await run({ symbols: ['900110.KS'] });
+        expect(subjectsOf(result)).toEqual([
+            {
+                subject: '900110.KS',
+                found: false,
+                error: 'stale_listing',
+                lastTradeDate: '2026-01-09',
+            },
+        ]);
     });
 
     it('dates-only questions return the date lookups with no window figures', async () => {

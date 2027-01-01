@@ -26,6 +26,7 @@ import {
     createSingleFlight,
 } from '@/shared/lib/singleFlight';
 import { hasFormingBar, lastBarIsForming } from '../lib/quantizeBars';
+import { isUsableClose } from '../lib/usableClose';
 import { getCachedBarsWithIndicators } from './barsDataCache';
 import {
     loadDailyCloseHistory,
@@ -36,7 +37,10 @@ import {
 export type PriceStatsSource = 'five_year_cache' | 'full_history';
 
 export interface PriceStatsCloses {
-    /** 마감된 세션의 종가(가격 기준, 배당 제외), 거래소 현지 날짜 오름차순. 비어 있지 않다. */
+    /**
+     * 마감된 세션의 종가(가격 기준, 배당 제외), 거래소 현지 날짜 오름차순. 쓸 수 있는 종가(`isUsableClose`)가 하나 이상 있다.
+     * 쓸 수 없는 행은 여기 오기 전에 걸러진다(`loadFiveYearCloses`). 이 파일은 따로 거르지 않고, 오면 그대로 넘긴다.
+     */
     closes: MarketDailyClose[];
     source: PriceStatsSource;
     /** 지금 정규 세션이 진행 중이라 그 봉을 뺐는가(24시간 시장은 늘 진행 중이라 `false` — 코어가 따로 알린다). */
@@ -149,9 +153,6 @@ async function limited<T>(work: () => Promise<T>): Promise<T> {
     }
 }
 
-const usable = (close: MarketDailyClose): boolean =>
-    Number.isFinite(close.close) && close.close > 0;
-
 /**
  * 진행 중인 세션이 있어 뺐다고 알릴 때: 24시간 시장은 "세션 진행 중"이 아니라 일봉 정의 문제라 코어의 별도 안내를 쓴다.
  */
@@ -169,8 +170,9 @@ interface CachedSeries {
  * 형성 중인 마지막 봉(정규장 중의 오늘 봉)뿐이다 — 마감은 했지만 EOD 게시 여유 안인 세션의 봉은 남긴다. 그 봉이
  * `get_bars_indicators`의 `calendarChange`·`show_chart` 비교가 끝나는 날짜라, 도구마다 끝 날짜가 갈리지 않는다.
  *
- * 쓸 수 없는 종가(유한하지 않거나 0 이하)는 여기서 거른다. 전체 이력 경로도 같은 규칙으로 거르므로 날짜 하나가 두 경로에서 같게
- * 읽힌다. 한계: 거른 날짜는 core가 `unusable_price`가 아니라 "세션 없음"으로 읽는다.
+ * 쓸 수 없는 가격의 행은 두 경로 모두 이 파일에 오기 전에 버려진다. 5년 시리즈는 core `fetchBarsWithIndicators`가 OHLC 중 하나라도
+ * 유한한 양수가 아닌 봉을 버리고, 전체 이력은 공급자 응답을 읽는 단계(`parseDailyCloseRows`, Yahoo 일봉)가 종가를 검사해 버린다.
+ * 한계: 그래서 그런 날짜를 물으면 core는 `unusable_price`가 아니라 세션이 없던 날(`previous_session`)로 답한다.
  */
 async function loadFiveYearCloses(input: {
     symbol: string;
@@ -190,12 +192,10 @@ async function loadFiveYearCloses(input: {
         ? series.slice(0, -1)
         : series;
     return {
-        closes: completed
-            .map(bar => ({
-                date: toUtcIsoDate(new Date(bar.time * MS_PER_SECOND)),
-                close: bar.close,
-            }))
-            .filter(usable),
+        closes: completed.map(bar => ({
+            date: toUtcIsoDate(new Date(bar.time * MS_PER_SECOND)),
+            close: bar.close,
+        })),
         windowDays:
             data.fearGreedBars === undefined
                 ? BARS_WINDOW_DAYS
@@ -212,7 +212,7 @@ async function loadFiveYearCloses(input: {
  * 상장일을 주는 출처가 생기면 이 검사를 그 날짜로 막는다.
  */
 function startsAtListing(series: CachedSeries, lastClosed: string): boolean {
-    const first = series.closes.at(0);
+    const first = series.closes.find(isUsableClose);
     return (
         first !== undefined &&
         first.date >
@@ -225,7 +225,7 @@ function startsAtListing(series: CachedSeries, lastClosed: string): boolean {
 
 /**
  * 전체 이력을 메모(8개)와 전역 동시 실행 상한을 거쳐 읽는다. 같은 키의 동시 호출은 한 번의 로드로 접히고, 실패는 저장하지 않으며,
- * 빈 이력도 저장하지 않는다(상장 직후 같은 일시적 빈 응답을 굳히지 않는다). 쓸 수 없는 종가는 거른다.
+ * 빈 이력도 저장하지 않는다(상장 직후 같은 일시적 빈 응답을 굳히지 않는다).
  */
 function loadFullHistory(input: {
     source: DailyHistorySource;
@@ -239,19 +239,18 @@ function loadFullHistory(input: {
     if (hit !== undefined) return Promise.resolve(hit);
     return fullHistoryInFlight.run(key, () =>
         limited(async () => {
-            const closes = (
-                await loadDailyCloseHistory({
-                    symbol: input.providerSymbol,
-                    source: input.source,
-                    session: input.session,
-                    now: input.now,
-                })
-            ).filter(usable);
-            if (closes.length > 0)
+            const closes = await loadDailyCloseHistory({
+                symbol: input.providerSymbol,
+                source: input.source,
+                session: input.session,
+                now: input.now,
+            });
+            const last = closes.findLast(isUsableClose);
+            if (last !== undefined)
                 fullHistoryMemo.set(
                     key,
                     closes,
-                    closes.at(-1)?.date === input.lastClosed
+                    last.date === input.lastClosed
                         ? FULL_HISTORY_MEMO_TTL_MS
                         : FULL_HISTORY_STALE_MEMO_TTL_MS
                 );
@@ -309,11 +308,13 @@ export async function loadPriceStatsCloses(input: {
         }
     );
     const cached = cacheRead.series;
-    const last = cached.closes.at(-1);
+    // 범위 판단은 core가 세는 행(쓸 수 있는 종가)으로만 한다.
+    const usable = cached.closes.filter(isUsableClose);
+    const last = usable.at(-1);
     if (last !== undefined) {
         const earliest = input.earliestFor(last.date);
         const reaches =
-            earliest !== null && closeOnOrBefore(cached.closes, earliest) >= 0;
+            earliest !== null && closeOnOrBefore(usable, earliest) >= 0;
         if (reaches || startsAtListing(cached, lastClosed))
             return {
                 closes: cached.closes,
@@ -334,10 +335,10 @@ export async function loadPriceStatsCloses(input: {
         now: input.now,
         lastClosed,
     });
-    const lastFull = full.at(-1);
+    const lastFull = full.findLast(isUsableClose);
     if (lastFull === undefined) return null;
     // 꼬리는 두 시리즈가 이음매 날짜에서 같은 종가일 때만 붙인다 — 다르면 기준이 다른 것(분할 보정 시점 차이 등)이라 이어 붙이지 않는다.
-    const seam = cached.closes.find(close => close.date === lastFull.date);
+    const seam = usable.find(close => close.date === lastFull.date);
     const sameBasis =
         seam !== undefined &&
         Math.abs(seam.close - lastFull.close) <=
@@ -346,7 +347,14 @@ export async function loadPriceStatsCloses(input: {
         ? cached.closes.filter(close => close.date > lastFull.date)
         : [];
     return {
-        closes: tail.length === 0 ? full : [...full, ...tail],
+        // 꼬리를 붙이면 그 구간의 전체 이력 행(쓸 수 없는 행)은 꼬리가 대신한다.
+        closes:
+            tail.length === 0
+                ? full
+                : [
+                      ...full.filter(close => close.date <= lastFull.date),
+                      ...tail,
+                  ],
         source: 'full_history',
         sessionInProgress,
     };
@@ -369,7 +377,7 @@ export async function loadIndexPriceStatsCloses(
         now,
         lastClosed: lastClosedSessionDate(session, now),
     });
-    return closes.length === 0
+    return !closes.some(isUsableClose)
         ? null
         : {
               // Yahoo index closes are long floats (4214.169921875). Round once here so the figures, summaries and date closes

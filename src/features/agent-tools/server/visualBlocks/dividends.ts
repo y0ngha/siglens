@@ -1,7 +1,6 @@
 import 'server-only';
 import type { ChatDividendsBlock } from '@/entities/chat-conversation/types';
-import { marketProfileForAssetInfo } from '@/entities/ticker/lib/resolveMarketProfile';
-import { resolveAssetInfoOrNull } from '@/entities/ticker/server/resolveAssetInfo';
+import { resolveAssetLookup } from '@/entities/ticker/server/resolveAssetInfo';
 import { roundTo } from '@/features/agent-tools/lib/visualBlocks/round';
 import {
     noData,
@@ -12,6 +11,7 @@ import {
     fetchDividendSource,
     type DividendSource,
 } from '@/features/agent-tools/server/data/dividends';
+import { toolMarketOf } from '@/features/agent-tools/server/toolMarket';
 import {
     getDescriptor,
     isKrEquitySymbol,
@@ -75,20 +75,20 @@ export async function buildDividendsBlock(
     env: VisualBuildEnv
 ): Promise<VisualOutcome> {
     const kr = isKrEquitySymbol(symbol);
-    const [source, profile] = await Promise.all([
-        fetchDividendSource(symbol, kr),
-        // 통화를 정하는 데만 쓴다 — 자산 조회가 실패해도 그림 전체를 버리지 않고 기본 시장으로 내려간다.
-        resolveAssetInfoOrNull(symbol, 'show_chart').then(
-            marketProfileForAssetInfo
-        ),
-    ]);
+    const market = toolMarketOf(
+        symbol,
+        await resolveAssetLookup(symbol, 'show_chart')
+    );
+    if (market === null) return noData('load_failed');
+    const source = await fetchDividendSource(symbol, kr);
     if (source === null) return noData('dividend_history_unavailable');
     const events = dividendEventsOf(source);
     if (events === null) return noData('dividend_history_unavailable');
     const today = zonedDate(env.now, kr ? 'Asia/Seoul' : 'America/New_York');
     const years = dividendYearsFrom(events, today, DIVIDEND_YEARS_MAX);
     if (years.length === 0) return noData('no_dividends_paid');
-    const currency = getDescriptor(profile).priceFormat.currency;
+    if (market.isUnconfirmed) return noData('load_failed');
+    const currency = getDescriptor(market.profile).priceFormat.currency;
     const block: ChatDividendsBlock = {
         version: 1,
         kind: 'dividends',

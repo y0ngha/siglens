@@ -399,6 +399,28 @@ describe('runPrewarmBatch', () => {
         expect(mockPrewarmTechnical).not.toHaveBeenCalled();
     });
 
+    it('공급자 심볼이 화면 심볼과 다르면 technical과 overall에 똑같이 넘긴다', async () => {
+        universe({ symbol: 'VIX', tabs: ['technical', 'overall'] });
+        mockFindGeneratedAtMap.mockResolvedValue(new Map());
+        mockGetAssetInfoResilient.mockResolvedValue({
+            assetInfo: {
+                symbol: 'VIX',
+                name: 'CBOE Volatility Index',
+                fmpSymbol: '^VIX',
+            },
+            degraded: false,
+        });
+        const cached = { status: 'cached', result: ANY_TAB_PROSE };
+        mockPrewarmTechnical.mockResolvedValue(cached);
+        mockPrewarmOverall.mockResolvedValue(cached);
+
+        await runPrewarmBatch();
+
+        const expected = ['VIX', 'CBOE Volatility Index', '^VIX', false];
+        expect(mockPrewarmTechnical).toHaveBeenCalledWith(...expected);
+        expect(mockPrewarmOverall).toHaveBeenCalledWith(...expected);
+    });
+
     it('cached 결과는 upsert하고, harvest된 탭이 있으면 revalidate한다', async () => {
         universe({ symbol: 'MSFT', tabs: ['technical', 'overall'] });
         mockFindGeneratedAtMap.mockResolvedValue(new Map());
@@ -432,6 +454,7 @@ describe('runPrewarmBatch', () => {
         expect(mockPrewarmOverall).toHaveBeenCalledWith(
             'MSFT',
             'Microsoft Corp.',
+            undefined,
             false
         );
         expect(mockUpsert).toHaveBeenCalledWith(
@@ -2159,6 +2182,7 @@ describe('runPrewarmBatch', () => {
         expect(mockPrewarmOverall).toHaveBeenCalledWith(
             'SKIPTEST',
             'Skip Test Inc.',
+            undefined,
             false
         );
         expect(counts.harvested).toBe(1);

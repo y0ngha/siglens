@@ -9,6 +9,7 @@ import {
     AGENT_THEMES,
     AGENT_TURN_CAPS,
     computePriceStats,
+    CYCLE_LOOKBACK_BARS,
     PRICE_STATS_CAGR_ABOVE_DAYS,
     PRICE_STATS_NOTE_TEMPLATES,
     SWING_EPISODES_LISTED_MAX,
@@ -661,9 +662,9 @@ describe('AGENT_TOOL_SPECS', () => {
             'recoveredDate: the first close back at or above that peak up to endDate, null when there is none',
             'measured from baseClose on',
             'null when no close fell below an earlier one',
-            'previous_session: no session that day, the close is from the last session before it',
+            'previous_session: no session that day (a closed day after the last close too), the close is the latest one in the data before it',
             "before_history: SIGLENS's history starts later",
-            'after_last_close: the data has no close for that date yet, which is not the same as no session',
+            'after_last_close: a trading day the data has no close for, or a date still to come',
             'unusable_price or no_price_data: no close is available',
             'Only `dates` (no window argument) returns just those closes',
             'one entry per pair',
@@ -1408,6 +1409,14 @@ describe('get_bars_indicators 타임프레임', () => {
                 timeframe: '1Year',
             }).ok
         ).toBe(false);
+    });
+
+    it('단계 전환이 없다는 말은 단계를 읽은 봉까지만 한다(월봉은 120봉이 안 된다)', () => {
+        const d = defined(findToolSpec('get_bars_indicators')).description;
+        expect(d).toContain(
+            `prevStage, barsSinceChange (both null: no change in the bars with a stage (up to ${CYCLE_LOOKBACK_BARS}), start unknown)`
+        );
+        expect(d).not.toContain(`last ${CYCLE_LOOKBACK_BARS} bars`);
     });
 
     it('설명이 주봉·월봉 필드 규칙과 연봉 대체를 말한다', () => {

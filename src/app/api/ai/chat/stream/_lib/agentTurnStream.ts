@@ -109,7 +109,7 @@ export interface AgentTurnStreamParams {
     guestConversationKey?: string | null;
     tier: Tier;
     locale: Locale;
-    /** 클라이언트가 보낸 시간대 헤더 값. 신뢰하지 않는다 — core와 도구(`resolveUserTimeZone`)가 각자 검증한다. */
+    /** 클라이언트가 보낸 시간대 헤더 값. 신뢰하지 않는다 — core와 도구가 `resolveAgentTimeZone`으로 검증한다. */
     timeZone: string | undefined;
     /** 턴이 끝나면(성공·실패·중단) 정확히 한 번 불리는 슬롯·락 반납. */
     release: () => Promise<void>;

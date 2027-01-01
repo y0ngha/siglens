@@ -8,6 +8,7 @@ import {
     type Timeframe,
 } from '@y0ngha/siglens-core';
 import { runOverallAnalysisAction } from '@/entities/analysis/actions/runOverallAnalysisAction';
+import { loadOverallPromptInputs } from '@/entities/analysis/server/overallPromptInputs';
 import { submitNewsAnalysisAction } from '@/entities/news-article/actions/submitNewsAnalysisAction';
 import { submitOptionsAnalysisAction } from '@/entities/options-chain/actions/optionsActions';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
@@ -35,16 +36,14 @@ import {
 } from '@/features/agent-tools/server/tools/sinceEarlier';
 import { isE2EFakeMode } from '@/shared/api/e2eEnv';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
+import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
 import { benchmarkFor } from '@/shared/config/marketProfile/benchmark';
 import { getDescriptor } from '@/shared/config/marketProfile/registry';
 import { isAdmissibleSymbolShape } from '@/shared/config/ticker';
 import { MS_PER_DAY } from '@/shared/config/time';
 import { logToolDegrade } from '@/shared/lib/logToolDegrade';
 import { registerActiveStream } from '@/shared/lib/sse/activeStreams';
-import {
-    loadOverallHistoryInputs,
-    loadTechnicalAnalysisInputs,
-} from './freshAnalysisInputs';
+import { loadTechnicalAnalysisInputs } from './freshAnalysisInputs';
 
 /**
  * Per-instance concurrency cap — distinct from core's per-turn cap. Each run
@@ -575,16 +574,17 @@ const runFreshAnalysisOnce: ToolExecutor = async (args, ctx, runtime) => {
             // user-chosen model paths, which must not fall back — no providerFallback there.
             case 'overall': {
                 // Task S5 — the two-array split (technical axis vs overall's own
-                // window) lives in `loadOverallHistoryInputs`.
+                // window) lives in `loadOverallPromptInputs`. The session is the one
+                // `executeOverallAnalysis` hands core as `technical.session`.
                 const {
                     technicalPriorAnalyses,
                     overallPriorAnalyses,
                     marketEvents,
                     freshMarketEvents,
-                } = await loadOverallHistoryInputs({
+                } = await loadOverallPromptInputs({
                     symbol,
                     timeframe,
-                    profile,
+                    session: sessionSpecFor(profile),
                 });
                 return unwrap(
                     kind,

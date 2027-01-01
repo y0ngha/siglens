@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import {
     AccrualRatioTooltip,
     FcfTooltip,
+    NetDebtProviderTooltip,
     NetDebtTooltip,
     CapExTooltip,
     FcfMarginTooltip,
@@ -22,7 +23,15 @@ describe('financialsTooltips', () => {
     it('NetDebtTooltip renders net debt explanation text', () => {
         render(<div>{NetDebtTooltip}</div>);
         expect(
-            screen.getByText(/총부채에서 보유 현금을 뺀 값/)
+            screen.getByText(/총차입금에서 현금과 단기투자자산을 뺀 값/)
+        ).toBeInTheDocument();
+        expect(screen.getByText(/순현금/)).toBeInTheDocument();
+    });
+
+    it('NetDebtProviderTooltip은 제공처가 계산한 값이라고 말한다', () => {
+        render(<div>{NetDebtProviderTooltip}</div>);
+        expect(
+            screen.getByText(/데이터 제공처가 계산한 순부채/)
         ).toBeInTheDocument();
         expect(screen.getByText(/순현금/)).toBeInTheDocument();
     });

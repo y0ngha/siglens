@@ -10,14 +10,18 @@ import {
     assessFreshness,
     type FreshnessView,
 } from '@/entities/ticker/lib/freshness';
-import { marketProfileForAssetInfo } from '@/entities/ticker/lib/resolveMarketProfile';
-import { resolveAssetInfoOrNull } from '@/entities/ticker/server/resolveAssetInfo';
+import { resolveAssetLookup } from '@/entities/ticker/server/resolveAssetInfo';
 import { loadWatchlistNewestFirst } from '@/entities/watchlist/server/loadWatchlistNewestFirst';
 import type { ToolExecutor } from '@/features/agent-tools/model';
+import { toolMarketOf } from '@/features/agent-tools/server/toolMarket';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { quoteWithTimeout } from '@/shared/api/market/quoteTimeout';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
-import { getDescriptor } from '@/shared/config/marketProfile/registry';
+import {
+    getDescriptor,
+    profileIdForSymbol,
+} from '@/shared/config/marketProfile/registry';
+import type { MarketProfileId } from '@/shared/config/marketProfile/types';
 import { QUOTE_MAX_AGE_MS } from '@/shared/config/quoteFreshness';
 import { MS_PER_SECOND } from '@/shared/config/time';
 import { getDatabaseClient } from '@/shared/db/client';
@@ -105,7 +109,7 @@ function staleFreshness(
 }
 
 async function readQuote(
-    profile: ReturnType<typeof marketProfileForAssetInfo>,
+    profile: MarketProfileId,
     quoteSymbol: string
 ): Promise<QuoteRead | null> {
     try {
@@ -139,15 +143,25 @@ async function readItem(row: {
     companyName: string | null;
     createdAt: Date;
 }): Promise<RawItem> {
-    const asset = await resolveAssetInfoOrNull(row.symbol, TOOL);
-    const profile = marketProfileForAssetInfo(asset);
-    const quote = await readQuote(profile, asset?.fmpSymbol ?? row.symbol);
+    const lookup = await resolveAssetLookup(row.symbol, TOOL);
+    const market = toolMarketOf(row.symbol, lookup);
+    // 시장을 확정하지 못한 종목은 시세를 읽지 않는다. 이 결과에서는 시세가 없는 것과 읽지 못한 것이 모두 `price: null`이다.
+    const quote =
+        market === null || market.isUnconfirmed
+            ? null
+            : await readQuote(
+                  market.profile,
+                  lookup.asset?.fmpSymbol ?? row.symbol
+              );
     return {
         view: {
             symbol: row.symbol,
             name: boundName(row.companyName),
             addedAt: row.createdAt.toISOString().slice(0, 10),
-            currency: getDescriptor(profile).priceFormat.currency,
+            // 시장을 모르는 심볼은 미국 종목 아니면 코인이고 둘 다 달러로 표시된다.
+            currency: getDescriptor(
+                market?.profile ?? profileIdForSymbol(row.symbol)
+            ).priceFormat.currency,
             price: quote?.price ?? null,
             dayChangePct: quote?.dayChangePct ?? null,
         },

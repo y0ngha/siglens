@@ -25,7 +25,12 @@ vi.mock('@/entities/ticker/lib/resolveMarketProfile', () => ({
         info?.marketProfile ?? 'us-equity',
 }));
 vi.mock('@/entities/ticker/server/resolveAssetInfo', () => ({
-    resolveAssetInfoOrNull: asset,
+    // 거절된 조회는 실패(`lookupFailed`), null로 끝난 조회는 "모르는 심볼"이다.
+    resolveAssetLookup: (symbol: string) =>
+        asset(symbol).then(
+            (found: unknown) => ({ asset: found, lookupFailed: false }),
+            () => ({ asset: null, lookupFailed: true })
+        ),
 }));
 vi.mock('@/shared/api/market/getCachedMarketDataProvider', () => ({
     getCachedMarketDataProvider: () => ({ getQuote }),
@@ -76,7 +81,7 @@ describe('getMyWatchlistTool', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         launched.on = false;
-        asset.mockResolvedValue(null);
+        asset.mockImplementation(async (symbol: string) => ({ symbol }));
         listForSubscriber.mockResolvedValue([]);
     });
 
@@ -120,6 +125,42 @@ describe('getMyWatchlistTool', () => {
             count: 3,
         });
     });
+
+    it.each([
+        ['자산 조회가 실패한', 'reject'],
+        ['자산 조회가 모른다고 답한', 'null'],
+    ])(
+        '%s 코인 모양 심볼은 미국 장으로 짐작해 읽지 않고 가격을 null로 둔다',
+        async (_, lookup) => {
+            findByUser.mockResolvedValue([
+                row('BTCUSD', 'Bitcoin', 3),
+                row('AAPL', 'Apple', 2),
+            ]);
+            asset.mockImplementation(async (symbol: string) => {
+                if (symbol !== 'BTCUSD') return { symbol };
+                if (lookup === 'reject') throw new Error('db down');
+                return null;
+            });
+            getQuote.mockResolvedValue({ price: 200, changesPercentage: 1 });
+
+            const result = await loadMyWatchlist('u1');
+
+            expect(result.items).toEqual([
+                {
+                    symbol: 'BTCUSD',
+                    name: 'Bitcoin',
+                    addedAt: '2026-11-03',
+                    currency: 'USD',
+                    price: null,
+                    dayChangePct: null,
+                },
+                expect.objectContaining({ symbol: 'AAPL', price: 200 }),
+            ]);
+            expect(getQuote.mock.calls.map(([symbol]) => symbol)).toEqual([
+                'AAPL',
+            ]);
+        }
+    );
 
     it('시세를 못 읽은 종목은 가격만 null로 두고 목록에 남긴다', async () => {
         findByUser.mockResolvedValue([row('AAPL', 'Apple', 3)]);

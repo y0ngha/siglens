@@ -127,7 +127,9 @@
                 "maAlignment": {
                     "order": ["MA5", "MA20", "MA60"],
                     "alignment": "bullish",
-                    "stage": 1
+                    "stage": 1,
+                    "prevStage": null,
+                    "barsSinceChange": null
                 },
                 "maCross50_200": null,
                 "closeStreak": null
@@ -907,7 +909,9 @@
                 "maAlignment": {
                     "order": ["MA5", "MA20", "MA60"],
                     "alignment": "bullish",
-                    "stage": 1
+                    "stage": 1,
+                    "prevStage": null,
+                    "barsSinceChange": null
                 },
                 "maCross50_200": null,
                 "closeStreak": null

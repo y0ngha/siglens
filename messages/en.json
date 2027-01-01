@@ -4714,7 +4714,9 @@
                     "changes": "The stage changed {count, plural, one {# time} other {# times}} in the last {lookback} bars",
                     "duration": {
                         "bars": "This stage has lasted {bars, plural, one {# bar} other {# bars}}",
-                        "sinceStart": "This stage has held for all of the last {lookback} bars"
+                        "sinceStart": "This stage has held for all of the last {lookback} bars",
+                        "startedNow": "This stage began on the last bar",
+                        "unchanged": "The stage has not changed in the last {count, plural, one {# bar} other {# bars}}"
                     },
                     "ma_cycle": {
                         "headline": "Moving average cycle, stage {stage} ({stageName})",
@@ -5805,8 +5807,17 @@
                     "A higher figure means stronger underlying product profitability."
                 ],
                 "netDebt": [
-                    "Total debt minus the cash on hand.",
-                    "A negative figure means cash exceeds debt: a “net cash” position, which is very solid."
+                    "Total debt minus cash and short-term investments.",
+                    "A negative figure means net cash."
+                ],
+                "netDebtMixed": [
+                    "Total debt minus cash and short-term investments.",
+                    "Periods where that cannot be worked out show the value calculated by the data provider.",
+                    "A negative figure means net cash."
+                ],
+                "netDebtProvider": [
+                    "Net debt as calculated by the data provider.",
+                    "A negative figure means net cash."
                 ]
             },
             "signalType": {

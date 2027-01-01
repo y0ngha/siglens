@@ -83,6 +83,9 @@ vi.mock(
 vi.mock('@/entities/portfolio/server/resolveHoldingPositionBucket', () => ({
     resolveHoldingPositionBucket: vi.fn(async () => undefined),
 }));
+vi.mock('@/entities/ticker/server/getAssetInfo', () => ({
+    getAssetInfo: vi.fn(async () => null),
+}));
 vi.mock('@/entities/ticker/lib/resolveMarketProfile', () => ({
     resolveMarketProfile: vi.fn().mockResolvedValue('us-equity'),
 }));

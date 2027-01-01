@@ -24,16 +24,20 @@ export const NEWS_ANNOTATE_HEADROOM_CHARS = 100;
  *
  * Basis for 9,200 (2027-01-01): the default 30-bar request must not lose bars. The "크기" tests in
  * `getBarsIndicators.test.ts` run production-sized series in session for a leveraged fund with six signals and both
- * RSI divergences (~290 chars on 1Day, ~350 intraday), and pin the result under 7,900 chars on 1Day, 8,700 on intraday
- * timeframes (`sessions`, longer timestamps) and 9,050 on a 1Day result that also carries the sell-off reading with its
- * news caveat and the fear & greed block (9,046 measured; 9,000 less the headroom would drop a bar). The tool fits
- * against this cap minus `BARS_ANNOTATE_HEADROOM_CHARS`. Re-measure there whenever a top-level or `derived` field is
- * added.
+ * RSI divergences (~290 chars on 1Day, ~350 intraday), and pin the result under 7,950 chars on 1Day, 8,700 on intraday
+ * timeframes (`sessions`, longer timestamps) and 9,100 on a 1Day result that also carries the sell-off reading with its
+ * news caveat and the fear & greed block. The tool fits against this cap minus `BARS_ANNOTATE_HEADROOM_CHARS` (the
+ * 9,100 fit target). Re-measure there whenever a top-level or `derived` field is added.
  *
- * Little room is left (2027-01-01): that 9,046 is with a 43-char fund name, and every further character of the name adds
- * one. The same result measures 9,065 with a 62-char name and reaches the 9,100 fit target at 97 chars; past that the
- * oldest bar is dropped. The next field added to the 1Day result needs a decision on this cap (and the public API's
- * equal one) or a shorter text elsewhere.
+ * Almost no room is left. That last shape, by fund name:
+ * - measured, with one-digit `prevStage` and `barsSinceChange`: 9,080 for "Direxion Daily Semiconductor Bull 3X Shares"
+ *   (43 chars), 9,090 for "Direxion Daily Homebuilders & Supplies Bull 3X Shares" (53) and 8,988 for "ETRACS Monthly Pay
+ *   1.5X Leveraged Closed-End Fund Index ETN" (59; it is read as an ETN without a daily multiple, so its note is shorter);
+ * - derived: both fields null add 6 (9,096 for the 53-char name);
+ * - each further character of the name adds one. Padding the 53-char name, the oldest bar starts to drop at 64 chars
+ *   (measured), or at 58 with both fields null (derived).
+ * The next field added to the 1Day result needs a decision on this cap (and the public API's equal one) or a shorter
+ * text elsewhere.
  */
 export const BARS_RESULT_MAX_CHARS = 9_200;
 

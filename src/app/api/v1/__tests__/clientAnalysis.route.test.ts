@@ -65,7 +65,6 @@ vi.mock(
             positionBucket: undefined,
             marketContext: undefined,
         }),
-        loadOverallHistoryInputs: vi.fn(),
     })
 );
 vi.mock('@/entities/news-article/server/fetchLatestNews', () => ({

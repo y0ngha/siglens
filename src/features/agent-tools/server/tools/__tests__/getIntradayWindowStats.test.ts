@@ -25,6 +25,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AGGREGATE_RESULT_MAX_CHARS } from '@/features/agent-tools/lib/truncate';
 import { getIntradayWindowStatsTool } from '@/features/agent-tools/server/tools/getIntradayWindowStats';
 import { INTRADAY_WINDOW_NOTES as NOTES } from '@/features/agent-tools/spec/getIntradayWindowStats';
+import { INTRADAY_COVERAGE_NOTES } from '@/features/agent-tools/spec/resultNotes';
 import { KR_EQUITY_SESSION } from '@/shared/api/market/sessionSpecFor';
 import { MS_PER_SECOND } from '@/shared/config/time';
 import { zonedWallClockToUtc } from '@/shared/lib/marketSessionDate';
@@ -196,6 +197,7 @@ describe('getIntradayWindowStatsTool', () => {
         expect(result.sessions.at(-1)).toMatchObject({ complete: false });
         expect(result.notes).toEqual([
             NOTES.regularSessionOnly,
+            INTRADAY_COVERAGE_NOTES.krClosingHalfHourMissing,
             NOTES.delayed(20),
             NOTES.inProgress,
         ]);

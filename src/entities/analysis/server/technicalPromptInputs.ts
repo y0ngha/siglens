@@ -39,21 +39,84 @@ export interface LoadTechnicalPromptInputsParams {
     readEarningsDates?: typeof listEarningsDates;
 }
 
-/** 한 입력의 읽기. 실패하면 로그를 남기고 `absent`로 이어 간다(분석을 실패시키지 않는다). */
+/**
+ * 읽기가 실패했을 때: `'absent'`는 로그를 남기고 없는 것으로 둔다, `'reject'`는 그대로 던진다. 단독 기술적 분석은 `'absent'`,
+ * 종합 분석은 `'reject'`다.
+ */
+type OnReadFailure = 'absent' | 'reject';
+
+/** 한 입력의 읽기. 실패하면 `onFailure`를 따른다. */
 async function readOr<T>(
     part: string,
     absent: T,
-    read: (db: SiglensDatabase) => Promise<T>
+    read: (db: SiglensDatabase) => Promise<T>,
+    onFailure: OnReadFailure = 'absent'
 ): Promise<T> {
     try {
         return await read(getDatabaseClient().db);
     } catch (error) {
+        if (onFailure === 'reject') throw error;
         console.error(
-            `[loadTechnicalPromptInputs] ${part} read failed:`,
+            `[analysisPromptInputs] ${part} read failed:`,
             redactDbErrorForLog(error)
         );
         return absent;
     }
+}
+
+/** 이력과 이벤트를 읽는 창과 실패 처리. `session`은 core에 넘기는 것과 같은 값이어야 한다. */
+interface PromptReadParams extends Pick<
+    LoadTechnicalPromptInputsParams,
+    'symbol' | 'timeframe' | 'session'
+> {
+    onFailure?: OnReadFailure;
+}
+
+/**
+ * 프롬프트에 실을 이전 분석. 언제나 technical 이력을 읽는다: 종합 결과에는 `PriorAnalysis`가 요구하는 trend·riskLevel이 없어
+ * `toPriorAnalysis`가 버리므로 `tab: 'overall'`로는 비어 있다. 종합 자신의 이력은 `axis: 'overall'`로 그 recency 윈도우에서 읽는다.
+ */
+export function readPriorAnalyses({
+    symbol,
+    timeframe,
+    session,
+    axis,
+    onFailure,
+}: PromptReadParams & { axis?: 'overall' }): Promise<readonly PriorAnalysis[]> {
+    return readOr<readonly PriorAnalysis[]>(
+        'history',
+        [],
+        db =>
+            new DrizzleAnalysisHistoryRepository(db).findRecentForPrompt({
+                symbol,
+                timeframe,
+                tab: 'technical',
+                ...(axis !== undefined && { axis }),
+                session,
+            }),
+        onFailure
+    );
+}
+
+/** 프롬프트에 실을 시장 이벤트: 캐시 키에 접히는 묶음과 그 컷 뒤의 최신 묶음. */
+export function readPromptMarketEvents({
+    symbol,
+    timeframe,
+    session,
+    onFailure,
+}: PromptReadParams): Promise<PromptMarketEvents> {
+    const now = new Date();
+    return readOr<PromptMarketEvents>(
+        'market events',
+        { marketEvents: [], freshMarketEvents: [] },
+        db =>
+            findPromptMarketEvents(
+                db,
+                cacheKeyedMarketEventsInput(symbol, timeframe, session, now),
+                now
+            ),
+        onFailure
+    );
 }
 
 /**
@@ -74,32 +137,11 @@ export async function loadTechnicalPromptInputs({
     krxTickTable,
     readEarningsDates = listEarningsDates,
 }: LoadTechnicalPromptInputsParams): Promise<TechnicalPromptInputs> {
-    const now = new Date();
+    const window = { symbol, timeframe, session };
     const [priorAnalyses, events, earningsDates, instrument] =
         await Promise.all([
-            readOr<readonly PriorAnalysis[]>('history', [], db =>
-                new DrizzleAnalysisHistoryRepository(db).findRecentForPrompt({
-                    symbol,
-                    timeframe,
-                    tab: 'technical',
-                    session,
-                })
-            ),
-            readOr<PromptMarketEvents>(
-                'market events',
-                { marketEvents: [], freshMarketEvents: [] },
-                db =>
-                    findPromptMarketEvents(
-                        db,
-                        cacheKeyedMarketEventsInput(
-                            symbol,
-                            timeframe,
-                            session,
-                            now
-                        ),
-                        now
-                    )
-            ),
+            readPriorAnalyses(window),
+            readPromptMarketEvents(window),
             readOr<readonly string[] | undefined>(
                 'earnings dates',
                 undefined,

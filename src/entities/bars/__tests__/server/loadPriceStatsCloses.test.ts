@@ -223,23 +223,65 @@ describe('loadPriceStatsCloses — five-year cache path', () => {
         expect(us?.sessionInProgress).toBe(false);
     });
 
-    it('drops unusable prices so a date reads the same on both paths', async () => {
+    it('if an unusable row arrives (its sources drop them today): passes it on, but picks the range by the last usable close', async () => {
         barsCache.get.mockResolvedValue({
             bars: [
                 bar('2025-12-31', 100),
                 bar('2026-03-02', 0),
-                bar('2026-11-19', Number.NaN),
-                bar('2026-11-20', 121),
+                bar('2026-11-19', 121),
+                bar('2026-11-20', Number.NaN),
             ],
+        });
+        const earliestFor = vi.fn(() => '2025-12-31');
+        const result = await loadPriceStatsCloses({
+            ...baseInput,
+            earliestFor,
+        });
+        expect(earliestFor).toHaveBeenCalledWith('2026-11-19');
+        expect(result).toMatchObject({
+            source: 'five_year_cache',
+            closes: [
+                { date: '2025-12-31', close: 100 },
+                { date: '2026-03-02', close: 0 },
+                { date: '2026-11-19', close: 121 },
+                { date: '2026-11-20', close: Number.NaN },
+            ],
+        });
+    });
+
+    it('if an unusable row arrives (its sources drop them today): a cached series with only that row at the start does not reach it', async () => {
+        barsCache.get.mockResolvedValue({
+            bars: [],
+            fearGreedBars: [bar('2021-11-30', 0), bar('2021-12-03', 100)],
+        });
+        history.load.mockResolvedValue(full(['2010-01-04', '2026-11-20']));
+        const result = await loadPriceStatsCloses({
+            ...baseInput,
+            earliestFor: () => '2021-12-01',
+        });
+        expect(result?.source).toBe('full_history');
+    });
+
+    it('if an unusable row arrives (its sources drop them today): a listing that starts with it is judged by its first usable close', async () => {
+        barsCache.get.mockResolvedValue({
+            bars: [],
+            // Window start: about 2021-11-21. The unusable row sits on it, the first real close is years later.
+            fearGreedBars: [bar('2021-11-22', 0), bar('2024-05-02', 100)],
         });
         const result = await loadPriceStatsCloses({
             ...baseInput,
-            earliestFor: () => '2025-12-31',
+            earliestFor: () => null,
         });
-        expect(result?.closes).toEqual([
-            { date: '2025-12-31', close: 100 },
-            { date: '2026-11-20', close: 121 },
-        ]);
+        expect(result?.source).toBe('five_year_cache');
+        expect(history.load).not.toHaveBeenCalled();
+    });
+
+    it('if an unusable row arrives (its sources drop them today): a cache with nothing else counts as empty', async () => {
+        barsCache.get.mockResolvedValue({ bars: [bar('2026-11-20', 0)] });
+        expect(
+            await loadPriceStatsCloses({ ...baseInput, assetKnown: false })
+        ).toBeNull();
+        expect(history.load).not.toHaveBeenCalled();
     });
 
     it('a 24-hour market is never reported as a session in progress', async () => {
@@ -419,7 +461,7 @@ describe('loadPriceStatsCloses — full history path', () => {
         expect(result?.closes.at(-1)?.date).toBe('2026-11-13');
     });
 
-    it('drops unusable prices from the full history too', async () => {
+    it('if an unusable row arrives (its sources drop them today): the full history passes it on too', async () => {
         barsCache.get.mockResolvedValue(cached);
         history.load.mockResolvedValue([
             { date: '2010-01-04', close: 0 },
@@ -432,9 +474,42 @@ describe('loadPriceStatsCloses — full history path', () => {
             earliestFor: () => null,
         });
         expect(result?.closes).toEqual([
+            { date: '2010-01-04', close: 0 },
             { date: '2010-01-05', close: 10 },
+            { date: '2026-11-19', close: Number.NaN },
             { date: '2026-11-20', close: 20 },
         ]);
+    });
+
+    it('if an unusable row arrives (its sources drop them today): a full history that ends in it joins the cached tail at its last usable close', async () => {
+        barsCache.get.mockResolvedValue({
+            bars: [],
+            fearGreedBars: [
+                bar('2021-06-01', 90),
+                bar('2026-11-19', 119),
+                bar('2026-11-20', 120),
+            ],
+        });
+        history.load.mockResolvedValue([
+            { date: '2010-01-04', close: 50 },
+            { date: '2026-11-19', close: 119 },
+            { date: '2026-11-20', close: 0 },
+        ]);
+        const result = await loadPriceStatsCloses({
+            ...baseInput,
+            earliestFor: () => null,
+        });
+        expect(result?.closes).toEqual([
+            { date: '2010-01-04', close: 50 },
+            { date: '2026-11-19', close: 119 },
+            { date: '2026-11-20', close: 120 },
+        ]);
+    });
+
+    it('if an unusable row arrives (its sources drop them today): a full history with nothing else is null', async () => {
+        barsCache.get.mockResolvedValue({ bars: [] });
+        history.load.mockResolvedValue([{ date: '2026-11-20', close: 0 }]);
+        expect(await loadPriceStatsCloses(baseInput)).toBeNull();
     });
 
     it('an empty cache for a known asset falls through to the full history instead of giving up', async () => {
