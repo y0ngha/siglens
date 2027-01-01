@@ -173,8 +173,9 @@ async function runViaExecutor(
     // `allowUnofficialSources` — 비공식 외부 소스를 읽는 필드(`get_investor_flows`의 `krInvestorTrend` 등)는 제3자에게 재배포하지
     // 않도록 전체 출시 상태의 응답에서 뺀다. 지정 회원 전용 상태에서는 운영자 본인이 쓰는 것이라 웹의 에이전트와 같이 싣는다.
     // 이 판단은 인증이 호출자를 지정 회원(`PUBLIC_API_OWNER_USER_IDS`)으로 막는다는 전제에 기댄다. 그 제한을 바꾸면 여기도 바꾼다.
+    // `defaultWindowTimeZone` — API 요청에는 사용자의 시간대가 없어, 하루 중 시각은 거래소 시각으로 읽는다.
     const execute = createToolExecutor(
-        { analysisModel: AGENT_MODEL },
+        { analysisModel: AGENT_MODEL, defaultWindowTimeZone: 'exchange' },
         {
             refreshSymbolData: false,
             resultCaps: PUBLIC_API_RESULT_CAPS,

@@ -34,14 +34,20 @@ import {
  */
 export const BARS_MEMORY_MAX_ENTRIES = 48;
 
-/** fmpSymbol이 OHLCV 결과를 바꾸므로(예: '^SPX' vs 'SPX') 키에 포함. */
+/**
+ * fmpSymbol이 OHLCV 결과를 바꾸므로(예: '^SPX' vs 'SPX') 키에 포함. 세션도 공급자·오늘 봉의 처리·TTL을 바꾸므로 키에 넣는다:
+ * 시장을 다르게 고른 읽기가 만든 항목을 다른 화면이 읽지 않는다. 호출부는 봉을 읽는 공급자와 같은 세션을 넘긴다.
+ */
 function buildBarsKey(
     symbol: string,
     timeframe: Timeframe,
+    session: MarketSessionSpec,
     fmpSymbol?: string
 ): string {
+    const market =
+        session.kind === 'always-open' ? session.kind : session.timeZone;
     const suffix = fmpSymbol ? `:${fmpSymbol.toUpperCase()}` : '';
-    return `bars:${symbol.toUpperCase()}:${timeframe}${suffix}`;
+    return `bars:${market}:${symbol.toUpperCase()}:${timeframe}${suffix}`;
 }
 
 const barsMemory = createMemoryLru<BarsData>(BARS_MEMORY_MAX_ENTRIES);
@@ -86,7 +92,7 @@ export const getCachedBarsWithIndicators = cache(
         fmpSymbol?: string,
         session: MarketSessionSpec = US_EQUITY_SESSION
     ): Promise<BarsData> => {
-        const key = buildBarsKey(symbol, timeframe, fmpSymbol);
+        const key = buildBarsKey(symbol, timeframe, session, fmpSymbol);
         const hit = barsMemory.get(key);
         if (hit !== undefined) return hit;
         return barsInFlight.run(key, async () => {

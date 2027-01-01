@@ -31,6 +31,7 @@ import {
     usesTimeframe,
     type ClientAnalysisKind,
 } from '@/shared/lib/clientAnalysisKinds';
+import { runWithoutServerLlm } from '@/shared/lib/serverLlmPolicy';
 import { API_STATUS } from './apiResponse';
 import { invalidArgs } from './callPublicTool';
 import {
@@ -128,7 +129,7 @@ export const CLIENT_ANALYSIS_TOOLS: readonly Tool[] = [
     {
         name: SUBMIT_ANALYSIS_TOOL,
         description: [
-            `Finish an analysis started with ${PREPARE_ANALYSIS_TOOL}. SIGLENS checks it and returns the final analysis. For a technical analysis it also corrects the prices and patterns, and fills in the risk level, the trend and the indicator cards from its own calculations. Report the returned analysis to the user, not your draft.`,
+            `Finish an analysis started with ${PREPARE_ANALYSIS_TOOL}. SIGLENS checks it and returns the final analysis. For a technical analysis it also corrects the prices and patterns, and fills in the risk level, the trend and the indicator cards from its own calculations. \`sinceAnalysis\` and \`notes\`, when present, compare it with the current price as in get_cached_analysis. Report the returned analysis to the user, not your draft.`,
             '',
             'On `invalid_answer`, fix what the message says and submit again with the same id. Only you receive the result. It is not published on SIGLENS.',
         ].join('\n'),
@@ -260,6 +261,7 @@ async function prepare(
             if ('ok' in prepared) return refuse(prepared);
             const id = await saveClientAnalysis(principal.userId, {
                 ...subject,
+                fmpSymbol: asset?.fmpSymbol,
                 state: prepared.state,
             });
             return promptResult(id, subject, prepared);
@@ -375,15 +377,22 @@ async function submit(
         case 'done':
             await keepForOverall(principal.userId, record, completed);
             return toCallToolResult(
-                analysisSuccess(completed.kind, record.timeframe, completed, {
-                    source: 'client',
-                }),
+                await analysisSuccess(
+                    completed.kind,
+                    record.timeframe,
+                    completed,
+                    { source: 'client' },
+                    record
+                ),
                 SUBMIT_ANALYSIS_TOOL
             );
     }
 }
 
-/** 두 도구 중 하나를 실행한다. 던진 오류는 MCP 핸들러가 기록하고 고정 문구로 닫는다. */
+/**
+ * 두 도구 중 하나를 실행한다. 던진 오류는 MCP 핸들러가 기록하고 고정 문구로 닫는다. 두 흐름 모두 종목 조회에 닿으므로(준비는
+ * `runWithinToolLimit`, 마무리는 현재가 비교) 사이트의 LLM 키를 쓰는 회사명 번역이 시작되지 않게 막는다.
+ */
 export async function callClientAnalysisTool(
     name: string,
     args: Record<string, unknown>,
@@ -391,5 +400,5 @@ export async function callClientAnalysisTool(
 ): Promise<CallToolResult> {
     return name === PREPARE_ANALYSIS_TOOL
         ? prepare(args, context)
-        : submit(args, context);
+        : runWithoutServerLlm(() => submit(args, context));
 }

@@ -163,6 +163,8 @@ interface BarPoint {
     v: number;
     /** 종가 대 시가. 마지막 봉이 진행 중이면 지금까지의 방향이다. */
     d: CandleDirection | null;
+    /** 아직 끝나지 않은 마지막 봉에만 붙는다(`lastBarInProgress`와 같은 판정). 끝난 봉에는 키가 없다. */
+    forming?: true;
 }
 
 /**
@@ -475,7 +477,7 @@ interface BarsConfluenceView {
 }
 
 /**
- * Rule-based indicator-family confluence (no AI), computed from the full
+ * Rule-based indicator-group confluence (no AI), computed from the full
  * cached series. It is a descriptive tally, not a forecast: siglens-trader
  * retired this rule on 2026-09-24 after its backtests found it
  * indistinguishable from baseline, and on daily bars a met entry rule
@@ -1300,7 +1302,7 @@ async function fearGreedView(
  * 현재가일 뿐 종가가 아닌데, 출력에 표시가 없으면 모델이 `asOf` 날짜와 함께 "그날 종가"로 읽는다
  * (2026-10-23 운영, 미국 장중 "VIX 가장 최근 종가" 질문에 진행 중 봉 18.35를 "10월 22일 세션
  * 마감 기준 종가"라고 답함 — 실제 최근 종가는 10/21 16.68). 진행 중이라는 사실과, 일봉이면 직전
- * 완료 세션의 종가·날짜를 함께 실어 "가장 최근 종가" 질문이 그 값을 쓰게 한다. 모델이 두 필드를
+ * 완료 세션의 종가·날짜와 봉의 방향을 함께 실어 "가장 최근 종가"와 "어제 봉" 질문이 그 값을 쓰게 한다. 모델이 두 필드를
  * 읽는 규칙은 core(2.25.2+)의 `get_bars_indicators` 도구 설명에 있다. 동작은 테스트
  * "진행 중인 마지막 봉" 블록이 고정한다.
  *
@@ -1314,7 +1316,11 @@ function lastBarProgress(
     longDailyBars: readonly Bar[] | null
 ): {
     lastBarInProgress: boolean;
-    lastCompletedClose?: { date: string; close: number } | null;
+    lastCompletedClose?: {
+        date: string;
+        close: number;
+        d: CandleDirection | null;
+    } | null;
 } {
     if (isAggregatedTimeframe(timeframe))
         return {
@@ -1337,6 +1343,7 @@ function lastBarProgress(
         lastCompletedClose: {
             date: isoTimestamp(previous.time, timeframe),
             close: previous.close,
+            d: candleDirection(previous),
         },
     };
 }
@@ -1583,15 +1590,6 @@ export const getBarsIndicatorsTool: ToolExecutor = async (
     const { bars, indicators, longDailyBars } = seriesFor(barsData, timeframe);
     const latestBar = bars.at(-1);
     if (latestBar === undefined) return { symbol, timeframe, found: false };
-    const requestedBars: BarPoint[] = bars.slice(-count).map(b => ({
-        t: isoTimestamp(b.time, timeframe),
-        o: b.open,
-        h: b.high,
-        l: b.low,
-        c: b.close,
-        v: b.volume,
-        d: candleDirection(b),
-    }));
     const { priceFormat, quoteDelayMinutes } = getDescriptor(profile);
     const { currency } = priceFormat;
     const clock = barClockAt(session, now, quoteDelayMinutes);
@@ -1630,6 +1628,17 @@ export const getBarsIndicatorsTool: ToolExecutor = async (
     const higherTimeframe = higherTimeframeView(htf);
     const pullback = pullbackView(pullbackSnap, await caveatPromise);
     const lastBarState = lastBarProgress(bars, timeframe, clock, longDailyBars);
+    const requestedBars: BarPoint[] = bars.slice(-count).map(b => ({
+        t: isoTimestamp(b.time, timeframe),
+        o: b.open,
+        h: b.high,
+        l: b.low,
+        c: b.close,
+        v: b.volume,
+        d: candleDirection(b),
+        ...(lastBarState.lastBarInProgress &&
+            b === latestBar && { forming: true as const }),
+    }));
     const derived = computeDerived(
         bars,
         indicators,

@@ -258,8 +258,42 @@ describe('getBarsIndicatorsTool', () => {
             expect(r.lastCompletedClose).toEqual({
                 date: '2026-10-21',
                 close: 16.68,
+                d: 'flat',
             });
         });
+
+        it('아직 끝나지 않은 마지막 봉에만 forming을 달고, 끝난 봉의 색은 lastCompletedClose에 싣는다', async () => {
+            forming.mockReturnValue(true);
+            const finished = { ...bar(day - 86_400, 16.68), open: 17.2 };
+            const current = { ...bar(day, 18.35), open: 16.9 };
+            const r = (await load('1Day', [finished, current])) as {
+                bars: Record<string, unknown>[];
+                lastCompletedClose: unknown;
+                notes: string[];
+            };
+            expect(r.bars).toHaveLength(2);
+            expect(r.bars[0]).not.toHaveProperty('forming');
+            expect(r.bars[0]).toMatchObject({ t: '2026-10-21', d: 'down' });
+            expect(r.bars[1]).toMatchObject({
+                t: '2026-10-22',
+                d: 'up',
+                forming: true,
+            });
+            expect(r.lastCompletedClose).toEqual({
+                date: '2026-10-21',
+                close: 16.68,
+                d: 'down',
+            });
+            expect(r.notes).toContain(BARS_RESULT_NOTES.partialVolume);
+        });
+
+        it.each(['1Day', '5Min'])(
+            '%s: 마지막 봉까지 끝났으면 어느 봉에도 forming이 없다',
+            async timeframe => {
+                const r = await load(timeframe);
+                expect(JSON.stringify(r)).not.toContain('"forming"');
+            }
+        );
 
         it('장 마감 뒤에는 진행 중이 아니고 직전 종가 필드를 싣지 않는다', async () => {
             const r = await load('1Day');
@@ -296,7 +330,12 @@ describe('getBarsIndicatorsTool', () => {
             expect(r.lastCompletedClose).toEqual({
                 date: '2026-10-21',
                 close: 348,
+                d: 'flat',
             });
+            expect((r.bars as unknown[]).at(-1)).toHaveProperty(
+                'forming',
+                true
+            );
         });
 
         it('분봉은 진행 중 표시만 싣는다(직전 봉은 세션 종가가 아니다)', async () => {
@@ -304,6 +343,8 @@ describe('getBarsIndicatorsTool', () => {
             const r = await load('5Min');
             expect(r.lastBarInProgress).toBe(true);
             expect(r).not.toHaveProperty('lastCompletedClose');
+            const bars = r.bars as Record<string, unknown>[];
+            expect(bars.map(b => b.forming)).toEqual([undefined, true]);
         });
     });
 

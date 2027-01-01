@@ -32,6 +32,8 @@ export interface ClientAnalysisSubject {
 
 /** 프롬프트를 내준 뒤 답변을 마무리하는 데 필요한 것. */
 export interface ClientAnalysisRecord extends ClientAnalysisSubject {
+    /** 시세 공급자의 심볼(`^SPX` 등). 요청 심볼과 같으면 없을 수 있다. 마무리할 때 현재가를 같은 심볼로 읽는다. */
+    readonly fmpSymbol?: string;
     /** core handoff의 `state`. 그대로 믿고 쓰는 값이라 클라이언트에 내보내지 않는다. */
     readonly state: string;
 }
@@ -73,6 +75,9 @@ function isClientAnalysisRecord(value: unknown): value is ClientAnalysisRecord {
         'locale' in value &&
         typeof value.locale === 'string' &&
         isLocale(value.locale) &&
+        (!('fmpSymbol' in value) ||
+            value.fmpSymbol === undefined ||
+            typeof value.fmpSymbol === 'string') &&
         'state' in value &&
         typeof value.state === 'string'
     );

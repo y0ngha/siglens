@@ -213,7 +213,7 @@
             "fearGreed": null,
             "notes": [
                 "This result is on timeframe 1Month: calendarChange, closeStreak, maCross50_200, pullback, fearGreed and lastCompletedClose are not computed for it (null or absent). When the question needs one of them, call get_bars_indicators with timeframe 1Day and say the figure is on daily bars; if you cannot, say it is not available on this timeframe. Never fill one from these bars, from your own count or from memory. When the question does not need them, do not mention them.",
-                "The last bar in this result is still filling, so its volume is partial: never read it as low or as failing to confirm a move. Use derived.volumeVsAvg20Completed; a null there means it cannot be computed."
+                "The last bar in this result is unfinished. Never read its partial volume as low or as not confirming a move: use derived.volumeVsAvg20Completed (null: unavailable). Its `d` is the colour so far: for yesterday's or the last finished bar use lastCompletedClose (1Day)."
             ],
             "barsReturned": 6,
             "barsTrimmed": 0,
@@ -270,7 +270,8 @@
                     "l": 119039,
                     "c": 120523,
                     "v": 24708365,
-                    "d": "down"
+                    "d": "down",
+                    "forming": true
                 }
             ]
         },
@@ -992,7 +993,7 @@
             "fearGreed": null,
             "notes": [
                 "This result is on timeframe 1Month: calendarChange, closeStreak, maCross50_200, pullback, fearGreed and lastCompletedClose are not computed for it (null or absent). When the question needs one of them, call get_bars_indicators with timeframe 1Day and say the figure is on daily bars; if you cannot, say it is not available on this timeframe. Never fill one from these bars, from your own count or from memory. When the question does not need them, do not mention them.",
-                "The last bar in this result is still filling, so its volume is partial: never read it as low or as failing to confirm a move. Use derived.volumeVsAvg20Completed; a null there means it cannot be computed."
+                "The last bar in this result is unfinished. Never read its partial volume as low or as not confirming a move: use derived.volumeVsAvg20Completed (null: unavailable). Its `d` is the colour so far: for yesterday's or the last finished bar use lastCompletedClose (1Day)."
             ],
             "barsReturned": 6,
             "barsTrimmed": 0,
@@ -1049,7 +1050,8 @@
                     "l": 119039,
                     "c": 120523,
                     "v": 24708365,
-                    "d": "down"
+                    "d": "down",
+                    "forming": true
                 }
             ]
         },

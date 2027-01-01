@@ -26,9 +26,14 @@ export const NEWS_ANNOTATE_HEADROOM_CHARS = 100;
  * `getBarsIndicators.test.ts` run production-sized series in session for a leveraged fund with six signals and both
  * RSI divergences (~290 chars on 1Day, ~350 intraday), and pin the result under 7,900 chars on 1Day, 8,700 on intraday
  * timeframes (`sessions`, longer timestamps) and 9,050 on a 1Day result that also carries the sell-off reading with its
- * news caveat and the fear & greed block (8,957 measured; 9,000 less the headroom would drop a bar). The tool fits
+ * news caveat and the fear & greed block (9,046 measured; 9,000 less the headroom would drop a bar). The tool fits
  * against this cap minus `BARS_ANNOTATE_HEADROOM_CHARS`. Re-measure there whenever a top-level or `derived` field is
  * added.
+ *
+ * Little room is left (2027-01-01): that 9,046 is with a 43-char fund name, and every further character of the name adds
+ * one. The same result measures 9,065 with a 62-char name and reaches the 9,100 fit target at 97 chars; past that the
+ * oldest bar is dropped. The next field added to the 1Day result needs a decision on this cap (and the public API's
+ * equal one) or a shorter text elsewhere.
  */
 export const BARS_RESULT_MAX_CHARS = 9_200;
 

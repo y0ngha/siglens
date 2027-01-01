@@ -20,6 +20,7 @@ import {
     resolveCallerKeyOptions,
     type AnalysisCaller,
 } from '@/shared/lib/byokOnly';
+import type { AnalyzedInstrument } from './freshAnalysisOutcomes';
 import { loadTechnicalPromptOptions } from './technicalPromptOptions';
 
 /** `prepareRunner`가 입력을 모으는 데 쓰는 요청 정보. */
@@ -41,6 +42,8 @@ export interface RunArgs {
 
 /** 종류와 무관하게 core를 같은 입력으로 부르는 실행기. */
 export interface Runner {
+    /** 분석이 읽은 종목. 결과에 붙는 현재가 비교가 같은 심볼로 읽는다. */
+    readonly instrument: AnalyzedInstrument;
     /** 공개 API 호출자는 항상 BYOK 전용이다. 키가 없으면(캐시 확인) `userKey`를 비운다. */
     callerFor(userKey: string | undefined): AnalysisCaller;
     run(args: RunArgs): Promise<Outcome>;
@@ -165,7 +168,11 @@ export async function prepareRunner(input: RunnerInput): Promise<Runner> {
                 throw new Error(`Unreachable run_fresh_analysis kind: ${kind}`);
         }
     };
-    return { callerFor, run };
+    return {
+        instrument: { symbol, fmpSymbol: asset?.fmpSymbol },
+        callerFor,
+        run,
+    };
 }
 
 /** 첫 호출의 promise를 재사용한다(실패하면 다음 호출이 다시 시도하도록 캐시에서 뺀다). */

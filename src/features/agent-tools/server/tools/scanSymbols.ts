@@ -3,7 +3,7 @@ import { fetchBarsWithIndicators, type Timeframe } from '@y0ngha/siglens-core';
 import { staleKrListingDate } from '@/entities/ticker/lib/freshness';
 import { marketProfileForAssetInfo } from '@/entities/ticker/lib/resolveMarketProfile';
 import { resolveAssetInfoOrNull } from '@/entities/ticker/server/resolveAssetInfo';
-import { DrizzleWatchlistRepository } from '@/entities/watchlist/api';
+import { loadWatchlistNewestFirst } from '@/entities/watchlist/server/loadWatchlistNewestFirst';
 import { barClockAt } from '@/features/agent-tools/lib/barRelations';
 import {
     computeScanMetrics,
@@ -27,12 +27,12 @@ import {
     type ScanUniverse,
 } from '@/features/agent-tools/lib/scanUniverse';
 import type { ToolExecutor } from '@/features/agent-tools/model';
+import { boundedStep } from '@/features/agent-tools/server/boundedStep';
 import { TIMEFRAME_ENUM } from '@/features/agent-tools/spec/toolSchema';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
 import { getDescriptor } from '@/shared/config/marketProfile/registry';
 import { MS_PER_SECOND } from '@/shared/config/time';
-import { getDatabaseClient } from '@/shared/db/client';
 import { isGuestSubject } from '@/shared/lib/guestSubject';
 import { logToolDegrade } from '@/shared/lib/logToolDegrade';
 import { withConcurrencyLimit } from '@/shared/lib/withConcurrencyLimit';
@@ -59,6 +59,11 @@ const SCAN_CONCURRENCY = 6;
  * 돌아 캐시를 채우므로 같은 스캔을 다시 하면 대부분 따뜻하다.
  */
 const TOTAL_BUDGET_MS = 24_000;
+/**
+ * 관심종목 읽기를 기다리는 최대 시간. 한 회원의 행만 읽는 DB 조회라 짧게 잡는다. 스캔 예산보다 먼저 쓰는 시간이라 둘을 더해
+ * 27초로 core 도구 제한 안에 둔다. 이 목록 없이는 스캔할 수 없어 넘기면 읽지 못했다고 답한다.
+ */
+const WATCHLIST_TIMEOUT_MS = 3 * MS_PER_SECOND;
 /** 종목 하나를 기다리는 최대 시간. 차가운 캐시의 FMP 재시도 사다리(10·15·20초)를 다 기다리지 않는다. */
 const PER_SYMBOL_TIMEOUT_MS = 10_000;
 
@@ -158,25 +163,22 @@ async function readAll(
     );
 }
 
-/** 회원의 관심종목 심볼(최근에 담은 순, 최대 {@link SCAN_WATCHLIST_MAX}개). 읽지 못하면 `null`. */
+/** 회원의 관심종목 심볼(최근에 담은 순, 최대 {@link SCAN_WATCHLIST_MAX}개). 읽지 못하거나 시간을 넘기면 `null`. */
 async function readWatchlistSymbols(
     userId: string
 ): Promise<{ symbols: string[]; omitted: number } | null> {
-    try {
-        const rows = await new DrizzleWatchlistRepository(
-            getDatabaseClient().db
-        ).findByUser(userId);
-        const newestFirst = rows
-            .toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-            .map(row => row.symbol);
-        return {
-            symbols: newestFirst.slice(0, SCAN_WATCHLIST_MAX),
-            omitted: Math.max(newestFirst.length - SCAN_WATCHLIST_MAX, 0),
-        };
-    } catch (error) {
-        logToolDegrade(TOOL, 'watchlist read', error);
-        return null;
-    }
+    const rows = await boundedStep(
+        TOOL,
+        'watchlist read',
+        () => loadWatchlistNewestFirst(userId),
+        WATCHLIST_TIMEOUT_MS,
+        null
+    );
+    if (rows === null) return null;
+    return {
+        symbols: rows.slice(0, SCAN_WATCHLIST_MAX).map(row => row.symbol),
+        omitted: Math.max(rows.length - SCAN_WATCHLIST_MAX, 0),
+    };
 }
 
 const GUEST_WATCHLIST_NOTE = `A guest watchlist is saved only in the visitor’s own browser on siglens.io and is not visible here. Say the watchlist scan needs logging in, and offer a custom list of up to ${SCAN_CUSTOM_MAX} symbols or the popular or crypto_tracked universes instead.`;

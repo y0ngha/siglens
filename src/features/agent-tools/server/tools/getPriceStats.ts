@@ -14,18 +14,15 @@ import {
 } from '@/entities/bars/server/loadPriceStatsCloses';
 import { INDEX_SOURCES } from '@/entities/index-history/lib/indexSources';
 import { staleKrListingDate } from '@/entities/ticker/lib/freshness';
-import { marketProfileForAssetInfo } from '@/entities/ticker/lib/resolveMarketProfile';
 import {
     resolveAssetLookup,
     resolvedInstrumentFields,
 } from '@/entities/ticker/server/resolveAssetInfo';
 import { rankingBy } from '@/features/agent-tools/lib/ranking';
 import type { ToolExecutor } from '@/features/agent-tools/model';
+import { toolMarketOf } from '@/features/agent-tools/server/toolMarket';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
-import {
-    getDescriptor,
-    profileIdForSymbol,
-} from '@/shared/config/marketProfile/registry';
+import { getDescriptor } from '@/shared/config/marketProfile/registry';
 import type { MarketProfileId } from '@/shared/config/marketProfile/types';
 import { toUtcIsoDate } from '@/shared/lib/isoDate';
 import { logToolDegrade } from '@/shared/lib/logToolDegrade';
@@ -58,7 +55,14 @@ interface Subject {
     asset: AssetInfo | null;
     /** 자산 조회가 성공해 모르는 심볼이라고 답했다(조회가 던진 `null`이 아니다). 이때만 이력 없음을 잠시 기억한다. */
     unknownSymbol: boolean;
+    /** 시장이 확정되지 않은 심볼(`ToolMarket.isUnconfirmed`). 종가가 있으면 수치를 내지 않고 `provider_failed`로 답한다. */
+    isMarketUnconfirmed: boolean;
     index: AgentHistoryIndex | null;
+}
+
+/** 시장을 정하지 못해 읽지 않는 심볼. 거래소 현지 날짜도 모르므로 미래 창 판정에서 빠진다. */
+interface UnreadableSubject {
+    label: string;
 }
 
 type Failure =
@@ -73,20 +77,22 @@ type Failure =
 
 type Loaded =
     | { ok: true; subject: Subject; input: PriceStatsSubjectInput }
-    | { ok: false; subject: Subject; failure: Failure };
+    | { ok: false; subject: UnreadableSubject; failure: Failure };
 
 const todayOf = (session: Subject['session'], now: Date): string =>
     session.kind === 'always-open'
         ? toUtcIsoDate(now)
         : zonedDate(now, session.timeZone);
 
-async function resolveSymbol(symbol: string, now: Date): Promise<Subject> {
-    const { asset, lookupFailed } = await resolveAssetLookup(symbol, TOOL);
-    // 자산 조회가 실패하면 심볼 형상으로 시장을 고른다(`get_swing_history`와 같다).
-    const profile =
-        asset === null
-            ? profileIdForSymbol(symbol)
-            : marketProfileForAssetInfo(asset);
+async function resolveSymbol(
+    symbol: string,
+    now: Date
+): Promise<Subject | UnreadableSubject> {
+    const lookup = await resolveAssetLookup(symbol, TOOL);
+    const { asset, lookupFailed } = lookup;
+    const market = toolMarketOf(symbol, lookup);
+    if (market === null) return { label: symbol };
+    const { profile } = market;
     const session = sessionSpecFor(profile);
     return {
         label: symbol,
@@ -95,6 +101,7 @@ async function resolveSymbol(symbol: string, now: Date): Promise<Subject> {
         today: todayOf(session, now),
         asset,
         unknownSymbol: asset === null && !lookupFailed,
+        isMarketUnconfirmed: market.isUnconfirmed,
         index: null,
     };
 }
@@ -132,14 +139,28 @@ function resolveIndex(index: AgentHistoryIndex, now: Date): Subject {
         today: todayOf(session, now),
         asset: null,
         unknownSymbol: false,
+        isMarketUnconfirmed: false,
         index,
     };
 }
+
+const isReadable = (subject: Subject | UnreadableSubject): subject is Subject =>
+    'session' in subject;
 
 const notFound = (subject: Subject): Loaded => ({
     ok: false,
     subject,
     failure: { subject: subject.label, found: false },
+});
+
+const providerFailed = (subject: UnreadableSubject): Loaded => ({
+    ok: false,
+    subject,
+    failure: {
+        subject: subject.label,
+        available: false,
+        reason: 'provider_failed',
+    },
 });
 
 function readCloses(
@@ -165,28 +186,21 @@ function readCloses(
 }
 
 async function loadSubject(
-    subject: Subject,
+    subject: Subject | UnreadableSubject,
     request: PriceStatsRequest,
     now: Date
 ): Promise<Loaded> {
+    if (!isReadable(subject)) return providerFailed(subject);
     const loaded = await readCloses(subject, request, now).catch(
         (error: unknown) => {
             logToolDegrade(TOOL, 'daily closes', error);
             return undefined;
         }
     );
-    if (loaded === undefined)
-        return {
-            ok: false,
-            subject,
-            failure: {
-                subject: subject.label,
-                available: false,
-                reason: 'provider_failed',
-            },
-        };
+    if (loaded === undefined) return providerFailed(subject);
     const lastDate = loaded?.closes.at(-1)?.date;
     if (loaded === null || lastDate === undefined) return notFound(subject);
+    if (subject.isMarketUnconfirmed) return providerFailed(subject);
     // 한국의 죽은 리스팅은 묵은 종가를 수익률로 내보내지 않고 데이터 오류로 돌린다.
     const lastTradeDate = staleKrListingDate(
         subject.profile,
@@ -240,20 +254,21 @@ function annotate(
 /**
  * 종목(1~3개)·주가 지수의 기간 통계(core `computePriceStats`): 기간 수익률·연환산·종가 고저·최대 낙폭·특정 날짜 종가, 둘 이상이면
  * 상관계수. 마감된 세션의 가격 기준 종가만 쓰고(분할 보정, 배당 제외), 종가는 5년 일봉 캐시가 요청 기간에 닿으면 그것을, 아니면 전체
- * 이력을 읽는다(`loadPriceStatsCloses`). 못 읽은 주체는 입력 위치를 지켜 `found: false`·`stale_listing`·`provider_failed`로
- * 싣고 나머지로 계산한다. 인자 오류는 `invalid_args`로 거절한다. 절대 던지지 않는다.
+ * 이력을 읽는다(`loadPriceStatsCloses`). 못 읽은 주체와 시장을 확정하지 못한 주체(`toolMarketOf`)는 입력 위치를 지켜
+ * `found: false`·`stale_listing`·`provider_failed`로 싣고 나머지로 계산한다. 인자 오류는 `invalid_args`로 거절한다. 절대 던지지 않는다.
  */
 export const getPriceStatsTool: ToolExecutor = async args => {
     const parsed = parsePriceStatsArgs(args);
     if ('error' in parsed) return parsed;
     const { request } = parsed;
     const now = new Date();
-    const subjects: Subject[] = [
+    const subjects: (Subject | UnreadableSubject)[] = [
         ...(await Promise.all(parsed.symbols.map(s => resolveSymbol(s, now)))),
         ...(parsed.index === null ? [] : [resolveIndex(parsed.index, now)]),
     ];
     // 연도와 `from`은 어느 한 주체의 거래소 현지 달력으로라도 아직 오지 않았으면 거절한다(자르지 않는다).
     const futureError = subjects
+        .filter(isReadable)
         .map(subject => futureWindowError(request.window, subject))
         .find(error => error !== null);
     if (futureError !== undefined) return futureError;

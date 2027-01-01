@@ -285,6 +285,11 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   when cash alone falls on a different side. Measured: ko guest 68,455 (unchanged); tool specs
  *   100,154 -> 100,448 chars of JSON (`get_fundamentals` 7,384 -> 7,678); longest description
  *   `get_bars_indicators` 7,699 (unchanged). All budgets are unchanged.
+ * - 2027-01-01 (toolset 2027-01-01.1): `lastCompletedClose` of `get_bars_indicators` also gives the
+ *   colour of that bar (`d`), paid for by a shorter cause clause of `lastBarInProgress`, and the
+ *   indicator "families" are "groups", the word the analysis prompt uses. Measured: ko guest
+ *   68,455 -> 68,453, en guest 68,834 -> 68,832; tool specs 100,448 -> 100,444 chars of JSON;
+ *   longest description `get_bars_indicators` 7,699 -> 7,695. All budgets are unchanged.
  */
 const SYSTEM_PROMPT_CHAR_BUDGET = 68_500;
 const TOOL_SPECS_JSON_CHAR_BUDGET = 100_500;

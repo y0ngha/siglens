@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
     consume: vi.fn(),
     assetInfo: vi.fn(),
     getBars: vi.fn(),
+    getQuote: vi.fn(),
+    marketProfile: vi.fn(),
     redis: vi.fn(),
     news: vi.fn(),
     complete: vi.fn(),
@@ -33,7 +35,7 @@ vi.mock('@/shared/cache/redisClient', () => ({
     getRedisClient: mocks.redis,
 }));
 vi.mock('@/entities/ticker/lib/resolveMarketProfile', () => ({
-    resolveMarketProfile: async () => 'us-equity',
+    resolveMarketProfile: mocks.marketProfile,
 }));
 vi.mock('@/entities/ticker/server/koreanNameStore', async importOriginal => ({
     ...(await importOriginal<
@@ -88,7 +90,7 @@ vi.mock('@/entities/news-article/server/newsAnalysisRunner', () => ({
 vi.mock('@/shared/api/market/getCachedMarketDataProvider', () => ({
     getCachedMarketDataProvider: () => ({
         getBars: mocks.getBars,
-        getQuote: async () => null,
+        getQuote: mocks.getQuote,
     }),
 }));
 
@@ -96,6 +98,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { TOOL_TIMEOUT_MS, type Bar, type Tier } from '@y0ngha/siglens-core';
 import { POST } from '@/app/api/v1/mcp/route';
+import { ANALYSIS_RESULT_NOTES } from '@/features/agent-tools/spec/resultNotes';
 import {
     PUBLIC_API_CLIENT_ANALYSIS,
     PUBLIC_API_MCP,
@@ -255,6 +258,8 @@ describe('클라이언트 모델이 쓰는 분석', () => {
         mocks.redis.mockReset().mockReturnValue(redis);
         mocks.assetInfo.mockReset().mockResolvedValue({ name: 'Apple Inc.' });
         mocks.getBars.mockReset().mockImplementation(async () => bars());
+        mocks.getQuote.mockReset().mockResolvedValue(null);
+        mocks.marketProfile.mockReset().mockResolvedValue('us-equity');
         mocks.news.mockReset().mockResolvedValue({
             symbol: 'AAPL',
             companyName: 'Apple Inc.',
@@ -472,6 +477,53 @@ describe('클라이언트 모델이 쓰는 분석', () => {
             // 모델이 적은 추세와 위험도는 코드가 계산한 값으로 바뀐다.
             expect(data.analysis.trend).toBe('bullish');
             expect(data.analysis.riskLevel).not.toBe(answer.riskLevel);
+        });
+
+        it('기술적 분석 결과에 현재가와의 비교와 이미 깨진 가격대의 안내를 싣는다', async () => {
+            // 준비할 때의 공급자 심볼로 현재가를 읽고, 현재가는 답변의 지지선 아래다.
+            mocks.assetInfo.mockResolvedValue({
+                name: 'Apple Inc.',
+                fmpSymbol: 'AAPL-X',
+            });
+            mocks.getQuote.mockResolvedValue({
+                price: 150,
+                changesPercentage: -1,
+            });
+            const reply = await call('submit_analysis', {
+                analysis_id: await prepareId(),
+                answer: await completeAnswer(),
+            });
+            const { data } = bodyOf(reply) as {
+                data: Record<string, unknown>;
+            };
+            expect(mocks.getQuote).toHaveBeenLastCalledWith('AAPL-X');
+            expect(data.sinceAnalysis).toMatchObject({ priceNow: 150 });
+            expect(
+                (data.sinceAnalysis as { levelsBroken: unknown[] }).levelsBroken
+            ).not.toEqual([]);
+            expect(data.notes).toEqual([ANALYSIS_RESULT_NOTES.levelsBroken]);
+            expect(data).not.toHaveProperty('sinceEarlier');
+        });
+
+        it('사이트의 LLM 키를 쓸 수 없는 흐름에서 종목을 조회한다', async () => {
+            const analysis_id = await prepareId();
+            const complete = await completeAnswer();
+            const allowed: boolean[] = [];
+            mocks.marketProfile.mockImplementation(async () => {
+                allowed.push(isServerLlmAllowed());
+                return 'us-equity';
+            });
+            mocks.getQuote.mockImplementation(async () => {
+                allowed.push(isServerLlmAllowed());
+                return null;
+            });
+            const reply = await call('submit_analysis', {
+                analysis_id,
+                answer: complete,
+            });
+            expect(reply.isError).toBe(false);
+            expect(allowed.length).toBeGreaterThan(1);
+            expect(allowed).not.toContain(true);
         });
 
         it('쓸 수 없는 답변은 이유를 알리고, 같은 id로 고친 답변을 받는다', async () => {

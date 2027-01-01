@@ -12,7 +12,7 @@ import {
 } from '@/entities/ticker/lib/freshness';
 import { marketProfileForAssetInfo } from '@/entities/ticker/lib/resolveMarketProfile';
 import { resolveAssetInfoOrNull } from '@/entities/ticker/server/resolveAssetInfo';
-import { DrizzleWatchlistRepository } from '@/entities/watchlist/api';
+import { loadWatchlistNewestFirst } from '@/entities/watchlist/server/loadWatchlistNewestFirst';
 import type { ToolExecutor } from '@/features/agent-tools/model';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { quoteWithTimeout } from '@/shared/api/market/quoteTimeout';
@@ -196,14 +196,8 @@ async function readAlerts(
 export async function loadMyWatchlist(
     userId: string
 ): Promise<MyWatchlistView> {
-    const rows = await new DrizzleWatchlistRepository(
-        getDatabaseClient().db
-    ).findByUser(userId);
-    const newestFirst = rows.toSorted(
-        (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
-    );
     const settled = await withConcurrencyLimit(
-        newestFirst,
+        await loadWatchlistNewestFirst(userId),
         QUOTE_CONCURRENCY,
         readItem
     );

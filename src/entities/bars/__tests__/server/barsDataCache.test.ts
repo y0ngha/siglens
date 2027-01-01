@@ -23,8 +23,10 @@ import {
     US_EQUITY_SESSION,
     type BarsData,
     type MarketDataProvider,
+    type MarketSessionSpec,
 } from '@y0ngha/siglens-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { KR_EQUITY_SESSION } from '@/shared/api/market/sessionSpecFor';
 import {
     BARS_MEMORY_MAX_ENTRIES,
     __resetBarsMemoryForTests,
@@ -134,6 +136,31 @@ describe('getCachedBarsWithIndicators', () => {
             '1Day',
             '^SPX'
         );
+    });
+
+    it('세션이 다르면 다른 항목이다 — 다른 시장으로 읽은 봉을 내지 않는다', async () => {
+        const usBars = { ...sampleBars };
+        const coinBars = { ...sampleBars };
+        const krBars = { ...sampleBars };
+        mockFetch
+            .mockResolvedValueOnce(usBars)
+            .mockResolvedValueOnce(coinBars)
+            .mockResolvedValueOnce(krBars);
+        const read = (session?: MarketSessionSpec) =>
+            getCachedBarsWithIndicators(
+                mockProvider,
+                'BTCUSD',
+                '1Day',
+                undefined,
+                session
+            );
+        expect(await read(US_EQUITY_SESSION)).toBe(usBars);
+        expect(await read(CRYPTO_SESSION)).toBe(coinBars);
+        expect(await read(KR_EQUITY_SESSION)).toBe(krBars);
+        // 세션을 생략한 읽기는 미국 세션의 항목을 함께 쓴다.
+        expect(await read()).toBe(usBars);
+        expect(await read(CRYPTO_SESSION)).toBe(coinBars);
+        expect(mockFetch).toHaveBeenCalledTimes(3);
     });
 
     it('빈 봉은 캐시하지 않는다 — 다음 호출이 다시 계산한다', async () => {

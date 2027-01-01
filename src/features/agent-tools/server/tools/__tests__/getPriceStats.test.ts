@@ -473,15 +473,87 @@ describe('getPriceStatsTool — data path', () => {
         );
     });
 
-    it('a lookup that threw is not a definite unknown: the loader keeps the old path (assetKnown true)', async () => {
+    it('a Korean-shaped symbol whose lookup threw is still read, and is not a definite unknown (assetKnown true)', async () => {
         asset.info.mockRejectedValue(new Error('db down'));
-        await run({ symbols: ['AAPL'] });
-        expect(seen.inputs.find(i => i.symbol === 'AAPL')?.assetKnown).toBe(
-            true
-        );
+        await run({ symbols: ['005930.KS'] });
+        expect(seen.inputs).toEqual([
+            expect.objectContaining({
+                symbol: '005930.KS',
+                profile: 'kr-equity',
+                assetKnown: true,
+            }),
+        ]);
     });
 
-    it('falls back to the symbol shape for the market when the asset lookup failed', async () => {
+    it('reads nothing for another symbol whose lookup threw, and keeps the other subjects', async () => {
+        asset.info.mockImplementation(async (symbol: string) => {
+            if (symbol === 'BTCUSD') throw new Error('db down');
+            return { symbol, name: symbol };
+        });
+        const subjects = subjectsOf(await run({ symbols: ['BTCUSD', 'AAPL'] }));
+        expect(seen.inputs.map(i => i.symbol)).toEqual(['AAPL']);
+        expect(subjects[0]).toEqual({
+            subject: 'BTCUSD',
+            available: false,
+            reason: 'provider_failed',
+        });
+        expect(subjects[1]).toMatchObject({
+            subject: 'AAPL',
+            returnPct: expect.any(Number),
+        });
+    });
+
+    it('a symbol with no known market date does not decide whether a window is in the future', async () => {
+        asset.info.mockRejectedValue(new Error('db down'));
+        const result = await run({ symbols: ['BTCUSD'], year: 2027 });
+        expect(result).not.toHaveProperty('error');
+        expect(subjectsOf(result)).toEqual([
+            {
+                subject: 'BTCUSD',
+                available: false,
+                reason: 'provider_failed',
+            },
+        ]);
+    });
+
+    it('an unknown symbol with closes may be a coin: no figures on the US calendar', async () => {
+        asset.info.mockResolvedValue(null);
+        const result = await run({ symbols: ['BTCUSD'] });
+        expect(subjectsOf(result)).toEqual([
+            {
+                subject: 'BTCUSD',
+                available: false,
+                reason: 'provider_failed',
+            },
+        ]);
+        expect(core.compute).not.toHaveBeenCalled();
+    });
+
+    it.each([null, loaded([])])(
+        'an unknown symbol without closes is not found (%o)',
+        async closes => {
+            asset.info.mockResolvedValue(null);
+            loaders.symbol.mockResolvedValue(closes);
+            const result = await run({ symbols: ['NOPEQ'] });
+            expect(subjectsOf(result)).toEqual([
+                { subject: 'NOPEQ', found: false },
+            ]);
+        }
+    );
+
+    it('a recognised coin is read on the always-open calendar', async () => {
+        asset.info.mockResolvedValue({
+            symbol: 'BTCUSD',
+            name: 'Bitcoin',
+            marketProfile: 'crypto',
+        });
+        await run({ symbols: ['BTCUSD'] });
+        expect(seen.inputs).toEqual([
+            expect.objectContaining({ profile: 'crypto', assetKnown: true }),
+        ]);
+    });
+
+    it('uses the symbol shape for a Korean listing the lookup does not know', async () => {
         asset.info.mockResolvedValue(null);
         const result = await run({ symbols: ['005930.KS'] });
         expect(seen.inputs).toEqual([

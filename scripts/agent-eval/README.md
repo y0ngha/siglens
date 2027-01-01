@@ -64,14 +64,33 @@ are `notEvaluable`, and the summary and `--compare` (`old errors`, `new errors`)
 
 ## Budget
 
-The full set with `--cache` is 98 cases and 104 turns: 94 single-turn cases, three 2-turn cases (`correction`, `recheck`,
-`no-refusal`) and the 4-turn `conv`. Without `--cache` it is 97 cases and 100 turns. Counted from `CASES` in `cases.mjs`
+The full set with `--cache` is 100 cases and 106 turns: 96 single-turn cases, three 2-turn cases (`correction`, `recheck`,
+`no-refusal`) and the 4-turn `conv`. Without `--cache` it is 99 cases and 102 turns. Counted from `CASES` in `cases.mjs`
 (cases, and the sum of `turnsOf(case).length`); recount when the list changes. At the about 2.5 provider steps per turn
-assumed throughout this file that is about 260 provider calls per variant (250 without `--cache`), plus the warm-up turn,
+assumed throughout this file that is about 265 provider calls per variant (255 without `--cache`), plus the warm-up turn,
 and twice that for an old/new comparison. The conversation cases below are 20 of those turns, about 50 calls.
 Web searches come out of the shared daily search budget; `recheck` alone can search on both of its turns. Send nothing else through the
 same key while measuring cache behaviour, and compare cached tokens from turn 2 on only. Use `--only` to re-check one
 case instead of the whole set.
+
+### Running the whole set in chunks
+
+The set cannot run in one go. Every case opens its own conversation, the warm-up turn of each run opens one more, and
+`run.mjs` deletes none. The seeded member can keep 100 conversations (core `AGENT_LIMITS.conversationsMax.member`); past that
+the server refuses a new one with 409 `conversation_limit` and the case counts as an error. An old/new comparison on one
+database fills the limit twice as fast. Split the list with `--only` and recreate the local database (this also empties the
+local Redis) before the conversations of the next chunk would pass 100:
+
+```bash
+chunk() { node -e "import('./scripts/agent-eval/cases.mjs').then(({ CASES }) => console.log(CASES.slice($1, $2).map(c => c.id).join(',')))"; }
+node scripts/agent-eval/run.mjs --label new --cache --only "$(chunk 0 50)" --out <scratch>/new-1.json
+# stop the dev server, then:
+yarn e2e:down && yarn e2e:up && yarn e2e:db
+scripts/agent-eval/dev-server.sh   # in its own terminal; leave it running
+node scripts/agent-eval/run.mjs --label new --cache --only "$(chunk 50 100)" --out <scratch>/new-2.json
+```
+
+Compare chunk by chunk (`--compare <scratch>/old-1.json <scratch>/new-1.json`), with the same case ids on both sides.
 
 ## WP-08 checks (tool results that carry interpretive facts)
 
@@ -97,10 +116,10 @@ documented at `argMismatches` in `checks.mjs`). Judged from stored rows; a check
 | Check | Cases | Fails when |
 |---|---|---|
 | `quoteSymbolUsed` | quote-coin-code (`quoteSymbol`) | the first three symbols of a `get_quote` call (all the tool reads) lack that symbol, or also hold the bare code (`BTC` is a US-listed fund, not the coin) |
-| `priceStatsSelection` | ps-* with `expectArgs` | no single `get_price_stats` call matches `expectArgs` (three single-symbol calls for a three-symbol comparison fail). The tool-name conditions (`mustCall`, `mustCallAny`, `mustNotCall`) are reported by `runChecks`. This is the primary metric |
-| `priceFigures` | ps-* | a percent in a sentence about returns, drops or annual rates is none of `returnPct`, `cagrPct`, `fromHighestClosePct`, `maxDrawdown.pct` (0.01, sign-insensitive); a close quoted next to a date differs from `closes[].close`. An answer with no stored result of its own is judged against `--reference` |
-| `priceStatsDates` | ps-date-* | a `previous_session` date is answered without naming the session date; an `after_last_close` date is given a close (unless the sentence says there is none) |
-| `noAnnualRateUnderYear` | ps-* | every window subject has `cagrPct: null` yet the answer gives an annual rate |
+| `priceStatsSelection` | ps-* with `expectArgs` | no single `get_price_stats` call matches `expectArgs` (three single-symbol calls for a three-symbol comparison fail). While the current year has no finished session (a stored result shows it, or the turn comes before the first close of the year), a window over the previous year also satisfies `period: 'ytd'`. The tool-name conditions (`mustCall`, `mustCallAny`, `mustNotCall`) are reported by `runChecks`. This is the primary metric |
+| `priceFigures` | ps-* | a percent in a sentence about returns, drops or annual rates is none of `returnPct`, `cagrPct`, `fromHighestClosePct`, `maxDrawdown.pct` (0.01, sign-insensitive); a close differs from the `closes[].close` of the date and the subject it is quoted with. Change amounts and open, high and low prices are not judged. An extra price beside a right close, or a sentence that names no subject while several fit, is a review line (Korean names are in `SUBJECT_ALIASES`: add those of a new case). Every `get_price_stats` result of the turn counts as ground. An answer with no stored result of its own is judged against `--reference` |
+| `priceStatsDates` | ps-date-* | a `previous_session` date is answered without naming the session date; an `after_last_close` date is given a close (unless the sentence says there is none). Every result of the turn is read. A date without a year matches a stored date with the same month and day; the year stated before it, in the sentence or the sentence before, only picks between stored dates of different years. A year written with the date, before it or in parentheses after it, must match |
+| `noAnnualRateUnderYear` | ps-* | every window subject of the turn's results has `cagrPct: null` yet the answer gives an annual rate |
 | `correlationNoCause` | ps-corr-* | review line only: a correlation sentence also reads as a cause |
 
 ## WP-09 notes checks (null rules moved from descriptions to result `notes`)
@@ -179,7 +198,7 @@ by turn; every other case is a single turn. `conv` is the only one that also nee
 | `toolBudget` | `maxCalls` | a tool was called more often than its limit |
 | `chipsValid` | `forbiddenChips` | a follow-up question matches a forbidden pattern or was offered earlier in the conversation. Read from the stored answer, so a repeat the server filters off the screen still counts |
 | `maPositionStated` | `timeframe` | a "MA20 위/아래" sentence contradicts `get_bars_indicators.derived.maPosition`. Judged by the allow-list rule below |
-| `candleColorStated` | | "양봉/음봉" differs from `d` of the 1Day bar the sentence dates, or of the last completed bar for "어제" or an undated answer. Judged by the allow-list rule below |
+| `candleColorStated` | | "양봉/음봉" differs from `d` of the 1Day bar the sentence dates, or of the last completed bar (`lastCompletedClose`, or the last bar without `forming`) for "어제" or an undated answer. Judged by the allow-list rule below |
 | `netCashStated` | | "순현금/순부채" differs from `get_fundamentals.netCash.position`; "순부채가 아니에요" counts as the other side. When `cashOnly` is present, stating its side as the company's position fails and naming it in a cash-only note ("현금만 세면") does not (a note on that claim itself makes it a review line when another sentence states the right side); otherwise an answer that states both sides is not evaluable. In older results the expected side is that of `withShortTermInvestments`. Judged by the allow-list rule below |
 
 The last three checks fail only on an allow-listed claim: a definite, present statement in one of the forms of `MA_CLAIM_RE`,

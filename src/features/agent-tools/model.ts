@@ -55,6 +55,11 @@ export interface ToolRuntime {
      */
     userTimeZone?: string;
     /**
+     * `get_intraday_window_stats`가 `timeZone` 인자를 받지 못했을 때 시각을 읽는 기준. 생략하면 사용자 시간대다(에이전트). 공개
+     * API와 MCP는 사용자의 시간대를 모르므로 `exchange`를 넘긴다.
+     */
+    defaultWindowTimeZone?: 'user' | 'exchange';
+    /**
      * 이 대화의 **이전 턴**에 회원이 본 일봉 기술적 분석(종목마다 가장 나중 것, 최근에 본 순).
      * `get_cached_analysis`·`run_fresh_analysis`의 technical 1Day 결과가 이것과 비교해 `sinceEarlier` 블록을 싣는다.
      * 8턴 창이 오래된 도구 결과를 `omitted`로 보내므로 모델이 직접 볼 수 없는 숫자를 코드가 대신

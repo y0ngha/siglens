@@ -14,7 +14,15 @@ vi.mock('@/entities/ticker/server/resolveAssetInfo', async () => {
     const actual = await vi.importActual<
         typeof import('@/entities/ticker/server/resolveAssetInfo')
     >('@/entities/ticker/server/resolveAssetInfo');
-    return { ...actual, resolveAssetInfoOrNull: asset.info };
+    return {
+        ...actual,
+        // 거부된 조회는 실패(`lookupFailed`), `null`로 끝난 조회는 "모르는 심볼"이다.
+        resolveAssetLookup: async (symbol: string) =>
+            asset.info(symbol).then(
+                (found: unknown) => ({ asset: found, lookupFailed: false }),
+                () => ({ asset: null, lookupFailed: true })
+            ),
+    };
 });
 vi.mock('@/shared/cache/getOrSetCache', () => ({
     getOrSetCache: async (
@@ -176,8 +184,8 @@ describe('getSwingHistoryTool', () => {
     });
 
     it('자산 조회가 실패해도 한국 종목은 형상으로 Yahoo에서 읽되 결과는 캐시하지 않는다', async () => {
-        asset.info.mockResolvedValue(null);
-        await run({ symbol: '005930.KS' });
+        asset.info.mockRejectedValue(new Error('db down'));
+        okResult(await run({ symbol: '005930.KS' }));
         expect(loader.load).toHaveBeenCalledWith(
             expect.objectContaining({ symbol: '005930.KS', source: 'yahoo' })
         );
@@ -189,13 +197,51 @@ describe('getSwingHistoryTool', () => {
         ]);
     });
 
-    it('자산 조회가 실패한 그 밖의 심볼은 요청 심볼로 FMP에서 읽고 캐시하지 않는다', async () => {
+    const UNREADABLE = {
+        symbol: 'BTCUSD',
+        available: false,
+        reason: 'provider_failed',
+    };
+
+    it('자산 조회가 실패한 그 밖의 심볼은 시장을 짐작하지 않고 아무것도 읽지 않는다', async () => {
+        asset.info.mockRejectedValue(new Error('db down'));
+        await expect(run({ symbol: 'BTCUSD' })).resolves.toEqual(UNREADABLE);
+        expect(loader.load).not.toHaveBeenCalled();
+        expect(cache.writes).toEqual([]);
+    });
+
+    it('조회가 모르는 심볼에 종가가 있으면 코인일 수 있어 수치를 내지 않고 캐시하지 않는다', async () => {
         asset.info.mockResolvedValue(null);
-        await run({ symbol: 'NEWCO' });
+        await expect(run({ symbol: 'BTCUSD' })).resolves.toEqual(UNREADABLE);
         expect(loader.load).toHaveBeenCalledWith(
-            expect.objectContaining({ symbol: 'NEWCO', source: 'fmp' })
+            expect.objectContaining({ symbol: 'BTCUSD', source: 'fmp' })
         );
         expect(cache.writes[0]?.cached).toBe(false);
+    });
+
+    it('조회가 모르는 심볼에 종가가 없으면 found false', async () => {
+        asset.info.mockResolvedValue(null);
+        loader.load.mockResolvedValue([]);
+        await expect(run({ symbol: 'NOPEQ' })).resolves.toEqual({
+            symbol: 'NOPEQ',
+            found: false,
+        });
+    });
+
+    it('조회된 코인은 24시간 세션으로 읽는다', async () => {
+        asset.info.mockResolvedValue({
+            symbol: 'BTCUSD',
+            name: 'Bitcoin',
+            marketProfile: 'crypto',
+        });
+        okResult(await run({ symbol: 'BTCUSD' }));
+        expect(loader.load).toHaveBeenCalledWith(
+            expect.objectContaining({
+                source: 'fmp',
+                session: expect.objectContaining({ kind: 'always-open' }),
+            })
+        );
+        expect(cache.writes[0]?.key).toContain(':crypto:BTCUSD:');
     });
 
     it('긴 이력에서도 결과가 전용 상한 안에 든다', async () => {

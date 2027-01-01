@@ -10,7 +10,8 @@
     "agent": {
         "result": {
             "symbol": "NOPEQ",
-            "found": false
+            "available": false,
+            "reason": "provider_failed"
         },
         "charts": [],
         "refreshedSymbols": []
@@ -18,7 +19,8 @@
     "publicApi": {
         "result": {
             "symbol": "NOPEQ",
-            "found": false
+            "available": false,
+            "reason": "provider_failed"
         },
         "charts": [],
         "refreshedSymbols": []
