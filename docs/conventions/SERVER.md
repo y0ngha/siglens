@@ -114,19 +114,8 @@ the caller. When code reads back something written by an un-awaitable fire-and-f
 `SET` the library does not await), a single immediate read can race the write and report a false mismatch: retry
 the read a bounded number of times before concluding.
 
-```typescript
-// ❌ throws into the caller, can hang forever
-async function cancelAction() { await fetch('/cancel', { method: 'POST' }); }
-
-// ✅
-async function cancelAction() {
-    try {
-        await fetch('/cancel', { method: 'POST', signal: AbortSignal.timeout(5000) });
-    } catch (e) {
-        console.warn('Background action failed', e);
-    }
-}
-```
+- ❌ A bare `await fetch('/cancel', { method: 'POST' })` in an action: it throws into the caller and can hang forever.
+- ✅ The same call with the timeout signal, inside `try`; `catch` only warns.
 
 ### Input validation
 
@@ -225,7 +214,10 @@ that part.
 Exemptions, quota bonuses and rate-limit classes must be keyed on values the client cannot forge: the client IP set
 by the edge, a verified reverse-DNS result. Never key them on `X-Forwarded-For` fallbacks, `User-Agent` or custom
 headers; a generic script client can claim to be a crawler. Public routes that call a paid upstream get a per-IP
-rate limit through one shared helper, not a copy per route.
+rate limit through one shared helper, not a copy per route. A paid model generation that a visitor, crawler or public
+API caller can repeat also needs a bound that survives a failed or unusable answer (one holder at a time, a backoff after
+failure, saved text or an error for everyone else), and new reads on a public API path run inside the guard that forbids
+the server's own model key.
 
 <a id="SA-16"></a>
 
@@ -371,9 +363,6 @@ tagged as degraded with a short TTL.
 
 drizzle puts a failed query's bound parameters into the error message, and a catch cannot tell statically whether it holds a database error. So every `console.*` call in server code that passes a caught error (`catch (e)`, a `.catch(e => …)` callback, an `error` parameter) wraps it in `redactDbErrorForLog(e)` from `shared/db/redactDbErrorForLog`, and so does code that stores or returns an error's text (a delivery row's error column, a response body). Keep the fixed text before the error argument (`TOOLCHAIN.md#TC-38`). `src/__tests__/guards/dbErrorLogRedaction.test.ts` enforces this for logs; its header gives the full reason and what it cannot see.
 
-- ❌ `catch (error) { console.error('[loginAction] failed:', error); }`
-- ✅ `catch (error) { console.error('[loginAction] failed:', redactDbErrorForLog(error)); }`
-
 <a id="SA-27"></a>
 
 #### SA-27 — Sign-in paths trust provider identity data only after the same checks on every path
@@ -432,15 +421,8 @@ when one failure must not discard its siblings.
 When job durations vary under a caller deadline, chunk-and-await (or round-robin slot pinning) lets a fast job wait
 behind a slow one while capacity sits idle; use a first-free-slot FIFO semaphore with a wait deadline instead.
 
-```typescript
-// ❌ every symbol at once
-await Promise.allSettled(SECTOR_STOCKS.map(fetchQuote));
-
-// ✅ bounded chunks
-for (const chunk of chunked(SECTOR_STOCKS, QUOTE_CONCURRENCY)) {
-    await Promise.allSettled(chunk.map(fetchQuote));
-}
-```
+- ❌ `Promise.allSettled(SECTOR_STOCKS.map(fetchQuote))`: every symbol at once.
+- ✅ Await `chunked(SECTOR_STOCKS, QUOTE_CONCURRENCY)` chunk by chunk.
 
 <a id="CC-2"></a>
 
@@ -641,13 +623,8 @@ A new module or field added to a shared cached provider call is an opt-in option
 Existing callers keep their key, cache entries and response size; a global key bump empties every caller's cache at
 deploy and makes lite paths fetch data they discard.
 
-```typescript
-// ❌ limit added later, key unchanged
-buildBarsRawKey(symbol, timeframe) { return `bars:${symbol}:${timeframe}`; }
-
-// ✅
-buildBarsRawKey(symbol, timeframe, limit) { return `bars:${symbol}:${timeframe}:${limit}`; }
-```
+- ❌ `limit` is added later and the key stays `bars:${symbol}:${timeframe}`.
+- ✅ `bars:${symbol}:${timeframe}:${limit}`.
 
 <a id="DC-2"></a>
 
@@ -656,7 +633,8 @@ buildBarsRawKey(symbol, timeframe, limit) { return `bars:${symbol}:${timeframe}:
 Optional key fields are included or excluded the same way for every caller class (bot, user, prewarm, server). A
 request path that skips a key input creates its own namespace, so prewarmed entries never hit for that class.
 When a dependency adds an optional field to its key builder, grep every call site and update them together; types
-and unit tests will not catch it, so add a test that the classes hit the same key.
+and unit tests will not catch it, so add a test that the classes hit the same key. Writers that share a key build it
+from, and read with, the same inputs; a parity test compares those inputs, with a case where they would differ.
 
 <a id="DC-3"></a>
 
@@ -716,7 +694,8 @@ repeated provider calls. Back the fallback with a test that fails when the write
 #### DC-9 — State the cache's staleness window and never write what every read discards
 
 Document the accepted lag next to a time-bounded cache: which changes (a moved date, a newly scheduled event) can
-stay invisible for up to the TTL, not only the one guarantee it gives. If the read-side freshness check rejects a
+stay invisible for up to the TTL, not only the one guarantee it gives. A cache derived from another cache keeps a value
+no longer than the moment every layer below it has turned over. If the read-side freshness check rejects a
 class of values, skip the write for that class with the same predicate; a write that every read discards costs a
 round-trip for nothing.
 
