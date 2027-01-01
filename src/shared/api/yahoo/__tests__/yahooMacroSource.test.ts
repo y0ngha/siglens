@@ -20,6 +20,7 @@ import {
     mapMacroQuote,
 } from '@/shared/api/yahoo/yahooMacroSource';
 import { SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from '@/shared/config/time';
+import macroQuotes from './fixtures/macroQuotesCmeAndOthers.json';
 
 type Fetcher = () => Promise<unknown>;
 
@@ -28,6 +29,7 @@ const CL = {
     shortName: 'Crude Oil Dec 26',
     regularMarketPrice: 88.56,
     regularMarketChangePercent: -0.2,
+    regularMarketPreviousClose: 88.74,
     currency: 'USD',
     exchangeDataDelayedBy: 10,
     regularMarketTime: new Date('2026-11-14T21:59:00Z'),
@@ -52,6 +54,7 @@ describe('mapMacroQuote', () => {
             name: 'Crude Oil Dec 26',
             price: 88.56,
             changePct: -0.2,
+            previousClose: 88.74,
             currency: 'USD',
             delayMinutes: 10,
             timeIso: '2026-11-14T21:59:00.000Z',
@@ -78,6 +81,74 @@ describe('mapMacroQuote', () => {
         expect(mapMacroQuote({ ...CL, regularMarketPrice: NaN })).toBeNull();
         expect(mapMacroQuote(null)).toBeNull();
     });
+});
+
+describe('mapMacroQuote 당일 등락률 (2027-01-01 실응답)', () => {
+    const rawOf = (symbol: string) => {
+        const raw = macroQuotes.find(quote => quote.symbol === symbol);
+        if (raw === undefined) throw new Error(`no fixture for ${symbol}`);
+        return raw;
+    };
+    const changeFromPreviousClose = (symbol: string) => {
+        const { regularMarketPrice: price, regularMarketPreviousClose: prev } =
+            rawOf(symbol);
+        return ((price - prev) / prev) * 100;
+    };
+
+    it.each([
+        ['ES=F', -1.1567],
+        ['CL=F', 5.605],
+        ['NG=F', -1.8559],
+    ])(
+        '%s: Yahoo의 등락률이 없으면 전 거래일 종가로 계산한다',
+        (symbol, expected) => {
+            expect(rawOf(symbol)).not.toHaveProperty(
+                'regularMarketChangePercent'
+            );
+            const changePct = mapMacroQuote(rawOf(symbol))?.changePct;
+
+            expect(changePct).toBeCloseTo(expected, 4);
+            expect(changePct).toBeCloseTo(changeFromPreviousClose(symbol), 4);
+        }
+    );
+
+    it.each([
+        ['KC=F', -0.19503114],
+        ['^GSPC', -0.8979147],
+        ['KRW=X', -0.26309854],
+    ])(
+        '%s: Yahoo의 등락률을 그대로 쓰고, 계산식과 같은 정의다',
+        (symbol, given) => {
+            const mapped = mapMacroQuote(rawOf(symbol));
+
+            expect(mapped?.changePct).toBe(given);
+            expect(mapped?.previousClose).toBe(
+                rawOf(symbol).regularMarketPreviousClose
+            );
+            expect(changeFromPreviousClose(symbol)).toBeCloseTo(given, 4);
+        }
+    );
+
+    it('Yahoo의 등락률 0은 값이 있는 것이라 계산하지 않는다', () => {
+        expect(
+            mapMacroQuote({ ...rawOf('ES=F'), regularMarketChangePercent: 0 })
+                ?.changePct
+        ).toBe(0);
+    });
+
+    it.each([undefined, NaN, 0, -7391.5])(
+        '등락률이 없고 전 거래일 종가가 %s이면 둘 다 null이다',
+        regularMarketPreviousClose => {
+            const mapped = mapMacroQuote({
+                ...rawOf('ES=F'),
+                regularMarketPreviousClose,
+            });
+
+            expect(mapped?.price).toBe(7306);
+            expect(mapped?.changePct).toBeNull();
+            expect(mapped?.previousClose).toBeNull();
+        }
+    );
 });
 
 describe('mapDailyCloses', () => {
@@ -270,8 +341,8 @@ describe('getYahooMacroQuote / getYahooMacroDailyCloses', () => {
         expect(r.get('KRW=X')?.delayMinutes).toBe(0);
         const keys = getOrSetCache.mock.calls.map(c => c[0]).sort();
         expect(keys).toEqual([
-            'yahoo:macro-quote:v2:CL=F',
-            'yahoo:macro-quote:v2:KRW=X',
+            'yahoo:macro-quote:v3:CL=F',
+            'yahoo:macro-quote:v3:KRW=X',
         ]);
         expect(
             getOrSetCache.mock.calls.every(c => c[1] === SECONDS_PER_MINUTE)
@@ -307,7 +378,7 @@ describe('getYahooMacroQuote / getYahooMacroDailyCloses', () => {
         const r = await getYahooMacroQuotes(['CL=F', 'KRW=X']);
         expect(r.get('CL=F')?.price).toBe(88.56);
         expect(r.get('KRW=X')).toBeNull();
-        expect(threw).toEqual(['yahoo:macro-quote:v2:KRW=X']);
+        expect(threw).toEqual(['yahoo:macro-quote:v3:KRW=X']);
         warn.mockRestore();
     });
 

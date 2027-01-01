@@ -477,6 +477,7 @@ export function macroQuote(
     return {
         name: null,
         changePct: null,
+        previousClose: null,
         currency: 'USD',
         delayMinutes: 10,
         timeIso: '2026-11-18T15:20:00.000Z',

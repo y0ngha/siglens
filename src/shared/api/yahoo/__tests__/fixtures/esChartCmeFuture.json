@@ -1,0 +1,98 @@
+{
+    "meta": {
+        "currency": "USD",
+        "symbol": "ES=F",
+        "exchangeName": "CME",
+        "isCMEFuture": true,
+        "instrumentType": "FUTURE",
+        "regularMarketTime": "2026-12-31T21:59:58.000Z",
+        "exchangeTimezoneName": "America/New_York",
+        "regularMarketPrice": 7306,
+        "shortName": "E-Mini S&P 500 Mar 27",
+        "chartPreviousClose": 7215.06,
+        "validRanges": ["1mo", "3mo", "6mo", "1y", "2y", "5y", "10y", "max"]
+    },
+    "quotes": [
+        {
+            "date": "2026-12-18T05:00:00.000Z",
+            "high": 7215.06005859375,
+            "volume": 1934257,
+            "open": 7185.25,
+            "low": 7155,
+            "close": 7215.06005859375,
+            "adjclose": 7215.06005859375
+        },
+        {
+            "date": "2026-12-21T05:00:00.000Z",
+            "high": 7434.5,
+            "volume": 1445956,
+            "open": 7380,
+            "low": 7354.5,
+            "close": 7414.75,
+            "adjclose": 7414.75
+        },
+        {
+            "date": "2026-12-22T05:00:00.000Z",
+            "high": 7431.25,
+            "volume": 1251148,
+            "open": 7416,
+            "low": 7344.25,
+            "close": 7383.5,
+            "adjclose": 7383.5
+        },
+        {
+            "date": "2026-12-23T05:00:00.000Z",
+            "high": 7455,
+            "volume": 1088836,
+            "open": 7391,
+            "low": 7353.75,
+            "close": 7441.5,
+            "adjclose": 7441.5
+        },
+        {
+            "date": "2026-12-24T14:30:00.000Z",
+            "high": 7499.75,
+            "volume": 657015,
+            "open": 7454.25,
+            "low": 7440,
+            "close": 7494.25,
+            "adjclose": 7494.25
+        },
+        {
+            "date": "2026-12-28T05:00:00.000Z",
+            "high": 7498,
+            "volume": 956591,
+            "open": 7488.5,
+            "low": 7441,
+            "close": 7480.25,
+            "adjclose": 7480.25
+        },
+        {
+            "date": "2026-12-29T05:00:00.000Z",
+            "high": 7488,
+            "volume": 878963,
+            "open": 7483,
+            "low": 7438,
+            "close": 7455,
+            "adjclose": 7455
+        },
+        {
+            "date": "2026-12-30T05:00:00.000Z",
+            "high": 7472,
+            "volume": 1186202,
+            "open": 7450,
+            "low": 7359,
+            "close": 7391.5,
+            "adjclose": 7391.5
+        },
+        {
+            "date": "2026-12-31T05:00:00.000Z",
+            "high": 7393.5,
+            "volume": 1186202,
+            "open": 7387.75,
+            "low": 7272,
+            "close": 7315.5,
+            "adjclose": 7315.5
+        }
+    ]
+}

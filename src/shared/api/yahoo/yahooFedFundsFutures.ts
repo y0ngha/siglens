@@ -9,6 +9,7 @@ import {
 } from '@/shared/api/externalResult';
 import { toFiniteNumber } from '@/shared/api/fmp/toFiniteNumber';
 import { getYahooClient } from '@/shared/api/yahoo/createYahooClient';
+import { YAHOO_DAILY_WINDOW_DAYS } from '@/shared/api/yahoo/yahooDailyWindow';
 import { toIsoOrNull } from '@/shared/api/yahoo/yahooValues';
 import { MS_PER_DAY } from '@/shared/config/time';
 import { isRecord } from '@/shared/lib/isRecord';
@@ -19,8 +20,11 @@ const MONTHS_PER_YEAR = 12;
 
 export const FED_FUNDS_FUTURES_MONTHS = 13;
 
-/** 5일이면 연휴가 끼어도 마지막 거래일 봉이 들어온다. */
-const WINDOW_DAYS = 5;
+/**
+ * 이보다 오래된 가격은 지금 시세로 싣지 않는다. 거래소의 가장 긴 연휴도 이보다 짧아, 거래되는 월물이면 이 안에 가격이 있다.
+ * 요청 창(`YAHOO_DAILY_WINDOW_DAYS`)이 이보다 길어 낡은 봉도 응답에 들어올 수 있다.
+ */
+const PRICE_MAX_AGE_MS = 7 * MS_PER_DAY;
 
 /** 가격은 부동소수 잡음(`95.83000183105469`)을 걷어 낸다. 최소 호가 단위가 0.0025다. */
 const PRICE_DECIMALS = 4;
@@ -33,10 +37,11 @@ export interface FedFundsFuturesContract {
     readonly symbol: string;
     /** 만기 월 `YYYY-MM`. */
     readonly month: string;
-    /** 마지막 봉 종가. 월평균 연방기금 금리 = `100 - price`. */
+    /** 종가가 있는 마지막 봉의 종가, 그런 봉이 없으면 응답의 시세. 월평균 연방기금 금리 = `100 - price`. */
     readonly price: number;
+    /** 가격을 읽은 봉의 거래량. 봉 없이 시세를 썼으면 `null`. */
     readonly volume: number | null;
-    /** 시세 시각 ISO(`meta.regularMarketTime`, 없으면 마지막 봉 시각). */
+    /** 시세 시각 ISO(`meta.regularMarketTime`). 봉을 썼는데 이 값이 없으면 그 봉의 시각이다. */
     readonly asOf: string;
 }
 
@@ -73,45 +78,86 @@ export function fedFundsContractSpecs(
     });
 }
 
-/** `chart()` 결과 하나 → 월물. 종가가 있는 마지막 봉을 쓴다. */
+interface ClosedBar {
+    readonly close: number;
+    readonly volume: number | null;
+    readonly at: string | null;
+}
+
+/** 종가가 있는 마지막 봉. 없으면 `null`. */
+function lastClosedBar(raw: unknown): ClosedBar | null {
+    if (!isRecord(raw) || !Array.isArray(raw.quotes)) return null;
+    const quotes: unknown[] = raw.quotes;
+    const bars = quotes.flatMap((item): ClosedBar[] => {
+        if (!isRecord(item)) return [];
+        const close = toFiniteNumber(item.close);
+        return close === null
+            ? []
+            : [
+                  {
+                      close,
+                      volume: toFiniteNumber(item.volume),
+                      at: toIsoOrNull(item.date),
+                  },
+              ];
+    });
+    return bars.at(-1) ?? null;
+}
+
+function roundPrice(price: number): number {
+    const factor = 10 ** PRICE_DECIMALS;
+    return Math.round(price * factor) / factor;
+}
+
+function isRecent(iso: string, now: Date): boolean {
+    return now.getTime() - Date.parse(iso) <= PRICE_MAX_AGE_MS;
+}
+
+interface MappedFedFundsContract {
+    readonly contract: FedFundsFuturesContract;
+    /** 가격을 읽은 곳: 일봉(`bar`) 또는 봉이 없을 때의 응답 시세(`quote`). */
+    readonly source: 'bar' | 'quote';
+}
+
+/**
+ * `chart()` 결과 하나 → 월물. 종가가 있는 마지막 봉을 쓰고, 그런 봉이 없으면 같은 응답의 시세(`meta.regularMarketPrice`)를
+ * 쓴다. 시세는 가격이 0보다 크고 시각이 있을 때만 쓴다. 봉이든 시세든 `now`보다 `PRICE_MAX_AGE_MS` 넘게 오래됐거나 날짜를
+ * 모르면 `null`이다(마지막 봉이 낡았으면 시세로 대신하지 않는다).
+ */
 export function mapFedFundsChart(
     spec: ContractSpec,
-    raw: unknown
-): FedFundsFuturesContract | null {
+    raw: unknown,
+    now: Date
+): MappedFedFundsContract | null {
     if (!isRecord(raw)) return null;
-    const quotes: unknown = raw.quotes;
-    if (!Array.isArray(quotes)) return null;
-    const bars = quotes.flatMap(
-        (
-            item: unknown
-        ): { close: number; volume: number | null; at: string | null }[] => {
-            if (!isRecord(item)) return [];
-            const close = toFiniteNumber(item.close);
-            return close === null
-                ? []
-                : [
-                      {
-                          close,
-                          volume: toFiniteNumber(item.volume),
-                          at: toIsoOrNull(item.date),
-                      },
-                  ];
-        }
-    );
-    const last = bars.at(-1);
-    if (last === undefined) return null;
-    const metaTime = isRecord(raw.meta)
-        ? toIsoOrNull(raw.meta.regularMarketTime)
-        : null;
-    const asOf = metaTime ?? last.at;
-    if (asOf === null) return null;
-    const factor = 10 ** PRICE_DECIMALS;
+    const meta = isRecord(raw.meta) ? raw.meta : {};
+    const metaTime = toIsoOrNull(meta.regularMarketTime);
+    const last = lastClosedBar(raw);
+    if (last === null) {
+        const price = toFiniteNumber(meta.regularMarketPrice);
+        if (price === null || price <= 0) return null;
+        if (metaTime === null || !isRecent(metaTime, now)) return null;
+        return {
+            contract: {
+                symbol: spec.symbol,
+                month: spec.month,
+                price: roundPrice(price),
+                volume: null,
+                asOf: metaTime,
+            },
+            source: 'quote',
+        };
+    }
+    if (last.at === null || !isRecent(last.at, now)) return null;
     return {
-        symbol: spec.symbol,
-        month: spec.month,
-        price: Math.round(last.close * factor) / factor,
-        volume: last.volume,
-        asOf,
+        contract: {
+            symbol: spec.symbol,
+            month: spec.month,
+            price: roundPrice(last.close),
+            volume: last.volume,
+            asOf: metaTime ?? last.at,
+        },
+        source: 'bar',
     };
 }
 
@@ -123,14 +169,23 @@ async function fetchContract(
         const raw: unknown = await getYahooClient().chart(
             spec.symbol,
             {
-                period1: new Date(now.getTime() - WINDOW_DAYS * MS_PER_DAY),
+                period1: new Date(
+                    now.getTime() - YAHOO_DAILY_WINDOW_DAYS * MS_PER_DAY
+                ),
                 period2: now,
                 interval: '1d',
             },
             { validateResult: false }
         );
-        const mapped = mapFedFundsChart(spec, raw);
-        return mapped === null ? externalFail('empty') : externalOk(mapped);
+        const mapped = mapFedFundsChart(spec, raw, now);
+        if (mapped === null) return externalFail('empty');
+        // 창을 2주로 두면 봉이 온다. 그래도 없으면 Yahoo가 응답을 또 바꿨다는 신호라 로그로 남긴다.
+        if (mapped.source === 'quote')
+            console.warn(
+                '[yahooFedFundsFutures] no daily bar, used the quote',
+                spec.symbol
+            );
+        return externalOk(mapped.contract);
     } catch (error) {
         return externalFail(reasonOf(error));
     }
