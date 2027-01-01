@@ -1,7 +1,4 @@
-import type {
-    AgentBarsTimeframe,
-    InstrumentNotice,
-} from '@y0ngha/siglens-core';
+import type { EarlySessionEnd, InstrumentNotice } from '@y0ngha/siglens-core';
 
 /**
  * 도구 결과의 `notes` 문구.
@@ -90,27 +87,25 @@ export const FUNDAMENTALS_RESULT_NOTES = {
 } as const;
 
 /**
- * Korean bar timeframes measured to end at 15:00 KST while the regular session ends at 15:30.
+ * What these intraday bars leave out, when core `detectEarlySessionEnd` finds that they stop before the regular close
+ * (`null` otherwise: no note). Attached by every tool whose result is built from such bars (`get_bars_indicators`,
+ * `get_intraday_window_stats`), which runs the detector on the bars it loaded. The times come from the reading.
  *
- * Measured on 2027-01-01 on the provider's chart endpoint: the last bar of each session starts at 14:55 (5-minute), 14:45
- * (15-minute) and 14:00 (60-minute). To re-measure, request a Korean symbol from that endpoint at each interval over a few
- * finished sessions and read the KST start of each session's last bar.
- *
- * `30Min` is left out: `YahooMarketProvider` requests its own 30-minute interval, which was not measured. `4Hour` is left
- * out because that provider has no such interval and returns no bars for it. Add a timeframe only after measuring it.
+ * It says where the bars end, not why. Sessions that end elsewhere make it "most loaded sessions", and when the sessions
+ * close at different times the close has no time in the text.
  */
-export const KR_BARS_ENDING_EARLY: ReadonlySet<AgentBarsTimeframe> =
-    new Set<AgentBarsTimeframe>(['5Min', '15Min', '1Hour']);
-
-/**
- * What this source's intraday bars leave out. Attached by every tool whose result is built from them
- * (`get_bars_indicators` on a `KR_BARS_ENDING_EARLY` timeframe, `get_intraday_window_stats`, which reads 5- and 15-minute bars).
- */
-export const INTRADAY_COVERAGE_NOTES = {
-    /** A Korean symbol on bars of a `KR_BARS_ENDING_EARLY` timeframe. */
-    krClosingHalfHourMissing:
-        "Korean intraday bars here end at 15:00 KST: trading from 15:00 to the 15:30 close, including the closing auction, is not in them. A volume summed from these bars is therefore smaller than the day's volume: say so when you quote one.",
-} as const;
+export function earlySessionEndNote({
+    timeZone,
+    lastBarEndTime,
+    closeTime,
+    closesDiffer,
+    sessions,
+    finishedSessions,
+}: EarlySessionEnd): string {
+    const where = sessions < finishedSessions ? ' in most loaded sessions' : '';
+    const close = closesDiffer ? 'the close' : `the ${closeTime} close`;
+    return `The intraday bars here end at ${lastBarEndTime} (${timeZone})${where}: trading from ${lastBarEndTime} to ${close}, including any closing auction, is not in them. A volume summed from these bars is therefore smaller than the day's volume: say so when you quote one.`;
+}
 
 /**
  * Result-note texts the executor attaches to a technical `get_cached_analysis` or `run_fresh_analysis` result.

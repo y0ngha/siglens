@@ -68,7 +68,6 @@ function outcome(
         now: at,
         dataAsOf: new Date(at.getTime() - MS_PER_MINUTE),
         delayMinutes: 0,
-        isKrEquity: false,
         ...over,
     });
 }

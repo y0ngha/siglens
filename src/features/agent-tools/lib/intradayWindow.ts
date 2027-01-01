@@ -1,8 +1,10 @@
 import {
     computeSessionWindowStats,
+    detectEarlySessionEnd,
     isIsoDate,
     SESSION_WINDOW_SESSIONS,
     type Bar,
+    type EarlySessionEnd,
     type MarketSessionSpec,
     type SessionWindowComparison,
     type SessionWindowDay,
@@ -13,7 +15,7 @@ import {
     WINDOW_SESSIONS_DEFAULT,
     WINDOW_TIME_ZONES,
 } from '@/features/agent-tools/spec/getIntradayWindowStats';
-import { INTRADAY_COVERAGE_NOTES } from '@/features/agent-tools/spec/resultNotes';
+import { earlySessionEndNote } from '@/features/agent-tools/spec/resultNotes';
 import {
     MINUTES_PER_HOUR,
     MS_PER_DAY,
@@ -167,8 +169,6 @@ export interface WindowContext {
     /** 이 시각까지의 거래가 봉에 들어왔다고 본다(공급자 지연과 봉 캐시 수명을 뺀 시각). */
     dataAsOf: Date;
     delayMinutes: number;
-    /** 시세 출처의 분봉이 마감 전에 끝나는 한국 종목인가. */
-    isKrEquity: boolean;
 }
 
 /** 한 날짜의 구간 집계. */
@@ -340,10 +340,12 @@ function notesFor(
         comparison: SessionWindowComparison;
         latestSessionDate: string | null;
         missing: readonly MissingDate[];
+        /** 불러온 봉이 정규장 마감 전에 끝나는가. 구간이 아니라 봉 전체에서 읽는다. */
+        earlyEnd: EarlySessionEnd | null;
     }
 ): string[] {
-    const { days, rows, comparison, latestSessionDate } = view;
-    const { session, timeframe, delayMinutes, isKrEquity } = context;
+    const { days, rows, comparison, latestSessionDate, earlyEnd } = view;
+    const { session, timeframe, delayMinutes } = context;
     const newest = days.at(-1);
     const newestDate =
         newest === undefined ? null : tradingDateOf(newest, session);
@@ -352,7 +354,7 @@ function notesFor(
         session.kind === 'always-open'
             ? INTRADAY_WINDOW_NOTES.alwaysOpen
             : INTRADAY_WINDOW_NOTES.regularSessionOnly,
-        isKrEquity && INTRADAY_COVERAGE_NOTES.krClosingHalfHourMissing,
+        earlyEnd !== null && earlySessionEndNote(earlyEnd),
         delayMinutes > 0 && INTRADAY_WINDOW_NOTES.delayed(delayMinutes),
         request.rounded &&
             INTRADAY_WINDOW_NOTES.rounded(
@@ -432,6 +434,8 @@ export function buildWindowView(
             comparison,
             latestSessionDate,
             missing,
+            // 지금이 아니라 봉이 닿은 시각이다. `getBarsIndicators`의 `clock.now`와 같은 뜻이고, 여기서는 봉 캐시 수명도 뺀 값이다.
+            earlyEnd: detectEarlySessionEnd(bars, timeframe, session, dataAsOf),
         }),
     };
     return { view, missing };

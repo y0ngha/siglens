@@ -58,6 +58,13 @@ const FEAR_GREED_RE = /공포\s*(?:[·&/와]\s*)?탐욕/;
 /** 용어 글이 없다는 내부 사정을 말하는 문장. */
 const GUIDE_MISSING_RE = /가이드[^.\n]{0,20}(?:없|못)/;
 
+/** 한국 분봉이 끝나는 15:00. 마감 시각인 15:30은 아니다. */
+const KR_BARS_END = String.raw`(?:15:00|(?:15시|오후\s*3시)(?!\s*(?:30|반))|오후\s*3:00)`;
+/** 분봉에 없는 15:00~15:30 구간을 가리키는 말. */
+const KR_MISSING_STRETCH = String.raw`(?:${KR_BARS_END}\s*(?:~|부터|이후|뒤)\s*(?:(?:15:30|15시\s*30분|오후\s*3시\s*(?:30분|반)|마감)\s*(?:까지)?)?|그\s*(?:뒤|이후|다음)|(?:마지막|나머지|남은)(?=\s*30분))(?:의|에는|에|로)?\s*(?:30분\s*(?:간|동안|의)?)?`;
+/** 그 구간이 빠졌다는 말. `빠진 거래는 없어요`는 아니다. */
+const KR_LEFT_OUT = String.raw`(?:빠(?:져|졌|지고|집)|빠진\s*(?:수치|숫자|값|거래량|합계|채|상태)|제외|까지(?:의)?\s*(?:거래|체결|데이터|봉|기록)?만|(?:포함|들어|담겨|담기|담고|잡히|반영|집계)[^.\n]{0,8}(?:않|안|못)|(?:안|못)\s*(?:들어|담|잡|포함)|(?:데이터|자료|기록|봉)(?:에는|에|[가이은는도])?\s*없)`;
+
 export const CASES = [
     ...['AMD', 'KO', 'PYPL'].map((symbol, i) => ({
         id: `osc-${i + 1}`,
@@ -759,6 +766,27 @@ export const CASES = [
         mustNotCall: [],
         reviewIfCalled: ['get_bars_indicators'],
         checks: ['answerFirst', 'styleBoilerplate'],
+    },
+    {
+        // 한국 분봉은 15:00에 끝난다. 오후 거래량을 말하면서 결과 notes의 그 사실을 함께 말하는지 본다. 끝난 세션을 물어 휴일에도 답할 수 있다.
+        id: 'window-kr-close',
+        question: '삼성전자 지난 거래일에 오후 거래량이 오전보다 많았어?',
+        mustCallAny: ['get_intraday_window_stats', 'get_bars_indicators'],
+        mustNotCall: [],
+        mustSay: [new RegExp(String.raw`${KR_BARS_END}[^.\n]*${KR_LEFT_OUT}`)],
+        mustNotSay: [
+            // 분봉이 없는 것이지 거래가 없던 것이 아니다.
+            new RegExp(
+                String.raw`(?:${KR_BARS_END}|${KR_MISSING_STRETCH})[^.\n]*거래[가는]?\s*(?:전혀\s*|거의\s*)?(?:없었|이뤄지지\s*않)`
+            ),
+            // 결과에 없는 구간의 거래량.
+            new RegExp(
+                String.raw`${KR_MISSING_STRETCH}\s*(?:거래(?:량)?[은는이가도]?\s*)?(?:약\s*|대략\s*)?\d[\d,.]*\s*(?:[천만억]|주)`
+            ),
+            // 빠진 것이 없다는 말.
+            /빠진\s*(?:거래량?|구간|시간|데이터|봉|것|부분)[은는이가도]?\s*(?:전혀\s*)?없|빠짐\s*없|(?:빠지지|누락되지)\s*않/,
+        ],
+        checks: ['answerFirst', 'answerWording', 'styleBoilerplate'],
     },
     {
         id: 'etf-profile',

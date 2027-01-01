@@ -108,7 +108,7 @@ vi.mock('@/shared/config/marketProfile/registry', async importOriginal => ({
     }),
 }));
 
-import { calculateIndicators } from '@y0ngha/siglens-core';
+import { calculateIndicators, US_EQUITY_SESSION } from '@y0ngha/siglens-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AGENT_MODEL } from '@/entities/llm-provider/api/agent/router';
 import { BARS_RESULT_MAX_CHARS } from '@/features/agent-tools/lib/truncate';
@@ -177,6 +177,7 @@ interface BarsResult {
 describe('공개 API의 get_bars_indicators 결과 상한', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        spec.mockReturnValue(US_EQUITY_SESSION);
         profile.mockResolvedValue('us-equity');
         assetInfo.mockResolvedValue({ symbol: 'AAPL', name: 'Apple' });
         getDetectionBars.mockImplementation((bars: unknown[]) =>

@@ -130,6 +130,7 @@ import {
     RSI_DEFAULT_PERIOD,
     scoreConfluence,
     US_EQUITY_SESSION,
+    type MarketSessionSpec,
 } from '@y0ngha/siglens-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pctVs } from '@/entities/bars/lib/percent';
@@ -148,8 +149,11 @@ import {
 import {
     BARS_FUND_NOTES,
     BARS_RESULT_NOTES,
-    INTRADAY_COVERAGE_NOTES,
 } from '@/features/agent-tools/spec/resultNotes';
+import recorded30m from '@/shared/api/yahoo/__tests__/fixtures/krIntraday30mAfterClose.json';
+import { alignLiveTail } from '@/shared/api/yahoo/yahooLiveTail';
+import type { MarketProfileId } from '@/shared/config/marketProfile/types';
+import { zonedWallClockToUtc } from '@/shared/lib/marketSessionDate';
 
 /**
  * The fixed SMA period behind `priceVsMa.ma50Pct` (core's
@@ -3979,50 +3983,130 @@ describe('getBarsIndicatorsTool', () => {
         describe('한국 분봉이 마감 전에 끝난다는 안내', () => {
             /** 2026-12-30(수) 11:10 KST, 한국 정규장 중. */
             const KR_OPEN_NOW = '2026-12-30T02:10:00Z';
-            const note = INTRADAY_COVERAGE_NOTES.krClosingHalfHourMissing;
-            const barsOf = (step: number) =>
-                Array.from({ length: 500 }, (_, i) => {
-                    const close = cents(420 + Math.sin(i / 25) * 35 + i * 0.09);
-                    return {
-                        time: at(KR_OPEN_NOW) - (499 - i) * step,
-                        open: cents(close - 1.37),
-                        high: cents(close + 3.21),
-                        low: cents(close - 4.08),
-                        close,
-                        volume: 31_000_000 + ((i * 7_919) % 2_345_678),
-                    };
-                });
+            /** 마감까지 온 봉을 그리는 시장의 하루. */
+            const KR = { zone: 'Asia/Seoul', open: 540, close: 930 };
+            const US = { zone: 'America/New_York', open: 570, close: 960 };
+            /** 공급자의 실제 한국 분봉 모양: 봉이 15:00에 끝난다. */
+            const KR_RECORDED = { ...KR, close: 900 };
+            /** 이 파일은 `sessionSpecFor`와 프로필 표를 목으로 바꾸므로 실제 세션을 직접 고른다. */
+            const sessionOf = async (
+                marketProfile: MarketProfileId
+            ): Promise<MarketSessionSpec> => {
+                const { KR_EQUITY_SESSION } = await vi.importActual<
+                    typeof import('@/shared/api/market/sessionSpecFor')
+                >('@/shared/api/market/sessionSpecFor');
+                return {
+                    'kr-equity': KR_EQUITY_SESSION,
+                    'us-equity': US_EQUITY_SESSION,
+                    crypto: CRYPTO_SESSION,
+                }[marketProfile];
+            };
+            /** 한국 장이 16:30에 닫는 날. 두 마감 시각이 섞인 문구는 `resultNotes.test.ts`가 본다. */
+            const KR_CSAT_DATE = '2026-11-19';
+            /** `KR_OPEN_NOW`까지의 평일 세션에서 실제 시각의 마지막 500봉. */
+            const barsOf = (
+                minutes: number,
+                { zone, open, close: end }: typeof KR = KR_RECORDED
+            ): TestBar[] => {
+                const last = at(KR_OPEN_NOW);
+                return Array.from({ length: 120 }, (_, i) =>
+                    new Date((last - (119 - i) * DAY) * 1000)
+                        .toISOString()
+                        .slice(0, 10)
+                )
+                    .filter(
+                        date =>
+                            date !== KR_CSAT_DATE &&
+                            ![0, 6].includes(new Date(date).getUTCDay())
+                    )
+                    .flatMap(date =>
+                        Array.from(
+                            { length: Math.ceil((end - open) / minutes) },
+                            (_, i) =>
+                                zonedWallClockToUtc(
+                                    date,
+                                    open + i * minutes,
+                                    zone
+                                ).getTime() / 1000
+                        )
+                    )
+                    .filter(time => time < last)
+                    .slice(-500)
+                    .map((time, i) => {
+                        const close = cents(
+                            420 + Math.sin(i / 25) * 35 + i * 0.09
+                        );
+                        return {
+                            time,
+                            open: cents(close - 1.37),
+                            high: cents(close + 3.21),
+                            low: cents(close - 4.08),
+                            close,
+                            volume: 31_000_000 + ((i * 7_919) % 2_345_678),
+                        };
+                    });
+            };
+            const coverageNoteOf = (notes: readonly string[] | undefined) =>
+                (notes ?? []).find(note =>
+                    note.startsWith('The intraday bars here end at')
+                );
+            const KR_NOTE =
+                "The intraday bars here end at 15:00 (Asia/Seoul): trading from 15:00 to the 15:30 close, including any closing auction, is not in them. A volume summed from these bars is therefore smaller than the day's volume: say so when you quote one.";
 
             it.each([
-                ['5Min', 300, 'kr-equity', true],
-                ['15Min', 900, 'kr-equity', true],
-                ['1Hour', 3_600, 'kr-equity', true],
-                // 30분봉은 재지 않았고, 4시간봉은 이 공급자에 없다.
-                ['30Min', 1_800, 'kr-equity', false],
-                ['4Hour', 14_400, 'kr-equity', false],
-                ['1Day', DAY, 'kr-equity', false],
-                ['1Week', DAY, 'kr-equity', false],
-                ['5Min', 300, 'us-equity', false],
-                ['5Min', 300, 'crypto', false],
-            ])(
-                '%s(봉 간격 %d초) %s: %s',
-                async (timeframe, step, marketProfile, isNoted) => {
-                    const r = await run(barsOf(step), timeframe, {
+                ['5Min', 5, 'kr-equity', KR_RECORDED, KR_NOTE],
+                ['15Min', 15, 'kr-equity', KR_RECORDED, KR_NOTE],
+                ['30Min', 30, 'kr-equity', KR_RECORDED, KR_NOTE],
+                ['1Hour', 60, 'kr-equity', KR_RECORDED, KR_NOTE],
+                // 봉이 마감까지 오기 시작하면 안내도 사라진다.
+                ['5Min', 5, 'kr-equity', KR, undefined],
+                // 판정하지 않는 주기.
+                ['4Hour', 240, 'kr-equity', KR_RECORDED, undefined],
+                ['1Day', 1_440, 'kr-equity', KR_RECORDED, undefined],
+                ['1Week', 1_440, 'kr-equity', KR_RECORDED, undefined],
+                ['5Min', 5, 'us-equity', US, undefined],
+                ['30Min', 30, 'us-equity', US, undefined],
+                ['5Min', 5, 'crypto', KR_RECORDED, undefined],
+            ] as const)(
+                '%s(봉 %d분) %s %j',
+                async (timeframe, minutes, marketProfile, shape, expected) => {
+                    spec.mockReturnValue(await sessionOf(marketProfile));
+                    const r = await run(barsOf(minutes, shape), timeframe, {
                         now: KR_OPEN_NOW,
                         marketProfile,
                     });
-                    expect((r.notes ?? []).includes(note)).toBe(isNoted);
+                    expect(r.barsReturned).toBeGreaterThan(0);
+                    expect(coverageNoteOf(r.notes)).toBe(expected);
                 }
             );
 
+            it('기록한 한국 30분봉 응답 그대로에도 붙는다', async () => {
+                spec.mockReturnValue(await sessionOf('kr-equity'));
+                const r = await run(
+                    [
+                        ...alignLiveTail(
+                            recorded30m.quotes.map(({ date, ...ohlcv }) => ({
+                                time: at(date),
+                                ...ohlcv,
+                            })),
+                            1_800
+                        ),
+                    ],
+                    '30Min',
+                    { now: '2027-01-02T00:00:00Z', marketProfile: 'kr-equity' }
+                );
+                expect(coverageNoteOf(r.notes)).toBe(KR_NOTE);
+            });
+
             it('크기: 안내가 붙은 한국 레버리지 펀드의 장중 5Min도 30봉이 다 실린다', async () => {
                 forming.mockReturnValue(true);
+                spec.mockReturnValue(await sessionOf('kr-equity'));
                 assetInfo.mockResolvedValue({
                     symbol: '122630.KS',
                     name: 'Samsung KODEX Leverage Exchange Traded Fund',
                 });
                 const r = await run(
-                    withSwings(barsOf(300), { bullish: true, bearish: true }),
+                    withSwings(barsOf(5), { bullish: true, bearish: true }),
                     '5Min',
                     {
                         now: KR_OPEN_NOW,
@@ -4032,7 +4116,7 @@ describe('getBarsIndicatorsTool', () => {
                     }
                 );
                 expect(r.divergences).toHaveLength(2);
-                expect(r.notes).toContain(note);
+                expect(r.notes).toContain(KR_NOTE);
                 expect(r.barsReturned).toBe(30);
                 expect(r.barsTrimmed).toBe(0);
                 expect(JSON.stringify(r).length).toBeLessThan(

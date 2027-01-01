@@ -339,6 +339,55 @@ describe('rewriteToPlainLanguage', () => {
         );
     });
 
+    /** 숫자는 같고 단위만 바뀐 금액. 숫자 검사만으로는 통과하므로 단위 검사의 배선이 빠지면 여기서 걸린다. */
+    describe('단위만 바뀐 금액(2,855억을 2,855조로)', () => {
+        const SOURCE = {
+            summary: `${'요약'.repeat(60)} 총부채는 2,855억 달러`,
+        };
+        const RIGHT = `${'좋은 문장입니다. '.repeat(30)}갚을 돈은 2,855억 달러입니다.`;
+        const WRONG = '갚을 돈은 2,855조 달러입니다.';
+        const rewrite = () => rewriteToPlainLanguage(SOURCE, 'AAPL', 'ko');
+        const storedTexts = () => repoInsert.mock.calls.map(call => call[3]);
+
+        beforeEach(() => {
+            vi.spyOn(console, 'info').mockImplementation(() => {});
+            vi.spyOn(console, 'warn').mockImplementation(() => {});
+        });
+
+        it('맞는 금액은 한 번에 통과한다', async () => {
+            callAiProviderRouter.mockResolvedValue(RIGHT);
+            expect(await rewrite()).toBe(RIGHT);
+            expect(callAiProviderRouter).toHaveBeenCalledOnce();
+        });
+
+        it('짧게 끼면 재시도 없이 그 문장만 도려내 저장한다', async () => {
+            callAiProviderRouter.mockResolvedValue(`${RIGHT} ${WRONG}`);
+            expect(await rewrite()).toBe(RIGHT);
+            expect(callAiProviderRouter).toHaveBeenCalledOnce();
+            expect(storedTexts()).toEqual([RIGHT]);
+        });
+
+        it('많이 끼면 지적하고 다시 쓰게 하며, 재시도에도 남으면 도려낸다', async () => {
+            callAiProviderRouter.mockResolvedValue(
+                `${RIGHT} ${`${WRONG} `.repeat(20)}`
+            );
+            expect(await rewrite()).toBe(RIGHT);
+            expect(callAiProviderRouter).toHaveBeenCalledTimes(2);
+            expect(callAiProviderRouter).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    contents: expect.stringContaining('2,855조'),
+                })
+            );
+            expect(storedTexts()).toEqual([RIGHT]);
+        });
+
+        it('모든 문장이 틀리면 저장하지도 돌려주지도 않는다', async () => {
+            callAiProviderRouter.mockResolvedValue(WRONG);
+            expect(await rewrite()).toBeNull();
+            expect(storedTexts()).toEqual([]);
+        });
+    });
+
     /**
      * 조언 문구도 짧으면 재시도 없이 그 문장만 뺀다 — 숫자 위반과 같이 문장 한두 개라
      * 도려내면 끝난다(2026-10-04: 조언 가드 도입).

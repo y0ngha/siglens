@@ -13,6 +13,7 @@ import {
     computeCloseStreak,
     CONFLUENCE_TREND_MA_PERIOD,
     detectCandlePatternEntries,
+    detectEarlySessionEnd,
     detectSignals,
     DIVERGENCE_LOOKBACK_BARS,
     evaluateConfluence,
@@ -38,6 +39,7 @@ import {
     type BollingerResult,
     type CandlePattern,
     type DMIResult,
+    type EarlySessionEnd,
     type FearGreedGroupName,
     type FearGreedHistoryPoint,
     type FearGreedLabel,
@@ -115,14 +117,12 @@ import type { ToolExecutor } from '@/features/agent-tools/model';
 import {
     BARS_FUND_NOTES,
     BARS_RESULT_NOTES,
-    INTRADAY_COVERAGE_NOTES,
-    KR_BARS_ENDING_EARLY,
+    earlySessionEndNote,
 } from '@/features/agent-tools/spec/resultNotes';
 import { utcMidnightSeconds } from '@/shared/api/market/barsWindow';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
 import { getDescriptor } from '@/shared/config/marketProfile/registry';
-import type { MarketProfileId } from '@/shared/config/marketProfile/types';
 import { MS_PER_SECOND, SECONDS_PER_DAY } from '@/shared/config/time';
 import { getDatabaseClient } from '@/shared/db/client';
 import type { Locale } from '@/shared/i18n/locales';
@@ -1142,8 +1142,8 @@ function computeDerived(
  *   252-session scan is incomplete, `fearGreed`). The two scan and ranking
  *   notes do not name a cause: a short history and a failed computation print
  *   the same text, because the executor cannot tell them apart.
- * - A Korean symbol on an interval measured to stop before the close
- *   (`INTRADAY_COVERAGE_NOTES`).
+ * - Intraday bars that stop before the regular close (`earlyEnd`, core's
+ *   reading of the loaded bars; `earlySessionEndNote`).
  * - Any timeframe, last: the last bar is still filling (`partialVolume`), and
  *   the symbol is a fund (`fund`).
  *
@@ -1154,7 +1154,7 @@ function barsResultNotes(
     derived: DerivedView,
     fearGreed: SymbolFearGreedView | null,
     instrument: AnalysisInstrument | undefined,
-    profile: MarketProfileId
+    earlyEnd: EarlySessionEnd | null
 ): string[] {
     const notice = instrumentNoticeOf(instrument);
     const anyTimeframe = [
@@ -1166,9 +1166,7 @@ function barsResultNotes(
     if (timeframe !== '1Day')
         return [
             BARS_RESULT_NOTES.dailyOnlyFields(timeframe),
-            ...(profile === 'kr-equity' && KR_BARS_ENDING_EARLY.has(timeframe)
-                ? [INTRADAY_COVERAGE_NOTES.krClosingHalfHourMissing]
-                : []),
+            ...(earlyEnd === null ? [] : [earlySessionEndNote(earlyEnd)]),
             ...anyTimeframe,
         ];
     return [
@@ -1713,7 +1711,9 @@ export const getBarsIndicatorsTool: ToolExecutor = async (
         derived,
         fearGreed,
         instrument,
-        profile
+        // 주봉·월봉은 `sourceTimeframe`이 일봉이라 항상 `null`이다. `clock.now`는 지금이 아니라 시세 지연을 뺀, 봉이 닿은
+        // 시각이다(`barClockAt`). `intradayWindow.ts`의 `dataAsOf`와 같은 뜻이다.
+        detectEarlySessionEnd(bars, sourceTimeframe, session, clock.now)
     );
     const sessions = hasSessionTotals(timeframe)
         ? sessionTotals(bars, timeframe, clock, now)

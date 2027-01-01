@@ -4,6 +4,7 @@ import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import type { Locale } from '@/shared/i18n/locales';
 import { PLAIN_PROMPT_VERSION, buildPlainPrompt } from './lib/buildPlainPrompt';
 import { collectFacts, type CurrencyCode } from './lib/collectFacts';
+import { readSourceFigures } from './lib/localAmounts';
 import { buildAllowedNumbers } from './lib/plainNumbers';
 import type { PlainGenerationKey } from './plainGenerationCoordination';
 import {
@@ -187,10 +188,11 @@ export async function rewriteToPlainLanguage(
         );
         // `facts.asOf`도 숫자 출처로 넘긴다 — 날짜(`9월 29일`)의 숫자가 허용 집합에 없으면
         // 모델이 그 날짜를 옮기는 순간 숫자 가드가 근거 없는 숫자로 볼 수 있다.
-        const allowed = buildAllowedNumbers(facts.numbers, [
+        const sourceTexts = [
             ...entries.map(e => e.text),
             ...(facts.asOf !== undefined ? [facts.asOf] : []),
-        ]);
+        ];
+        const allowed = buildAllowedNumbers(facts.numbers, sourceTexts);
 
         const basePrompt = buildPlainPrompt({ entries, facts, locale });
         const inputDigest = plainInputDigest({
@@ -215,6 +217,7 @@ export async function rewriteToPlainLanguage(
             entries,
             facts,
             allowed,
+            sourceFigures: readSourceFigures(facts.numbers, sourceTexts),
             basePrompt,
             writeStored: text => {
                 repository

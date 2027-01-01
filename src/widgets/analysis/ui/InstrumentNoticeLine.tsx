@@ -2,8 +2,7 @@
 
 import type { InstrumentNotice } from '@y0ngha/siglens-core';
 import { useTranslations } from 'next-intl';
-import { cn } from '@/shared/lib/cn';
-import { SURFACE_NESTED } from '@/shared/lib/surfaceStyles';
+import { ANALYSIS_NOTICE_LINE } from './analysisNoticeLineStyles';
 
 interface InstrumentNoticeLineProps {
     /** 분석 결과의 `instrumentNotice`, 비었으면 페이지가 정한 값. `null`이면 그리지 않는다(주식·코인). */
@@ -18,13 +17,7 @@ export function InstrumentNoticeLine({ notice }: InstrumentNoticeLineProps) {
     const t = useTranslations('widgets.analysis.instrumentNotice');
     if (notice === null) return null;
     return (
-        <p
-            data-instrument-notice={notice}
-            className={cn(
-                SURFACE_NESTED,
-                'px-3 py-2 text-xs leading-relaxed text-secondary-300'
-            )}
-        >
+        <p data-instrument-notice={notice} className={ANALYSIS_NOTICE_LINE}>
             {notice === 'etf' ? t('etf') : t('leveraged')}
         </p>
     );

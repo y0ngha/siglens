@@ -1,3 +1,13 @@
+import { localAmountParts, toNumber } from './localAmounts';
+import {
+    BILLION,
+    ENGLISH_SCALE,
+    HUNDRED_MILLION,
+    MILLION,
+    TEN_THOUSAND,
+    TRILLION,
+} from './numberScales';
+
 /**
  * 평이화 글의 숫자 규칙. 어떤 숫자를 가격으로 보고, 원문의 어느 숫자로 설명되는지를 한곳에서 정한다.
  *
@@ -32,8 +42,6 @@ const PRICE_TOKEN =
  */
 const ANY_NUMBER = /-?\d[\d,]*(?:\.\d+)?/g;
 
-const toNumber = (token: string): number => Number(token.replace(/,/g, ''));
-
 /**
  * 자릿수 단위. `71,500원`을 `7만 1500원`으로 풀어 쓰는 것은 이 레이어가
  * 권장하는 평이한 표기인데, 그렇게 쓰면 원본에 없는 `1500`이 생겨 거부됐다.
@@ -44,11 +52,11 @@ const toNumber = (token: string): number => Number(token.replace(/,/g, ''));
  * 세 언어가 같은 배열을 공유한다. 영어만 백만/십억(10^6·10^9)으로 끊는다.
  */
 const UNITS = [
-    10_000, // 만 / 万
-    1_000_000, // million
-    100_000_000, // 억 / 億
-    1_000_000_000, // billion
-    1_000_000_000_000, // 조 / 兆 / trillion
+    TEN_THOUSAND, // 만 / 万
+    MILLION,
+    HUNDRED_MILLION, // 억 / 億
+    BILLION,
+    TRILLION, // 조 / 兆
 ] as const;
 
 /**
@@ -92,13 +100,11 @@ const decimalPlaces = (token: string): number =>
  * 실제 값을 넣어 두면 자릿수 분해(`unitParts`)가 `2855`·`285`를 함께 펴므로
  * 한국어 표기가 통과한다. 접미사 자체는 여전히 금지다 — 뚫는 것은 "풀어 쓰는
  * 길"이지 "그대로 옮기는 길"이 아니다.
+ *
+ * core는 이제 금액을 출력 언어의 단위로 적는다(`2,855억 달러`). 영문 접미사는 그 전에 저장된 분석과 영어 분석에 남아
+ * 있다. 만 단위 금액은 여기 섞지 않고 자기 단위 체계로만 푼다(`localAmountParts`).
  */
-const MAGNITUDE_VALUE = /(\d[\d,]*(?:\.\d+)?)([BMK])(?![A-Za-z])/g;
-const MAGNITUDE_SCALE: Record<string, number> = {
-    K: 1e3,
-    M: 1e6,
-    B: 1e9,
-};
+const SUFFIXED_VALUE = /(\d[\d,]*(?:\.\d+)?)([BMK])(?![A-Za-z])/g;
 
 /**
  * 허용 숫자 집합 — facts의 숫자 + 입력 산문 안에 등장한 모든 숫자.
@@ -115,9 +121,9 @@ export function buildAllowedNumbers(
             const value = toNumber(match[0]);
             if (Number.isFinite(value)) seed.push(value);
         }
-        for (const match of text.matchAll(MAGNITUDE_VALUE)) {
+        for (const match of text.matchAll(SUFFIXED_VALUE)) {
             const scaled =
-                toNumber(match[1]) * (MAGNITUDE_SCALE[match[2]] ?? 1);
+                toNumber(match[1]) * ENGLISH_SCALE[match[2].toLowerCase()];
             if (Number.isFinite(scaled)) seed.push(scaled);
         }
     }
@@ -132,6 +138,8 @@ export function buildAllowedNumbers(
         allowed.add(Math.abs(n));
         for (const part of unitParts(n)) allowed.add(part);
     }
+    // 만 단위 금액의 조각은 이미 다 푼 값이다. `unitParts`로 다시 풀면 십억 자리에서 끊겨 열 배 틀린 금액이 통과한다.
+    for (const part of proseTexts.flatMap(localAmountParts)) allowed.add(part);
     return [...allowed];
 }
 

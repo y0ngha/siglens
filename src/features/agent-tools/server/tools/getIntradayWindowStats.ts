@@ -159,7 +159,6 @@ export const getIntradayWindowStatsTool: ToolExecutor = async (
                 BARS_CACHE_LAG_MS
         ),
         delayMinutes: quoteDelayMinutes,
-        isKrEquity: profile === 'kr-equity',
     };
     const fine = buildWindowView(bars, request, {
         ...context,

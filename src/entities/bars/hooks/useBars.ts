@@ -1,11 +1,17 @@
 'use client';
 
 import { useSuspenseQuery } from '@tanstack/react-query';
-import type { Bar, IndicatorResult, Timeframe } from '@y0ngha/siglens-core';
+import type {
+    Bar,
+    EarlySessionEnd,
+    IndicatorResult,
+    Timeframe,
+} from '@y0ngha/siglens-core';
 import { useMemo } from 'react';
 import { BARS_STALE_TIME_MS, QUERY_KEYS } from '@/shared/config/queryConfig';
 import { useRefetchStaleOnEnable } from '@/shared/hooks/useRefetchStaleOnEnable';
 import { getBarsAction } from '../actions/getBarsAction';
+import type { ChartBarsData } from '../model';
 
 /** `useBars` 입력. `symbol`·`timeframe`·`fmpSymbol`이 모두 쿼리 키에 들어간다. */
 export interface UseBarsOptions {
@@ -23,6 +29,8 @@ export interface UseBarsOptions {
 export interface UseBarsResult {
     bars: Bar[];
     indicators: IndicatorResult;
+    /** 이 봉이 정규장 마감 전에 끝나는가. 필드가 없는 값(일봉 시드, 옛 캐시)에는 없고, `null`과 같다. */
+    earlySessionEnd?: EarlySessionEnd | null;
 }
 
 /**
@@ -55,7 +63,12 @@ export function useBars({
         () => QUERY_KEYS.bars(symbol, timeframe, fmpSymbol),
         [symbol, timeframe, fmpSymbol]
     );
-    const { data } = useSuspenseQuery({
+    const { data } = useSuspenseQuery<
+        ChartBarsData,
+        Error,
+        ChartBarsData,
+        typeof queryKey
+    >({
         queryKey,
         queryFn: ({ queryKey: [, qSymbol, qTimeframe, qFmpSymbol] }) =>
             getBarsAction(qSymbol, qTimeframe, qFmpSymbol),
@@ -68,5 +81,9 @@ export function useBars({
     // 변경만으로는 재조회하지 않기 때문이다(`useRefetchStaleOnEnable` JSDoc).
     useRefetchStaleOnEnable(queryKey, refetchEnabled);
 
-    return { bars: data.bars, indicators: data.indicators };
+    return {
+        bars: data.bars,
+        indicators: data.indicators,
+        earlySessionEnd: data.earlySessionEnd,
+    };
 }

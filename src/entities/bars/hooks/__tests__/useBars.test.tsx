@@ -64,6 +64,38 @@ describe('useBars', () => {
         });
     });
 
+    it('서버가 붙인 마감 전 종료 판정을 그대로 넘기고, 필드가 없는 값이면 비운다', async () => {
+        const earlySessionEnd = {
+            timeZone: 'Asia/Seoul',
+            lastBarEndMinute: 900,
+            lastBarEndTime: '15:00',
+            closeMinute: 930,
+            closeTime: '15:30',
+            closesDiffer: false,
+            sessions: 41,
+            finishedSessions: 41,
+            closingPointLoaded: false,
+        };
+        const load = async (payload: unknown) => {
+            (getBarsAction as ReturnType<typeof vi.fn>).mockResolvedValue(
+                payload
+            );
+            const { result } = renderHook(
+                () => useBars({ symbol: '005930.KS', timeframe: '5Min' }),
+                { wrapper: makeWrapper() }
+            );
+            await waitFor(() =>
+                expect(result.current.bars).toEqual(MOCK_BARS_DATA.bars)
+            );
+            return result.current.earlySessionEnd;
+        };
+
+        expect(await load({ ...MOCK_BARS_DATA, earlySessionEnd })).toEqual(
+            earlySessionEnd
+        );
+        expect(await load(MOCK_BARS_DATA)).toBeUndefined();
+    });
+
     it('passes fmpSymbol to the action', async () => {
         (getBarsAction as ReturnType<typeof vi.fn>).mockResolvedValue(
             MOCK_BARS_DATA

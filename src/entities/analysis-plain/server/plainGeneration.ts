@@ -15,6 +15,7 @@ import {
     type GuardInput,
     type PlainGuardFailure,
 } from '../lib/guardPlainText';
+import type { SourceFigures } from '../lib/localAmounts';
 import { plainSystemInstruction } from '../lib/outputLanguage';
 import {
     isSalvageableFailure,
@@ -67,6 +68,7 @@ export interface PlainGenerationContext {
     readonly entries: readonly ProseEntry[];
     readonly facts: PlainFacts;
     readonly allowed: GuardInput['allowed'];
+    readonly sourceFigures: SourceFigures;
     /** 재시도 지적 문구가 없는 첫 시도의 프롬프트. */
     readonly basePrompt: string;
     /**
@@ -133,7 +135,12 @@ async function handleFirstRejection(
             retryHint: describeFailure(failure, ctx.locale),
         };
     }
-    const salvagedFirst = salvageBeforeRetry(text, failure, ctx.allowed);
+    const salvagedFirst = salvageBeforeRetry(
+        text,
+        failure,
+        ctx.allowed,
+        ctx.sourceFigures
+    );
     if (salvagedFirst === null) {
         return toFinalText(
             await attempt(ctx, describeFailure(failure, ctx.locale))
@@ -180,7 +187,11 @@ function handleRetryRejection(
         return acceptSoft(ctx, text, failure.tokens);
     }
     if (!isSalvageableFailure(failure)) return null;
-    const salvaged = salvageByRemovingSentences(text, ctx.allowed);
+    const salvaged = salvageByRemovingSentences(
+        text,
+        ctx.allowed,
+        ctx.sourceFigures
+    );
     if (salvaged === null) return null;
     console.info('[analysisPlain] salvaged by sentence removal', {
         symbol: ctx.symbol,
@@ -221,7 +232,12 @@ async function attempt(
     });
     // 가린 가격 표시를 옮긴 문장은 되묻지 않고 뺀다. 나머지 글은 멀쩡하고, 한 번 더 부르면 기다리는 시간만 는다.
     const { text } = withoutLockedPrices(stripMarkdownCodeBlock(raw).trim());
-    const failure = guardPlainText({ text, allowed: ctx.allowed, locale });
+    const failure = guardPlainText({
+        text,
+        allowed: ctx.allowed,
+        sourceFigures: ctx.sourceFigures,
+        locale,
+    });
     if (failure === null) {
         ctx.writeStored(text);
         return text;
