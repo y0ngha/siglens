@@ -10,9 +10,9 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [short_ma_bullish_cross, short_ma_bearish_cross, golden_cross, death_cross]
-token_cost: 87
-digest_hash: "7366864a"
-digest_text_hash: "7ff9dfe3"
+token_cost: 140
+digest_hash: "077649bf"
+digest_text_hash: "635a8704"
 ---
 
 ## Overview
@@ -22,6 +22,8 @@ The MA Cycle Analysis framework classifies the current market into one of six st
 ---
 
 **How this file is used.** This digest is not sent to the model. Code builds the card from the `- MA cycle (MA5/MA20/MA60):` line of `## Indicator State`, so the text below is for people. The gate opens on MA 20/50 and 50/200 crosses, not on a stage change, so the card can appear while the stage is unchanged.
+
+**When the stage began.** The line goes on after the stage: `…; stage N, entered … bars ago from stage …`, `entered on this bar from stage …`, or `no stage change in …`. When the stage began, how long it has lasted and which stage came before are said only from that end, never by counting bars or reading a cross off the averages. `no stage change in …` gives neither a start nor an exact length. A line that ends at the stage, or reads `N/A`, gives no timing.
 
 This product is long-only: falling stages are described as weak, never as a short position.
 
@@ -67,7 +69,7 @@ Stages transition at crossover (cross) events and generally follow a forward seq
 ### Stage 3: Downside Shift 2
 
 - The structure is weak: the short-term line is below both others
-- A clean progression (a long Stage 1, then 1→2→3, short and medium lines falling, long line nearly flat) makes Stage 4 more likely
+- A forward progression (the line says the stage was entered from stage 2, short and medium lines falling, long line nearly flat) makes Stage 4 more likely
 - Transition to Stage 4 requires the long-term line's rise to end
 - If the short-term line turns up early and crosses back above the long-term line, the stage reverts to 2 → possible range-bound market
 
@@ -87,7 +89,7 @@ Stages transition at crossover (cross) events and generally follow a forward seq
 ### Stage 6: Upside Shift 2
 
 - The structure is improving: the short-term line is above both others
-- A clean progression (a long Stage 4, then 4→5→6, short and medium lines rising, long line nearly flat) makes Stage 1 more likely
+- A forward progression (the line says the stage was entered from stage 5, short and medium lines rising, long line nearly flat) makes Stage 1 more likely
 - Transition to Stage 1 requires the long-term line's decline to end
 - If the short-term line drops early and crosses back below the long-term line, the stage reverts to 5 → possible range-bound market
 
@@ -180,9 +182,10 @@ confidence_weight: 0.55 — Simple MA-crossover edges vanished out of sample aft
 
 ## AI Analysis Instructions
 
-None: the model does not write this card. Code copies the order and stage of the `- MA cycle (MA5/MA20/MA60):` line (simple moving averages of the `- MA:` line, not EMA) and sets the direction from the stage.
+None: the model does not write this card. Code takes the order, the stage and since when it has held from the same reading as the `- MA cycle (MA5/MA20/MA60):` line (simple moving averages of the `- MA:` line, not EMA) and sets the direction from the stage.
 
 <!-- PROMPT_DIGEST:START -->
-이동평균선 대순환 분석: this card is built by code from the `- MA cycle (MA5/MA20/MA60):` line of ## Indicator State. This digest is not sent to the model.
+이동평균선 대순환 분석: this card is built by code from the `- MA cycle (MA5/MA20/MA60): …; stage N, entered … bars ago from stage …` line of ## Indicator State. This digest is not sent to the model.
+When the stage began and how long it has lasted come only from the end of that line (`no stage change in …` gives neither a start nor an exact length); never count bars.
 Stage order: 1 short>medium>long, 2 medium>short>long, 3 medium>long>short, 4 long>medium>short, 5 long>short>medium, 6 short>long>medium. Direction: 1 and 6 bullish, 3 and 4 bearish, 2 and 5 neutral.
 <!-- PROMPT_DIGEST:END -->

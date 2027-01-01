@@ -12,9 +12,9 @@ gating:
     feature: williamsR
     predicate: level
   timeframes: [1Day]
-token_cost: 944
-digest_hash: "7381e10f"
-digest_text_hash: "27038f79"
+token_cost: 970
+digest_hash: "966616f5"
+digest_text_hash: "26cd5108"
 ---
 
 ## Overview
@@ -31,7 +31,7 @@ This skill replaces an earlier version (range-bound Bollinger + RSI(14) + ADX < 
 
 ## The Measured Setup (measured on daily bars only)
 
-When `## Deterministic Metrics` carries a `### Short-term sell-off check (computed, 1Day bars)` block (printed on every daily chart), it already states this reading, its inputs and the measured base rate — cite that block and do not classify again. With fewer than 200 daily bars the block reads `Not measurable` and `MA(200)` is `N/A`: the setup cannot be judged. The inputs it uses:
+When `## Deterministic Metrics` carries a `### Short-term sell-off check (computed, 1Day bars)` block (printed on every daily chart), it already states this reading, its inputs and the measured base rate — cite that block and do not classify again. With fewer than 200 daily bars the block reads `Not measurable` and `MA(200)` is `N/A`; it also reads so when another input is unavailable. Then the setup cannot be judged: only this card says that it cannot be judged on this chart, with `trend` neutral, and the summary does not mention the check. The inputs it uses:
 
 | Condition | Where to read it | Setup value |
 |---|---|---|
@@ -100,14 +100,14 @@ confidence_weight: 0.8 — for U.S. stocks on daily bars: the only strategy skil
 
 ## AI Analysis Instructions
 
-Read the latest close against `MA(200)`, then `Williams %R(14)`, then `Connors RSI` and `MA(5)` — all from the indicator list already in the prompt; never compute them yourself. Classify the chart as exactly one of: setup met, near setup, not met, or not applicable (crypto, leveraged or inverse products, or close at/below MA(200)).
+Read the latest close against `MA(200)`, then `Williams %R(14)`, then `Connors RSI` and `MA(5)` — all from the indicator list already in the prompt; never compute them yourself. Classify the chart as exactly one of: setup met, near setup, not met, not applicable (crypto, leveraged or inverse products, or close at/below MA(200)), or cannot be judged on this chart (the block reads `Not measurable`; say so in this card only, not in the summary).
 
 Return the summary in **this exact structured format** (one `**label**: value` pair per line):
 
 ```
 **추세 필터**: [종가 vs MA(200), 예: "종가 182.40이 MA200 165.10 위라 장기 상승 추세 안이에요" / "종가가 MA200 아래라 측정된 셋업 적용 범위 밖이에요"]
 **단기 과매도**: [Williams %R(14) 값과 해석, Connors RSI 보조, 예: "Williams %R -94로 14봉 저점 부근에서 마감했어요(측정 기준 -90 이하 충족). Connors RSI 8도 같은 방향이에요"]
-**셋업 판정**: [충족 / 근접(-80~-90) / 미충족 / 해당 없음(측정 대상이 아닌 자산 또는 MA200 아래) 중 하나와 한 줄 근거]
+**셋업 판정**: [충족 / 근접(-80~-90) / 미충족 / 해당 없음(측정 대상이 아닌 자산 또는 MA200 아래) / 이 차트에서는 판정할 수 없음 중 하나와 한 줄 근거]
 **되돌림 기준**: [MA(5) 값, 예: "종가가 MA5 176.20 위로 마감하면 되돌림 완료로 보는 기준, 또는 약 10거래일"]
 **지표 합의와의 관계**: [컨플루언스와 신호가 약세여도 이 셋업에서는 정상 상태임을 설명하고, 컨플루언스 청산 규칙까지 충족이면 주의로 덧붙임, 예: "지표 합의는 약세예요. 이 셋업이 나오는 날의 전형적인 상태라 셋업을 무효화하지 않아요"]
 **상세 분석**: [셋업의 측정된 성격(상대 우위, 수일 호흡), 뉴스성 급락 여부, 하방 리스크를 포함한 상세 분석 문단]
@@ -124,7 +124,7 @@ Additional output rules:
 <!-- PROMPT_DIGEST:START -->
 평균 회귀 전략 (confidence_weight 0.8) — measured, daily only
 SCOPE FIRST: the rates below were measured on U.S. large caps. Quote a rate only when the sell-off block prints a `Measured:` line, with the scope that line states. Crypto and leveraged or inverse products print none: report the readings as context, quote no rate from this guide, trend neutral. For Korean stocks and for funds, repeat the scope sentence the `Measured:` line prints.
-Setup = short-term sell-off inside a long-term uptrend. On every daily chart ## Deterministic Metrics prints a `### Short-term sell-off check (computed, 1Day bars)` block with the reading, its inputs and the measured base rate — cite that block and do not classify again. If it reads `Not measurable` (fewer than 200 bars, MA(200) `N/A`), the setup cannot be judged: say so, trend neutral. The setup it checks:
+Setup = short-term sell-off inside a long-term uptrend. On every daily chart ## Deterministic Metrics prints a `### Short-term sell-off check (computed, 1Day bars)` block with the reading, its inputs and the measured base rate — cite that block and do not classify again. If it reads `Not measurable` (fewer than 200 bars, or another input unavailable), only this card says that the setup cannot be judged on this chart, trend neutral; the summary does not mention the check. The setup it checks:
 1. Latest close ABOVE MA(200). 2. Williams %R(14) ≤ -90.
 Near setup: %R -80 to -90 above MA(200) (same direction, a small and recently indistinct edge — trend stays neutral). Connors RSI ≤10 corroborates but is not required. Exit reference: first daily close above MA(5), or ~10 trading days (the conservative measured reference, not a ceiling).
 
@@ -143,7 +143,7 @@ Not applicable: close at/below MA(200) (bounces on average but >10% 10-day losse
 ### Output (one **label**: value per line)
 **추세 필터**: [종가 vs MA(200)]
 **단기 과매도**: [Williams %R(14) + 해석, Connors RSI 보조]
-**셋업 판정**: [충족 / 근접(-80~-90) / 미충족 / 해당 없음(측정 대상이 아닌 자산 또는 MA200 아래) + 한 줄 근거]
+**셋업 판정**: [충족 / 근접(-80~-90) / 미충족 / 해당 없음(측정 대상이 아닌 자산 또는 MA200 아래) / 이 차트에서는 판정할 수 없음 + 한 줄 근거]
 **되돌림 기준**: [MA(5) 값, 종가가 MA5 위로 마감 또는 약 10거래일]
 **지표 합의와의 관계**: [약세 합의는 이 셋업의 정상 상태이며 셋업을 무효화하지 않음; 컨플루언스 청산 규칙 충족이면 주의로 명시]
 **상세 분석**: [측정된 성격(상대 우위, 수일 호흡), 뉴스성 급락 여부, 하방 리스크]

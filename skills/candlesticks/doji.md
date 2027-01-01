@@ -1,6 +1,6 @@
 ---
 name: Doji Pattern Guide
-description: Interpretation guide for Doji-family candlestick patterns (Standard, Long-legged, Dragonfly, Gravestone)
+description: Interpretation guide for the Doji group of candlestick patterns (Standard, Long-legged, Dragonfly, Gravestone)
 type: candlestick
 category: neutral
 indicators: []

@@ -10,14 +10,16 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [macd_bullish_cross, macd_bearish_cross]
-token_cost: 94
-digest_hash: "fb436680"
-digest_text_hash: "12e77344"
+token_cost: 145
+digest_hash: "7a58a525"
+digest_text_hash: "23a56abb"
 ---
 
 ## Overview
 
 **How this file is used.** This digest is not sent to the model. Code builds the card from the `- MACD cycle (EMA9/21/60):` line of `## Indicator State`, so the text below is for people. The gate opens on MACD(12,26,9) signal crosses, not on a stage change.
+
+**When the stage began.** The line goes on after the stage: `…; stage N, entered … bars ago from stage …`, `entered on this bar from stage …`, or `no stage change in …`. When the stage began, how long it has lasted and which stage came before are said only from that end, never by counting bars or judging from how close a value is to zero. `no stage change in …` gives neither a start nor an exact length. A line that ends at the stage, or reads `N/A`, gives no timing.
 
 MACD 대순환 분석은 세 쌍의 EMA 차이로 구성된 3개의 MACD 값과 그 시그널 크로스를 이용해 현재 스테이지를 식별하고 스테이지 전환을 예측하는 전략이다.
 
@@ -30,7 +32,7 @@ The system is composed of four elements:
 
 **Data Source Rule (mandatory)**:
 
-The `## Indicator State (computed)` section already carries a precomputed `MACD cycle (EMA9/21/60): upper …, middle …, lower …; stage N` line — cite `upper`/`middle`/`lower`/`stage` directly from it; never compute them yourself from EMA readings. `upper`/`middle`/`lower` are, by definition, the differences below (kept here as reference for what the line means, not as a formula to apply):
+The `## Indicator State (computed)` section already carries a precomputed `MACD cycle (EMA9/21/60): upper …, middle …, lower …; stage N, entered … bars ago from stage …` line — cite `upper`/`middle`/`lower`/`stage` directly from it; never compute them yourself from EMA readings. `upper`/`middle`/`lower` are, by definition, the differences below (kept here as reference for what the line means, not as a formula to apply):
 
 - **MACD(상)** ("upper") = EMA(9) − EMA(21)
 - **MACD(중)** ("middle") = EMA(9) − EMA(60)
@@ -85,11 +87,11 @@ Reverse cycles occur when a stage reverts to the previous stage:
 
 **Step 1 — Read the precomputed values**:
 
-Read `upper`, `middle`, `lower`, and `stage` directly from the `MACD cycle (EMA9/21/60): upper …, middle …, lower …; stage N` line in `## Indicator State (computed)`. Do not compute MACD(상/중/하) from EMA readings yourself.
+Read `upper`, `middle`, `lower`, and `stage` directly from the `MACD cycle (EMA9/21/60): upper …, middle …, lower …; stage N, entered … bars ago from stage …` line in `## Indicator State (computed)`. Do not compute MACD(상/중/하) from EMA readings yourself.
 
 **Step 2 — Confirm stage against the table**:
 
-Cross-check the cited `stage N` against the sign pattern (+/−) of the cited `upper`/`middle`/`lower` values in the table above — this is reading, not deriving. If two adjacent values have opposite signs and one is very close to zero, a stage transition is in progress.
+Cross-check the cited `stage N` against the sign pattern (+/−) of the cited `upper`/`middle`/`lower` values in the table above — this is reading, not deriving. If two adjacent values have opposite signs and one is very close to zero, the stage can change again soon. Whether it has just changed is said only from the end of the line.
 
 **Step 3 — Assess transition imminence**:
 
@@ -110,8 +112,8 @@ The provided MACD(12,26,9) serves as a proxy for MACD(중) momentum:
 **Three degrees of a turn upward**:
 
 - **Established (본매매)**: Stage 6: MACD(상) > 0, MACD(중) > 0, MACD(하) < 0, all three trending upward (toward their respective zero crossings), MACD(12,26,9) histogram positive and expanding
-- **Early (조기)**: Stage 5: MACD(상) just turned positive, MACD(중) approaching zero from below
-- **Advance (선발대)**: Late Stage 4: MACD(상) approaching zero from below (shrinking negative value), MACD(12,26,9) histogram bottoming. The next crossing out of Stage 4 is MACD(상)
+- **Early (조기)**: Stage 5: MACD(상) positive, MACD(중) approaching zero from below (how recently the stage began is read from the end of the line)
+- **Advance (선발대)**: Stage 4: MACD(상) approaching zero from below (shrinking negative value), MACD(12,26,9) histogram bottoming. The next crossing out of Stage 4 is MACD(상)
 
 **Reverse Cycle Interpretation**:
 
@@ -122,7 +124,7 @@ The provided MACD(12,26,9) serves as a proxy for MACD(중) momentum:
 
 ## Confidence Weight Rationale
 
-confidence_weight: 0.55 — Simple MA-crossover edges vanished out of sample after 1986 (Sullivan, Timmermann & White 1999) — use as a regime description, not a timing edge. The MACD cycle is an EMA-crossover framework, so the same caution applies; in addition, the three signal lines (for MACD(상/중/하)) are not individually computable — transition timing is inferred from MACD value proximity to zero and the MACD(12,26,9) histogram proxy.
+confidence_weight: 0.55 — Simple MA-crossover edges vanished out of sample after 1986 (Sullivan, Timmermann & White 1999) — use as a regime description, not a timing edge. The MACD cycle is an EMA-crossover framework, so the same caution applies; in addition, the three signal lines (for MACD(상/중/하)) are not individually computable — how near the next transition is can only be inferred from MACD value proximity to zero and the MACD(12,26,9) histogram proxy.
 
 Factors that increase confidence:
 - EMA(60) slope aligns with the current stage direction
@@ -150,9 +152,10 @@ Factors that decrease confidence:
 
 ## AI Analysis Instructions
 
-None: the model does not write this card. Code copies `upper`, `middle`, `lower` and `stage` from the `- MACD cycle (EMA9/21/60):` line (EMA differences, not the SMA-based `- MA:` line) and sets the direction from the stage.
+None: the model does not write this card. Code takes `upper`, `middle`, `lower`, the stage and since when it has held from the same reading as the `- MACD cycle (EMA9/21/60):` line (EMA differences, not the SMA-based `- MA:` line) and sets the direction from the stage.
 
 <!-- PROMPT_DIGEST:START -->
-MACD 대순환 분석: this card is built by code from the `- MACD cycle (EMA9/21/60): upper …, middle …, lower …; stage N` line of ## Indicator State. This digest is not sent to the model.
+MACD 대순환 분석: this card is built by code from the `- MACD cycle (EMA9/21/60): upper …, middle …, lower …; stage N, entered … bars ago from stage …` line of ## Indicator State. This digest is not sent to the model.
+When the stage began and how long it has lasted come only from the end of that line (`no stage change in …` gives neither a start nor an exact length); never count bars.
 upper = EMA9−EMA21, middle = EMA9−EMA60, lower = EMA21−EMA60. Signs (upper, middle, lower): 1 +++, 2 −++, 3 −−+, 4 −−−, 5 +−−, 6 ++−. Direction: 1 and 6 bullish, 3 and 4 bearish, 2 and 5 neutral.
 <!-- PROMPT_DIGEST:END -->
