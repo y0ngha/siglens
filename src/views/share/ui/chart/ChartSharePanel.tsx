@@ -11,7 +11,7 @@ import { toShareKeyLevels } from '../../lib/shareKeyLevels';
 import type { SharePanelProps } from '../../types';
 
 /*
- * Both widgets load per kind (`next/dynamic`) so non-chart share pages never
+ * The widgets load per kind (`next/dynamic`) so non-chart share pages never
  * download `AnalysisPanel` or `lightweight-charts`. SSR is unchanged (`ssr`
  * default), so the server HTML still carries the panel body.
  */
@@ -21,6 +21,12 @@ const AnalysisPanel = dynamic(() =>
 const ShareCandlestickChart = dynamic(() =>
     import('@/widgets/chart/ShareCandlestickChart').then(
         m => m.ShareCandlestickChart
+    )
+);
+
+const InstrumentNoticeLine = dynamic(() =>
+    import('@/widgets/analysis/ui/InstrumentNoticeLine').then(
+        m => m.InstrumentNoticeLine
     )
 );
 
@@ -39,6 +45,9 @@ const SHARE_ANALYSIS_TIMEFRAME = '1Day';
  *   omitted — `AnalysisPanel` hides the reanalyze button and the price-line
  *   toggle when no handler is passed (the price lines it would toggle are drawn
  *   by `StockChart`, which this page does not render).
+ *
+ * The instrument notice line (ETF, leveraged) comes from the snapshot's own
+ * `result.instrumentNotice`; without it no line renders.
  *
  * `chartBars` is absent on snapshots created before bars were stored; then only
  * the analysis panel renders.
@@ -64,6 +73,8 @@ export function ChartSharePanel({
                     />
                 </div>
             )}
+            {/* 공유한 때의 결과가 말하는 안내만 그린다. 값이 없는 옛 스냅샷에는 지금의 상품 종류로 채우지 않는다. */}
+            <InstrumentNoticeLine notice={result.instrumentNotice ?? null} />
             {/* 차트 kind는 `AnalysisPanel`이 쉽게보기 스위치를 자기 안에 갖고 있다 —
                 밖에서 한 번 더 감싸면 쉽게보기일 때 캔들 차트까지 사라진다
                 (라이브 화면과 다른 동작이 된다). */}

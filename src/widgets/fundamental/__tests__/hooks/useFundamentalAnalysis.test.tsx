@@ -200,4 +200,29 @@ describe('useFundamentalAnalysis', () => {
         });
         expect(typeof result.current.trigger).toBe('function');
     });
+
+    it('펀드라는 답은 끝난 상태라 자동 실행이 허용돼도 한 번만 부른다', async () => {
+        mockSubmit.mockResolvedValue({ status: 'not_for_funds', plain: null });
+        const { result, rerender } = renderHook(
+            ({ allowed }) =>
+                useFundamentalAnalysis(
+                    'SPY',
+                    'gemini-3.5-flash-lite',
+                    false,
+                    true,
+                    allowed
+                ),
+            { wrapper: makeWrapper(), initialProps: { allowed: true } }
+        );
+
+        await waitFor(() =>
+            expect(result.current.status).toBe('not_for_funds')
+        );
+        // 허용이 꺼졌다 켜지면 대기 중인 쿼리는 다시 불린다. 끝난 답은 대기가 아니다.
+        rerender({ allowed: false });
+        rerender({ allowed: true });
+        await act(async () => {});
+        expect(result.current.status).toBe('not_for_funds');
+        expect(mockSubmit).toHaveBeenCalledTimes(1);
+    });
 });

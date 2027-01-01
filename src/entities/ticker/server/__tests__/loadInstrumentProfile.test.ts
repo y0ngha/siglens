@@ -4,10 +4,16 @@ const m = vi.hoisted(() => ({
     readName: vi.fn(),
     listing: vi.fn(),
     peekListing: vi.fn(),
+    etfFlag: vi.fn(),
+    peekEtfFlag: vi.fn(),
 }));
 vi.mock('@/entities/ticker/server/resolveKrxTickTable', () => ({
     resolveKrxTickTable: m.listing,
     peekKrxTickTable: m.peekListing,
+}));
+vi.mock('@/entities/ticker/server/resolveUsEtfFlag', () => ({
+    resolveUsEtfFlag: m.etfFlag,
+    peekUsEtfFlag: m.peekEtfFlag,
 }));
 vi.mock('@/entities/ticker/server/getAssetInfo', () => ({
     getAssetInfo: m.uncached,
@@ -25,8 +31,10 @@ vi.mock('@/shared/config/canonical-korean-names', () => ({
 
 import { runWithoutServerLlm } from '@/shared/lib/serverLlmPolicy';
 import {
+    isFundSymbol,
     loadInstrumentProfile,
     loadInstrumentProfileForPeek,
+    loadNamedInstrumentProfile,
     loadStoredInstrumentProfile,
 } from '../loadInstrumentProfile';
 
@@ -73,7 +81,7 @@ describe('loadInstrumentProfile', () => {
 
     it('모르는 종목이면 티커로 추측하지 않고 undefined다', async () => {
         await expect(
-            loadInstrumentProfile('TQQQ', 'share')
+            loadInstrumentProfile('ZZZQ', 'share')
         ).resolves.toBeUndefined();
     });
 
@@ -81,7 +89,7 @@ describe('loadInstrumentProfile', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         m.assetInfo.mockRejectedValue(new Error('down'));
         await expect(
-            loadInstrumentProfile('SOXL', 'share')
+            loadInstrumentProfile('AAPL', 'share')
         ).resolves.toBeUndefined();
         expect(warn).toHaveBeenCalledTimes(1);
         warn.mockRestore();
@@ -157,7 +165,7 @@ describe('loadStoredInstrumentProfile', () => {
         ).resolves.toEqual({ kind: 'stock' });
         expect(m.readName).not.toHaveBeenCalled();
         await expect(
-            loadStoredInstrumentProfile('TQQQ', 'us-equity')
+            loadStoredInstrumentProfile('ZZZQ', 'us-equity')
         ).resolves.toBeUndefined();
     });
 
@@ -183,5 +191,114 @@ describe('loadStoredInstrumentProfile', () => {
             loadStoredInstrumentProfile('100000.KS', 'kr-equity')
         ).resolves.toBeUndefined();
         expect(m.listing).not.toHaveBeenCalled();
+    });
+});
+
+describe('공급자의 ETF 여부', () => {
+    const GBTC = {
+        symbol: 'GBTC',
+        name: 'Grayscale Bitcoin Trust',
+        fmpSymbol: 'GBTC-X',
+    };
+
+    beforeEach(() => {
+        m.assetInfo.mockReset().mockResolvedValue(GBTC);
+        m.readName.mockReset().mockResolvedValue(GBTC);
+        m.peekListing.mockReset().mockResolvedValue('share');
+        m.etfFlag.mockReset().mockResolvedValue(true);
+        m.peekEtfFlag.mockReset().mockResolvedValue(true);
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('분석을 쓰는 경로는 공급자에 묻고, 읽는 경로는 캐시된 값만 읽어 같은 종류를 낸다', async () => {
+        await expect(loadInstrumentProfile('gbtc', 'share')).resolves.toEqual({
+            kind: 'etf',
+        });
+        expect(m.etfFlag).toHaveBeenCalledExactlyOnceWith('GBTC', 'GBTC-X');
+        m.etfFlag.mockClear();
+
+        await expect(loadInstrumentProfileForPeek('GBTC')).resolves.toEqual({
+            kind: 'etf',
+        });
+        await expect(
+            loadStoredInstrumentProfile('GBTC', 'us-equity')
+        ).resolves.toEqual({ kind: 'etf' });
+        expect(m.peekEtfFlag).toHaveBeenCalledTimes(2);
+        expect(m.etfFlag).not.toHaveBeenCalled();
+    });
+
+    it('이름이 이미 펀드라고 하면 묻지 않는다', async () => {
+        m.assetInfo.mockResolvedValue(SOXL);
+        m.readName.mockResolvedValue(SOXL);
+        await loadInstrumentProfile('SOXL', 'share');
+        await loadInstrumentProfileForPeek('SOXL');
+        await loadStoredInstrumentProfile('SOXL', 'us-equity');
+        expect(m.etfFlag).not.toHaveBeenCalled();
+        expect(m.peekEtfFlag).not.toHaveBeenCalled();
+    });
+
+    it('읽지 못하면 로그를 남기고 이름 규칙을 쓴다', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        m.etfFlag.mockRejectedValue(new Error('FMP 429'));
+        await expect(loadInstrumentProfile('GBTC', 'share')).resolves.toEqual({
+            kind: 'stock',
+        });
+        expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('이름만 읽는 변형은 공급자 값을 섞지 않는다', async () => {
+        await expect(
+            loadNamedInstrumentProfile('GBTC', undefined)
+        ).resolves.toEqual({ kind: 'stock' });
+        expect(m.etfFlag).not.toHaveBeenCalled();
+    });
+});
+
+describe('isFundSymbol', () => {
+    beforeEach(() => {
+        m.assetInfo.mockReset().mockResolvedValue({
+            symbol: 'AAPL',
+            name: 'Apple Inc.',
+        });
+        m.listing.mockReset().mockResolvedValue('share');
+        m.etfFlag.mockReset().mockResolvedValue(false);
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('미국 상장은 이름과 공급자 값으로 정한다', async () => {
+        await expect(isFundSymbol('aapl')).resolves.toBe(false);
+        m.etfFlag.mockResolvedValue(true);
+        await expect(isFundSymbol('AAPL')).resolves.toBe(true);
+        m.assetInfo.mockResolvedValue(SOXL);
+        await expect(isFundSymbol('SOXL')).resolves.toBe(true);
+    });
+
+    it('자산 정보를 읽지 못해도 ETF 목록의 티커는 펀드다', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        m.assetInfo.mockRejectedValue(new Error('db down'));
+        await expect(isFundSymbol('SPY')).resolves.toBe(true);
+        await expect(isFundSymbol('AAPL')).resolves.toBe(false);
+        expect(m.etfFlag).not.toHaveBeenCalled();
+    });
+
+    it('국내 상장은 상장 유형으로 정하고, 읽지 못하면 펀드라고 하지 않는다', async () => {
+        m.assetInfo.mockResolvedValue({
+            symbol: '100000.KS',
+            name: 'KODEX 200',
+        });
+        m.listing.mockResolvedValue('etp');
+        await expect(isFundSymbol('100000.ks')).resolves.toBe(true);
+        expect(m.listing).toHaveBeenCalledWith('100000.KS');
+
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        m.listing.mockRejectedValue(new Error('yahoo down'));
+        await expect(isFundSymbol('100000.KS')).resolves.toBe(false);
+        expect(warn).toHaveBeenCalledTimes(1);
     });
 });

@@ -8,6 +8,7 @@ import { FreshSymbolLayoutHeader } from '@/app/[locale]/[symbol]/_components/Fre
 import type { SymbolTabParams } from '@/app/[locale]/[symbol]/_lib/symbolTabEntry';
 import type { SymbolHeaderSnapshot } from '@/entities/bars/lib/symbolHeaderSnapshot';
 import { getSymbolHeaderSnapshotStatic } from '@/entities/bars/server/sessionBarsStaticCache';
+import { loadPageInstrumentProfile } from '@/entities/ticker/server/loadPageInstrumentProfile';
 import { requestSessionWindow } from '@/shared/api/market/requestSessionWindow';
 import { assetInfoSeedUpdatedAt } from '@/shared/config/assetInfoSeed';
 import { marketProfileOf } from '@/shared/config/marketProfile/registry';
@@ -88,7 +89,10 @@ export async function SymbolLayoutChrome({
     // 지난 세션 값이 보였다 — 계산한 세션 날짜를 함께 넘겨, 브라우저가 더 새 세션을 보면 칩만 다시 받게
     // 한다(`FreshSymbolLayoutHeader`). 날짜는 칩 캐시 키와 같은 요청 단위 값이다.
     const marketProfile = marketProfileOf(assetInfo);
-    const [snapshot, tUi, tTab] = await Promise.all([
+    //
+    // 상품 종류는 탭 줄이 펀드에서 재무제표 탭을 빼는 데 쓴다. 페이지가 읽는 것과 같은 캐시 로더이고 revalidate가 24시간
+    // 이상이라 탭을 clamp하지 않는다.
+    const [snapshot, tUi, tTab, instrument] = await Promise.all([
         getSymbolHeaderSnapshotStatic(
             symbol.toUpperCase(),
             marketProfile,
@@ -102,6 +106,7 @@ export async function SymbolLayoutChrome({
         }),
         getTranslations({ locale, namespace: 'shared.ui' }),
         getTranslations({ locale, namespace: 'shared.symbolTab' }),
+        loadPageInstrumentProfile(symbol.toUpperCase(), assetInfo),
     ]);
     // `Object.fromEntries`는 키 타입을 `string`으로 넓힌다 — 키가 `SYMBOL_SUB_TAB_KEYS` 전수라 레코드는
     // 빠짐없이 채워진다.
@@ -114,6 +119,7 @@ export async function SymbolLayoutChrome({
             <FreshSymbolLayoutHeader
                 symbol={symbol}
                 marketProfile={marketProfile}
+                instrumentKind={instrument?.kind}
                 snapshotSessionDate={
                     requestSessionWindow(marketProfile).current
                 }

@@ -20,6 +20,7 @@ describe('ProfileCard', () => {
             <ProfileCard
                 profile={SAMPLE_PROFILE}
                 descriptionSlot={<p>설명</p>}
+                isFund={false}
             />
         );
         expect(screen.getByText('Apple Inc.')).toBeInTheDocument();
@@ -32,6 +33,7 @@ describe('ProfileCard', () => {
             <ProfileCard
                 profile={null}
                 descriptionSlot={<p data-testid="slot">slot</p>}
+                isFund={false}
             />
         );
         expect(
@@ -51,7 +53,13 @@ describe('ProfileCard', () => {
             ...SAMPLE_PROFILE,
             industry: '',
         };
-        render(<ProfileCard profile={profile} descriptionSlot={<p>설명</p>} />);
+        render(
+            <ProfileCard
+                profile={profile}
+                descriptionSlot={<p>설명</p>}
+                isFund={false}
+            />
+        );
         // Should show sector without trailing " / ..."
         expect(screen.getByText('Technology')).toBeInTheDocument();
         expect(screen.queryByText(/\//)).not.toBeInTheDocument();
@@ -63,7 +71,13 @@ describe('ProfileCard', () => {
             ceo: null,
             website: null,
         };
-        render(<ProfileCard profile={profile} descriptionSlot={<p>설명</p>} />);
+        render(
+            <ProfileCard
+                profile={profile}
+                descriptionSlot={<p>설명</p>}
+                isFund={false}
+            />
+        );
         expect(screen.queryByText('Tim Cook')).not.toBeInTheDocument();
         expect(screen.queryByText('apple.com')).not.toBeInTheDocument();
     });
@@ -73,6 +87,7 @@ describe('ProfileCard', () => {
             <ProfileCard
                 profile={null}
                 descriptionSlot={<p data-testid="slot">slot</p>}
+                isFund={false}
             />
         );
         expect(screen.getByTestId('slot')).toBeInTheDocument();
@@ -87,8 +102,50 @@ describe('ProfileCard', () => {
             symbol: '005930.KS',
             companyName: 'Samsung Electronics',
         };
-        render(<ProfileCard profile={profile} descriptionSlot={<p>설명</p>} />);
+        render(
+            <ProfileCard
+                profile={profile}
+                descriptionSlot={<p>설명</p>}
+                isFund={false}
+            />
+        );
         expect(screen.getByText('₩3조')).toBeInTheDocument();
         expect(screen.queryByText(/US\$/)).not.toBeInTheDocument();
+    });
+
+    describe('펀드 소개', () => {
+        const cap = koMessage('widgets.fundamental.ProfileCard.cf643b');
+        const renderFund = (over: Partial<FundamentalProfile>) =>
+            render(
+                <ProfileCard
+                    profile={{ ...SAMPLE_PROFILE, ...over }}
+                    descriptionSlot={null}
+                    isFund
+                />
+            );
+
+        it('시가총액이 0이면 그 줄을 빼고, 있으면 그린다', () => {
+            const { unmount } = renderFund({ marketCap: 0 });
+            expect(screen.queryByText(cap)).toBeNull();
+            unmount();
+            renderFund({ marketCap: 1 });
+            expect(screen.getByText(cap)).toBeInTheDocument();
+        });
+
+        it('CEO 줄을 그리지 않는다', () => {
+            renderFund({});
+            expect(screen.queryByText('Tim Cook')).toBeNull();
+        });
+
+        it('회사는 시가총액이 0이어도 줄을 그대로 둔다', () => {
+            render(
+                <ProfileCard
+                    profile={{ ...SAMPLE_PROFILE, marketCap: 0 }}
+                    descriptionSlot={null}
+                    isFund={false}
+                />
+            );
+            expect(screen.getByText(cap)).toBeInTheDocument();
+        });
     });
 });

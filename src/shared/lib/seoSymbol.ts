@@ -658,6 +658,46 @@ export function buildSymbolFundamentalSeoContent(
     };
 }
 
+/**
+ * `/[symbol]/fundamental`이 펀드(ETF, ETN)일 때의 SEO 카피. 회사용 문구(PER, 컨센서스)가 약속하는 내용이 펀드 화면에는
+ * 없다.
+ */
+export function buildSymbolFundSeoContent(
+    symbol: string,
+    t: SeoTranslator,
+    opts: BuildSymbolSeoOptions = {}
+): SymbolSeoContent {
+    const upper = symbol.toUpperCase();
+    const title = composeSymbolTitle({
+        ticker: upper,
+        koreanName: opts.koreanName,
+        englishName: opts.englishName,
+        locale: opts.locale,
+        core: t('symbol.fund.titleCore'),
+    });
+    return {
+        ticker: upper,
+        title,
+        fullTitle: brandTitle(title, opts.locale ?? DEFAULT_LOCALE),
+        description: clampSeoDescription(
+            t('symbol.fund.description', {
+                subject: opts.displayName ?? upper,
+            })
+        ),
+        url: `${SITE_URL}/${upper}/fundamental`,
+        keywords: [
+            upper,
+            `${upper} 구성 종목`,
+            `${upper} 보수`,
+            ...(opts.koreanName
+                ? [`${opts.koreanName} 구성 종목`, `${opts.koreanName} 보수`]
+                : []),
+            'ETF 구성 종목',
+            'ETF 보수',
+        ],
+    };
+}
+
 function buildSymbolFundamentalDescription(
     t: SeoTranslator,
     subject: string,

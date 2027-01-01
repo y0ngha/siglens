@@ -12,7 +12,10 @@ import type {
     ZqRawInput,
 } from '@/entities/market-expectations/lib/displayModel';
 import type { ExpectationFamily } from '@/entities/market-expectations/model';
-import { resolveInstrumentProfile } from '@/entities/ticker/lib/instrumentProfile';
+import {
+    resolveInstrumentProfile,
+    resolveNamedInstrument,
+} from '@/entities/ticker/lib/instrumentProfile';
 import type { TickerDisplayName } from '@/entities/ticker/lib/koreanNameSearch';
 import { lastClosedSessionDate } from '@/shared/lib/marketSessionDate';
 import type { AssetInfo } from '@/shared/lib/types';
@@ -432,6 +435,20 @@ const fakeInstrument = async (
     );
 
 /**
+ * 이름만 읽는 변형. 이름을 읽지 못한 ETF 목록의 티커에서 `fakeInstrument`는 `etf`, 이 변형은 모르는 값이라 도구가 둘을 바꿔
+ * 부르면 결과가 달라진다(`get_etf_profile`의 `us-fund-name-unavailable`).
+ */
+const fakeNamedInstrument = async (
+    symbol: string,
+    krxTickTable: KrxTickTable = 'share'
+) =>
+    resolveNamedInstrument(
+        symbol,
+        await fakes.getAssetInfo(symbol).catch(() => null),
+        krxTickTable
+    );
+
+/**
  * 목할 모듈 → 그 모듈에서 바꿔 끼우는 이름. `toolGolden.test.ts`가 경로마다 `importOriginal` 위에 이 값을 덮는다
  * (TESTING.md#TE-3 — 나머지 export는 실물로 남는다).
  */
@@ -559,6 +576,7 @@ export const MOCKED_MODULES: Readonly<Record<string, Record<string, unknown>>> =
         // 실제 로더는 Next 데이터 캐시를 거친다. 같은 가짜 자산 정보로 같은 판별 함수를 부른다.
         '@/entities/ticker/server/loadInstrumentProfile': {
             loadInstrumentProfile: fakeInstrument,
+            loadNamedInstrumentProfile: fakeNamedInstrument,
             loadInstrumentProfileForPeek: fakeInstrument,
         },
         '@/entities/news-article/actions/submitNewsAnalysisAction': {

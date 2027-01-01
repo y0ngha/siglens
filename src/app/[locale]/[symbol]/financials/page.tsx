@@ -23,7 +23,10 @@ import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { getProfileResilient } from '@/entities/ticker/server/getProfileResilient';
-import { loadPageInstrumentProfile } from '@/entities/ticker/server/loadPageInstrumentProfile';
+import {
+    loadPageInstrument,
+    loadPageInstrumentProfile,
+} from '@/entities/ticker/server/loadPageInstrumentProfile';
 import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import {
     flagNoindexDegradedRender,
@@ -139,10 +142,14 @@ export default async function FinancialsPage({ params }: Props) {
     // 실재(non-null, 비 degrade)로 확인하는 즉시 시작해 나머지 게이트와 겹친다(`startWhenResolvable`
     // JSDoc). 존재하지 않는 심볼에는 FMP를 쏘지 않는다.
     const assetPromise = getAssetInfoResilient(upper);
-    // ETF·지수는 재무제표가 없다 — FMP를 부르지 않는다(아래에서 안내 화면을 그린다).
+    // ETF·지수는 재무제표가 없다 — 공급자를 부르지 않는다(아래에서 안내 화면을 그린다). 상품 종류는 본문의 분기와 같은 값이다.
     const pageDataPromise = startWhenResolvable(assetPromise, async () => {
         const { assetInfo: resolved } = await assetPromise;
-        return assetCategoryOf(resolved) === 'stock'
+        const resolvedInstrument = await loadPageInstrumentProfile(
+            upper,
+            resolved
+        );
+        return assetCategoryOf(resolved, resolvedInstrument?.kind) === 'stock'
             ? getFinancialsPageData(upper)
             : null;
     });
@@ -181,7 +188,12 @@ export default async function FinancialsPage({ params }: Props) {
 
     // ETF·지수는 회사가 아니라 재무제표가 영영 없다. 탭 레일은 이 탭을 숨기고(`tabsFor`), 주소로 들어오면
     // 일시 장애 안내 대신 없는 이유와 대신 볼 탭을 보인다.
-    const assetCategory = assetCategoryOf(assetInfo);
+    const { instrument, settled: isKindSettled } = await loadPageInstrument(
+        upper,
+        assetInfo
+    );
+    const tabKeys = symbolTabKeys(marketProfile, assetInfo, instrument?.kind);
+    const assetCategory = assetCategoryOf(assetInfo, instrument?.kind);
     if (assetCategory !== 'stock') {
         return (
             <FinancialsNotApplicable
@@ -194,7 +206,7 @@ export default async function FinancialsPage({ params }: Props) {
                 )}
                 symbol={upper}
                 marketProfile={marketProfile}
-                tabKeys={symbolTabKeys(marketProfile, assetInfo)}
+                tabKeys={tabKeys}
             />
         );
     }
@@ -206,7 +218,7 @@ export default async function FinancialsPage({ params }: Props) {
         await flagNoindexDegradedRender();
         return (
             <FinancialsDegraded
-                tabKeys={symbolTabKeys(marketProfile, assetInfo)}
+                tabKeys={tabKeys}
                 displayName={displayName}
                 symbol={upper}
                 marketProfile={marketProfile}
@@ -234,7 +246,7 @@ export default async function FinancialsPage({ params }: Props) {
         await flagNoindexDegradedRender();
         return (
             <FinancialsDegraded
-                tabKeys={symbolTabKeys(marketProfile, assetInfo)}
+                tabKeys={tabKeys}
                 displayName={displayName}
                 symbol={upper}
                 marketProfile={marketProfile}
@@ -242,6 +254,12 @@ export default async function FinancialsPage({ params }: Props) {
                 snapshotGeneratedAt={financialsSnapshot?.generatedAt}
             />
         );
+    }
+
+    // 상품 종류를 읽지 못해 이름만으로 회사라고 본 렌더가 24h 굳지 않게 한다. 메타데이터도 같은 판정으로 noindex다.
+    if (!isKindSettled) {
+        await shortenRevalidateForRuntimeDegrade();
+        await flagNoindexDegradedRender();
     }
 
     const { fullTitle, description, url } = buildSymbolFinancialsSeoContent(
@@ -283,8 +301,6 @@ export default async function FinancialsPage({ params }: Props) {
         locale,
     });
 
-    const instrument = await loadPageInstrumentProfile(upper, assetInfo);
-
     return (
         <>
             <JsonLd data={jsonLd} />
@@ -302,7 +318,7 @@ export default async function FinancialsPage({ params }: Props) {
                 <SymbolTabGroupChips
                     symbol={upper}
                     current="financials"
-                    tabKeys={symbolTabKeys(marketProfile, assetInfo)}
+                    tabKeys={tabKeys}
                 />
                 <ChartConclusionStrip
                     symbol={upper}
@@ -339,7 +355,7 @@ export default async function FinancialsPage({ params }: Props) {
                     annualSnapshot={snapshot}
                 />
                 <CrossLinkCards
-                    tabKeys={symbolTabKeys(marketProfile, assetInfo)}
+                    tabKeys={tabKeys}
                     symbol={upper}
                     current="financials"
                     marketProfile={marketProfile}

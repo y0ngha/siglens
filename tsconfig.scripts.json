@@ -121,6 +121,7 @@
         "scripts/ci/mutation/__tests__/selectSurvivors.test.ts",
         "scripts/ci/mutation/__tests__/strykerConfig.test.ts",
         "scripts/ci/mutation/__tests__/strykerIgnorer.test.ts",
+        "scripts/ci/mutation/__tests__/strykerOutput.test.ts",
         "scripts/ci/mutation/__tests__/targets.test.ts"
     ],
     "include": [],

@@ -533,6 +533,11 @@ describe('resolveHarvest', () => {
                 { status: 'miss_no_trigger' },
             ],
             [
+                'not_for_funds',
+                // 펀드의 펀더멘털. 상품 종류의 판정은 공급자 값을 읽은 뒤 바뀔 수 있다.
+                { status: 'not_for_funds' },
+            ],
+            [
                 'null 결과',
                 // `prewarmOptions`의 NoChains 경로. `fetchOptionsSnapshot`의 null은
                 // "옵션 없는 종목"과 "Yahoo 일시 장애"를 구분하지 않는다.

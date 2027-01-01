@@ -13,6 +13,7 @@ describe('PeersTable — 링크 여부', () => {
                         marketCap: 1,
                     },
                 ]}
+                isFund={false}
             />
         );
 

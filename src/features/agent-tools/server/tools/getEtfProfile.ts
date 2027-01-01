@@ -1,7 +1,15 @@
 import 'server-only';
 import type { AnalysisInstrument, KrxTickTable } from '@y0ngha/siglens-core';
+import {
+    fundProfileAsOf,
+    holdsOutsideStocks,
+    omittedWeightCount,
+    topHoldingsOf,
+    topWeightsOf,
+} from '@/entities/fund-profile/lib/fundComposition';
+import { isFundKind } from '@/entities/ticker/lib/fundKind';
 import { marketProfileForAssetInfo } from '@/entities/ticker/lib/resolveMarketProfile';
-import { loadInstrumentProfile } from '@/entities/ticker/server/loadInstrumentProfile';
+import { loadNamedInstrumentProfile } from '@/entities/ticker/server/loadInstrumentProfile';
 import {
     type AssetLookup,
     resolveAssetLookup,
@@ -11,17 +19,14 @@ import type { ToolExecutor } from '@/features/agent-tools/model';
 import { boundedStep } from '@/features/agent-tools/server/boundedStep';
 import {
     ETF_PROFILE_NOTES,
-    ETF_WEIGHTS_MAX,
     GET_ETF_PROFILE_TOOL,
 } from '@/features/agent-tools/spec/getEtfProfile';
 import {
     type FmpEtfProfile,
-    type FmpWeight,
     getFmpEtfProfile,
 } from '@/shared/api/fmp/etfProfileClient';
 import {
     getYahooTopHoldings,
-    type YahooAssetMix,
     type YahooFundHoldings,
 } from '@/shared/api/yahoo/yahooTopHoldingsSource';
 import { isKrEquitySymbol } from '@/shared/config/marketProfile/registry';
@@ -38,32 +43,8 @@ const HOLDINGS_TIMEOUT_MS = 8 * MS_PER_SECOND;
 const LISTING_TIMEOUT_MS = 8 * MS_PER_SECOND;
 const KOREAN_KIND_TIMEOUT_MS = 4 * MS_PER_SECOND;
 
-/** 공급자가 보통 주는 상위 목록의 길이. 더 오더라도 결과가 길어지지 않게 여기서 끊는다. */
-const HOLDINGS_MAX = 10;
 /** 운용사 설명문의 최대 글자 수(코드 포인트). 추종 지수와 목적은 앞쪽 문장에 있고, 뒤는 결과 크기만 키운다. */
 const DESCRIPTION_MAX_CHARS = 600;
-
-/** 공급자가 주식이 아닌 보유분(금, 채권, 스왑, 현금)을 한데 묶는 섹터 이름. */
-const CASH_SECTOR = 'Cash & Others';
-/** 주식 업종이 아닌 섹터 이름. 국채는 `Government`로 온다. */
-const NON_STOCK_SECTORS: ReadonlySet<string> = new Set([
-    CASH_SECTOR,
-    'Government',
-]);
-/** 업종 비중의 합이 이만큼은 되어야 주식을 담은 펀드로 본다. 원자재·채권 펀드에 섞인 작은 몫을 거른다. */
-const STOCK_SECTORS_PCT = 10;
-/** 이 비중부터는 섹터 목록이 펀드의 내용을 말해 주지 않는다. */
-const CASH_ONLY_PCT = 95;
-const STOCK_CLASS_RE = /equity|stock/i;
-/** 이 비중부터는 섹터 목록이 설명할 주식이 있다. */
-const STOCK_PART_PCT = 1;
-
-const FUND_KINDS: ReadonlySet<AnalysisInstrument['kind']> = new Set([
-    'etf',
-    'leveraged_etf',
-    'inverse_etf',
-    'etn',
-]);
 
 /** 읽기에 실패했거나 시간을 넘겼다. "없음"(`null`)과 가른다. */
 const FAILED = 'failed';
@@ -110,7 +91,7 @@ async function lookUpKoreanFund(
     if (tickTable === 'share') return { ok: false, reason: 'not_etf' };
     const instrument = await orFailed(
         'instrument kind',
-        () => loadInstrumentProfile(symbol, tickTable),
+        () => loadNamedInstrumentProfile(symbol, tickTable),
         KOREAN_KIND_TIMEOUT_MS
     );
     return {
@@ -141,7 +122,7 @@ async function lookUpUsFund(
         ),
         orFailed(
             'instrument kind',
-            () => loadInstrumentProfile(symbol, undefined),
+            () => loadNamedInstrumentProfile(symbol, undefined),
             PROFILE_TIMEOUT_MS
         ),
     ]);
@@ -182,49 +163,6 @@ async function lookUpFund(symbol: string): Promise<FundLookup> {
     return lookUpUsFund(symbol, lookup);
 }
 
-const round2 = (value: number): number => Math.round(value * 100) / 100;
-
-const topWeights = (weights: readonly FmpWeight[] | null) =>
-    weights === null
-        ? null
-        : weights.slice(0, ETF_WEIGHTS_MAX).map(({ name, weightPct }) => ({
-              name,
-              weightPct: round2(weightPct),
-          }));
-
-const omittedCount = (weights: readonly FmpWeight[] | null): number =>
-    Math.max((weights?.length ?? 0) - ETF_WEIGHTS_MAX, 0);
-
-const stockSectorsPct = (weights: readonly FmpWeight[] | null): number =>
-    (weights ?? [])
-        .filter(({ name }) => !NON_STOCK_SECTORS.has(name))
-        .reduce((sum, { weightPct }) => sum + weightPct, 0);
-
-/**
- * 주식이 아니라 금, 채권, 코인, 선물, 스왑으로 노출을 얻는 펀드인가. 공급자는 그런 보유분을 섹터 `Cash & Others`로 묶고 보유
- * 종목을 비워 두므로, 그 목록을 그대로 내면 "현금만 든 펀드"로 읽힌다. 주식 몫이 있는 혼합형은 섹터 목록이 뜻이 있어 여기 들지
- * 않는다.
- */
-function isOutsideStocks(
-    profile: FmpEtfProfile,
-    assetMix: YahooAssetMix | null
-): boolean {
-    const { assetClass, holdingsCount, sectorWeights } = profile;
-    const cashPct =
-        sectorWeights?.find(({ name }) => name === CASH_SECTOR)?.weightPct ?? 0;
-    if (cashPct >= CASH_ONLY_PCT) return true;
-    if (assetMix !== null) {
-        if (assetMix.stockPct >= STOCK_PART_PCT) return false;
-        // 주식 하락에 건 펀드는 스왑으로 노출을 얻는다.
-        if (assetMix.stockPct < 0) return true;
-    } else if (stockSectorsPct(sectorWeights) >= STOCK_SECTORS_PCT) {
-        // 자산군 이름만으로는 모른다: 부동산 주식 펀드의 자산군은 `Real Estate`로 온다.
-        return false;
-    }
-    if (assetClass !== null) return !STOCK_CLASS_RE.test(assetClass);
-    return holdingsCount === 0;
-}
-
 function clip(text: string | null): string | null {
     if (text === null) return null;
     const chars = Array.from(text);
@@ -237,7 +175,7 @@ function clip(text: string | null): string | null {
 const isStructureKnown = (
     instrument: AnalysisInstrument | undefined
 ): instrument is AnalysisInstrument =>
-    instrument !== undefined && FUND_KINDS.has(instrument.kind);
+    instrument !== undefined && isFundKind(instrument.kind);
 
 const isDailyReset = (instrument: AnalysisInstrument | undefined): boolean =>
     instrument?.leverage !== undefined ||
@@ -299,14 +237,13 @@ export const getEtfProfileTool: ToolExecutor = async (args, _ctx, runtime) => {
                   HOLDINGS_TIMEOUT_MS
               );
     const funds = loaded === FAILED ? null : loaded;
-    const outsideStocks =
-        profile !== null && isOutsideStocks(profile, funds?.assetMix ?? null);
+    const outsideStocks = holdsOutsideStocks(profile, funds?.assetMix ?? null);
     const sectorWeights = outsideStocks
         ? null
         : (profile?.sectorWeights ?? null);
     const countryWeights = profile?.countryWeights ?? null;
-    const sectorsOmitted = omittedCount(sectorWeights);
-    const countriesOmitted = omittedCount(countryWeights);
+    const sectorsOmitted = omittedWeightCount(sectorWeights);
+    const countriesOmitted = omittedWeightCount(countryWeights);
     return {
         asOf: new Date().toISOString(),
         source: 'market data provider and Yahoo Finance fund data',
@@ -327,12 +264,14 @@ export const getEtfProfileTool: ToolExecutor = async (args, _ctx, runtime) => {
         description: clip(profile?.description ?? null),
         assetMix: funds?.assetMix ?? null,
         // 섹터 목록이 이 펀드를 설명하지 못하면 `null`(못 읽음)이 아니라 필드째 뺀다. 이유는 `notes`가 말한다.
-        ...(outsideStocks ? {} : { sectorWeights: topWeights(sectorWeights) }),
+        ...(outsideStocks
+            ? {}
+            : { sectorWeights: topWeightsOf(sectorWeights) }),
         ...(sectorsOmitted > 0 ? { sectorsOmitted } : {}),
-        countryWeights: topWeights(countryWeights),
+        countryWeights: topWeightsOf(countryWeights),
         ...(countriesOmitted > 0 ? { countriesOmitted } : {}),
-        topHoldings: funds?.holdings.slice(0, HOLDINGS_MAX) ?? null,
-        profileUpdatedAt: profile?.updatedAt ?? null,
+        topHoldings: topHoldingsOf(funds),
+        profileUpdatedAt: fundProfileAsOf(profile),
         notes: notesFor(fund, funds, outsideStocks),
     };
 };

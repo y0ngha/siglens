@@ -162,11 +162,11 @@ export function SymbolPageClient({
         : symbol.toUpperCase();
     const symbolTicker = assetInfo?.symbol ?? symbol.toUpperCase();
     // 종합 탭이 없는 자산(탭 목록이 프로필로 갈린다)에는 채움 링크를 두지 않는다. 프로필을 아직 모르면
-    // 미국 주식 프로필로 본다 — 탭 레일과 같은 판정이다.
+    // 미국 주식 프로필로 본다. 종합 탭은 상품 종류와 무관해서 종류를 넘기지 않는다.
     const overallHref =
         tabsFor(
             resolvedProfile ?? DEFAULT_MARKET_PROFILE,
-            assetCategoryOf(assetInfo)
+            assetCategoryOf(assetInfo, undefined)
         )
             .find(tab => tab.key === 'overall')
             ?.hrefBuilder(symbol.toUpperCase()) ?? null;

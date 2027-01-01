@@ -5,6 +5,8 @@ import {
     cell,
     commentBody,
     fenceFor,
+    MAX_FAILED_TEST_NAME,
+    MAX_FAILED_TESTS,
     encodeCheckpoint,
     nextSurvivorFiles,
     parseMarker,
@@ -372,9 +374,9 @@ describe('summaryBody', () => {
             noCoverageLines: [{ file: 'src/y.ts', lines: [3, 9] }],
             survivors: [],
         });
-        expect(body).toContain('테스트가 없는 변경 2건 보기');
+        expect(body).toContain('테스트로 확인하지 못한 변경 2건 보기');
         expect(body).toContain(
-            '`src/x.ts`: 이 파일을 불러오는 테스트가 없어요.'
+            '`src/x.ts`: 이 검사에 쓸 수 있는 테스트가 없어요.'
         );
         expect(body).toContain('`src/y.ts` 3, 9번 줄');
     });
@@ -391,8 +393,80 @@ describe('summaryBody', () => {
         expect(body).toContain('검사 중 오류가 나 결과를 얻지 못했어요');
         expect(body).toContain('stryker exit 1');
         expect(body).not.toContain('| 결과 | 개수 |');
-        expect(body).not.toContain('테스트가 없는 변경');
+        expect(body).not.toContain('테스트로 확인하지 못한 변경');
         expect(body).toContain('걸린 시간 5초');
+    });
+
+    describe('초기 테스트 실행이 실패했을 때', () => {
+        const failed = (failedTests: string[]) =>
+            summaryBody({
+                survivors: [],
+                counts: null,
+                extras: {
+                    error: 'stryker exit 1',
+                    failedTests,
+                    durationSec: 4,
+                },
+            });
+
+        it('실패한 테스트 이름을 코드 블록으로 보여 준다', () => {
+            const body = failed(['a > b', 'c > d']);
+            expect(body).toContain(
+                [
+                    '임시 변경을 시험하기 전에 아래 테스트가 실패해 결과를 얻지 못했어요. 실패한 이유는 Actions 로그에서 확인해 주세요. (stryker exit 1)',
+                    '',
+                    '```text',
+                    'a > b',
+                    'c > d',
+                    '```',
+                    '',
+                    '걸린 시간 4초',
+                ].join('\n')
+            );
+            expect(body).not.toContain('검사 중 오류가 나');
+        });
+
+        it('목록이 비어 있으면 일반 오류 문장을 쓴다', () => {
+            const body = failed([]);
+            expect(body).toContain('검사 중 오류가 나 결과를 얻지 못했어요.');
+            expect(body).not.toContain('```');
+        });
+
+        it('상한까지는 모두 적고 넘으면 나머지 개수만 알린다', () => {
+            const names = Array.from(
+                { length: MAX_FAILED_TESTS + 2 },
+                (_, i) => `t${i}!`
+            );
+            const atLimit = failed(names.slice(0, MAX_FAILED_TESTS));
+            expect(atLimit).toContain(`t${MAX_FAILED_TESTS - 1}!`);
+            expect(atLimit).not.toContain('이 밖에');
+            const over = failed(names);
+            expect(over).toContain(`t${MAX_FAILED_TESTS - 1}!`);
+            expect(over).not.toContain(`t${MAX_FAILED_TESTS}!`);
+            expect(over).toContain('이 밖에 실패한 테스트가 2개 더 있어요.');
+        });
+
+        it('긴 이름은 자르고 상한 길이의 이름은 그대로 둔다', () => {
+            const exact = '가'.repeat(MAX_FAILED_TEST_NAME);
+            const lines = failed([exact, `${exact}나`]).split('\n');
+            expect(lines).toContain(exact);
+            expect(lines).toContain(
+                `${'가'.repeat(MAX_FAILED_TEST_NAME - 1)}…`
+            );
+        });
+
+        it('이름 속 줄바꿈과 백틱이 코드 블록을 끊지 못한다', () => {
+            const lines = failed(['a\n```\n@user <b>']).split('\n');
+            expect(lines).toContain('````text');
+            expect(lines).toContain('a ``` @user <b>');
+            expect(lines).toContain('````');
+        });
+
+        it('줄표와 가운뎃점을 쓰지 않는다', () => {
+            expect(
+                failed(Array.from({ length: MAX_FAILED_TESTS + 1 }, () => 'x'))
+            ).not.toMatch(/[—·]/u);
+        });
     });
 
     it('파일 수 상한으로 건너뛴 실행은 개수와 상한을 밝힌다', () => {
@@ -414,7 +488,9 @@ describe('summaryBody', () => {
             counts: null,
             extras: { durationSec: 1, skippedReason: 'no-targets' },
         });
-        expect(full).toContain('테스트가 있는 파일이 없어 검사하지 않았어요');
+        expect(full).toContain(
+            '이 검사에 쓸 수 있는 테스트가 있는 `.ts`, `.tsx` 변경이 없어 검사하지 않았어요.'
+        );
         const incremental = summaryBody({
             counts: null,
             extras: { durationSec: 1, skippedReason: 'no-targets' },

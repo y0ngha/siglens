@@ -37,8 +37,8 @@ describe('tabsFor', () => {
 
 describe('assetCategoryOf', () => {
     it('자산 정보가 없으면 주식으로 본다', () => {
-        expect(assetCategoryOf(null)).toBe('stock');
-        expect(assetCategoryOf(undefined)).toBe('stock');
+        expect(assetCategoryOf(null, undefined)).toBe('stock');
+        expect(assetCategoryOf(undefined, undefined)).toBe('stock');
     });
 
     /**
@@ -52,45 +52,64 @@ describe('assetCategoryOf', () => {
     ])(
         '이름만 닮은 %s(%s)는 주식으로 보고 재무제표 탭을 남긴다',
         (symbol, name) => {
-            expect(assetCategoryOf({ symbol, name })).toBe('stock');
-            expect(symbolTabKeys('us-equity', { symbol, name })).toContain(
-                'financials'
-            );
+            expect(assetCategoryOf({ symbol, name }, undefined)).toBe('stock');
+            expect(
+                symbolTabKeys('us-equity', { symbol, name }, undefined)
+            ).toContain('financials');
         }
     );
 
     it('ETF 목록·지수 접두사·주식을 가른다', () => {
         expect(
-            assetCategoryOf({ symbol: 'SPY', name: 'SPDR S&P 500 ETF Trust' })
+            assetCategoryOf(
+                { symbol: 'SPY', name: 'SPDR S&P 500 ETF Trust' },
+                undefined
+            )
         ).toBe('etf');
         expect(
-            assetCategoryOf({
-                symbol: 'SPX',
-                name: 'S&P 500',
-                fmpSymbol: '^SPX',
-            })
+            assetCategoryOf(
+                {
+                    symbol: 'SPX',
+                    name: 'S&P 500',
+                    fmpSymbol: '^SPX',
+                },
+                undefined
+            )
         ).toBe('index');
-        expect(assetCategoryOf({ symbol: 'NFLX', name: 'Netflix, Inc.' })).toBe(
-            'stock'
-        );
+        expect(
+            assetCategoryOf(
+                { symbol: 'NFLX', name: 'Netflix, Inc.' },
+                undefined
+            )
+        ).toBe('stock');
     });
 });
 
 describe('symbolTabKeys', () => {
     it('레일과 같은 탭 키를 돌려준다: ETF는 재무제표가 빠지고 주식은 그대로다', () => {
         expect(
-            symbolTabKeys('us-equity', {
-                symbol: 'SPY',
-                name: 'SPDR S&P 500 ETF Trust',
-            })
+            symbolTabKeys(
+                'us-equity',
+                {
+                    symbol: 'SPY',
+                    name: 'SPDR S&P 500 ETF Trust',
+                },
+                undefined
+            )
         ).not.toContain('financials');
         expect(
-            symbolTabKeys('us-equity', {
-                symbol: 'NFLX',
-                name: 'Netflix, Inc.',
-            })
+            symbolTabKeys(
+                'us-equity',
+                {
+                    symbol: 'NFLX',
+                    name: 'Netflix, Inc.',
+                },
+                undefined
+            )
         ).toContain('financials');
-        expect(symbolTabKeys('us-equity', null)).toContain('financials');
+        expect(symbolTabKeys('us-equity', null, undefined)).toContain(
+            'financials'
+        );
     });
 });
 
@@ -112,5 +131,40 @@ describe('subTabOfSegment', () => {
         expect(SYMBOL_SUB_TAB_KEYS.map(subTabOfSegment)).toEqual([
             ...SYMBOL_SUB_TAB_KEYS,
         ]);
+    });
+});
+
+describe('상품 종류로 가르는 탭', () => {
+    const KR_FUND = { symbol: '100000.KS', name: 'KODEX 200' };
+
+    it.each(['etf', 'leveraged_etf', 'inverse_etf', 'etn'] as const)(
+        '%s면 목록에 없는 종목도 재무제표 탭을 뺀다',
+        kind => {
+            expect(assetCategoryOf(KR_FUND, kind)).toBe('etf');
+            expect(symbolTabKeys('kr-equity', KR_FUND, kind)).not.toContain(
+                'financials'
+            );
+            expect(symbolTabKeys('kr-equity', KR_FUND, kind)).toContain(
+                'fundamental'
+            );
+        }
+    );
+
+    it('주식이거나 종류를 모르면 재무제표 탭을 둔다', () => {
+        expect(symbolTabKeys('kr-equity', KR_FUND, 'stock')).toContain(
+            'financials'
+        );
+        expect(symbolTabKeys('kr-equity', KR_FUND, undefined)).toContain(
+            'financials'
+        );
+    });
+
+    it('지수 접두사는 상품 종류보다 먼저다', () => {
+        expect(
+            assetCategoryOf(
+                { symbol: 'GSPC', name: 'S&P 500', fmpSymbol: '^GSPC' },
+                'etf'
+            )
+        ).toBe('index');
     });
 });

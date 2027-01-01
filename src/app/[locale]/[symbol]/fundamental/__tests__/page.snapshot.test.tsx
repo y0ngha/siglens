@@ -148,7 +148,16 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { expectNoFaq } from '@/__tests__/utils/expectFaqSingleSource';
 import { expectSymbolBreadcrumbName } from '@/__tests__/utils/expectSymbolBreadcrumbName';
 import { findElementByType } from '@/__tests__/utils/findElementByType';
-import { ProfileSection } from '@/app/[locale]/[symbol]/fundamental/_components/FundamentalSections';
+import {
+    FinancialHealthSection,
+    FutureDirectionSection,
+    GrowthSection,
+    PeersSection,
+    ProfileSection,
+    ProfitabilitySection,
+    ValuationSection,
+} from '@/app/[locale]/[symbol]/fundamental/_components/FundamentalSections';
+import { FundPage } from '@/app/[locale]/[symbol]/fundamental/_components/FundPage';
 import { FundamentalDegraded } from '@/app/[locale]/[symbol]/fundamental/FundamentalDegraded';
 import FundamentalPage from '@/app/[locale]/[symbol]/fundamental/page';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
@@ -156,7 +165,6 @@ import { getProfileResilient } from '@/entities/ticker/server/getProfileResilien
 import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import { CrossLinkCards } from '@/shared/ui/CrossLinkCards';
 import { FundamentalSnapshotProse } from '@/views/symbol/snapshot/renderers/FundamentalSnapshotProse';
-import { ChartConclusionStrip } from '@/widgets/analysis/ui/ChartConclusionStrip';
 import { FundamentalAiSummary } from '@/widgets/fundamental/FundamentalAiSummary';
 import { FundamentalFactsCard } from '@/widgets/fundamental/sections/FundamentalFactsCard';
 
@@ -255,7 +263,33 @@ describe('FundamentalPage — SEO snapshot prose (Task 7b)', () => {
         expectNoFaq(tree);
     });
 
-    it('결론 띠에 자산 정보로 정한 상품 종류를 넘긴다(펀드)', async () => {
+    it('회사는 스냅샷 글, 사실 카드, 회사용 섹션, AI 위젯을 모두 그리고 펀드 화면을 그리지 않는다', async () => {
+        mockGetSeoSnapshotsStatic.mockResolvedValue([]);
+        const tree = await FundamentalPage({
+            params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
+        });
+
+        for (const block of [
+            FundamentalFactsCard,
+            ProfileSection,
+            AdSlot,
+            FundamentalAiSummary,
+            ValuationSection,
+            PeersSection,
+            ProfitabilitySection,
+            GrowthSection,
+            FinancialHealthSection,
+            FutureDirectionSection,
+            CrossLinkCards,
+        ])
+            expect(findElementByType(tree, block)).not.toBeNull();
+        expect(findElementByType(tree, ProfileSection)?.props).toMatchObject({
+            isFund: false,
+        });
+        expect(findElementByType(tree, FundPage)).toBeNull();
+    });
+
+    it('펀드면 회사용 블록 대신 펀드 화면에 상품 종류와 프로필을 넘긴다', async () => {
         mockGetAssetInfoResilient.mockResolvedValue({
             assetInfo: { symbol: 'SDS', name: 'ProShares UltraShort S&P500' },
             degraded: false,
@@ -266,9 +300,20 @@ describe('FundamentalPage — SEO snapshot prose (Task 7b)', () => {
             params: Promise.resolve({ locale: 'ko', symbol: 'sds' }),
         });
 
-        expect(
-            findElementByType(tree, ChartConclusionStrip)?.props
-        ).toMatchObject({ symbol: 'SDS', instrumentKind: 'inverse_etf' });
+        const fund = findElementByType(tree, FundPage);
+        expect(fund?.props).toMatchObject({
+            symbol: 'SDS',
+            instrument: { kind: 'inverse_etf', tracks: 'S&P 500' },
+            marketProfile: 'us-equity',
+            profile: PROFILE_OK.profile,
+            profileDegraded: false,
+        });
+        expect((fund?.props as { tabKeys: string[] }).tabKeys).not.toContain(
+            'financials'
+        );
+        expect(findElementByType(tree, FundamentalAiSummary)).toBeNull();
+        expect(findElementByType(tree, FundamentalSnapshotProse)).toBeNull();
+        expect(mockGetFundamentalFacts).not.toHaveBeenCalled();
     });
 
     /**

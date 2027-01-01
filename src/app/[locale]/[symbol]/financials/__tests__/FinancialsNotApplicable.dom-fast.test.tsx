@@ -17,7 +17,7 @@ function view(category: 'etf' | 'index') {
             headingName={symbolHeadingName(NAME, 'SPY', 'S&P500 ETF')}
             symbol="SPY"
             marketProfile="us-equity"
-            tabKeys={symbolTabKeys('us-equity', SPY)}
+            tabKeys={symbolTabKeys('us-equity', SPY, undefined)}
         />
     );
 }

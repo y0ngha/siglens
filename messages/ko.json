@@ -545,6 +545,12 @@
                 "indexBody": "지수의 흐름은 차트 탭에서 볼 수 있어요.",
                 "indexTitle": "지수는 재무제표가 없어요"
             },
+            "FundPage": {
+                "chartAction": "차트 분석 보기",
+                "empty": "이 펀드의 구성 정보는 아직 제공하지 않아요.",
+                "heading": "{v0} 펀드 구성과 보수",
+                "loadFailed": "펀드 정보를 불러오지 못했어요. 잠시 후 다시 들어와 주세요."
+            },
             "FundamentalDegraded": {
                 "595d2d": "재무 데이터를 일시적으로 불러올 수 없어요",
                 "9e0659": "{v0} 재무지표와 애널리스트 의견",
@@ -2615,6 +2621,10 @@
                     "titleCore": "기관 수급",
                     "titleTail": "13F, 내부자, 공매도"
                 },
+                "fund": {
+                    "description": "{subject}의 상위 구성 종목과 비중, 총보수, 순자산을 정리합니다. 이 펀드가 무엇을 담고 있는지 표로 볼 수 있습니다.",
+                    "titleCore": "구성 종목과 보수"
+                },
                 "fundamental": {
                     "description": "{subject} 회사 프로필과 밸류에이션(PER, PSR), 수익성(ROE, 마진), 재무 건전성, 애널리스트 컨센서스와 목표 주가를 정리합니다.",
                     "descriptionWithSector": "{subject} 회사 프로필과 밸류에이션, 수익성, 재무 건전성, {sector} 섹터 내 위치, 애널리스트 컨센서스와 목표 주가를 정리합니다.",
@@ -2871,6 +2881,7 @@
             "flowGroup": "수급",
             "flows": "수급",
             "flowsChip": "투자자 수급",
+            "fundGroup": "펀드",
             "fundamental": "펀더멘털",
             "news": "뉴스",
             "options": "옵션",
@@ -6229,7 +6240,71 @@
                 "strongBuy": "강력 매수 {v0}",
                 "strongSell": "강력 매도 {v0}"
             },
-            "analystSellCount": "매도 {v0}"
+            "analystSellCount": "매도 {v0}",
+            "fund": {
+                "assetClass": {
+                    "commodities": "원자재",
+                    "currency": "통화",
+                    "equity": "주식",
+                    "fixedIncome": "채권",
+                    "realEstate": "부동산"
+                },
+                "assetMix": {
+                    "heading": "자산 구성",
+                    "value": "주식 {stock}, 채권 {bond}, 현금 {cash}, 기타 {other}"
+                },
+                "holdings": {
+                    "heading": "상위 보유 종목",
+                    "name": "이름",
+                    "symbol": "종목"
+                },
+                "overview": {
+                    "asOf": "{date} 기준",
+                    "assetClass": "자산 종류",
+                    "aum": "순자산",
+                    "expenseRatio": "총보수",
+                    "heading": "펀드 개요",
+                    "holdingsCount": "보유 종목 수",
+                    "inceptionDate": "상장일",
+                    "issuer": "운용사",
+                    "leverage": "하루 수익률 배수",
+                    "leverageValue": "{multiple}배",
+                    "nav": "기준가",
+                    "tracks": "따라가는 지수"
+                },
+                "peers": {
+                    "heading": "비슷한 펀드",
+                    "name": "펀드명"
+                },
+                "sector": {
+                    "basicMaterials": "소재",
+                    "cashAndOthers": "현금과 기타",
+                    "communicationServices": "통신서비스",
+                    "consumerCyclical": "경기소비재",
+                    "consumerDefensive": "필수소비재",
+                    "energy": "에너지",
+                    "financialServices": "금융",
+                    "healthcare": "헬스케어",
+                    "industrials": "산업재",
+                    "realEstate": "부동산",
+                    "technology": "기술",
+                    "utilities": "유틸리티"
+                },
+                "tracks": {
+                    "bitcoin": "비트코인",
+                    "gold": "금",
+                    "longTreasury": "만기 20년 이상 미국 국채",
+                    "silver": "은"
+                },
+                "weights": {
+                    "countries": "국가 비중",
+                    "country": "국가",
+                    "heading": "섹터와 국가 비중",
+                    "sector": "섹터",
+                    "sectors": "섹터 비중",
+                    "weight": "비중"
+                }
+            }
         },
         "home": {
             "CategoryCardGrid": {

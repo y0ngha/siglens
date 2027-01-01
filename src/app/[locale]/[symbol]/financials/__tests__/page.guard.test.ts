@@ -32,6 +32,21 @@ vi.mock('next/navigation', () => ({
         throw new Error('NEXT_NOT_FOUND');
     }),
 }));
+const { mockEtfFlag, mockShorten, mockFlagNoindex } = vi.hoisted(() => ({
+    mockEtfFlag: vi.fn(async (): Promise<boolean | undefined> => false),
+    mockShorten: vi.fn(async () => undefined),
+    mockFlagNoindex: vi.fn(async () => undefined),
+}));
+vi.mock('@/entities/ticker/server/resolveUsEtfFlag', () => ({
+    resolveUsEtfFlagStatic: mockEtfFlag,
+}));
+vi.mock('@/shared/cache/buildDegradedRevalidate', async importOriginal => ({
+    ...(await importOriginal<
+        typeof import('@/shared/cache/buildDegradedRevalidate')
+    >()),
+    shortenRevalidateForRuntimeDegrade: mockShorten,
+    flagNoindexDegradedRender: mockFlagNoindex,
+}));
 vi.mock('@/entities/ticker/server/getProfileResilient', () => ({
     getProfileResilient: vi.fn(),
 }));
@@ -216,6 +231,61 @@ describe('Financials page tab guard', () => {
             }
         }
     );
+
+    it.each([
+        ['읽었으면 선언한 주기를 그대로 쓴다', async () => false, 0],
+        [
+            '읽지 못했으면 회사로 그리되 이 렌더를 굳히지 않는다',
+            async () => {
+                throw new Error('FMP 429');
+            },
+            1,
+        ],
+    ])('공급자의 ETF 여부를 %s', async (_label, readFlag, times) => {
+        mockEtfFlag.mockImplementationOnce(readFlag);
+        // 재무 fetch를 먼저 시작하는 쪽도 같은 값을 읽는다.
+        mockEtfFlag.mockImplementationOnce(readFlag);
+        mockIsTabAllowed.mockResolvedValue(true);
+        mockGetAssetInfoResilient.mockResolvedValue({
+            assetInfo: { symbol: 'AAPL', name: 'Apple Inc.' },
+            degraded: false,
+        } as Awaited<ReturnType<typeof getAssetInfoResilient>>);
+        mockGetProfileResilient.mockResolvedValue({
+            profile: { sector: 'Technology', description: '' },
+            degraded: false,
+        } as Awaited<ReturnType<typeof getProfileResilient>>);
+
+        const tree = (await FinancialsPage({
+            params: Promise.resolve({ locale: 'ko', symbol: 'AAPL' }),
+        })) as ReactElement;
+
+        expect(tree.type).not.toBe(FinancialsNotApplicable);
+        expect(mockShorten).toHaveBeenCalledTimes(times);
+        expect(mockFlagNoindex).toHaveBeenCalledTimes(times);
+    });
+
+    it('목록에 없는 펀드도 상품 종류로 가려 재무제표 공급자를 부르지 않는다', async () => {
+        mockIsTabAllowed.mockResolvedValue(true);
+        mockGetAssetInfoResilient.mockResolvedValue({
+            assetInfo: {
+                symbol: 'SDS',
+                name: 'ProShares UltraShort S&P500',
+            },
+            degraded: false,
+        } as Awaited<ReturnType<typeof getAssetInfoResilient>>);
+        mockGetProfileResilient.mockResolvedValue({
+            profile: { sector: 'Financial Services', description: '' },
+            degraded: false,
+        } as Awaited<ReturnType<typeof getProfileResilient>>);
+
+        const tree = (await FinancialsPage({
+            params: Promise.resolve({ locale: 'ko', symbol: 'SDS' }),
+        })) as ReactElement<{ category: string }>;
+
+        expect(tree.type).toBe(FinancialsNotApplicable);
+        expect(tree.props.category).toBe('etf');
+        expect(getFinancialsPageData).not.toHaveBeenCalled();
+    });
 
     it('guard runs BEFORE getProfileResilient (guard short-circuits first)', async () => {
         mockIsTabAllowed.mockResolvedValue(false);

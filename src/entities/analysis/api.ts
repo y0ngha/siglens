@@ -36,7 +36,10 @@ import { NEWS_ANALYSIS_LOOKBACK_MS } from '@/entities/news-article/lib/newsLookb
 import { findPromptMarketEvents } from '@/entities/news-article/marketEventsRepository';
 import { newsInstrumentKindFor } from '@/entities/ticker/lib/assetClassification';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
-import { loadInstrumentProfile } from '@/entities/ticker/server/loadInstrumentProfile';
+import {
+    isFundSymbol,
+    loadInstrumentProfile,
+} from '@/entities/ticker/server/loadInstrumentProfile';
 import { resolveKrxTickTable } from '@/entities/ticker/server/resolveKrxTickTable';
 import { getCongressTradesProvider } from '@/shared/api/fmp/getCongressTradesProvider';
 import { getFinancialStatementsProvider } from '@/shared/api/fmp/getFinancialStatementsProvider';
@@ -58,6 +61,7 @@ import {
     type AnalysisHistoryTab,
 } from './analysisHistoryRepository';
 import { companyEarningsDates } from './lib/companyEarningsDates';
+import { NOT_FOR_FUNDS, type NotForFundsResult } from './lib/notForFunds';
 import { fetchQuotePriceForAnalysis } from './server/fetchQuotePriceForAnalysis';
 import {
     isOptionsOiStale,
@@ -249,12 +253,13 @@ export async function prewarmTechnical(
 
 /**
  * SEO pre-warm 전용 fundamental submit. `submitFundamentalAnalysisAction`의 기본
- * 경로(2026-09-27부터 봇/사람 구분 없음)를 request-context 없이 재현한다.
+ * 경로(2026-09-27부터 봇/사람 구분 없음)를 request-context 없이 재현한다. 펀드면 요청 경로와 같이 core를 부르지 않는다.
  */
 export async function prewarmFundamental(
     symbol: string,
     force: boolean
-): Promise<RunFundamentalAnalysisResult> {
+): Promise<RunFundamentalAnalysisResult | NotForFundsResult> {
+    if (await isFundSymbol(symbol)) return NOT_FOR_FUNDS;
     // 지연 getter(core의 `currentPrice?: number | null | (() => Promise<number | null>)`)
     // — core는 캐시 미스에서만 호출하므로 캐시 적중은 이 시세 조회 비용을 내지 않는다.
     // `runFundamentalAnalysisAction`의 요청 경로와 같은 seam이라 프리웜도 `## Derived
