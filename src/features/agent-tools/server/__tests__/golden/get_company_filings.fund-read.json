@@ -1,0 +1,35 @@
+{
+    "tool": "get_company_filings",
+    "case": "fund-read",
+    "now": "2026-11-18T22:30:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "symbol": "GLDX",
+        "accession": "0001193125-26-461016"
+    },
+    "agent": {
+        "result": {
+            "symbol": "GLDX",
+            "available": false,
+            "reason": "no_sec_filer",
+            "notes": [
+                "This symbol is a fund. SIGLENS carries company current reports (8-K, 6-K) for operating companies only and has none for funds, so there is nothing to list in this result. If the question asks for its filings or announcements, say in one sentence that SIGLENS does not carry filings for funds; never say the lookup failed, and never say that the fund files nothing with the SEC (funds can file reports with it too). Its holdings, fees and size are fund profile data, not filings."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "symbol": "GLDX",
+            "available": false,
+            "reason": "no_sec_filer",
+            "notes": [
+                "This symbol is a fund. SIGLENS carries company current reports (8-K, 6-K) for operating companies only and has none for funds, so there is nothing to list in this result. If the question asks for its filings or announcements, say in one sentence that SIGLENS does not carry filings for funds; never say the lookup failed, and never say that the fund files nothing with the SEC (funds can file reports with it too). Its holdings, fees and size are fund profile data, not filings."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

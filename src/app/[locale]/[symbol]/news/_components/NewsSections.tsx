@@ -329,13 +329,18 @@ const COMPANY_FILINGS_BUDGET_MS = 4_000;
 
 /**
  * 공시 목록 로더(`staticSymbolCache` 안). SEC·DB 실패는 던져 캐시에 남기지 않는다 — 일시 장애의 "공시 없음"이
- * 굳으면 안 된다. SEC에 공시하지 않는 종목(한국·크립토·E2E)은 정상적인 빈 목록이다.
+ * 굳으면 안 된다. SEC에 공시하지 않는 종목(한국·크립토·E2E)과 펀드로 판정된 종목(ETF·ETN, 이 목록이 다루지 않는다)은 정상적인
+ * 빈 목록이다. CIK 맵에 없고 펀드로도 알아보지 못한 종목은 다른 실패처럼 던진다.
  */
 async function loadCompanyFilings(symbol: string): Promise<CompanyFiling[]> {
     const result = await listCompanyFilings(symbol);
     if (result.status === 'failed')
         throw new Error(`company filings unavailable for ${symbol}`);
-    if (result.status !== 'ok') return [];
+    if (
+        result.status === 'no_sec_filer' ||
+        result.status === 'fund_not_covered'
+    )
+        return [];
     // 제목을 못 읽은 이유가 재시도하면 풀릴 일시 사유일 때만(`headlinesPending`) 목록을 저장하지 않는다 — 던지면
     // 데이터 캐시가 쓰기를 건너뛴다. `headline: null` 자체로는 판정하지 않는다: 문서를 읽고도 제목이 없는 공시와
     // 제목을 읽지 않는 뒤쪽 공시는 영구히 null이라, 그걸로 판정하면 그 종목이 계속 짧은 주기로 재생성된다. SEC 차단·한도는

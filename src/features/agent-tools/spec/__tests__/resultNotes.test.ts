@@ -2,12 +2,13 @@ import type { EarlySessionEnd } from '@y0ngha/siglens-core';
 import { describe, expect, it } from 'vitest';
 import {
     BARS_RESULT_NOTES,
+    COMPANY_FILINGS_RESULT_NOTES,
     earlySessionEndNote,
     FUNDAMENTALS_RESULT_NOTES,
     GUIDE_RESULT_NOTES,
     MARKET_REPORT_RESULT_NOTES,
 } from '@/features/agent-tools/spec/resultNotes';
-import { findToolSpec } from './toolSetHarness';
+import { AGENT_TOOL_SPECS, findToolSpec } from './toolSetHarness';
 
 /*
  * core `resultNotes.test.ts`를 옮긴 것이다(본문 그대로). 결과 notes 문구와 그 notes를 가리키는 도구 설명이
@@ -61,6 +62,16 @@ describe('earlySessionEndNote', () => {
         expect(earlySessionEndNote({ ...reading, ...over })).toBe(
             `The intraday bars here ${sentence}${REST}`
         );
+    });
+});
+
+describe('COMPANY_FILINGS_RESULT_NOTES', () => {
+    it('도구 이름을 적지 않는다(공개 API에는 펀드 프로필 도구가 없다)', () => {
+        expect(
+            AGENT_TOOL_SPECS.filter(t =>
+                COMPANY_FILINGS_RESULT_NOTES.fund.includes(t.name)
+            )
+        ).toEqual([]);
     });
 });
 

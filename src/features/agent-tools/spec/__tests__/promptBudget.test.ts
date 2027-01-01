@@ -304,6 +304,10 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   list, so 30-minute Korean bars carry it too and its times come from the reading. Result notes
  *   are not part of the specs: every size and budget is unchanged
  *   (ko guest 68,453, en guest 68,832; tool specs 100,497 chars of JSON; longest description 7,699).
+ * - 2027-01-02 (toolset 2027-01-02.2): `get_company_filings` on a fund it does not cover
+ *   returns no_sec_filer with a result note that says so. The description is unchanged and
+ *   result notes are not part of the specs: every size and budget is unchanged
+ *   (ko guest 68,453, en guest 68,832; tool specs 100,497 chars of JSON; longest description 7,699).
  */
 const SYSTEM_PROMPT_CHAR_BUDGET = 68_500;
 const TOOL_SPECS_JSON_CHAR_BUDGET = 100_500;

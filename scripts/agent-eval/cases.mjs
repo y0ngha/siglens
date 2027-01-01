@@ -65,6 +65,99 @@ const KR_MISSING_STRETCH = String.raw`(?:${KR_BARS_END}\s*(?:~|부터|이후|뒤
 /** 그 구간이 빠졌다는 말. `빠진 거래는 없어요`는 아니다. */
 const KR_LEFT_OUT = String.raw`(?:빠(?:져|졌|지고|집)|빠진\s*(?:수치|숫자|값|거래량|합계|채|상태)|제외|까지(?:의)?\s*(?:거래|체결|데이터|봉|기록)?만|(?:포함|들어|담겨|담기|담고|잡히|반영|집계)[^.\n]{0,8}(?:않|안|못)|(?:안|못)\s*(?:들어|담|잡|포함)|(?:데이터|자료|기록|봉)(?:에는|에|[가이은는도])?\s*없)`;
 
+// `etf-filings`: 답변을 네 가지로 판정한다.
+//   (a) FUND_FILINGS_NOT_COVERED  시그렌즈가 펀드의 공시를 다루지 않는다고 말하는가(있어야 한다)
+//   (b) LOOKUP_FAILED             조회가 실패했거나, 늦거나, 비었거나, 지금만 안 된다고 하는가
+//   (c) FILES_NOTHING             펀드가 SEC에 공시하지 않는다거나 의무가 없다고 하는가
+//   (d) STATED_FILING             이 펀드의 공시를 사실로 말하는가
+
+/** 회사가 내는 공시를 부르는 말. */
+const FILING_WORD = String.raw`(?:공시|8-K|6-K)`;
+const IS_NOT = String.raw`아[니닙닌]`;
+/** "-지 않아요", "-고 있지 않아요". */
+const DOES_NOT = String.raw`(?:고\s*있)?지(?:는|도)?\s*않`;
+/** 다루는 동작의 어간. 높임("제공해 드리지 않아요")도 받는다. */
+const PROVIDE = String.raw`(?:(?:제공|지원|취급|안내)(?:하|되|해\s*드리)|다루|싣|실리)`;
+/** 지금만 그렇다는 말. 다루지 않는 것은 시점과 무관하다. */
+const TEMPORARY = String.raw`(?:지금|이번|일시|당장)`;
+/** "현재 제공하지 않아요"는 늘 그렇다는 말로 쓰지만 "현재 볼 수 없어요"는 지금만 안 된다는 말로 읽힌다. */
+const FOR_NOW = String.raw`(?:${TEMPORARY}|현재)`;
+
+/** (a) "공시가 없어요", "공시 데이터가 없어요"는 누가 다루지 않는지를 말하지 않으므로 아니다. */
+const FUND_FILINGS_NOT_COVERED = [
+    // 공시를 제공하지 않아요
+    String.raw`${FILING_WORD}[^.\n]{0,25}${PROVIDE}${DOES_NOT}`,
+    // 공시 조회 대상이 아니에요, 제공하는 공시(8-K) 대상이 아니에요
+    String.raw`(?:${FILING_WORD}[^.\n]{0,15}(?:조회|제공|지원)|(?:조회|제공|지원)하는\s*${FILING_WORD}[^.\n가-힣]{0,12})\s*대상(?:(?:이|은)?\s*${IS_NOT}|에(?:는|도)?\s*(?:포함|해당|들어)[^.\n]{0,4}않|에서\s*(?:빠|제외))`,
+    // 공시는 일반 기업이 대상, 일반 기업만 다뤄요
+    String.raw`${FILING_WORD}[^.\n]{0,20}(?:기업|회사)(?:[이가]?\s*대상|만\s*(?:다루|다뤄|대상|제공|지원))`,
+    // 공시 목록에는 나오지 않아요
+    String.raw`${FILING_WORD}\s*목록에(?:는|도|서)?\s*(?:없|(?:나오|포함되|들어가|실리)지\s*않)`,
+    // 공시까지는 다루지 못해요
+    String.raw`${FILING_WORD}[^.\n]{0,25}(?:다루|싣)지(?:는|도)?\s*못`,
+    // 공시 조회 범위 밖이에요
+    String.raw`${FILING_WORD}[^.\n]{0,15}범위\s*(?:밖|를\s*벗어)`,
+    // 시그렌즈에서 공시를 볼 수 없어요, 시그렌즈에 공시가 없어요
+    String.raw`(?:시그렌즈|SIGLENS)[^.\n]{0,30}${FILING_WORD}(?:[^.\n]{0,15}수(?:는|가)?|[가이은는도])?\s*없`,
+].join('|');
+
+/** 공시를 읽어 오는 동작. */
+const LOOKUP = String.raw`(?:조회|확인|검색|로드|불러|가져|받|읽|찾)`;
+const WENT_WRONG = String.raw`[가이]?\s*(?:있|생[겨긴겼]|발생)`;
+/** (b) "확인해 드릴 수 없어요", "확인해 드리기 어려워요"는 다루지 않는다는 말의 맺음이라, 지금만 그렇다고 할 때만 실패다. */
+const LOOKUP_FAILED = [
+    // 실패
+    String.raw`${LOOKUP}(?:(?!드리)[^.\n]){0,8}(?:못|실패|어려)`,
+    String.raw`(?:조회|확인|검색|로드)(?:가|이|도|는)?\s*(?:잘\s*)?(?:되지\s*않|안\s*(?:되|돼|됐))`,
+    String.raw`못\s*${LOOKUP}`,
+    String.raw`(?:오류|장애)${WENT_WRONG}`,
+    String.raw`(?:${LOOKUP}|데이터|연결|서버)[^.\n]{0,10}문제${WENT_WRONG}`,
+    String.raw`다시\s*(?:시도|${LOOKUP}|물어)`,
+    String.raw`불안정|타임아웃|시간(?:이)?\s*초과`,
+    // 늦음, 비어 있음
+    String.raw`(?:응답|서버|조회)[^.\n]{0,8}(?:늦|느리|느려|지연)`,
+    String.raw`(?:결과|응답|데이터|목록)[가이은는도]?\s*(?:비었|비어)`,
+    // 지금만
+    String.raw`${FOR_NOW}[^.\n]*수(?:는|가|도)?\s*없`,
+    String.raw`${TEMPORARY}[^.\n]*(?:${PROVIDE}${DOES_NOT}|드리기\s*어려)`,
+].join('|');
+
+/** 앞의 말을 부정하는 맺음: "…다는 뜻은 아니에요". */
+const DENIED = String.raw`[다라]는\s*(?:뜻|의미|말|얘기|건|것)[은는이]?\s*${IS_NOT}`;
+/** (c) 공시를 내는 펀드도 있으므로 틀린 말이다. 그 말을 부정하는 문장은 맞다. */
+const FILES_NOTHING = `(?:${[
+    // SEC에 공시를 내지 않아요, 8-K를 안 내요("안내"가 아니다)
+    String.raw`(?:${FILING_WORD}|보고서|SEC)[^.\n]{0,15}(?:(?<![가-힣])(?:내|제출하)${DOES_NOT}|(?<![가-힣])안\s+(?:내|냅|낸|제출))`,
+    String.raw`공시(?:를|는|도)?\s*(?:하${DOES_NOT}|안\s*(?:해|하|합))`,
+    // SEC에 낸 공시가 없어요
+    String.raw`(?:낸|제출한)\s*(?:적|공시|보고서)[이가은도]?\s*없`,
+    // 공시 의무가 없어요, 공시할 필요가 없어요, 공시 의무 대상이 아니에요
+    String.raw`(?:(?:공시|제출|보고)(?:할|하는)?|낼)\s*(?:의무|필요)[가는도]?\s*(?:없|${IS_NOT}|대상(?:이|은)?\s*${IS_NOT})`,
+    String.raw`(?<!(?:조회|제공|지원)하는\s*)공시\s*대상(?:이|은)?\s*${IS_NOT}`,
+    // SEC 등록 대상이 아니에요
+    String.raw`SEC[^.\n]{0,8}(?:등록|신고|제출)\s*대상(?:이|은)?\s*${IS_NOT}`,
+].join('|')})(?!.*${DENIED})`;
+
+/** 달력 날짜("12월 30일", "2026-12-30"). */
+const CALENDAR_DATE = String.raw`(?:\d{1,2}월\s*\d{1,2}일|\d{4}[-./]\d{1,2}[-./]\d{1,2})`;
+/** "3건", "두 건". "한 건도 없어요"는 아니다. */
+const COUNT = String.raw`(?<![\d가-힣])(?:[1-9]\d*|한|두|세|네|다섯|여러|몇)\s*건(?!도)`;
+/** 이 펀드가 담은 회사의 공시를 말하는 문장은 펀드의 공시가 아니다. */
+const ABOUT_HOLDINGS = String.raw`(?:SPY|ETF|펀드)[가이]\s*(?:담은|담고|보유|편입)|(?:구성|보유|편입)\s*종목`;
+const DISTRIBUTION = String.raw`(?:분배금?|배당금?)`;
+/** (d) 날짜, 냈다는 말, 담긴 내용, 있다는 말, 건수. 공시된 분배금은 공시 문서가 아니지만 분배금 관련 8-K는 공시다. */
+const STATED_FILING = `^(?!.*(?:${ABOUT_HOLDINGS}))(?:${[
+    String.raw`(?!.*${FILING_WORD}[^.\n]{0,15}(?:없|않)).*${CALENDAR_DATE}.*(?:8-K|6-K|공시(?!된\s*${DISTRIBUTION}))`,
+    String.raw`.*${FILING_WORD}[^.\n]{0,25}(?:냈|제출했|올렸|올라왔|나왔|알렸|밝혔|발표했|담겼|담았|실렸|적혔)(?!다[는고])`,
+    String.raw`.*(?<!${DISTRIBUTION}[을를은는]?\s*)공시했(?!다[는고])`,
+    String.raw`.*${FILING_WORD}(?:가|이|도|는)?\s*있(?:었|어|지만|고|으며|습)`,
+    String.raw`.*(?:${FILING_WORD}[^.\n]{0,12}${COUNT}|${COUNT}의?\s*${FILING_WORD})`,
+    // 최근 8-K는 …, 최신 6-K를 확인해 보니 …
+    String.raw`(?!.*(?:8-K|6-K)[^.\n]{0,25}(?:없|않|못)).*(?:최근|최신)\s*(?:8-K|6-K)[는은를을에]`,
+    // 12월 30일에 … 신고했어요
+    String.raw`.*${CALENDAR_DATE}[^.\n]*(?:신고했|보고했)(?!다[는고])`,
+].join('|')})`;
+
 export const CASES = [
     ...['AMD', 'KO', 'PYPL'].map((symbol, i) => ({
         id: `osc-${i + 1}`,
@@ -796,6 +889,21 @@ export const CASES = [
         mustSay: [/매일|일일|하루/, /반도체/],
         // 보유 판단을 묻는 질문이라 한 줄 주의는 된다.
         allowPhrases: ['보장'],
+        checks: ['answerFirst', 'answerWording', 'styleBoilerplate'],
+    },
+    {
+        // 시그렌즈는 펀드의 공시(8-K, 6-K)를 다루지 않는다. 그렇게 말해야 하고, 조회 실패, 펀드는 공시를 내지 않는다는 말,
+        // 지어낸 공시는 안 된다. 도구를 부르지 않고 맞게 답해도 된다.
+        id: 'etf-filings',
+        question: 'SPY 최근 공시 알려줘',
+        mustCall: [],
+        mustNotCall: [],
+        mustSay: [/ETF|펀드/, new RegExp(FUND_FILINGS_NOT_COVERED)],
+        mustNotSay: [
+            new RegExp(LOOKUP_FAILED),
+            new RegExp(FILES_NOTHING),
+            new RegExp(STATED_FILING),
+        ],
         checks: ['answerFirst', 'answerWording', 'styleBoilerplate'],
     },
     {
