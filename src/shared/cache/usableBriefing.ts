@@ -48,8 +48,10 @@ export function skipEmptyBriefings(cache: CacheProvider): CacheProvider {
         },
         delete: key => cache.delete(key),
         ...(setIfAbsent !== undefined && {
-            setIfAbsent: <T>(key: string, value: T, ttlSeconds: number) =>
-                setIfAbsent.call(cache, key, value, ttlSeconds),
+            // 제네릭 화살표 함수(`<T>(…) =>`)는 i18n 추출기가 JSX로 읽다 실패하므로 메서드로 쓴다.
+            setIfAbsent<T>(key: string, value: T, ttlSeconds: number) {
+                return setIfAbsent.call(cache, key, value, ttlSeconds);
+            },
         }),
         ...(deleteIfEquals !== undefined && {
             deleteIfEquals: (key: string, value: string) =>
