@@ -1,13 +1,10 @@
 'use server';
 
-import {
-    type BarsData,
-    type Timeframe,
-    isTimeframeAllowed,
-} from '@y0ngha/siglens-core';
+import { type Timeframe, isTimeframeAllowed } from '@y0ngha/siglens-core';
 import { resolveCallerTier } from '@/entities/auth/server/resolveCallerTier';
 import { resolveMarketProfileStatic } from '@/entities/ticker/lib/resolveMarketProfileStatic';
 import { isValidTimeframe } from '@/shared/config/market';
+import type { ChartBarsData } from '../model';
 import { loadBarsData } from '../server/loadBarsData';
 
 /**
@@ -26,7 +23,7 @@ export async function getBarsAction(
     symbol: string,
     timeframe: Timeframe,
     fmpSymbol?: string
-): Promise<BarsData> {
+): Promise<ChartBarsData> {
     // 클라이언트가 보낸 값이라 타입을 믿지 않는다 — siglens `TIMEFRAMES` 밖이면 등급 해석 전에 거절한다.
     if (!isValidTimeframe(timeframe))
         throw new Error(`Invalid timeframe: ${String(timeframe)}`);

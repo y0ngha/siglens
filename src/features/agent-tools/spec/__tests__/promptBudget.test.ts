@@ -299,6 +299,11 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   data. Measured: ko guest 68,453 and en guest 68,832 (unchanged); tool specs 100,444 -> 100,497
  *   chars of JSON; longest description `get_bars_indicators` 7,695 -> 7,699. All budgets are
  *   unchanged.
+ * - 2027-01-02 (toolset 2027-01-02.1): the result note on intraday bars that stop before the close
+ *   comes from core `detectEarlySessionEnd` on the loaded bars instead of a market and timeframe
+ *   list, so 30-minute Korean bars carry it too and its times come from the reading. Result notes
+ *   are not part of the specs: every size and budget is unchanged
+ *   (ko guest 68,453, en guest 68,832; tool specs 100,497 chars of JSON; longest description 7,699).
  */
 const SYSTEM_PROMPT_CHAR_BUDGET = 68_500;
 const TOOL_SPECS_JSON_CHAR_BUDGET = 100_500;

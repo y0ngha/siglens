@@ -214,6 +214,9 @@ export function dailyBars(
         .map(date => dailyBarOn(spec, date));
 }
 
+/** 한국 분봉의 마지막 봉이 끝나는 시각(KST 자정부터 센 분). `krIntraday*AfterClose.json`에 기록한 응답의 모양이다. */
+const KR_INTRADAY_END_MINUTE = 15 * 60;
+
 function intradayBars(
     spec: SeriesSpec,
     session: MarketSessionSpec,
@@ -232,6 +235,15 @@ function intradayBars(
         const zone = session.kind === 'always-open' ? 'UTC' : session.timeZone;
         const slots = Math.ceil((close - open) / minutes);
         const d = dayIndex(date);
+        // 실제 공급자처럼 한국 분봉은 마감 30분 전(15:00)에 끝난다.
+        const lastEnd =
+            zone === 'Asia/Seoul'
+                ? zonedWallClockToUtc(
+                      date,
+                      KR_INTRADAY_END_MINUTE,
+                      zone
+                  ).getTime() / MS_PER_SECOND
+                : Number.POSITIVE_INFINITY;
         return Array.from({ length: slots }, (_, k): Bar => {
             const startMinute = open + k * minutes;
             const fraction = (k + 1) / slots;
@@ -274,7 +286,7 @@ function intradayBars(
                 close: barClose,
                 volume: Math.round(day.volume / slots),
             };
-        }).filter(bar => bar.time <= nowSeconds);
+        }).filter(bar => bar.time <= nowSeconds && bar.time < lastEnd);
     });
 }
 

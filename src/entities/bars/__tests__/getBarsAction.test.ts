@@ -184,7 +184,36 @@ describe('getBarsAction 함수는', () => {
                 '1Day',
                 undefined
             );
-            expect(result).toStrictEqual(mockBarsData);
+            expect(result).toStrictEqual({
+                ...mockBarsData,
+                earlySessionEnd: null,
+            });
+        });
+
+        it('분봉이 마감 전에 끝난다는 판정을 봉과 함께 내려보낸다', async () => {
+            // 2024-01-08~11의 미국 30분봉 네 세션이 15:30에 끝난다(마감 16:00).
+            const bars = [8, 9, 10, 11].flatMap(day =>
+                Array.from({ length: 12 }, (_, i) => ({
+                    ...mockBarsData.bars[0],
+                    time: Date.UTC(2024, 0, day, 14, 30 + i * 30) / 1000,
+                }))
+            );
+            mockFetchBarsWithIndicators.mockResolvedValueOnce({
+                ...mockBarsData,
+                bars,
+            });
+            mockGetCurrentUser.mockResolvedValueOnce({
+                id: 'member-1',
+            } as never);
+            mockResolveTierOnly.mockResolvedValueOnce('member');
+
+            const result = await getBarsAction('TSLA', '30Min');
+
+            expect(result.earlySessionEnd).toMatchObject({
+                lastBarEndTime: '15:30',
+                closeTime: '16:00',
+                sessions: 4,
+            });
         });
 
         it('지표 실수를 유효숫자 6자리로 줄여 내려보낸다 (bars는 그대로)', async () => {

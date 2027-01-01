@@ -74,7 +74,7 @@
             },
             "notes": [
                 "Only regular-session bars are counted: day-market, pre-market and after-hours trading is not included.",
-                "Korean intraday bars here end at 15:00 KST: trading from 15:00 to the 15:30 close, including the closing auction, is not in them. A volume summed from these bars is therefore smaller than the day's volume: say so when you quote one.",
+                "The intraday bars here end at 15:00 (Asia/Seoul): trading from 15:00 to the 15:30 close, including any closing auction, is not in them. A volume summed from these bars is therefore smaller than the day's volume: say so when you quote one.",
                 "Prices and volume are delayed by about 20 minutes; the figures run to dataThrough.",
                 "comparison has no ratio (sessionsCompared 0): no earlier window covers the same part of the session with data. Give the figures of each date without saying how many times more or less."
             ]
@@ -146,7 +146,7 @@
             },
             "notes": [
                 "Only regular-session bars are counted: day-market, pre-market and after-hours trading is not included.",
-                "Korean intraday bars here end at 15:00 KST: trading from 15:00 to the 15:30 close, including the closing auction, is not in them. A volume summed from these bars is therefore smaller than the day's volume: say so when you quote one.",
+                "The intraday bars here end at 15:00 (Asia/Seoul): trading from 15:00 to the 15:30 close, including any closing auction, is not in them. A volume summed from these bars is therefore smaller than the day's volume: say so when you quote one.",
                 "Prices and volume are delayed by about 20 minutes; the figures run to dataThrough.",
                 "comparison has no ratio (sessionsCompared 0): no earlier window covers the same part of the session with data. Give the figures of each date without saying how many times more or less."
             ]

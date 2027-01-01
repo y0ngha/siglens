@@ -61,6 +61,7 @@ import {
     type ConclusionStripStatus,
 } from '@/widgets/analysis/sections/ConclusionStrip';
 import { InstrumentNoticeLine } from '@/widgets/analysis/ui/InstrumentNoticeLine';
+import { IntradayCoverageLine } from '@/widgets/analysis/ui/IntradayCoverageLine';
 import { buildConclusionModel } from '@/widgets/analysis/utils/conclusionModel';
 import { resolveLockedSections } from '@/widgets/analysis/utils/lockedSections';
 import { ChartSkeleton } from '@/widgets/chart/ChartSkeleton';
@@ -244,7 +245,7 @@ export function ChartContent({
     const [formingBarNow] = useState(() =>
         hasFormingBar(sessionSpecFor(marketProfile), new Date())
     );
-    const { bars, indicators } = useBars({
+    const { bars, indicators, earlySessionEnd } = useBars({
         symbol,
         timeframe,
         fmpSymbol,
@@ -651,6 +652,8 @@ export function ChartContent({
 
         const content = !hasNarrative ? (
             <div className="flex flex-col gap-3">
+                {/* 차트가 그린 봉에 대한 안내라 분석 상태와 무관하게 보인다(입력 대기와 오류에서도). */}
+                <IntradayCoverageLine reading={earlySessionEnd} />
                 {/* 첫 분석이 도착하기 전에도 카드 자리를 먼저 잡는다(`pending`) — 결과가 오면 같은 높이
                     그대로 값만 채워져 아래 내용이 밀리지 않는다. 입력을 기다리는 중이거나 오류일 때는
                     보여 줄 결과도 곧 올 결과도 없으므로 카드를 두지 않는다. */}
@@ -692,6 +695,7 @@ export function ChartContent({
         ) : (
             <div className="flex flex-col gap-3">
                 {statusBanner}
+                <IntradayCoverageLine reading={earlySessionEnd} />
                 {/* 결론 카드는 패널 카드 안이 아니라 형제다(DS-17). 추세는 여기가 헤드라인이라 패널의
                     배지는 숨긴다. 지표 요약은 AI 본문이 첫 화면에 오도록 패널 아래로 내렸다.
                     분석이 도는 동안(재분석·tier 확정 재시작·모델/보유 변경 모두 `useAnalysis.onMutate`가
@@ -821,6 +825,7 @@ export function ChartContent({
         reasoning,
         currentPrice,
         instrumentNotice,
+        earlySessionEnd,
     ]);
 
     // 열어 볼 분석이 있거나 도는 중일 때만 액션 바를 둔다(입력 대기·오류에는 없다).

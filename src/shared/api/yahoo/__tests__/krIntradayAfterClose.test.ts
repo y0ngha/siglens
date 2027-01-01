@@ -10,14 +10,23 @@ import { alignLiveTail } from '../yahooLiveTail';
 import { YahooMarketProvider } from '../YahooMarketProvider';
 import fixture5m from './fixtures/krIntraday5mAfterClose.json';
 import fixture15m from './fixtures/krIntraday15mAfterClose.json';
+import recorded30m from './fixtures/krIntraday30mAfterClose.json';
 import fixture60m from './fixtures/krIntraday60mAfterClose.json';
 
 /**
  * `005930.KS` 분봉의 실제 응답(2027-01-01 기록, 한국 휴장일). 마지막 세션(2026-12-30)이 끝나고 한참 뒤의 모양이다.
  * 장중과 마감 몇 분 뒤의 응답은 아직 기록하지 못했다.
+ *
+ * 30분봉은 다음 날(2027-01-02) 다섯 세션을 한 번에 기록했다. 다른 주기와 견주는 아래 표에는 마지막 세션만 쓴다.
  */
 const SESSION_DATE = '2026-12-30';
 const OFFICIAL_CLOSE = 176100;
+const fixture30m = {
+    ...recorded30m,
+    quotes: recorded30m.quotes.filter(({ date }) =>
+        date.startsWith(SESSION_DATE)
+    ),
+};
 const kst = (time: string): number =>
     Date.parse(`${SESSION_DATE}T${time}+09:00`) / 1000;
 
@@ -48,6 +57,20 @@ const CASES = [
             low: 175500,
             close: OFFICIAL_CLOSE,
             volume: 461854,
+        },
+    },
+    {
+        timeframe: '30Min',
+        seconds: 1800,
+        fixture: fixture30m,
+        recorded: 13,
+        last: {
+            time: kst('14:30:00'),
+            open: 175900,
+            high: 176100,
+            low: 175500,
+            close: OFFICIAL_CLOSE,
+            volume: 747089,
         },
     },
     {
@@ -127,3 +150,27 @@ describe.each(CASES)(
         });
     }
 );
+
+it('30분봉은 기록한 다섯 세션 모두 마지막 봉이 14:30에 시작한다', () => {
+    const bars = alignLiveTail(
+        recorded30m.quotes.map(({ date, ...ohlcv }) => ({
+            time: Date.parse(date) / 1000,
+            ...ohlcv,
+        })),
+        1800
+    );
+    const lastBarOf = new Map(
+        bars.map(({ time }) => {
+            // 한국 정규장은 UTC로도 같은 날짜다.
+            const iso = new Date(time * 1000).toISOString();
+            return [iso.slice(0, 10), iso.slice(11, 16)];
+        })
+    );
+    expect([...lastBarOf]).toEqual([
+        ['2026-12-23', '05:30'],
+        ['2026-12-24', '05:30'],
+        ['2026-12-28', '05:30'],
+        ['2026-12-29', '05:30'],
+        ['2026-12-30', '05:30'],
+    ]);
+});

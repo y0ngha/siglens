@@ -25,7 +25,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AGGREGATE_RESULT_MAX_CHARS } from '@/features/agent-tools/lib/truncate';
 import { getIntradayWindowStatsTool } from '@/features/agent-tools/server/tools/getIntradayWindowStats';
 import { INTRADAY_WINDOW_NOTES as NOTES } from '@/features/agent-tools/spec/getIntradayWindowStats';
-import { INTRADAY_COVERAGE_NOTES } from '@/features/agent-tools/spec/resultNotes';
+import { earlySessionEndNote } from '@/features/agent-tools/spec/resultNotes';
 import { KR_EQUITY_SESSION } from '@/shared/api/market/sessionSpecFor';
 import { MS_PER_SECOND } from '@/shared/config/time';
 import { zonedWallClockToUtc } from '@/shared/lib/marketSessionDate';
@@ -33,6 +33,30 @@ import { makeToolRuntime, toolContext } from './fixtures/toolRuntime';
 
 const US = { open: 570, close: 960, zone: 'America/New_York' };
 const KR = { open: 540, close: 930, zone: 'Asia/Seoul' };
+/** 공급자의 실제 한국 분봉 모양: 15:30에 닫는 장의 봉이 15:00에 끝난다. */
+const KR_RECORDED_SHAPE = { ...KR, close: 900 };
+const KR_DATES = [
+    '2026-12-28',
+    '2026-12-29',
+    '2026-12-30',
+    '2027-01-04',
+    '2027-01-05',
+    '2027-01-06',
+    '2027-01-07',
+    '2027-01-08',
+];
+/** 진행 중인 1월 8일을 뺀, 끝난 일곱 세션의 판정. */
+const KR_NOTE = earlySessionEndNote({
+    timeZone: 'Asia/Seoul',
+    lastBarEndMinute: 900,
+    lastBarEndTime: '15:00',
+    closeMinute: 930,
+    closeTime: '15:30',
+    closesDiffer: false,
+    sessions: 7,
+    finishedSessions: 7,
+    closingPointLoaded: false,
+});
 
 function dayBars(date: string, market = US, minutes = 5): Bar[] {
     return Array.from(
@@ -176,9 +200,7 @@ describe('getIntradayWindowStatsTool', () => {
             name: 'Samsung Electronics',
         });
         mocks.getBars.mockResolvedValue(
-            ['2027-01-06', '2027-01-07', '2027-01-08'].flatMap(date =>
-                dayBars(date, KR)
-            )
+            KR_DATES.flatMap(date => dayBars(date, KR_RECORDED_SHAPE))
         );
         // 10:15 KST. 자료는 09:54까지 왔다고 본다.
         vi.setSystemTime(new Date('2027-01-08T01:15:00Z'));
@@ -197,12 +219,44 @@ describe('getIntradayWindowStatsTool', () => {
         expect(result.sessions.at(-1)).toMatchObject({ complete: false });
         expect(result.notes).toEqual([
             NOTES.regularSessionOnly,
-            INTRADAY_COVERAGE_NOTES.krClosingHalfHourMissing,
+            KR_NOTE,
             NOTES.delayed(20),
             NOTES.inProgress,
         ]);
         expect(mocks.providerFor).toHaveBeenCalledWith(KR_EQUITY_SESSION);
     });
+
+    it.each([
+        ['마감까지 온 한국 분봉에는 붙지 않는다', KR, '5Min', false],
+        ['15분봉으로 답해도 붙는다', KR_RECORDED_SHAPE, '15Min', true],
+    ])(
+        '마감 전에 끝난다는 안내: %s',
+        async (_label, shape, timeframe, noted) => {
+            mocks.getAssetInfo.mockResolvedValue({
+                symbol: '005930.KS',
+                name: 'Samsung Electronics',
+            });
+            mocks.getBars.mockImplementation(async (options: GetBarsOptions) =>
+                options.timeframe === '15Min'
+                    ? KR_DATES.flatMap(date => dayBars(date, shape, 15))
+                    : (timeframe === '15Min'
+                          ? KR_DATES.slice(-2)
+                          : KR_DATES
+                      ).flatMap(date => dayBars(date, shape))
+            );
+            vi.setSystemTime(new Date('2027-01-08T09:00:00Z'));
+            const result = await run({
+                symbol: '005930.KS',
+                from: '09:00',
+                to: '10:00',
+                timeZone: 'exchange',
+            });
+            expect(result.timeframe).toBe(timeframe);
+            expect(
+                result.notes.some(note => note.includes('15:30 close'))
+            ).toBe(noted);
+        }
+    );
 
     it('코인은 24시간 세션으로 UTC 거래소 시각을 쓰고 공급자 심볼로 읽는다', async () => {
         mocks.getAssetInfo.mockResolvedValue({

@@ -1,3 +1,4 @@
+import { findMisscaledAmounts, type SourceFigures } from './localAmounts';
 import { plainLanguageRetryHint } from './outputLanguage';
 import { findUnsupportedNumbers } from './plainNumbers';
 
@@ -185,9 +186,21 @@ export type PlainGuardFailure =
 export interface GuardInput {
     readonly text: string;
     readonly allowed: readonly number[];
+    /** 원문에 적힌 숫자와 실제 값(`readSourceFigures`). 단위만 바뀐 금액을 가린다. */
+    readonly sourceFigures: SourceFigures;
     /** 출력 언어. 어느 문자 계열이 금지인지 결정한다. 생략하면 `'ko'`. */
     readonly locale?: string;
 }
+
+/** 근거 없는 숫자와, 숫자는 있지만 단위가 원문과 다른 금액. */
+const findWrongNumbers = (
+    text: string,
+    allowed: readonly number[],
+    sourceFigures: SourceFigures
+): string[] => [
+    ...findUnsupportedNumbers(text, allowed),
+    ...findMisscaledAmounts(text, sourceFigures),
+];
 
 /**
  * 상한도 하한도 두지 않는다.
@@ -208,6 +221,7 @@ export interface GuardInput {
 export function guardPlainText({
     text,
     allowed,
+    sourceFigures,
     locale = 'ko',
 }: GuardInput): PlainGuardFailure | null {
     const trimmed = text.trim();
@@ -225,7 +239,7 @@ export function guardPlainText({
         return { kind: 'magnitude_suffix', tokens: magnitudes };
     }
 
-    const tokens = findUnsupportedNumbers(trimmed, allowed);
+    const tokens = findWrongNumbers(trimmed, allowed, sourceFigures);
     if (tokens.length > 0) return { kind: 'unsupported_numbers', tokens };
 
     // 숫자 검사 뒤에 둔다 — 숫자 오류가 있으면 기존대로 그쪽이 먼저 보고된다.
@@ -290,9 +304,10 @@ function splitSentences(paragraph: string): string[] {
  */
 export function salvageByRemovingSentences(
     text: string,
-    allowed: readonly number[]
+    allowed: readonly number[],
+    sourceFigures: SourceFigures
 ): string | null {
-    const unsupported = findUnsupportedNumbers(text, allowed);
+    const unsupported = findWrongNumbers(text, allowed, sourceFigures);
     if (unsupported.length === 0 && findAdvicePhrases(text).length === 0) {
         return text;
     }
@@ -315,7 +330,8 @@ export function salvageByRemovingSentences(
     // 도려낸 결과가 스스로 가드를 통과해야 한다. 잔여 위반이 남거나(문장 경계를
     // 잘못 잡은 경우) 완전히 비면(모든 문장이 위반을 안고 있었던 경우) 살리지 않는다.
     if (cleaned.length === 0) return null;
-    if (findUnsupportedNumbers(cleaned, allowed).length > 0) return null;
+    if (findWrongNumbers(cleaned, allowed, sourceFigures).length > 0)
+        return null;
     if (findAdvicePhrases(cleaned).length > 0) return null;
     return cleaned;
 }

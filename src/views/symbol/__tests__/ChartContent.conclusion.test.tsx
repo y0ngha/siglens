@@ -1,5 +1,9 @@
 import { render, screen } from '@testing-library/react';
-import type { AnalysisResponse, InstrumentNotice } from '@y0ngha/siglens-core';
+import type {
+    AnalysisResponse,
+    EarlySessionEnd,
+    InstrumentNotice,
+} from '@y0ngha/siglens-core';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { buildFallbackAnalysis } from '@/entities/analysis/lib/fallbackAnalysis';
 import { catalogTranslator } from '@/shared/test-utils/catalogTranslator';
@@ -52,8 +56,12 @@ vi.mock('@/widgets/chart/hooks/useChartSync', () => ({
 vi.mock('@/entities/extended-bars/hooks/useExtendedBars', () => ({
     useExtendedBars: () => null,
 }));
+const barsState = vi.hoisted<{
+    earlySessionEnd: EarlySessionEnd | null | undefined;
+}>(() => ({ earlySessionEnd: undefined }));
 vi.mock('@/entities/bars/hooks/useBars', () => ({
     useBars: () => ({
+        earlySessionEnd: barsState.earlySessionEnd,
         bars: [
             { time: 0, open: 100, high: 120, low: 90, close: 100, volume: 1 },
             { time: 1, open: 100, high: 115, low: 100, close: 110, volume: 1 },
@@ -224,6 +232,68 @@ describe('ChartContent 결론 카드 배치', () => {
         vi.clearAllMocks();
         displayState.displayAnalyzing = false;
         derivedState.hasLevels = true;
+        barsState.earlySessionEnd = undefined;
+    });
+
+    describe('분봉 범위 안내 줄', () => {
+        const LINE = koMessage('widgets.analysis.intradayCoverage.every')
+            .replace('{end}', '15:00')
+            .replace('{close}', '15:30');
+        const ENDS_EARLY: EarlySessionEnd = {
+            timeZone: 'Asia/Seoul',
+            lastBarEndMinute: 900,
+            lastBarEndTime: '15:00',
+            closeMinute: 930,
+            closeTime: '15:30',
+            closesDiffer: false,
+            sessions: 41,
+            finishedSessions: 41,
+            closingPointLoaded: false,
+        };
+
+        it('결과가 있을 때 결론 카드 위에 보이고, 상품 안내와 함께 뜬다', () => {
+            barsState.earlySessionEnd = ENDS_EARLY;
+            renderChart(REAL, {}, 'etf');
+            const line = screen.getByText(LINE);
+            expect(
+                precedes(line, screen.getByRole('region', { name: CARD_NAME }))
+            ).toBe(true);
+            expect(
+                screen.getByText(
+                    koMessage('widgets.analysis.instrumentNotice.etf')
+                )
+            ).toBeInTheDocument();
+        });
+
+        it('첫 분석을 기다리는 동안에도 카드 위에 보인다', () => {
+            barsState.earlySessionEnd = ENDS_EARLY;
+            displayState.displayAnalyzing = true;
+            renderChart(FALLBACK_ANALYSIS, { isAnalyzing: true });
+            expect(
+                precedes(
+                    screen.getByText(LINE),
+                    screen.getByRole('region', { name: CARD_NAME })
+                )
+            ).toBe(true);
+        });
+
+        it('카드가 없는 화면(입력 대기, 오류)에도 차트의 봉은 그대로라 보인다', () => {
+            barsState.earlySessionEnd = ENDS_EARLY;
+            renderChart(FALLBACK_ANALYSIS);
+            expect(screen.getByText(LINE)).toBeInTheDocument();
+        });
+
+        it.each([
+            ['판정이 null이면', null],
+            ['필드가 없는 옛 값이면', undefined],
+        ])('%s 결과 화면에도 대기 화면에도 없다', (_label, reading) => {
+            barsState.earlySessionEnd = reading;
+            renderChart(REAL);
+            renderChart(FALLBACK_ANALYSIS);
+            expect(
+                document.querySelector('[data-intraday-coverage]')
+            ).toBeNull();
+        });
     });
 
     describe('상품 안내 줄', () => {

@@ -6,14 +6,24 @@ import {
     findStaleDeixis,
     guardPlainText,
 } from '../lib/guardPlainText';
+import { readSourceFigures } from '../lib/localAmounts';
 import { buildAllowedNumbers } from '../lib/plainNumbers';
+
+/** 원문에 견줄 금액이 없다. */
+const NO_SOURCE_AMOUNTS = readSourceFigures([], []);
 
 describe('guardPlainText', () => {
     const allowed = [183.6];
     const long = '가'.repeat(400);
 
     it('빈 문자열을 거부한다', () => {
-        expect(guardPlainText({ text: '   ', allowed })).toEqual({
+        expect(
+            guardPlainText({
+                sourceFigures: NO_SOURCE_AMOUNTS,
+                text: '   ',
+                allowed,
+            })
+        ).toEqual({
             kind: 'empty',
         });
     });
@@ -21,6 +31,7 @@ describe('guardPlainText', () => {
     it('상한은 두지 않는다 — 타입마다 적정 분량이 다르다', () => {
         expect(
             guardPlainText({
+                sourceFigures: NO_SOURCE_AMOUNTS,
                 text: '가'.repeat(20_000),
                 allowed,
             })
@@ -29,6 +40,7 @@ describe('guardPlainText', () => {
 
     it('지원되지 않는 숫자를 거부한다', () => {
         const failure = guardPlainText({
+            sourceFigures: NO_SOURCE_AMOUNTS,
             text: `${long} 목표가 999.99달러`,
             allowed,
         });
@@ -39,7 +51,13 @@ describe('guardPlainText', () => {
     });
 
     it('모두 통과하면 null', () => {
-        expect(guardPlainText({ text: long, allowed })).toBeNull();
+        expect(
+            guardPlainText({
+                sourceFigures: NO_SOURCE_AMOUNTS,
+                text: long,
+                allowed,
+            })
+        ).toBeNull();
     });
 
     /**
@@ -50,6 +68,7 @@ describe('guardPlainText', () => {
     it('짧은 재작성도 숫자가 모두 설명되면 통과한다', () => {
         expect(
             guardPlainText({
+                sourceFigures: NO_SOURCE_AMOUNTS,
                 text: '지지선은 183.60달러 부근입니다.',
                 allowed,
             })
@@ -78,6 +97,7 @@ describe('guardPlainText — 크기 접미사', () => {
      */
     it('B 접미사가 붙은 숫자를 거부한다', () => {
         const failure = guardPlainText({
+            sourceFigures: NO_SOURCE_AMOUNTS,
             text: `${long} 총부채는 3,475.2B 원입니다`,
             allowed: [3475.2],
         });
@@ -88,6 +108,7 @@ describe('guardPlainText — 크기 접미사', () => {
         for (const suffix of ['M', 'K']) {
             expect(
                 guardPlainText({
+                    sourceFigures: NO_SOURCE_AMOUNTS,
                     text: `${long} 매출 120${suffix} 입니다`,
                     allowed: [120],
                 })
@@ -105,6 +126,7 @@ describe('guardPlainText — 크기 접미사', () => {
     it('숫자와 무관한 대문자는 건드리지 않는다', () => {
         expect(
             guardPlainText({
+                sourceFigures: NO_SOURCE_AMOUNTS,
                 text: `${long} KOSPI 지수와 3 M&A 건이 있습니다`,
                 allowed: [3],
             })
@@ -117,12 +139,18 @@ describe('salvageByRemovingSentences', () => {
     const long = '괜찮은 문장입니다. '.repeat(30);
 
     it('위반이 없으면 원문을 그대로 돌려준다', () => {
-        expect(salvageByRemovingSentences(long, allowed)).toBe(long);
+        expect(
+            salvageByRemovingSentences(long, allowed, NO_SOURCE_AMOUNTS)
+        ).toBe(long);
     });
 
     it('어긋난 숫자가 든 문장만 도려낸다', () => {
         const text = `${long}\n\n목표가 999.99달러입니다. 지지선은 183.60달러입니다.`;
-        const out = salvageByRemovingSentences(text, allowed);
+        const out = salvageByRemovingSentences(
+            text,
+            allowed,
+            NO_SOURCE_AMOUNTS
+        );
         expect(out).not.toBeNull();
         expect(out).not.toContain('999.99');
         expect(out).toContain('183.60달러');
@@ -131,7 +159,11 @@ describe('salvageByRemovingSentences', () => {
 
     it('문단이 통째로 비면 그 문단을 없앤다', () => {
         const text = `${long}\n\n목표가 999.99달러입니다.`;
-        const out = salvageByRemovingSentences(text, allowed);
+        const out = salvageByRemovingSentences(
+            text,
+            allowed,
+            NO_SOURCE_AMOUNTS
+        );
         expect(out).not.toContain('999.99');
         expect(out?.includes('\n\n\n')).toBe(false);
     });
@@ -142,16 +174,47 @@ describe('salvageByRemovingSentences', () => {
      */
     it('한 문장만 남아도 null이 아니라 그 문장을 돌려준다', () => {
         const text = `${'가'.repeat(300)}. 목표가 999.99달러입니다.`;
-        const out = salvageByRemovingSentences(text, allowed);
+        const out = salvageByRemovingSentences(
+            text,
+            allowed,
+            NO_SOURCE_AMOUNTS
+        );
         expect(out).not.toBeNull();
         expect(out).not.toContain('999.99');
         expect(out).toContain('가'.repeat(300));
     });
 
+    /**
+     * 도려낸 글을 다시 검사하는 까닭. 이어 쓴 금액(`1조 2,000억`)의 앞자리가 든 문장이 빠지면 남은 `2,000억`은 홀로 선
+     * 금액이 되고, 원문이 `2,000`을 조로만 적었으니 단위가 틀린 금액이다. 그런 글은 살리지 않는다.
+     */
+    it('도려내면서 이어 쓴 금액이 갈라져 틀린 금액이 남으면 null', () => {
+        const sources = ['매출은 2,000조 원, 이익은 1,451억 달러예요.'];
+        const figures = readSourceFigures([], sources);
+        const numbers = buildAllowedNumbers([], sources);
+        const text = '이익은 145억 달러이고 매출은 1조\n\n2,000억 원입니다.';
+        // 남는 문단은 홀로 보면 걸리는 금액이고, 같은 원문에서 보통의 도려내기는 된다.
+        expect(
+            salvageByRemovingSentences('2,000억 원입니다.', numbers, figures)
+        ).toBeNull();
+        expect(
+            salvageByRemovingSentences(
+                '이익은 145억 달러입니다.\n\n매출은 2,000조 원입니다.',
+                numbers,
+                figures
+            )
+        ).toBe('매출은 2,000조 원입니다.');
+        expect(salvageByRemovingSentences(text, numbers, figures)).toBeNull();
+    });
+
     /** 모든 문장이 위반을 안고 있으면 도려낸 결과가 비어 그때는 버린다. */
     it('모든 문장에 지원되지 않는 숫자가 있으면 null', () => {
         expect(
-            salvageByRemovingSentences('목표가 999.99달러입니다.', allowed)
+            salvageByRemovingSentences(
+                '목표가 999.99달러입니다.',
+                allowed,
+                NO_SOURCE_AMOUNTS
+            )
         ).toBeNull();
     });
 });
@@ -167,6 +230,7 @@ describe('guardPlainText — 외국어 혼입', () => {
     it('한자가 섞이면 거부한다', () => {
         expect(
             guardPlainText({
+                sourceFigures: NO_SOURCE_AMOUNTS,
                 text: `${long} 이是国内 상장사 역사상 최대입니다.`,
                 allowed: [],
             })
@@ -183,6 +247,7 @@ describe('guardPlainText — 외국어 혼입', () => {
     it('영문 티커와 한글만 있는 글은 통과한다', () => {
         expect(
             guardPlainText({
+                sourceFigures: NO_SOURCE_AMOUNTS,
                 text: `${long} AAPL과 SK하이닉스는 정상입니다.`,
                 allowed: [],
             })
@@ -203,6 +268,7 @@ describe('guardPlainText — 로케일별 금지 문자', () => {
 
     it('ko 산문에 섞인 한자를 잡는다', () => {
         const v = guardPlainText({
+            sourceFigures: NO_SOURCE_AMOUNTS,
             ...opts,
             text: long('이 종목은 上昇 흐름입니다. '),
             locale: 'ko',
@@ -212,6 +278,7 @@ describe('guardPlainText — 로케일별 금지 문자', () => {
 
     it('ja 산문의 한자는 정상이다 — 일본어는 한자를 쓴다', () => {
         const v = guardPlainText({
+            sourceFigures: NO_SOURCE_AMOUNTS,
             ...opts,
             text: long('この銘柄は上昇の流れにあります。'),
             locale: 'ja',
@@ -221,6 +288,7 @@ describe('guardPlainText — 로케일별 금지 문자', () => {
 
     it('zh 산문의 한자도 정상이다', () => {
         const v = guardPlainText({
+            sourceFigures: NO_SOURCE_AMOUNTS,
             ...opts,
             text: long('该股票目前处于上涨趋势之中。'),
             locale: 'zh',
@@ -236,6 +304,7 @@ describe('guardPlainText — 로케일별 금지 문자', () => {
         '%s 요청에 한국어가 돌아오면 잡는다',
         locale => {
             const v = guardPlainText({
+                sourceFigures: NO_SOURCE_AMOUNTS,
                 ...opts,
                 text: long('이 종목은 상승 흐름에 있습니다. '),
                 locale,
@@ -246,6 +315,7 @@ describe('guardPlainText — 로케일별 금지 문자', () => {
 
     it('en 산문에 섞인 가나를 잡는다', () => {
         const v = guardPlainText({
+            sourceFigures: NO_SOURCE_AMOUNTS,
             ...opts,
             text: long('The stock is trending up です。 '),
             locale: 'en',
@@ -255,6 +325,7 @@ describe('guardPlainText — 로케일별 금지 문자', () => {
 
     it('알 수 없는 로케일은 ko 규칙으로 떨어진다 — 프롬프트도 같은 값에서 한국어로 떨어진다', () => {
         const v = guardPlainText({
+            sourceFigures: NO_SOURCE_AMOUNTS,
             ...opts,
             text: long('이 종목은 上昇 흐름입니다. '),
             locale: 'pt-BR',
@@ -262,6 +333,7 @@ describe('guardPlainText — 로케일별 금지 문자', () => {
         expect(v?.kind).toBe('foreign_script');
         expect(
             guardPlainText({
+                sourceFigures: NO_SOURCE_AMOUNTS,
                 ...opts,
                 text: long('이 종목은 상승 흐름입니다. '),
                 locale: 'pt-BR',
@@ -272,6 +344,7 @@ describe('guardPlainText — 로케일별 금지 문자', () => {
     it('locale을 생략하면 ko와 같다', () => {
         expect(
             guardPlainText({
+                sourceFigures: NO_SOURCE_AMOUNTS,
                 ...opts,
                 text: long('이 종목은 上昇 흐름입니다. '),
             })?.kind
@@ -288,7 +361,11 @@ describe('salvageByRemovingSentences — CJK 종결부호', () => {
     it('공백 없는 `。`에서도 문장 단위로만 도려낸다', () => {
         const text =
             '株価は上昇しています。流れは続いています。過去の高値は9999です。';
-        const salvaged = salvageByRemovingSentences(text, []);
+        const salvaged = salvageByRemovingSentences(
+            text,
+            [],
+            NO_SOURCE_AMOUNTS
+        );
 
         expect(salvaged).not.toBeNull();
         expect(salvaged).not.toContain('9999');
@@ -342,7 +419,13 @@ describe('findAdvicePhrases — 독자에게 행동을 권하거나 유불리를
 
     it.each(flagged)('걸러낸다: %s', sentence => {
         expect(findAdvicePhrases(sentence)).not.toEqual([]);
-        expect(guardPlainText({ text: sentence, allowed })).toEqual({
+        expect(
+            guardPlainText({
+                sourceFigures: NO_SOURCE_AMOUNTS,
+                text: sentence,
+                allowed,
+            })
+        ).toEqual({
             kind: 'advice',
             tokens: findAdvicePhrases(sentence),
         });
@@ -350,7 +433,13 @@ describe('findAdvicePhrases — 독자에게 행동을 권하거나 유불리를
 
     it.each(clean)('걸러내지 않는다: %s', sentence => {
         expect(findAdvicePhrases(sentence)).toEqual([]);
-        expect(guardPlainText({ text: sentence, allowed })).toBeNull();
+        expect(
+            guardPlainText({
+                sourceFigures: NO_SOURCE_AMOUNTS,
+                text: sentence,
+                allowed,
+            })
+        ).toBeNull();
     });
 
     it('일치한 부분 문자열을 돌려준다', () => {
@@ -376,6 +465,7 @@ describe('findAdvicePhrases — 독자에게 행동을 권하거나 유불리를
 
     it('guardPlainText도 ko가 아니면 advice를 보고하지 않는다', () => {
         const failure = guardPlainText({
+            sourceFigures: NO_SOURCE_AMOUNTS,
             text: '지금 새로 사기에는 불리합니다.',
             allowed,
             locale: 'en',
@@ -386,6 +476,7 @@ describe('findAdvicePhrases — 독자에게 행동을 권하거나 유불리를
     it('숫자 오류와 조언이 함께 있으면 unsupported_numbers가 먼저다', () => {
         expect(
             guardPlainText({
+                sourceFigures: NO_SOURCE_AMOUNTS,
                 text: '목표가 999.99달러이고 지금 새로 사기에는 불리합니다.',
                 allowed,
             })?.kind
@@ -412,7 +503,9 @@ describe('salvageByRemovingSentences — 조언 문장', () => {
     it('조언 문장만 도려내고 나머지 두 문장을 살린다', () => {
         const text =
             '지지선은 183.60달러입니다. 그래서 지금 새로 사기에는 불리한 위치입니다. 이 아래로 내려가면 흐름이 깨집니다.';
-        expect(salvageByRemovingSentences(text, allowed)).toBe(
+        expect(
+            salvageByRemovingSentences(text, allowed, NO_SOURCE_AMOUNTS)
+        ).toBe(
             '지지선은 183.60달러입니다. 이 아래로 내려가면 흐름이 깨집니다.'
         );
     });
@@ -421,7 +514,8 @@ describe('salvageByRemovingSentences — 조언 문장', () => {
         expect(
             salvageByRemovingSentences(
                 '관망하세요. 나눠서 사는 편이 낫습니다.',
-                allowed
+                allowed,
+                NO_SOURCE_AMOUNTS
             )
         ).toBeNull();
     });
@@ -429,14 +523,17 @@ describe('salvageByRemovingSentences — 조언 문장', () => {
     it('숫자 위반과 조언을 함께 도려낸다', () => {
         const out = salvageByRemovingSentences(
             '지지선은 183.60달러입니다. 목표가 999.99달러입니다. 관망하세요.',
-            allowed
+            allowed,
+            NO_SOURCE_AMOUNTS
         );
         expect(out).toBe('지지선은 183.60달러입니다.');
     });
 
     it('조언이 없으면 원문을 그대로 돌려준다', () => {
         const text = '지지선은 183.60달러입니다. 이 아래로 내려가면 깨집니다.';
-        expect(salvageByRemovingSentences(text, allowed)).toBe(text);
+        expect(
+            salvageByRemovingSentences(text, allowed, NO_SOURCE_AMOUNTS)
+        ).toBe(text);
     });
 });
 
@@ -489,6 +586,7 @@ describe('guardPlainText — stale_deixis (연성)', () => {
     it('시점 표현이 있으면 stale_deixis로 보고한다', () => {
         expect(
             guardPlainText({
+                sourceFigures: NO_SOURCE_AMOUNTS,
                 text: '지금 주가는 183.60달러입니다.',
                 allowed: [183.6],
             })
@@ -501,6 +599,7 @@ describe('guardPlainText — stale_deixis (연성)', () => {
     it('숫자 위반이 함께 있으면 경성 위반이 먼저 보고된다', () => {
         expect(
             guardPlainText({
+                sourceFigures: NO_SOURCE_AMOUNTS,
                 text: '지금 주가는 999.99달러입니다.',
                 allowed: [183.6],
             })
@@ -510,6 +609,7 @@ describe('guardPlainText — stale_deixis (연성)', () => {
     it('조언 위반이 함께 있으면 조언이 먼저 보고된다', () => {
         expect(
             guardPlainText({
+                sourceFigures: NO_SOURCE_AMOUNTS,
                 text: '지금 주가는 183.60달러이니 기다리세요.',
                 allowed: [183.6],
             })
@@ -519,6 +619,7 @@ describe('guardPlainText — stale_deixis (연성)', () => {
     it('기준 시점을 붙인 문장은 통과한다', () => {
         expect(
             guardPlainText({
+                sourceFigures: NO_SOURCE_AMOUNTS,
                 text: '9월 29일 종가 기준 주가는 183.60달러입니다.',
                 allowed: [183.6],
             })
@@ -528,6 +629,7 @@ describe('guardPlainText — stale_deixis (연성)', () => {
     it('비-ko에서는 걸리지 않는다', () => {
         expect(
             guardPlainText({
+                sourceFigures: NO_SOURCE_AMOUNTS,
                 text: 'The current price is high.',
                 allowed: [],
                 locale: 'en',
@@ -537,7 +639,9 @@ describe('guardPlainText — stale_deixis (연성)', () => {
 
     it('문장 도려내기 대상이 아니다 — 연성 위반은 글을 깎지 않는다', () => {
         const text = '지금 주가는 183.60달러입니다. 거래량도 많습니다.';
-        expect(salvageByRemovingSentences(text, [183.6])).toBe(text);
+        expect(
+            salvageByRemovingSentences(text, [183.6], NO_SOURCE_AMOUNTS)
+        ).toBe(text);
     });
 });
 
@@ -558,10 +662,37 @@ describe('guardPlainText — 크기 접미사 표기', () => {
     it('접미사를 그대로 옮기는 것은 여전히 막는다', () => {
         const allowed = buildAllowedNumbers([], ['총부채는 285.5B입니다']);
         const verdict = guardPlainText({
+            sourceFigures: NO_SOURCE_AMOUNTS,
             text: '총부채는 285.5B입니다. '.repeat(30),
             allowed,
         });
 
         expect(verdict?.kind).toBe('magnitude_suffix');
+    });
+});
+
+describe('guardPlainText — 출력 언어 단위의 금액', () => {
+    const source = '총부채는 2,855억 달러, 시가총액은 1.2조 달러입니다.';
+    const allowed = buildAllowedNumbers([], [source]);
+    const sourceFigures = readSourceFigures([], [source]);
+    const RIGHT = '갚을 돈은 2,855억 달러입니다.';
+    const WRONG = '갚을 돈은 2,855조 달러입니다.';
+
+    it('그대로 옮기거나 풀어 쓴 금액은 통과한다', () => {
+        const text = `${RIGHT} 회사 전체의 값은 1조 2,000억 달러입니다.`;
+        expect(guardPlainText({ text, allowed, sourceFigures })).toBeNull();
+    });
+
+    it('단위가 바뀐 금액을 거부하고, 그 문장만 도려낸다', () => {
+        expect(guardPlainText({ text: WRONG, allowed, sourceFigures })).toEqual(
+            { kind: 'unsupported_numbers', tokens: ['2,855조'] }
+        );
+        expect(
+            salvageByRemovingSentences(
+                `${RIGHT} ${WRONG}`,
+                allowed,
+                sourceFigures
+            )
+        ).toBe(RIGHT);
     });
 });

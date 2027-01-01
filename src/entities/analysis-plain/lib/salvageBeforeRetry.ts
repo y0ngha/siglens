@@ -61,10 +61,11 @@ export interface SalvagedBeforeRetry {
 export function salvageBeforeRetry(
     text: string,
     failure: PlainGuardFailure,
-    allowed: GuardInput['allowed']
+    allowed: GuardInput['allowed'],
+    sourceFigures: GuardInput['sourceFigures']
 ): SalvagedBeforeRetry | null {
     if (!isSalvageableFailure(failure)) return null;
-    const salvaged = salvageByRemovingSentences(text, allowed);
+    const salvaged = salvageByRemovingSentences(text, allowed, sourceFigures);
     if (salvaged === null) return null;
     // `text`가 빈 문자열일 수 없다 — 두 종류 모두 `guardPlainText`가 `trim()` 뒤
     // 비어 있지 않음을 확인한 다음에야 나오는 종류다(빈 입력은 `empty`로 먼저 끝난다).

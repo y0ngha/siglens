@@ -49,6 +49,10 @@ const SHARE_ANALYSIS_TIMEFRAME = '1Day';
  * The instrument notice line (ETF, leveraged) comes from the snapshot's own
  * `result.instrumentNotice`; without it no line renders.
  *
+ * The live chart's "bars stop before the close" line (`IntradayCoverageLine`) is deliberately not
+ * here: the snapshot stores the bars alone, without their timeframe or that reading, and a reading
+ * cannot be made from bars of an unknown timeframe.
+ *
  * `chartBars` is absent on snapshots created before bars were stored; then only
  * the analysis panel renders.
  */

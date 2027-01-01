@@ -4638,6 +4638,12 @@
                 "etf": "ETFs and ETNs move with the assets or index they follow. Treat the chart indicators and price levels as a reference.",
                 "leveraged": "Leveraged and inverse products reset their returns every day. Held for long, they drift from the stated multiple of the underlying asset, so price levels and patterns over long periods mean less."
             },
+            "intradayCoverage": {
+                "every": "These intraday bars only cover trading up to {end}. Trades from then until the {close} close are not included, so the bar volumes can add up to less than the day's volume.",
+                "everyCloseVaries": "These intraday bars only cover trading up to {end}. Trades from then until the close are not included, so the bar volumes can add up to less than the day's volume.",
+                "most": "On most trading days, these intraday bars only cover trading up to {end}. Trades from then until the {close} close are not included, so the bar volumes can add up to less than the day's volume.",
+                "mostCloseVaries": "On most trading days, these intraday bars only cover trading up to {end}. Trades from then until the close are not included, so the bar volumes can add up to less than the day's volume."
+            },
             "panel": {
                 "analyzing": "Analyzing…",
                 "confidenceHigh": "High-weight technique",

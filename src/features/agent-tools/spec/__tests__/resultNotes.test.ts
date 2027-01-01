@@ -1,6 +1,8 @@
+import type { EarlySessionEnd } from '@y0ngha/siglens-core';
 import { describe, expect, it } from 'vitest';
 import {
     BARS_RESULT_NOTES,
+    earlySessionEndNote,
     FUNDAMENTALS_RESULT_NOTES,
     GUIDE_RESULT_NOTES,
     MARKET_REPORT_RESULT_NOTES,
@@ -23,6 +25,44 @@ const barsNotes = {
 
 const POINTER =
     '`notes` (when present) say why a field is null in this result and what to do instead.';
+
+describe('earlySessionEndNote', () => {
+    const reading: EarlySessionEnd = {
+        timeZone: 'America/New_York',
+        lastBarEndMinute: 930,
+        lastBarEndTime: '15:30',
+        closeMinute: 960,
+        closeTime: '16:00',
+        closesDiffer: false,
+        sessions: 40,
+        finishedSessions: 40,
+        closingPointLoaded: false,
+    };
+    const REST =
+        " A volume summed from these bars is therefore smaller than the day's volume: say so when you quote one.";
+
+    it.each([
+        [
+            '모든 세션이 같으면 두 시각을 말한다',
+            {},
+            'end at 15:30 (America/New_York): trading from 15:30 to the 16:00 close, including any closing auction, is not in them.',
+        ],
+        [
+            '다르게 끝난 세션이 있으면 대부분이라고 한다',
+            { finishedSessions: 41 },
+            'end at 15:30 (America/New_York) in most loaded sessions: trading from 15:30 to the 16:00 close, including any closing auction, is not in them.',
+        ],
+        [
+            '마감 시각이 여럿이면 마감 시각을 적지 않는다',
+            { closesDiffer: true },
+            'end at 15:30 (America/New_York): trading from 15:30 to the close, including any closing auction, is not in them.',
+        ],
+    ])('%s', (_label, over, sentence) => {
+        expect(earlySessionEndNote({ ...reading, ...over })).toBe(
+            `The intraday bars here ${sentence}${REST}`
+        );
+    });
+});
 
 describe('GUIDE_RESULT_NOTES', () => {
     it('못 찾은 개념은 일반 개념으로만 설명하고, 웹 검색·없다는 말·재호출을 막는다', () => {

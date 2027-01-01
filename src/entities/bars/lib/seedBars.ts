@@ -55,6 +55,8 @@ export function keepLastNonNull<T>(
  * 4. 저장된 설정으로 RSI·MACD 창을 켜둔 재방문자는 재요청 전까지 짧은 시리즈를 볼 수 있으나, 나머지
  *    38개 지표가 이미 **빈 배열**로 seed되던 것과 같은 범주이며 그보다 낫다.
  *
+ * `earlySessionEnd`도 싣지 않는다. 시드는 일봉뿐이고(`DEFAULT_TIMEFRAME`) 일봉의 판정은 항상 `null`이다.
+ *
  * ⚠️ 서버에서 지표를 직접 읽는 소비자(`buildTechnicalFacts` 등)는 축소 전 원본을 써야 한다.
  * ⚠️ `getBarsAction`(클라이언트 재요청 경로)은 **절대 축소하지 않는다**. 축소한 seed의 정확성을 그
  * 재요청이 떠받치고 있다.
