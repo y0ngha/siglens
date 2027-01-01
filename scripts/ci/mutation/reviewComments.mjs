@@ -252,7 +252,7 @@ export function planCommentActions(
 
 const SKIP_MESSAGES = {
     'no-targets':
-        '바뀐 `.ts`, `.tsx` 파일 중 테스트가 있는 파일이 없어 검사하지 않았어요.',
+        '이 검사에 쓸 수 있는 테스트가 있는 `.ts`, `.tsx` 변경이 없어 검사하지 않았어요.',
 };
 
 function survivedSentence(counts, shown) {
@@ -274,10 +274,10 @@ function untestedBlock(untestedFiles = [], noCoverageLines = []) {
     return [
         '',
         '<details>',
-        `<summary>테스트가 없는 변경 ${n}건 보기</summary>`,
+        `<summary>테스트로 확인하지 못한 변경 ${n}건 보기</summary>`,
         '',
         ...untestedFiles.map(
-            file => `- \`${file}\`: 이 파일을 불러오는 테스트가 없어요.`
+            file => `- \`${file}\`: 이 검사에 쓸 수 있는 테스트가 없어요.`
         ),
         ...noCoverageLines.map(
             ({ file, lines }) =>
@@ -288,7 +288,46 @@ function untestedBlock(untestedFiles = [], noCoverageLines = []) {
     ];
 }
 
+/** 요약에 적는 실패 테스트의 최대 개수. 넘으면 나머지는 개수만 적는다. 테스트에서도 쓰려고 export한다. */
+export const MAX_FAILED_TESTS = 10;
+
+/**
+ * 요약에 적는 테스트 이름 하나의 최대 글자 수(말줄임표 포함). 긴 이름이 코멘트를 채우지 않게 한다.
+ * 테스트에서도 쓰려고 export한다.
+ */
+export const MAX_FAILED_TEST_NAME = 200;
+
+/** 이름을 한 줄로 펴고 길면 자른다. 코드 블록 안에 넣으므로 Markdown 문법은 그대로 글자로 보인다. */
+function failedTestName(name) {
+    const chars = [...String(name).replace(/\s+/gu, ' ').trim()];
+    return chars.length > MAX_FAILED_TEST_NAME
+        ? `${chars.slice(0, MAX_FAILED_TEST_NAME - 1).join('')}…`
+        : chars.join('');
+}
+
+/**
+ * 초기 테스트 실행이 실패했을 때의 안내. Stryker는 첫 실패에서 멈추게 돌므로(vitest `bail`) 목록이 실패한 테스트
+ * 전부라고 말하지 않는다.
+ */
+function failedTestLines(failedTests, error) {
+    const names = failedTests.slice(0, MAX_FAILED_TESTS).map(failedTestName);
+    const rest = failedTests.length - names.length;
+    const fence = fenceFor(...names);
+    return [
+        `임시 변경을 시험하기 전에 아래 테스트가 실패해 결과를 얻지 못했어요. 실패한 이유는 Actions 로그에서 확인해 주세요. (${error})`,
+        '',
+        `${fence}text`,
+        ...names,
+        fence,
+        ...(rest > 0
+            ? ['', `이 밖에 실패한 테스트가 ${rest}개 더 있어요.`]
+            : []),
+    ];
+}
+
 function resultLines({ counts, extras, survivors = [], scope }) {
+    if (extras.error && extras.failedTests?.length > 0)
+        return failedTestLines(extras.failedTests, extras.error);
     if (extras.error)
         return [
             `검사 중 오류가 나 결과를 얻지 못했어요. Actions 로그를 확인해 주세요. (${extras.error})`,

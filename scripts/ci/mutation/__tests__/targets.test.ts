@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     escapeGlob,
     isMutationTarget,
+    isRepositoryGuard,
     planMutationRun,
     readsTargetSource,
 } from '../targets.mjs';
@@ -93,6 +94,24 @@ describe('readsTargetSource', () => {
                 'src/a.b.ts'
             )
         ).toBe(true);
+    });
+});
+
+describe('isRepositoryGuard', () => {
+    it.each([
+        'src/__tests__/guards/codeRules.test.ts',
+        'src/__tests__/guards/support/__tests__/x.test.ts',
+    ])('가드 디렉터리 아래 %s는 저장소 가드다', test => {
+        expect(isRepositoryGuard(test)).toBe(true);
+    });
+
+    it.each([
+        'src/__tests__/instrumentation.test.ts',
+        'src/__tests__/guardsExtra.test.ts',
+        'src/shared/lib/guards/__tests__/x.test.ts',
+        'e2e/src/__tests__/guards/x.test.ts',
+    ])('가드 디렉터리 밖 %s는 저장소 가드가 아니다', test => {
+        expect(isRepositoryGuard(test)).toBe(false);
     });
 });
 

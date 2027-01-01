@@ -1,6 +1,13 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createClosureIndex } from '../../../lib/moduleClosure.mjs';
 import {
@@ -8,6 +15,7 @@ import {
     parseVitestList,
     siblingOf,
 } from '../relatedTests.mjs';
+import { planMutationRun } from '../targets.mjs';
 
 let root: string;
 
@@ -136,10 +144,80 @@ describe('createRelatedTestFinder', () => {
         ]);
     });
 
+    describe('저장소 가드가 대상을 불러올 때', () => {
+        const guard = 'src/__tests__/guards/a.test.ts';
+
+        beforeEach(() => {
+            write(guard, "import { a } from '../../lib/a';\nvoid a;\n");
+        });
+
+        it('가드는 고르지도 세지도 않는다', () => {
+            const find = createRelatedTestFinder({
+                root,
+                testFiles: [guard, ...testFiles],
+            });
+            expect(find('src/lib/a.ts')).toEqual({
+                tests: [
+                    'src/lib/__tests__/a.test.ts',
+                    'src/lib/__tests__/b.test.ts',
+                ],
+                total: 2,
+            });
+        });
+
+        it('이름과 거리가 앞서도 상한 안의 자리를 차지하지 않는다', () => {
+            const find = createRelatedTestFinder({
+                root,
+                testFiles: [guard, ...testFiles],
+                limit: 1,
+            });
+            expect(find('src/lib/a.ts').tests).toEqual([
+                'src/lib/__tests__/a.test.ts',
+            ]);
+        });
+
+        it('가드만 관련된 대상은 실행 계획에서 untested가 된다', () => {
+            const find = createRelatedTestFinder({ root, testFiles: [guard] });
+            const plan = planMutationRun(
+                new Map([['src/lib/a.ts', find('src/lib/a.ts').tests]]),
+                () => ''
+            );
+            expect(plan.untested).toEqual(['src/lib/a.ts']);
+            expect(plan.mutate).toEqual([]);
+        });
+    });
+
     it('넘겨 준 closure index를 재사용한다', () => {
         const index = createClosureIndex(root);
         const find = createRelatedTestFinder({ root, testFiles, index });
         expect(find('src/lib/a.ts').total).toBe(2);
+    });
+});
+
+describe('createRelatedTestFinder: 실제 저장소', () => {
+    it('가드가 불러오는 src/shared/config/time.ts에도 가드를 고르지 않는다', () => {
+        const repoRoot = path.resolve(
+            path.dirname(fileURLToPath(import.meta.url)),
+            '../../../..'
+        );
+        const target = 'src/shared/config/time.ts';
+        const sibling = 'src/shared/config/__tests__/time.test.ts';
+        const guards = readdirSync(
+            path.join(repoRoot, 'src/__tests__/guards')
+        ).flatMap(name =>
+            /\.test\.tsx?$/u.test(name) ? [`src/__tests__/guards/${name}`] : []
+        );
+        const index = createClosureIndex(repoRoot);
+        // 전제: closure만 보면 이 대상과 이어지는 가드가 실제로 있다.
+        expect(
+            guards.some(guard => index.closure(guard).files.includes(target))
+        ).toBe(true);
+        const find = createRelatedTestFinder({
+            root: repoRoot,
+            testFiles: [...guards, sibling],
+            index,
+        });
+        expect(find(target)).toEqual({ tests: [sibling], total: 1 });
     });
 });
 
