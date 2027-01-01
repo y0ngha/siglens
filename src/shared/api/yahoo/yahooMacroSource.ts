@@ -10,7 +10,11 @@ import {
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { zonedDate } from '@/shared/lib/marketSessionDate';
 import { getYahooClient } from './createYahooClient';
-import { nonEmptyStringOrNull, toIsoOrNull } from './yahooValues';
+import {
+    changePctFromPreviousClose,
+    nonEmptyStringOrNull,
+    toIsoOrNull,
+} from './yahooValues';
 
 const yahooFinance = getYahooClient();
 
@@ -35,7 +39,10 @@ const FALLBACK_TIME_ZONE = 'UTC';
 export interface YahooMacroQuote {
     name: string | null;
     price: number;
+    /** 전 거래일 종가(선물은 정산가) 대비 등락률(%). Yahoo가 등락률도 전 거래일 종가도 안 주면 `null`. */
     changePct: number | null;
+    /** 전 거래일 종가(선물은 지금 가리키는 월물의 정산가). 0보다 크고, 응답에 없으면 `null`. */
+    previousClose: number | null;
     currency: string | null;
     delayMinutes: number | null;
     /** 시세 시각 ISO. */
@@ -63,16 +70,32 @@ export interface YahooMacroDaily {
     rows: YahooDailyClose[];
 }
 
-/** 원 quote → 캐시 가능한 DTO. 가격이 유한한 숫자가 아니면 `null`(시세 없음). */
+/** 전 거래일 종가. 유한한 숫자가 아니거나 0 이하이면 `null`이다. */
+function previousCloseOf(quote: Record<string, unknown>): number | null {
+    const value = toFiniteNumber(quote.regularMarketPreviousClose);
+    return value !== null && value > 0 ? value : null;
+}
+
+/**
+ * 원 quote → 캐시 가능한 DTO. 가격이 유한한 숫자가 아니면 `null`(시세 없음).
+ *
+ * 등락률은 Yahoo의 값을 쓰고, 없으면 같은 quote의 전 거래일 종가로 계산한다. Yahoo는 CME 그룹 선물의 등락률을 주지 않는다.
+ * 같은 quote의 `regularMarketPreviousClose`는 연속 선물(`=F`)이 지금 가리키는 월물의 전 거래일 정산가라 월물이 바뀌는 날에도
+ * 맞다. 연속 선물의 일봉 두 개를 견주면 그날 틀린다 — `NG=F`는 교체일에 일봉으로 −10.8%로 보였지만 같은 월물로는 −0.65%였다.
+ */
 export function mapMacroQuote(raw: unknown): YahooMacroQuote | null {
     if (typeof raw !== 'object' || raw === null) return null;
     const r = raw as Record<string, unknown>;
     const price = toFiniteNumber(r.regularMarketPrice);
     if (price === null) return null;
+    const previousClose = previousCloseOf(r);
     return {
         name: nonEmptyStringOrNull(r.shortName),
         price,
-        changePct: toFiniteNumber(r.regularMarketChangePercent),
+        changePct:
+            toFiniteNumber(r.regularMarketChangePercent) ??
+            changePctFromPreviousClose(price, previousClose),
+        previousClose,
         currency: nonEmptyStringOrNull(r.currency),
         delayMinutes: toFiniteNumber(r.exchangeDataDelayedBy),
         timeIso: toIsoOrNull(r.regularMarketTime),
@@ -247,8 +270,8 @@ export async function getYahooMacroQuotes(
                     return [
                         symbol,
                         await getOrSetCache<YahooMacroQuote>(
-                            // v2: 월물 심볼(`contractSymbol`)이 붙었다.
-                            `yahoo:macro-quote:v2:${symbol}`,
+                            // v3: 전 거래일 종가(`previousClose`)가 붙었다.
+                            `yahoo:macro-quote:v3:${symbol}`,
                             QUOTE_TTL_SECONDS,
                             () => fetchBatched(symbol)
                         ),

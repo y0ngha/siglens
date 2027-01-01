@@ -1,0 +1,16 @@
+{
+    "meta": {
+        "currency": "USD",
+        "symbol": "ZQF27.CBT",
+        "exchangeName": "CBT",
+        "isCMEFuture": true,
+        "instrumentType": "FUTURE",
+        "regularMarketTime": "2026-12-31T21:58:59.000Z",
+        "exchangeTimezoneName": "America/New_York",
+        "regularMarketPrice": 95.83,
+        "shortName": "30 Day Federal Funds Futures,Ja",
+        "chartPreviousClose": 95.835,
+        "validRanges": ["1mo", "3mo", "6mo", "1y", "2y", "5y", "max"]
+    },
+    "quotes": []
+}

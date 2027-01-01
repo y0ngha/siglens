@@ -33,3 +33,16 @@ export function toIsoOrNull(value: unknown): string | null {
               );
     return Number.isFinite(date.getTime()) ? date.toISOString() : null;
 }
+
+/**
+ * 전 거래일 종가 대비 등락률(%). `previousClose`는 0보다 큰 값이거나 `null`(모름)이고, `null`이면 결과도 `null`이다.
+ * quote 매핑과 chart 시세가 같은 식을 쓰도록 여기 하나만 둔다.
+ */
+export function changePctFromPreviousClose(
+    price: number,
+    previousClose: number | null
+): number | null {
+    return previousClose === null
+        ? null
+        : ((price - previousClose) / previousClose) * 100;
+}

@@ -15,7 +15,7 @@ export const DISPLAYED_MEETINGS = 3;
 export interface ZqContractInput {
     /** 만기 월 `YYYY-MM`. */
     readonly month: string;
-    /** 마지막 봉 종가. 월평균 연방기금 금리 = `100 - price`. */
+    /** 마지막 봉 종가, Yahoo가 봉을 주지 않으면 응답의 시세. 월평균 연방기금 금리 = `100 - price`. */
     readonly price: number;
 }
 
