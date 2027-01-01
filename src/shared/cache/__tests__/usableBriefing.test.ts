@@ -47,10 +47,11 @@ describe('skipEmptyBriefings', () => {
         setIfAbsent: vi.fn(),
         deleteIfEquals: vi.fn(),
     };
-    const cache = skipEmptyBriefings(inner as CacheProvider);
+    let cache = skipEmptyBriefings(inner as CacheProvider);
 
     beforeEach(() => {
         vi.clearAllMocks();
+        cache = skipEmptyBriefings(inner as CacheProvider);
     });
 
     it.each([entry(''), entry(' '), entry(undefined)])(

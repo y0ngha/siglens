@@ -56,6 +56,12 @@ function createFakeSlotRedis(): FakeSlotRedis {
     const assertWritable = (): void => {
         if (state.failsWrites) throw new Error('write rejected');
     };
+    /** 실제 Redis처럼 양의 정수가 아닌 EX는 거절한다 — 받아 주면 잘못된 수명이 "만료됨"으로 보여 숨는다. */
+    const expiryAfter = (seconds: number): number => {
+        if (!Number.isInteger(seconds) || seconds <= 0)
+            throw new Error('ERR invalid expire time');
+        return Date.now() + seconds * MS_PER_SECOND;
+    };
     return {
         client: {
             set: async (key, value, { nx, ex } = {}) => {
@@ -63,10 +69,7 @@ function createFakeSlotRedis(): FakeSlotRedis {
                 if (nx === true && live(key) !== undefined) return null;
                 entries.set(key, {
                     value,
-                    expiresAt:
-                        ex === undefined
-                            ? Infinity
-                            : Date.now() + ex * MS_PER_SECOND,
+                    expiresAt: ex === undefined ? Infinity : expiryAfter(ex),
                 });
                 return 'OK';
             },
@@ -80,7 +83,7 @@ function createFakeSlotRedis(): FakeSlotRedis {
                 else
                     entries.set(key, {
                         value: next,
-                        expiresAt: Date.now() + Number(seconds) * MS_PER_SECOND,
+                        expiresAt: expiryAfter(Number(seconds)),
                     });
                 return 1;
             },

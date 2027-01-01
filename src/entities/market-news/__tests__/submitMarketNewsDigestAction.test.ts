@@ -618,5 +618,20 @@ describe('submitMarketNewsDigestAction은', () => {
             expect(core.peekMarketNewsDigestCache).not.toHaveBeenCalled();
             expect(slotRedis.stateOf(SLOT_KO)).toBeNull();
         });
+
+        it('기사가 0건이면 다른 생성 뒤의 대기 중이어도 오류가 아니라 no_news다', async () => {
+            holdSlot('backoff');
+            vi.mocked(getMarketNewsList).mockResolvedValueOnce([]);
+            vi.mocked(core.runMarketNewsDigest).mockResolvedValue({
+                status: 'no_news',
+            });
+
+            const { submitMarketNewsDigestAction } =
+                await import('../actions/submitMarketNewsDigestAction');
+            await expect(
+                submitMarketNewsDigestAction('crypto', 'ko')
+            ).resolves.toEqual({ status: 'no_news' });
+            expect(slotRedis.stateOf(SLOT_KO)).toBe('backoff');
+        });
     });
 });

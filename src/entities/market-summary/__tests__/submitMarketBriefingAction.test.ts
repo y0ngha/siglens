@@ -382,6 +382,15 @@ describe('submitMarketBriefingAction 함수는', () => {
             expect(mockWriteLatest).not.toHaveBeenCalled();
         });
 
+        it('캐시 hit은 생성이 아니므로 SSR seed를 다시 쓰지 않는다', async () => {
+            mockPeekBriefingCache.mockResolvedValue(cachedResult.briefing);
+            mockRunBriefing.mockResolvedValue(cachedResult);
+
+            await submitMarketBriefingAction('us');
+
+            expect(mockWriteSeed).not.toHaveBeenCalled();
+        });
+
         it('miss + 슬롯 획득이면 생성하고 마지막 생성본과 SSR seed를 쓴다', async () => {
             mockRunBriefing.mockResolvedValue(briefingResult);
 

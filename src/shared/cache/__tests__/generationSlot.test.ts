@@ -1,9 +1,11 @@
 // 생성 자리는 실물을 만료가 있는 가짜 Redis 위에서 돌린다.
 vi.mock('@/shared/cache/redisClient', async () => {
     const { slotRedis } = await import('@/shared/test-utils/fakeSlotRedis');
-    return { getRedisClient: () => slotRedis.client };
+    return { getRedisClient: vi.fn(() => slotRedis.client) };
 });
 
+import type { Redis } from '@upstash/redis';
+import { getRedisClient } from '@/shared/cache/redisClient';
 import { slotRedis } from '@/shared/test-utils/fakeSlotRedis';
 import {
     createGenerationSlot,
@@ -18,6 +20,9 @@ const slot = createGenerationSlot((id: string) => `test:${id}`, 600, '[test]');
 function setUp(): void {
     vi.useFakeTimers({ toFake: ['Date'] });
     slotRedis.reset();
+    vi.mocked(getRedisClient).mockImplementation(
+        () => slotRedis.client as unknown as Redis
+    );
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 }
 
@@ -95,6 +100,79 @@ describe('createGenerationSlot', () => {
         await expect(lease.complete()).resolves.toBeUndefined();
         await expect(lease.fail()).resolves.toBeUndefined();
         await expect(lease.release()).resolves.toBeUndefined();
+    });
+
+    it('Redis 클라이언트가 없으면 적지 못한 자리로 허락하고, 장애 로그 없이 끝난다', async () => {
+        vi.mocked(getRedisClient).mockReturnValue(null);
+
+        const lease = await mustClaim();
+        await lease.complete();
+        await lease.fail();
+        await lease.release();
+
+        expect(lease.isRecorded).toBe(false);
+        expect(console.error).not.toHaveBeenCalled();
+    });
+
+    it('자리를 적지 못하면 그 실패를 기록한다', async () => {
+        slotRedis.setWriteFailure(true);
+
+        await slot.claim('a');
+
+        expect(vi.mocked(console.error).mock.calls).toEqual([
+            [
+                '[test] claim failed',
+                expect.objectContaining({ message: 'write rejected' }),
+            ],
+        ]);
+    });
+
+    it.each(['complete', 'fail', 'release'] as const)(
+        '%s가 상태를 바꾸지 못하면 그 실패를 기록한다',
+        async step => {
+            const lease = await mustClaim();
+            slotRedis.setWriteFailure(true);
+
+            await lease[step]();
+
+            expect(vi.mocked(console.error).mock.calls).toEqual([
+                [
+                    '[test] transition failed',
+                    expect.objectContaining({ message: 'write rejected' }),
+                ],
+            ]);
+        }
+    );
+
+    it('빈 자리를 읽으면 쿨다운이 아니라 모르는 상태다', async () => {
+        await expect(slot.read('a')).resolves.toEqual({
+            state: 'unknown',
+            value: null,
+        });
+    });
+
+    it('Redis 클라이언트가 없을 때 읽어도 모르는 상태다', async () => {
+        vi.mocked(getRedisClient).mockReturnValue(null);
+
+        await expect(slot.read('a')).resolves.toEqual({
+            state: 'unknown',
+            value: null,
+        });
+    });
+
+    it('상태를 읽지 못하면 모르는 상태로 돌려주고 그 실패를 기록한다', async () => {
+        vi.spyOn(slotRedis.client, 'get').mockRejectedValue(new Error('down'));
+
+        await expect(slot.read('a')).resolves.toEqual({
+            state: 'unknown',
+            value: null,
+        });
+        expect(vi.mocked(console.error).mock.calls).toEqual([
+            [
+                '[test] read failed',
+                expect.objectContaining({ message: 'down' }),
+            ],
+        ]);
     });
 
     it('쿨다운은 읽은 값 그대로일 때만 넘겨받는다', async () => {

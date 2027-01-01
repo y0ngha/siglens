@@ -143,6 +143,39 @@ describe('alignLiveTail', () => {
         );
     });
 
+    describe('정규장 밖에서 거래량을 싣고 온 점', () => {
+        const FIVE_MINUTES = 300;
+        const afterClose = point('15:30:24', { volume: 500 });
+
+        it('새 봉을 만들지 않고 그날 마지막 봉에 거래량까지 합친다', () => {
+            const first = bar('14:50:00');
+            expect(
+                alignLiveTail(
+                    [first, bar('14:55:00'), afterClose],
+                    FIVE_MINUTES
+                )
+            ).toEqual([first, bar('14:55:00', { close: 108, volume: 1500 })]);
+        });
+
+        it('그날 봉이 없으면 버린다', () => {
+            const previousDay = bar('14:55:00', {}, '2026-08-13');
+            expect(alignLiveTail([afterClose], FIVE_MINUTES)).toEqual([]);
+            expect(
+                alignLiveTail([previousDay, afterClose], FIVE_MINUTES)
+            ).toEqual([previousDay]);
+        });
+
+        it('개장 전의 점은 전날 봉에 합치지도, 새 봉으로 만들지도 않는다', () => {
+            const previousDay = bar('14:55:00', {}, '2026-08-13');
+            expect(
+                alignLiveTail(
+                    [previousDay, point('08:59:30', { volume: 500 })],
+                    FIVE_MINUTES
+                )
+            ).toEqual([previousDay]);
+        });
+    });
+
     it('마감 뒤인데 그날 봉이 없으면 점을 버린다', () => {
         const previousDay = bar('15:00:00', {}, '2026-08-13');
         expect(
