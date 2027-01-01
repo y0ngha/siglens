@@ -105,6 +105,7 @@ async function readSymbol(
         );
         const latest = bars.at(-1);
         if (latest === undefined) return fail(symbol, 'no_data');
+        // 봉을 읽은 뒤에 판정한다: 봉이 없으면 모르는 심볼(`no_data`)이고, 있으면 시장을 확정하지 못한 것(`failed`)이라 읽어 봐야 갈린다.
         if (market.isUnconfirmed) return fail(symbol, 'failed');
         // 한국의 죽은 리스팅은 묵은 봉을 "현재"로 내보내지 않는다(`get_bars_indicators`와 같은 판정).
         if (

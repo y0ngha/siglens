@@ -170,13 +170,25 @@ describe('buildFinancialsBlock', () => {
         });
     });
 
-    it('자산 조회가 실패한 코인 모양 심볼은 재무제표를 읽지 않고 읽지 못했다고 답한다', async () => {
+    it('자산 조회를 기다리지 않고 재무제표를 함께 읽는다', async () => {
+        const lookup = Promise.withResolvers<ReturnType<typeof asset>>();
+        m.assetOf.mockReturnValue(lookup.promise);
+        m.incomeStatements.mockResolvedValue([row('2026-06-30', '2026', 'Q2')]);
+        const pending = buildFinancialsBlock('AAPL', env);
+        await vi.waitFor(() =>
+            expect(m.incomeStatements).toHaveBeenCalledTimes(1)
+        );
+        lookup.resolve(asset('us-equity'));
+        await expect(pending).resolves.toHaveProperty('block');
+    });
+
+    it('자산 조회가 실패한 코인 모양 심볼은 분기 행이 있어도 버리고 읽지 못했다고 답한다', async () => {
         m.assetOf.mockRejectedValue(new Error('db down'));
+        m.incomeStatements.mockResolvedValue([row('2026-06-30', '2026', 'Q2')]);
         expect(await buildFinancialsBlock('BTCUSD', env)).toEqual({
             error: 'no_data',
             reason: 'load_failed',
         });
-        expect(m.incomeStatements).not.toHaveBeenCalled();
     });
 
     it('자산 조회가 모른다고 답한 심볼: 분기 행이 있으면 읽지 못한 것, 없으면 재무제표가 없는 것이다', async () => {

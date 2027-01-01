@@ -75,12 +75,13 @@ export async function buildDividendsBlock(
     env: VisualBuildEnv
 ): Promise<VisualOutcome> {
     const kr = isKrEquitySymbol(symbol);
-    const market = toolMarketOf(
-        symbol,
-        await resolveAssetLookup(symbol, 'show_chart')
-    );
+    // 이력을 읽을 공급자는 심볼 모양으로 정해져 자산 조회를 기다리지 않는다. 시장을 정하지 못하면 읽은 이력을 버린다.
+    const [lookup, source] = await Promise.all([
+        resolveAssetLookup(symbol, 'show_chart'),
+        fetchDividendSource(symbol, kr),
+    ]);
+    const market = toolMarketOf(symbol, lookup);
     if (market === null) return noData('load_failed');
-    const source = await fetchDividendSource(symbol, kr);
     if (source === null) return noData('dividend_history_unavailable');
     const events = dividendEventsOf(source);
     if (events === null) return noData('dividend_history_unavailable');

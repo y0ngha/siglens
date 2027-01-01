@@ -103,13 +103,9 @@ export async function buildFinancialsBlock(
 ): Promise<VisualOutcome> {
     if (!(await isTabAllowedForSymbol(symbol, 'financials')))
         return noData('financials_not_available_for_this_symbol');
-    const market = toolMarketOf(
-        symbol,
-        await resolveAssetLookup(symbol, 'show_chart')
-    );
-    // 탭 판정의 자산 조회가 던졌을 때 도구가 답하는 사유와 같다.
-    if (market === null) return noData('load_failed');
-    const [rows, reported] = await Promise.all([
+    // 재무제표 공급자는 심볼 모양으로 정해져 자산 조회를 기다리지 않는다. 시장을 정하지 못하면 읽은 행을 버린다.
+    const [lookup, rows, reported] = await Promise.all([
+        resolveAssetLookup(symbol, 'show_chart'),
         getFinancialStatementsProvider(symbol).getIncomeStatements(
             symbol,
             'quarter',
@@ -117,6 +113,9 @@ export async function buildFinancialsBlock(
         ),
         loadReportedEps(symbol, env.now),
     ]);
+    const market = toolMarketOf(symbol, lookup);
+    // 행을 읽다가 던졌을 때 도구가 답하는 사유와 같다.
+    if (market === null) return noData('load_failed');
     const quarters = financialsQuartersFrom(rows, reported);
     if (quarters.length === 0) return noData('no_quarterly_statements');
     if (market.isUnconfirmed) return noData('load_failed');

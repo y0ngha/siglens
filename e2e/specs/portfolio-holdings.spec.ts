@@ -18,7 +18,7 @@ import { test, expect } from '../support/fixtures';
  * this filename so both surfaces get a real session without a UI login
  * round-trip.
  *
- * Symbol choice — AAPL only: it is the ONE ticker seeded into
+ * Symbol choice — AAPL only: it is seeded into
  * asset_translations (e2e/setup/seed.ts), so savePortfolioHoldingAction's
  * getAssetInfo existence check resolves it via the DB (never FMP) —
  * deterministic company-name enrichment ("Apple Inc.") with zero dependency

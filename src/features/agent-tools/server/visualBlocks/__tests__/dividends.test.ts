@@ -118,13 +118,29 @@ describe('buildDividendsBlock', () => {
         });
     });
 
-    it('자산 조회가 실패한 코인 모양 심볼은 이력을 읽지 않고 읽지 못했다고 답한다', async () => {
+    it('자산 조회를 기다리지 않고 이력을 함께 읽는다', async () => {
+        const lookup = Promise.withResolvers<ReturnType<typeof asset>>();
+        m.assetOf.mockReturnValue(lookup.promise);
+        m.source.mockResolvedValue({
+            kind: 'fmp',
+            rows: [ev('2026-04-01', 0.52)],
+        });
+        const pending = buildDividendsBlock('KO', env);
+        expect(m.source).toHaveBeenCalledWith('KO', false);
+        lookup.resolve(asset('us-equity'));
+        await expect(pending).resolves.toHaveProperty('block');
+    });
+
+    it('자산 조회가 실패한 코인 모양 심볼은 이력이 있어도 버리고 읽지 못했다고 답한다', async () => {
         m.assetOf.mockRejectedValue(new Error('db down'));
+        m.source.mockResolvedValue({
+            kind: 'fmp',
+            rows: [ev('2026-04-01', 0.52)],
+        });
         expect(await buildDividendsBlock('BTCUSD', env)).toEqual({
             error: 'no_data',
             reason: 'load_failed',
         });
-        expect(m.source).not.toHaveBeenCalled();
     });
 
     it('자산 조회가 모른다고 답한 심볼: 배당이 있으면 읽지 못한 것, 없으면 무배당이다', async () => {
