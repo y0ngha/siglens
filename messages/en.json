@@ -89,7 +89,7 @@
                 "592214": "View market expectations"
             },
             "EconomyDegraded": {
-                "2e0811": "We couldn't load U.S. macroeconomic data right now. There may be a temporary issue with the data provider.\n                Please visit again shortly.",
+                "2e0811": "We couldn't load U.S. macroeconomic data right now. There may be a temporary issue with the data provider. Please visit again shortly.",
                 "82acf3": "Please try again shortly"
             },
             "error": {
@@ -528,7 +528,7 @@
         },
         "symbol": {
             "CongressDegraded": {
-                "508fee": "The external data provider is temporarily unresponsive. Please visit again shortly to\n                    view the trading history of Senate and House members.",
+                "508fee": "The external data provider is temporarily unresponsive. Please visit again shortly to view the trading history of Senate and House members.",
                 "7b06ac": "Congressional Trades",
                 "ea5528": "Congressional Trades data is temporarily unavailable."
             },
@@ -4524,7 +4524,7 @@
                 "8da27a": "Support",
                 "911acb": "{v0} {v0, plural, one {indicator} other {indicators}} applied",
                 "913a74": "Strategy",
-                "9971e1": "Includes detailed indicator analysis, candlestick patterns, key support and resistance levels, and trading scenarios.\n                                    ",
+                "9971e1": "Includes detailed indicator analysis, candlestick patterns, key support and resistance levels, and trading scenarios.",
                 "b321c3": "A spot where several indicators gather at nearby prices.",
                 "b3df82": "Corrected Stop Loss and targets",
                 "bdeea2": "Chart Pattern",
@@ -5475,9 +5475,9 @@
                 "760c9a": "Mixed",
                 "880a67": "Bearish Signs",
                 "976db4": "Bullish Signs",
-                "9c8687": "The direction of movement is unclear, so it's advisable to be cautious.\n                                ",
+                "9c8687": "The direction of movement is unclear, so it's advisable to be cautious.",
                 "ab2e36": "No signals detected in this sector. Explore other sectors.",
-                "ede11c": "These are stocks where the strength of uptrend and downtrend signals is similar.\n                                ",
+                "ede11c": "These are stocks where the strength of uptrend and downtrend signals is similar.",
                 "loadFailed": "Couldn't load sector signals. Please try again shortly.",
                 "loading": "Loading sector signals.",
                 "retry": "Try again",
@@ -5580,7 +5580,7 @@
                 "surpriseInline": "In line with forecast"
             },
             "EconomicIndicatorGrid": {
-                "868089": "This is the 10-year yield minus the 2-year yield. If it turns negative,\n                    long-term and short-term interest rates are inverted, which is often seen as a recession signal.",
+                "868089": "This is the 10-year yield minus the 2-year yield. If it turns negative, long-term and short-term interest rates are inverted, which is often seen as a recession signal.",
                 "2388de": "2s10s Spread",
                 "c2a5bf": "Economic Indicators"
             },
@@ -5599,7 +5599,7 @@
             "MacroBriefing": {
                 "283194": "Macro Briefing",
                 "0c767c": "Try Again",
-                "15d863": "Could not generate macro briefing at this time. Please try again\n                later.",
+                "15d863": "Could not generate macro briefing at this time. Please try again later.",
                 "62f15d": "Generated At: {v0}",
                 "a0f763": "Loading Macro Economic Briefing",
                 "b5f759": "Macro Economic Briefing Information"
@@ -5654,7 +5654,7 @@
                 "29eed9": "Current Fear & Greed Index and Period Comparison",
                 "7da634": "Fear & Greed Index Loading",
                 "d6e558": "Insufficient data to calculate Fear & Greed Index.",
-                "ef5b22": "This stock may have been recently listed or has empty volume data.\n                    Please check again in a few days, or look at other stocks in the same sector.",
+                "ef5b22": "This stock may have been recently listed or has empty volume data. Please check again in a few days, or look at other stocks in the same sector.",
                 "trendMonths": "Fear & Greed Index Trend (Last {months} Months)"
             },
             "FearGreedPageError": {
@@ -5848,19 +5848,19 @@
                 "093acd": "Piotroski F-Score",
                 "3276b7": "Current Ratio",
                 "3d0688": "The proportion of debt in a company's assets.",
-                "41cf1e": "Shows how much cash actually came in from core operations.\n                                ",
+                "41cf1e": "Shows how much cash actually came in from core operations.",
                 "4f21e5": "Above 2.99 is safe, 1.81-2.99 is a cautionary range.",
                 "7a2219": "Too high indicates increased financial risk.",
                 "90cbfe": "Operating Cash Flow",
                 "9673b2": "A positive (+) value indicates strong earnings from core operations.",
                 "a65741": "Below 1 indicates a risk of short-term liquidity issues.",
                 "ac568f": "Financial Health",
-                "b498a9": "Below 0.5 is good, above 0.7 indicates a high debt burden.\n                                ",
+                "b498a9": "Below 0.5 is good, above 0.7 indicates a high debt burden.",
                 "b78ec7": "8-9 points is very strong, 5-7 points is moderate.",
-                "b9b78b": "Shows whether short-term liabilities can be covered by assets convertible to cash within one year.\n                                ",
+                "b9b78b": "Shows whether short-term liabilities can be covered by assets convertible to cash within one year.",
                 "c0a6fb": "Debt Ratio",
                 "cfc585": "Above 1.5 indicates good short-term liquidity.",
-                "d8fb76": "A score (0-9 points) that assesses financial health by summing up 9 financial criteria.\n                                ",
+                "d8fb76": "A score (0-9 points) that assesses financial health by summing up 9 financial criteria.",
                 "de7562": "Altman Z-Score",
                 "e5bd4a": "Financial Health Score (0–9)",
                 "ec93ad": "Below 1.81 is interpreted as a bankruptcy risk signal.",
@@ -5916,7 +5916,7 @@
             },
             "FutureDirectionCard": {
                 "00129a": "Strong Sell",
-                "0b21ed": "If it is higher than the current stock price, it is considered to have upside potential;\n                                                if lower, it is interpreted as a sign of overvaluation.",
+                "0b21ed": "If it is higher than the current stock price, it is considered to have upside potential; if lower, it is interpreted as a sign of overvaluation.",
                 "2d8af0": "This is the average of target prices presented by analysts.",
                 "2e31de": "Outlook and Target Price",
                 "31e4d3": "Buy",
@@ -5927,7 +5927,7 @@
                 "6640f0": "Neutral",
                 "69de00": "Revenue Consensus",
                 "7e0ea3": "Median",
-                "973dba": "If the actual announced value is higher than this, it's called an 'earnings\n                                        surprise'; if lower, it's called an 'earnings\n                                        shock'.",
+                "973dba": "If the actual announced value is higher than this, it's called an 'earnings surprise'; if lower, it's called an 'earnings shock'.",
                 "a06069": "Consensus",
                 "b21bb3": "This is the average of EPS (Earnings Per Share) predicted by analysts.",
                 "b69220": "This is the distribution of analysts' opinions among Buy, Hold, and Sell.",
@@ -5938,9 +5938,9 @@
                 "cb528c": "Strong Buy",
                 "dba802": "Analyst Estimates",
                 "dbfbf1": "Target Price",
-                "dea4fe": "This indicator measures the level of growth the market expects.\n                                        ",
-                "ebde29": "More buy recommendations indicate a stronger positive market outlook.\n                                ",
-                "f23e65": "The average of revenue forecasts by analysts.\n                                        ",
+                "dea4fe": "This indicator measures the level of growth the market expects.",
+                "ebde29": "More buy recommendations indicate a stronger positive market outlook.",
+                "f23e65": "The average of revenue forecasts by analysts.",
                 "f7b7b3": "3 Months",
                 "ratingsAnalystBasis": "Based on {count, plural, one {# analyst} other {# analysts}} currently covering this stock",
                 "targetSourcesDisagree": "Price targets differ by more than {pct}% between data providers. The figures above are FMP's; this line is Yahoo Finance's.",
@@ -5966,24 +5966,24 @@
             },
             "ProfitabilityCard": {
                 "077012": "Return on Assets (ROA)",
-                "3e2d28": "Best reflects the strength of the core business; a higher value indicates a stronger business.\n                                ",
+                "3e2d28": "Best reflects the strength of the core business; a higher value indicates a stronger business.",
                 "5fec55": "This indicator provides an at-a-glance view of the company's ultimate profitability.",
                 "6a5d30": "Return on Equity (ROE)",
-                "7a7512": "This ratio shows how much profit the company generated from its total assets.\n                                ",
+                "7a7512": "This ratio shows how much profit the company generated from its total assets.",
                 "83c700": "Profitability",
-                "b3a38b": "This ratio shows how much of every 100 in sales is left from the core business.\n                                ",
+                "b3a38b": "This ratio shows how much of every 100 in sales is left from the core business.",
                 "c62afe": "Operating Profit Margin",
                 "d1ca4f": "Net Profit Margin",
-                "d3c380": "It indicates how efficiently assets are managed; 5%\n                                or more is considered good.",
-                "d73ac0": "This ratio shows how much profit the company generated from the money invested by shareholders.\n                                ",
-                "f5d222": "15% or more is excellent, 10-15% is good, and below that is considered average.\n                                ",
-                "f77781": "Shows how much of every 100 in sales is actually left after all expenses and taxes.\n                                "
+                "d3c380": "It indicates how efficiently assets are managed; 5% or more is considered good.",
+                "d73ac0": "This ratio shows how much profit the company generated from the money invested by shareholders.",
+                "f5d222": "15% or more is excellent, 10-15% is good, and below that is considered average.",
+                "f77781": "Shows how much of every 100 in sales is actually left after all expenses and taxes."
             },
             "ValuationCard": {
-                "0f77d0": "A value less than 1 means the company is trading below its assets.\n                                ",
+                "0f77d0": "A value less than 1 means the company is trading below its assets.",
                 "12a32f": "Valuation",
-                "132b50": "Shows the share price as a multiple of the company's net assets (book value).\n                                ",
-                "2276f3": "A higher value means one share of stock is generating more profit.\n                                ",
+                "132b50": "Shows the share price as a multiple of the company's net assets (book value).",
+                "2276f3": "A higher value means one share of stock is generating more profit.",
                 "25e975": "Earnings Per Share (TTM)",
                 "28586e": "Comparing it to the industry average is the most accurate.",
                 "41b238": "Growth-Value Ratio (TTM)",
@@ -7186,7 +7186,7 @@
                 "baed2a": "After the US regular session closes, Yahoo stops updating values such as Open Interest, quotes and IV, so they are temporarily blank."
             },
             "StrikeVolumeChart": {
-                "2156df": "Displays today's Call and Put Volume by strike price as a bar chart.\n                    The current stock price is highlighted with a vertical line.",
+                "2156df": "Displays today's Call and Put Volume by strike price as a bar chart. The current stock price is highlighted with a vertical line.",
                 "3dcb27": "Total",
                 "497d1e": "Current Price",
                 "5ceb49": "Volume Distribution (by Strike)",
@@ -7377,7 +7377,7 @@
             },
             "PositionTabMemberContent": {
                 "0b16bc": "Loading my position",
-                "9990b5": "Insufficient data to display your position. Please check the price range or average price information\n            again."
+                "9990b5": "Insufficient data to display your position. Please check the price range or average price information again."
             },
             "positionNote": {
                 "aboveHigh": "above the recent high",
