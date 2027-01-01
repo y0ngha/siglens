@@ -125,6 +125,32 @@ export const etfProfileCases: GoldenCase[] = [
         },
     },
     {
+        // 이름을 읽지 못한 ETF 목록의 티커: 펀드인 것은 알아도 배수와 방향은 모른다고 말해야 한다.
+        tool: 'get_etf_profile',
+        name: 'us-fund-name-unavailable',
+        now: CLOCKS.usOpen,
+        args: { symbol: 'SQQQ' },
+        arrange: () => {
+            listFund('SQQQ', 'SQQQ');
+            fakes.getFmpEtfProfile.mockResolvedValue({
+                name: null,
+                issuer: 'Goldenrod Advisors',
+                expenseRatioPct: 0.95,
+                aum: 2_400_000_000,
+                nav: 31.2,
+                navCurrency: 'USD',
+                inceptionDate: '2010-02-09',
+                assetClass: 'Equity',
+                domicile: 'US',
+                holdingsCount: 101,
+                description: null,
+                updatedAt: null,
+                sectorWeights: [{ name: 'Technology', weightPct: 51.2 }],
+                countryWeights: [{ name: 'United States', weightPct: 97.1 }],
+            });
+        },
+    },
+    {
         tool: 'get_etf_profile',
         name: 'company-not-etf',
         now: CLOCKS.usOpen,

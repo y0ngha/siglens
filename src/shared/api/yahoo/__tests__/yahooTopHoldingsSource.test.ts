@@ -26,7 +26,10 @@ vi.mock('@/shared/cache/getOrSetCache', () => ({
 }));
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getYahooTopHoldings } from '../yahooTopHoldingsSource';
+import {
+    getYahooTopHoldings,
+    getYahooTopHoldingsOrThrow,
+} from '../yahooTopHoldingsSource';
 import {
     TOP_HOLDINGS_GLD,
     TOP_HOLDINGS_KOREAN,
@@ -39,7 +42,9 @@ beforeEach(() => {
     quoteSummary.mockReset();
     cache.calls = [];
     e2e.fake = false;
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn')
+        .mockClear()
+        .mockImplementation(() => undefined);
 });
 
 describe('getYahooTopHoldings', () => {
@@ -141,12 +146,29 @@ describe('getYahooTopHoldings', () => {
         ['한국 상장 펀드처럼 모듈이 없으면', TOP_HOLDINGS_KOREAN],
         ['목록이 없으면', { topHoldings: { maxAge: 1 } }],
         ['목록이 배열이 아니면', { topHoldings: { holdings: 'n/a' } }],
-        ['행이 전부 깨졌으면', { topHoldings: { holdings: [{ foo: 1 }] } }],
         ['응답이 없으면', undefined],
     ])('%s null이고 캐시하지 않는다', async (_label, body) => {
         quoteSummary.mockResolvedValue(body);
         await expect(getYahooTopHoldings('069500.KS')).resolves.toBeNull();
         expect(cache.calls.at(0)?.stored).toBe(false);
+    });
+
+    it('행이 전부 깨진 응답은 "없음"이 아니라 실패라 캐시하지 않는다', async () => {
+        quoteSummary.mockResolvedValue({
+            topHoldings: { holdings: [{ foo: 1 }] },
+        });
+        await expect(getYahooTopHoldings('SOXL')).resolves.toBeNull();
+        await expect(getYahooTopHoldingsOrThrow('SOXL')).rejects.toThrow(
+            'every row is malformed'
+        );
+        expect(cache.calls).toEqual([]);
+    });
+
+    it('던지는 변형은 없는 목록만 null로 두고 실패는 그대로 올린다', async () => {
+        quoteSummary.mockResolvedValueOnce(TOP_HOLDINGS_KOREAN);
+        await expect(getYahooTopHoldingsOrThrow('SOXL')).resolves.toBeNull();
+        quoteSummary.mockRejectedValueOnce(new Error('429'));
+        await expect(getYahooTopHoldingsOrThrow('SOXL')).rejects.toThrow('429');
     });
 
     it('실패는 던지지 않고 null, E2E fake 모드는 요청하지 않는다', async () => {

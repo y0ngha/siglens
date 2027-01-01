@@ -13,6 +13,7 @@ import { PEEK_ANALYSIS_STATIC_REVALIDATE_SECONDS } from '@/entities/analysis/ser
 import { EARNINGS_HINT_REVALIDATE_SECONDS } from '@/entities/analyst-views/server/loadEarningsHint';
 import { BARS_STATIC_REVALIDATE_SECONDS } from '@/entities/bars/server/barsStaticCache';
 import { FINANCIALS_SNAPSHOT_REVALIDATE_SECONDS } from '@/entities/financials-statements/server/getFinancialsSnapshot';
+import { FUND_SOURCES_REVALIDATE_SECONDS } from '@/entities/fund-profile/server/loadFundSources';
 import {
     PRICE_TARGET_REVALIDATE_SECONDS,
     FUNDAMENTAL_FACTS_REVALIDATE_SECONDS,
@@ -26,6 +27,7 @@ import { ASSET_INFO_STATIC_REVALIDATE_SECONDS } from '@/entities/ticker/server/g
 import { PROFILE_REVALIDATE_SECONDS } from '@/entities/ticker/server/getProfileResilient';
 import { CRYPTO_MEMBERSHIP_REVALIDATE_SECONDS } from '@/entities/ticker/server/isCryptoSymbolStatic';
 import { KRX_TICK_TABLE_STATIC_REVALIDATE_SECONDS } from '@/entities/ticker/server/resolveKrxTickTable';
+import { US_ETF_FLAG_STATIC_REVALIDATE_SECONDS } from '@/entities/ticker/server/resolveUsEtfFlag';
 import { GRADES_CONSENSUS_REVALIDATE_SECONDS } from '@/shared/api/fmp/loadPageGradesConsensus';
 import * as time from '@/shared/config/time';
 import { SYMBOL_SUB_TAB_KEYS } from '@/views/symbol/utils/symbolTabsConfig';
@@ -220,6 +222,15 @@ const LAYOUT_READS: readonly CacheRead[] = [
         token: 'RelatedSymbols',
         revalidate: ASSET_INFO_STATIC_REVALIDATE_SECONDS,
     },
+    // 탭 줄이 펀드에서 재무제표 탭을 빼려고 읽는 상품 종류: 국내 상장 유형과 미국 상장의 FMP `isEtf`
+    {
+        token: 'loadPageInstrumentProfile',
+        revalidate: KRX_TICK_TABLE_STATIC_REVALIDATE_SECONDS,
+    },
+    {
+        token: 'loadPageInstrumentProfile',
+        revalidate: US_ETF_FLAG_STATIC_REVALIDATE_SECONDS,
+    },
 ];
 
 /**
@@ -314,6 +325,11 @@ const PAGE_READS: Readonly<Record<string, readonly PageRead[]>> = {
             revalidate: KR_VALUATION_REVALIDATE_SECONDS,
         },
         { token: 'getSeoSnapshotsStatic', revalidate: PAGE },
+        // 펀드 화면의 공급자 데이터(FMP ETF 프로필, Yahoo 상위 보유 종목)
+        {
+            token: 'loadFundFacts',
+            revalidate: FUND_SOURCES_REVALIDATE_SECONDS,
+        },
         // getFundamentalFacts가 한 렌더에서 읽는 캐시 전부 — 실적, 수급 점수표(flows 탭과 같은 키), 재무,
         // 목표가, 등급, Yahoo 힌트. 읽기마다 자기 상수를 가리킨다.
         {

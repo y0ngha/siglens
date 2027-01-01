@@ -18,6 +18,7 @@ function renderProfile(overrides: Partial<FundamentalProfile>) {
         <ProfileCard
             profile={{ ...BASE, ...overrides }}
             descriptionSlot={null}
+            isFund={false}
         />
     );
 }

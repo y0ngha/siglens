@@ -2,13 +2,11 @@ import type {
     AgentRoutingRow,
     AgentToolDefinition,
 } from '@y0ngha/siglens-core';
+import { ETF_WEIGHTS_MAX } from '@/entities/fund-profile/lib/fundComposition';
 import { SYMBOL_PROP } from './toolSchema';
 
 /** 도구 이름 — 실행기 등록·공개 API 제외 목록·라우팅 줄이 같은 값을 쓴다. */
 export const GET_ETF_PROFILE_TOOL = 'get_etf_profile';
-
-/** 섹터·국가 비중을 싣는 줄 수의 상한. 공급자가 쓰는 섹터 이름은 다 담기고, 긴 국가 목록만 끊긴다. */
-export const ETF_WEIGHTS_MAX = 12;
 
 /**
  * `get_etf_profile` 도구 명세: 모델이 읽는 설명과 인자 스키마.

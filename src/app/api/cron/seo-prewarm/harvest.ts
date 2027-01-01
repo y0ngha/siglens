@@ -539,7 +539,7 @@ export async function resolveHarvest(
      * 미래의 status를 기본값으로 영구 블랙리스트한다 — 확정은 TTL이 없어 되돌리기
      * 어려운 방향이라, 모를 때는 확정하지 않는 쪽이 안전하다.
      *
-     * 그래서 아래 두 상태는 목록에 없다:
+     * 그래서 아래 세 상태는 목록에 없다:
      *
      * - `error`(=`isTransient`): FMP 장애 한 번이 이 경로로 들어온다. 영구 확정하면
      *   장애가 끝나도 그 유닛이 다시는 안 만들어진다.
@@ -547,6 +547,8 @@ export async function resolveHarvest(
      *   때만** 나온다 — 데이터 부재가 아니라 caller 설정의 산물이다. 지금은 모든
      *   prewarm seam이 `false`를 하드코딩해 도달 불가능하지만, 그 불변식이 이
      *   분류에 묶여 있지 않다.
+     * - `not_for_funds`: `prewarmFundamental`이 펀드에서 core를 부르지 않고 돌려준다. 상품 종류의
+     *   판정은 공급자 값을 읽은 뒤 바뀔 수 있어 영구 확정하지 않고 backoff만 건다.
      */
     if (NO_DATA_STATUSES.has(result.status)) {
         await markStructurallyUnavailable(symbol, tab);

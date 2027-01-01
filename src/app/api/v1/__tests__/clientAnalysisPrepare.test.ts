@@ -13,6 +13,7 @@ const inputs = vi.hoisted(() => ({
     news: vi.fn(),
     snapshot: vi.fn(),
     fundamental: vi.fn(),
+    instrument: vi.fn(),
     flows: vi.fn(),
     overall: vi.fn(),
     latestNews: vi.fn(),
@@ -30,6 +31,9 @@ vi.mock('@/shared/api/publicApiEnabled', () => ({
 }));
 vi.mock('@/app/api/v1/technicalPromptOptions', () => ({
     loadTechnicalPromptOptions: inputs.technical,
+}));
+vi.mock('@/entities/ticker/server/loadInstrumentProfile', () => ({
+    loadInstrumentProfile: inputs.instrument,
 }));
 vi.mock('@/app/api/v1/fundamentalPromptOptions', () => ({
     fundamentalPromptOptions: inputs.fundamental,
@@ -122,6 +126,7 @@ describe('prepareClientAnalysis', () => {
             ],
         });
         inputs.oiStale.mockReset().mockReturnValue(false);
+        inputs.instrument.mockReset().mockResolvedValue({ kind: 'stock' });
         inputs.fundamental.mockReset().mockReturnValue({ from: 'fundamental' });
         inputs.snapshot.mockReset().mockResolvedValue(SNAPSHOT);
         inputs.flows.mockReset().mockResolvedValue({
@@ -305,6 +310,18 @@ describe('prepareClientAnalysis', () => {
         await expect(
             prepare({ kind, symbol: 'BTCUSD', profile: 'crypto' })
         ).resolves.toMatchObject({ details: { code: 'not_for_crypto' } });
+    });
+
+    it('펀드에는 펀더멘털 분석이 없다', async () => {
+        inputs.instrument.mockResolvedValue({ kind: 'etn' });
+        await expect(
+            prepare({ kind: 'fundamental', symbol: 'FNGU' })
+        ).resolves.toMatchObject({ details: { code: 'not_for_funds' } });
+        expect(inputs.instrument).toHaveBeenCalledWith(
+            'FNGU',
+            request().krxTickTable
+        );
+        expect(core.prepareFundamentalHandoff).not.toHaveBeenCalled();
     });
 
     it.each<ClientAnalysisKind>(['technical', 'news', 'overall'])(

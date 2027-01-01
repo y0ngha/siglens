@@ -32,11 +32,13 @@ export type FundamentalAnalysisState =
           trigger: () => void;
       }
     | { status: 'awaiting_interaction'; trigger: () => void }
+    /** 펀드라 이 분석이 없다. 끝난 상태라 다시 부르지 않고, 위젯은 아무것도 그리지 않는다. */
+    | { status: 'not_for_funds'; trigger: () => void }
     | { status: 'error'; error: Error; retry: () => void; trigger: () => void };
 
 /**
  * run* 함수는 블로킹으로 결과를 반환하므로 poll 루프가 필요 없다.
- * `done`은 `cached`와 동일하게 `result`를 반환한다.
+ * `done`은 `cached`와 동일하게 `result`를 반환한다. `null`은 이 분석이 없는 종목(펀드)이라는 끝난 답이다.
  */
 async function fetchFundamentalAnalysis(
     symbol: string,
@@ -45,7 +47,7 @@ async function fetchFundamentalAnalysis(
     messages: StreamErrorMessages,
     signal?: AbortSignal,
     cacheOnly = false
-): Promise<WithPlain<FundamentalAnalysisResponse>> {
+): Promise<WithPlain<FundamentalAnalysisResponse> | null> {
     const result = await runAnalysisStream<RunFundamentalAnalysisActionResult>({
         type: 'fundamental',
         params: {
@@ -60,6 +62,8 @@ async function fetchFundamentalAnalysis(
 
     if (result.status === 'cached' || result.status === 'done')
         return { data: result.result, plain: readPlain(result) };
+    // 오류로 던지지 않는다. 쿼리가 성공으로 끝나야 `useRefetchWhenAllowed`도 재시도도 걸리지 않는다.
+    if (result.status === 'not_for_funds') return null;
     // `miss_no_trigger`: AI 자동 실행 게이트가 막은 상태의 캐시 전용 조회가 미스였다
     // (`useAiAutoRunAllowed`). 오류가 아니라 대기 상태다 — 입력이 들어오면 다시 부른다.
     if (result.status === 'miss_no_trigger') {
@@ -176,6 +180,8 @@ export function useFundamentalAnalysis(
             trigger: retry,
         };
     }
+
+    if (query.data === null) return { status: 'not_for_funds', trigger: retry };
 
     if (query.data !== undefined) {
         return {

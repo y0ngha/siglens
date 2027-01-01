@@ -389,24 +389,33 @@ describe('SymbolPage — FactLayer SSR integration', () => {
         });
     });
 
-    it('자산 정보를 읽지 못한 폴백이면 종류도 안내도 넘기지 않는다', async () => {
-        mockBarsStatic.mockResolvedValue(ONE_BAR);
-        mockGetAssetInfoResilient.mockResolvedValueOnce({
-            assetInfo: { symbol: 'TQQQ', name: 'TQQQ' },
-            degraded: true,
-        } as never);
+    it.each([
+        [
+            'ETF 목록에 없는 종목은 종류도 안내도 넘기지 않는다',
+            'ZZZQ',
+            undefined,
+            null,
+        ],
+        ['ETF 목록의 종목은 배수를 모르는 etf다', 'TQQQ', 'etf', 'etf'],
+    ])(
+        '자산 정보를 읽지 못한 폴백: %s',
+        async (_label, ticker, kind, notice) => {
+            mockBarsStatic.mockResolvedValue(ONE_BAR);
+            mockGetAssetInfoResilient.mockResolvedValueOnce({
+                assetInfo: { symbol: ticker, name: ticker },
+                degraded: true,
+            } as never);
 
-        const tree = await SymbolPage({
-            params: Promise.resolve({ locale: 'ko', symbol: 'tqqq' }),
-        });
+            const tree = await SymbolPage({
+                params: Promise.resolve({ locale: 'ko', symbol: ticker }),
+            });
 
-        expect(
-            vi.mocked(peekAnalysisStatic).mock.lastCall?.[6]
-        ).toBeUndefined();
-        expect(findElementByType(tree, SymbolPageClient)?.props).toMatchObject({
-            fallbackInstrumentNotice: null,
-        });
-    });
+            expect(vi.mocked(peekAnalysisStatic).mock.lastCall?.[6]).toBe(kind);
+            expect(
+                findElementByType(tree, SymbolPageClient)?.props
+            ).toMatchObject({ fallbackInstrumentNotice: notice });
+        }
+    );
 
     it('SymbolPageClient를 Suspense로 감싸지 않는다(트리 어디에도 경계가 없다)', async () => {
         mockBarsStatic.mockResolvedValue(ONE_BAR);

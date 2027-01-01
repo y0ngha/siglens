@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useAssetInfo } from '@/entities/ticker/hooks/useAssetInfo';
+import type { InstrumentKind } from '@/entities/ticker/lib/fundKind';
 import {
     DEFAULT_MARKET_PROFILE,
     marketProfileOf,
@@ -14,11 +15,17 @@ import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { useKeepActiveTabInRail } from './hooks/useKeepActiveTabInRail';
 import { useSymbolRailLabels } from './hooks/useSymbolRailLabels';
 import { usePendingSymbolTab } from './SymbolTabPendingContext';
-import { railEntriesFor, symbolTabKeys } from './utils/symbolTabsConfig';
+import {
+    assetCategoryOf,
+    railEntriesFor,
+    symbolTabKeys,
+} from './utils/symbolTabsConfig';
 
 interface SymbolTabsProps {
     /** Ticker symbol. Will be uppercased internally. */
     symbol: string;
+    /** 레이아웃이 정한 상품 종류. 펀드면 재무제표 탭을 빼고 기업 칸을 "펀드"로 부른다. 모르면 생략한다. */
+    instrumentKind?: InstrumentKind;
 }
 
 /**
@@ -52,15 +59,17 @@ function railAriaCurrent(
  * 줄은 탭이 아니라 칸(`railEntriesFor`)을 그린다. 기업·수급 칸은 여러 탭을 묶고, 링크는 이 종목에서 보이는 첫
  * 구성원으로 간다. 지금 경로가 구성원 중 하나면 그 칸이 켜진다 — 칸 안의 이동은 페이지의 칩 줄이 맡는다.
  */
-export function SymbolTabs({ symbol }: SymbolTabsProps) {
+export function SymbolTabs({ symbol, instrumentKind }: SymbolTabsProps) {
     const t = useTranslations('views.symbol');
     // 탭 href(`/AAPL/news`)는 로케일 접두사가 없다. 접두사가 붙은 경로로
     // 비교하면 en/ja/zh에서 활성 탭 표시와 `aria-current`가 통째로 꺼진다.
     const pathname = useAppPathname();
+    const assetInfo = useAssetInfo(symbol);
     // 아래 로딩 분기(`assetInfo === undefined`)보다 **위**여야 한다. 그 뒤에
     // 두면 로딩 렌더에서만 훅이 줄어 훅 순서가 깨진다.
-    const railLabels = useSymbolRailLabels();
-    const assetInfo = useAssetInfo(symbol);
+    const railLabels = useSymbolRailLabels(
+        assetCategoryOf(assetInfo, instrumentKind)
+    );
     const pendingHref = usePendingSymbolTab();
     const { railRef, activeRef } = useKeepActiveTabInRail(pathname);
     // 레일(`nav`)은 종목 정보가 도착한 뒤에야 그려진다.
@@ -84,7 +93,9 @@ export function SymbolTabs({ symbol }: SymbolTabsProps) {
         assetInfo !== null
             ? marketProfileOf(assetInfo)
             : DEFAULT_MARKET_PROFILE;
-    const entries = railEntriesFor(symbolTabKeys(profile, assetInfo));
+    const entries = railEntriesFor(
+        symbolTabKeys(profile, assetInfo, instrumentKind)
+    );
 
     return (
         <nav

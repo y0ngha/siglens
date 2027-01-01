@@ -159,8 +159,10 @@ const { mockLoadInstrument, mockEvents } = vi.hoisted(() => ({
         freshMarketEvents: [],
     })),
 }));
+const { mockIsFundSymbol } = vi.hoisted(() => ({ mockIsFundSymbol: vi.fn() }));
 vi.mock('@/entities/ticker/server/loadInstrumentProfile', () => ({
     loadInstrumentProfile: mockLoadInstrument,
+    isFundSymbol: mockIsFundSymbol,
 }));
 vi.mock('@/entities/news-article/marketEventsRepository', () => ({
     findPromptMarketEvents: mockEvents,
@@ -669,6 +671,18 @@ describe('prewarmFundamental', () => {
         vi.clearAllMocks();
         mockRunFundamentalAnalysis.mockResolvedValue(cachedResult);
         mockGetFundamentalDataProvider.mockReturnValue(mockFundamentalProvider);
+        mockIsFundSymbol.mockResolvedValue(false);
+    });
+
+    it('펀드면 force여도 core를 부르지 않는다', async () => {
+        mockIsFundSymbol.mockResolvedValue(true);
+
+        await expect(prewarmFundamental('SPY', true)).resolves.toEqual({
+            status: 'not_for_funds',
+        });
+        expect(mockIsFundSymbol).toHaveBeenCalledWith('SPY');
+        expect(mockRunFundamentalAnalysis).not.toHaveBeenCalled();
+        expect(mockGetFundamentalDataProvider).not.toHaveBeenCalled();
     });
 
     it('dataProvider는 `withKrValuation`이 심볼과 함께 감싼 것이다', async () => {

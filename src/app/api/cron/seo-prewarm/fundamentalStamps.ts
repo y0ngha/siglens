@@ -1,7 +1,7 @@
 import 'server-only';
-import { getFundamentalFacts } from '@/entities/fundamental-facts/server/getFundamentalFacts';
+import { getFundamentalIndexability } from '@/entities/fundamental-facts/server/getFundamentalIndexability';
 import { recordFundamentalIndexable } from '@/entities/fundamental-facts/server/indexableStamp';
-import { getProfileResilient } from '@/entities/ticker/server/getProfileResilient';
+import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { getRedisClient } from '@/shared/cache/redisClient';
 import { POPULAR_TICKERS } from '@/shared/config/popular-tickers';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
@@ -13,7 +13,7 @@ import { withTimeout } from '@/shared/lib/withTimeout';
  * sitemap은 이 스탬프로만 `/{ticker}/fundamental`을 싣고, 스탬프를 쓰는 곳은 여기뿐이다(페이지
  * 렌더 중 Redis 쓰기는 ISR을 동적으로 뒤집는다). 이 탭은 2026-11-07까지 noindex라 방문도 드물다.
  * 그래서 프리웜 tick마다 인기 종목을 커서로 `FUNDAMENTAL_STAMPS_PER_TICK`개씩 돌며
- * 페이지 `generateMetadata`와 같은 판정(프로필 degrade·부재 → noindex, 아니면 사실 게이트)을 낸다
+ * 페이지 `generateMetadata`와 같은 판정(`getFundamentalIndexability`: 회사는 사실 게이트, 펀드는 보유 종목과 개요 값)을 낸다
  * — 하루 tick(≈109) × 8이면 하루에 두 바퀴 넘게 돈다.
  *
  * 심볼 배치 뒤, 데드라인 안에서만, 순차로 돈다(FMP 동시성을 늘리지 않는다). 종목 하나는
@@ -35,10 +35,11 @@ export interface FundamentalStampCounts {
 
 /** 페이지 메타데이터와 같은 판정. `null`이면 판정할 수 없어 스탬프를 남기지 않는다. */
 async function decide(symbol: string): Promise<boolean | null> {
-    const { profile, degraded } = await getProfileResilient(symbol);
+    // 페이지 메타데이터는 자산이 없으면 404, degrade면 noindex다. degrade는 판정할 수 없는 상태라 남기지 않는다.
+    const { assetInfo, degraded } = await getAssetInfoResilient(symbol);
     if (degraded) return null;
-    if (profile === null) return false;
-    const result = await getFundamentalFacts(symbol);
+    if (assetInfo === null) return false;
+    const result = await getFundamentalIndexability(symbol, assetInfo);
     return result.complete ? result.indexable : null;
 }
 

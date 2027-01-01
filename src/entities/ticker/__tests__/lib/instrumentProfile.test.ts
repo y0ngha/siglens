@@ -1,5 +1,9 @@
 import type { AnalysisInstrument, KrxTickTable } from '@y0ngha/siglens-core';
-import { resolveInstrumentProfile } from '@/entities/ticker/lib/instrumentProfile';
+import {
+    needsProviderEtfFlag,
+    resolveInstrumentProfile,
+    resolveNamedInstrument,
+} from '@/entities/ticker/lib/instrumentProfile';
 import type { AssetInfo } from '@/shared/lib/types';
 
 /** 국내 상장 심볼은 따로 적지 않으면 상장 유형이 ETF·ETN(`etp`)이다. */
@@ -274,17 +278,22 @@ describe('resolveInstrumentProfile — 확실하지 않으면 stock/etf', () => 
         });
     });
 
-    it('자산 정보가 없으면(null) undefined다', () => {
+    it('자산 정보가 없으면(null) ETF 목록의 티커는 etf, 나머지는 undefined다', () => {
+        expect(resolveInstrumentProfile('SPY', null, undefined)).toStrictEqual(
+            etf()
+        );
         expect(
-            resolveInstrumentProfile('TQQQ', null, undefined)
+            resolveInstrumentProfile('AAPL', null, undefined)
         ).toBeUndefined();
     });
 
-    it('읽을 이름이 티커뿐이면 undefined이고, 국내 상장의 한글명과 코인은 그대로 판별한다', () => {
-        expect(profileOf('SPY', 'spy')).toBeUndefined();
+    it('읽을 이름이 티커뿐이어도 ETF 목록의 티커, 국내 상장의 한글명, 코인은 판별한다', () => {
+        expect(profileOf('SPY', 'spy')).toStrictEqual(etf());
+        // 미국 상장은 한글명을 읽지 않는다. 추종 대상이 없는 것이 그 증거다.
         expect(
             profileOf('SPY', 'SPY', { koreanName: 'SPDR S&P 500 ETF' })
-        ).toBeUndefined();
+        ).toStrictEqual(etf());
+        expect(profileOf('AAPL', 'AAPL')).toBeUndefined();
         expect(
             profileOf('069500.KS', '069500.KS', { koreanName: 'KODEX 200' })
         ).toStrictEqual({ kind: 'etf' });
@@ -293,9 +302,17 @@ describe('resolveInstrumentProfile — 확실하지 않으면 stock/etf', () => 
         ).toStrictEqual({ kind: 'crypto' });
     });
 
-    it('이름이 없으면 티커로 종류를 정하지 않고 undefined다', () => {
-        expect(profileOf('TQQQ', '')).toBeUndefined();
-        expect(profileOf('TQQQ', ' ')).toBeUndefined();
+    it('이름이 빈 문자열이어도 같다', () => {
+        expect(profileOf('TQQQ', '')).toStrictEqual(etf());
+        expect(profileOf('AAPL', ' ')).toBeUndefined();
+    });
+
+    it('이름만 읽는 판정은 목록의 티커라도 이름이 없으면 모르는 것이다', () => {
+        const fallback = { symbol: 'SPY', name: 'SPY' };
+        expect(resolveNamedInstrument('SPY', fallback, 'share')).toBe(
+            undefined
+        );
+        expect(resolveNamedInstrument('SPY', null, 'share')).toBeUndefined();
     });
 
     it('지수는 stock이다', () => {
@@ -528,5 +545,87 @@ describe('resolveInstrumentProfile — 매일 다시 맞춘다고 말하지 않�
         ['ETRACS Daily 2X Gold ETN', { kind: 'etn', leverage: 2 }],
     ])('%s 는 Daily가 있어 이름의 방향대로다', (name, expected) => {
         expect(profileOf('ZZZT', name)).toStrictEqual(expected);
+    });
+});
+
+describe('resolveInstrumentProfile: 공급자의 ETF 여부', () => {
+    const withFlag = (
+        symbol: string,
+        name: string,
+        isEtf: boolean | undefined
+    ): AnalysisInstrument | undefined =>
+        resolveInstrumentProfile(symbol, { symbol, name }, 'share', isEtf);
+
+    it('이름이 펀드라고 말하지 않아도 공급자가 ETF라고 하면 etf다', () => {
+        expect(withFlag('GBTC', 'Grayscale Bitcoin Trust', true)).toEqual(
+            etf()
+        );
+        expect(withFlag('ACME', 'Acme Income Inc.', true)).toEqual(etf());
+    });
+
+    it('이름이 말하는 방향과 배수는 공급자 값이 참이어도 그대로다', () => {
+        expect(withFlag('ZZZL', 'Acme Daily 2X Long NVDA Inc.', true)).toEqual({
+            kind: 'leveraged_etf',
+            leverage: 2,
+        });
+    });
+
+    it.each([false, undefined])(
+        '공급자 값이 %s면 이름 규칙 그대로다(실적을 내는 폐쇄형 펀드는 회사로 남는다)',
+        isEtf => {
+            expect(
+                withFlag(
+                    'UTF',
+                    'Cohen & Steers Infrastructure Fund, Inc.',
+                    isEtf
+                )
+            ).toEqual({ kind: 'stock' });
+            expect(withFlag('SPY', 'SPDR S&P 500 ETF Trust', isEtf)).toEqual(
+                etf(SP500)
+            );
+        }
+    );
+
+    it('이름을 읽지 못했어도 공급자가 ETF라고 하면 etf고, 아니면 모르는 것이다', () => {
+        expect(withFlag('ZZZ', 'ZZZ', true)).toEqual(etf());
+        expect(withFlag('ZZZ', 'ZZZ', false)).toBeUndefined();
+    });
+
+    it('코인과 국내 상장은 공급자 값을 보지 않는다', () => {
+        expect(
+            resolveInstrumentProfile(
+                'BTCUSD',
+                { symbol: 'BTCUSD', name: 'Bitcoin', marketProfile: 'crypto' },
+                'share',
+                true
+            )
+        ).toEqual({ kind: 'crypto' });
+        expect(withFlag('100000.KS', 'Sample Holdings', true)).toEqual({
+            kind: 'stock',
+        });
+    });
+});
+
+describe('needsProviderEtfFlag', () => {
+    it.each<[string, AssetInfo | null, boolean]>([
+        ['AAPL', { symbol: 'AAPL', name: 'Apple Inc.' }, true],
+        ['ZZZ', { symbol: 'ZZZ', name: 'ZZZ' }, true],
+        ['SPY', { symbol: 'SPY', name: 'SPY' }, false],
+        ['SPY', { symbol: 'SPY', name: 'SPDR S&P 500 ETF Trust' }, false],
+        ['100000.KS', { symbol: '100000.KS', name: 'Sample' }, false],
+        ['^GSPC', { symbol: '^GSPC', name: 'S&P 500' }, false],
+        [
+            'VIX',
+            { symbol: 'VIX', name: 'Volatility', fmpSymbol: '^VIX' },
+            false,
+        ],
+        [
+            'BTCUSD',
+            { symbol: 'BTCUSD', name: 'Bitcoin', marketProfile: 'crypto' },
+            false,
+        ],
+        ['AAPL', null, false],
+    ])('%s %j → %s', (symbol, assetInfo, expected) => {
+        expect(needsProviderEtfFlag(symbol, assetInfo)).toBe(expected);
     });
 });

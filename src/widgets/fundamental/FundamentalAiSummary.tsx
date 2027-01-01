@@ -73,6 +73,9 @@ export function FundamentalAiSummary({
     // 훅은 모두 실행된 뒤에 렌더만 건너뛴다 — 공유 데이터 등록은 유지된다.
     if (hideView) return null;
 
+    // 펀드 화면은 이 위젯을 그리지 않는다. 그래도 마운트됐다면 없는 분석의 자리를 만들지 않는다.
+    if (state.status === 'not_for_funds') return null;
+
     if (state.status === 'loading') {
         return <FundamentalAiSummarySkeleton />;
     }

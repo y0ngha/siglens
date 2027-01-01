@@ -33,7 +33,8 @@ export function SymbolTabGroupChips({
 }: SymbolTabGroupChipsProps) {
     const t = useTranslations('shared.symbolTab');
     const tabLabels = useSymbolTabLabels();
-    const railLabels = useSymbolRailLabels();
+    // 펀드의 기업 칸은 구성원이 펀더멘털 하나라 아래에서 아무것도 그리지 않는다. 칩 줄에 기업 칸이 나오면 늘 회사다.
+    const railLabels = useSymbolRailLabels('stock');
 
     const entry = railEntryOf(tabKeys, current);
     if (entry === undefined || entry.tabs.length < 2) return null;
