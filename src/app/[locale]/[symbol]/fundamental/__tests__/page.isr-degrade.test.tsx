@@ -59,6 +59,12 @@ vi.mock('next/navigation', () => ({
         throw new Error('NEXT_NOT_FOUND');
     }),
 }));
+const { mockEtfFlag } = vi.hoisted(() => ({
+    mockEtfFlag: vi.fn(async (): Promise<boolean | undefined> => false),
+}));
+vi.mock('@/entities/ticker/server/resolveUsEtfFlag', () => ({
+    resolveUsEtfFlagStatic: mockEtfFlag,
+}));
 vi.mock('@/entities/ticker/server/getProfileResilient', () => ({
     getProfileResilient: vi.fn(),
 }));
@@ -287,6 +293,7 @@ import {
     beforeEach,
     type MockedFunction,
 } from 'vitest';
+import { findElementByType } from '@/__tests__/utils/findElementByType';
 import {
     ProfileSection,
     ValuationSection,
@@ -317,6 +324,7 @@ import {
     flagNoindexDegradedRender,
     shortenRevalidateForRuntimeDegrade,
 } from '@/shared/cache/buildDegradedRevalidate';
+import { FundamentalFactsCard } from '@/widgets/fundamental/sections/FundamentalFactsCard';
 
 const mockGetAssetInfoResilient = getAssetInfoResilient as MockedFunction<
     typeof getAssetInfoResilient
@@ -417,6 +425,18 @@ describe('Fundamental page ISR empty-cache prevention — top-level guard', () =
         // 이 렌더는 noindex다(`indexable: false`) — 창이 지난 뒤 stale로도 내보내지 않게 표시한다.
         expect(flagNoindexDegradedRender).toHaveBeenCalledTimes(1);
     });
+
+    it('상품 종류를 읽지 못했으면 회사로 그리되 이 렌더를 굳히지 않는다', async () => {
+        mockEtfFlag.mockRejectedValueOnce(new Error('FMP 429'));
+
+        const tree = await FundamentalPage({
+            params: Promise.resolve({ locale: 'ko', symbol: 'AAPL' }),
+        });
+
+        expect(findElementByType(tree, FundamentalFactsCard)).not.toBeNull();
+        expect(shortenRevalidateForRuntimeDegrade).toHaveBeenCalledTimes(1);
+        expect(flagNoindexDegradedRender).toHaveBeenCalledTimes(1);
+    });
 });
 
 /**
@@ -466,7 +486,13 @@ describe('Fundamental page ISR empty-cache prevention — section layer (Layer B
 
         // Must not throw — .catch() in ProfileSection absorbs the rejection
         // and passes null to ProfileCard, which the mock renders as data-degraded="true".
-        render(await ProfileSection({ symbol: 'AAPL', locale: 'ko' }));
+        render(
+            await ProfileSection({
+                symbol: 'AAPL',
+                locale: 'ko',
+                isFund: false,
+            })
+        );
 
         const card = screen.getByTestId('profile-card');
         expect(card).toBeInTheDocument();
@@ -489,7 +515,13 @@ describe('Fundamental page ISR empty-cache prevention — section layer (Layer B
             mockGetProfile.mockResolvedValue(PROFILE);
             mockGetProfileDescription.mockResolvedValue('번역된 설명');
 
-            render(await ProfileSection({ symbol: 'AAPL', locale: 'ko' }));
+            render(
+                await ProfileSection({
+                    symbol: 'AAPL',
+                    locale: 'ko',
+                    isFund: false,
+                })
+            );
 
             expect(screen.getByText('번역된 설명')).toBeInTheDocument();
             expect(
@@ -503,7 +535,13 @@ describe('Fundamental page ISR empty-cache prevention — section layer (Layer B
             mockGetProfile.mockResolvedValue(PROFILE);
             mockGetProfileDescription.mockResolvedValue(null);
 
-            render(await ProfileSection({ symbol: 'AAPL', locale: 'en' }));
+            render(
+                await ProfileSection({
+                    symbol: 'AAPL',
+                    locale: 'en',
+                    isFund: false,
+                })
+            );
 
             expect(
                 screen.getByText('English description fallback')
@@ -520,7 +558,13 @@ describe('Fundamental page ISR empty-cache prevention — section layer (Layer B
                 .spyOn(console, 'error')
                 .mockImplementation(() => {});
 
-            render(await ProfileSection({ symbol: 'AAPL', locale: 'ko' }));
+            render(
+                await ProfileSection({
+                    symbol: 'AAPL',
+                    locale: 'ko',
+                    isFund: false,
+                })
+            );
 
             expect(
                 screen.getByText('English description fallback')
@@ -551,6 +595,7 @@ describe('Fundamental page ISR empty-cache prevention — section layer (Layer B
                 const pending = ProfileSection({
                     symbol: 'AAPL',
                     locale: 'ko',
+                    isFund: false,
                 });
                 await vi.advanceTimersByTimeAsync(
                     PROFILE_DESCRIPTION_TIMEOUT_MS
@@ -588,6 +633,7 @@ describe('Fundamental page ISR empty-cache prevention — section layer (Layer B
                 const pending = ProfileSection({
                     symbol: 'AAPL',
                     locale: 'ko',
+                    isFund: false,
                 });
                 await vi.advanceTimersByTimeAsync(
                     PROFILE_DESCRIPTION_TIMEOUT_MS - 1
@@ -614,7 +660,11 @@ describe('Fundamental page ISR empty-cache prevention — section layer (Layer B
             );
             mockGetProfileDescription.mockResolvedValue('번역된 설명');
 
-            const pending = ProfileSection({ symbol: 'AAPL', locale: 'ko' });
+            const pending = ProfileSection({
+                symbol: 'AAPL',
+                locale: 'ko',
+                isFund: false,
+            });
             // 프로필이 아직 미해결인데도 설명 조회가 이미 나갔다.
             await Promise.resolve();
             expect(mockGetProfile).toHaveBeenCalledTimes(1);

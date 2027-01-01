@@ -93,6 +93,12 @@ vi.mock('@/entities/ticker/lib/resolveMarketProfile', () => ({
 vi.mock('@/shared/api/market/getCachedMarketDataProvider', () => ({
     getCachedMarketDataProvider: () => ({}),
 }));
+const { etfFlag } = vi.hoisted(() => ({
+    etfFlag: vi.fn(async (): Promise<boolean | undefined> => undefined),
+}));
+vi.mock('@/entities/ticker/server/resolveUsEtfFlag', () => ({
+    peekUsEtfFlag: etfFlag,
+}));
 vi.mock('@/entities/ticker/server/resolveKrxTickTable', () => ({
     peekKrxTickTable: tickTable,
 }));
@@ -3872,6 +3878,15 @@ describe('getBarsIndicatorsTool', () => {
             it('자산 정보는 한 번만 읽고, 모르는 종목이면 키가 없다', async () => {
                 expect(await load(null)).not.toHaveProperty('instrument');
                 expect(assetInfo).toHaveBeenCalledTimes(1);
+            });
+
+            it('이름이 펀드라고 말하지 않아도 캐시된 공급자 값이 ETF면 etf다', async () => {
+                etfFlag.mockResolvedValueOnce(true);
+                const r = await load({
+                    symbol: 'GBTC',
+                    name: 'Grayscale Bitcoin Trust',
+                });
+                expect(r.instrument).toEqual({ kind: 'etf' });
             });
 
             it('국내 상장은 캐시된 상장 유형으로 정하고, 없으면 싣지 않는다', async () => {

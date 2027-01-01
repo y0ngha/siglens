@@ -21,10 +21,16 @@ const HEADING_CLASS_NAME = HEADING_SECTION;
 interface ProfileCardProps {
     profile: FundamentalProfile | null;
     descriptionSlot: ReactNode;
+    /** 펀드 소개로 그린다: 값이 0 이하인 시가총액과 CEO 줄을 뺀다. `false`면 회사 프로필이다. */
+    isFund: boolean;
 }
 
 /** 기업 프로필 카드. 프로필이 없으면 설명 슬롯만 담은 빈 카드를 그린다. */
-export function ProfileCard({ profile, descriptionSlot }: ProfileCardProps) {
+export function ProfileCard({
+    profile,
+    descriptionSlot,
+    isFund,
+}: ProfileCardProps) {
     const t = useTranslations('widgets.fundamental');
     const locale = useResolvedLocale();
     if (profile === null) {
@@ -45,7 +51,9 @@ export function ProfileCard({ profile, descriptionSlot }: ProfileCardProps) {
         locale
     );
 
-    const ceo = normalizeCeo(profile.ceo);
+    // 공급자는 펀드의 시가총액을 모르면 0으로 준다.
+    const showsMarketCap = !isFund || profile.marketCap > 0;
+    const ceo = isFund ? null : normalizeCeo(profile.ceo);
     const website = normalizeWebsite(profile.website);
 
     return (
@@ -66,14 +74,16 @@ export function ProfileCard({ profile, descriptionSlot }: ProfileCardProps) {
                         {profile.industry ? ` / ${profile.industry}` : ''}
                     </p>
                 </div>
-                <div className="text-right">
-                    <span className="text-xs tracking-[0.01em] text-secondary-400">
-                        {t('ProfileCard.cf643b')}
-                    </span>
-                    <p className="font-mono text-lg font-medium tabular-nums">
-                        {formattedMarketCap}
-                    </p>
-                </div>
+                {showsMarketCap && (
+                    <div className="text-right">
+                        <span className="text-xs tracking-[0.01em] text-secondary-400">
+                            {t('ProfileCard.cf643b')}
+                        </span>
+                        <p className="font-mono text-lg font-medium tabular-nums">
+                            {formattedMarketCap}
+                        </p>
+                    </div>
+                )}
             </div>
 
             <dl className="mt-4 grid grid-cols-1 gap-y-2 sm:grid-cols-2">

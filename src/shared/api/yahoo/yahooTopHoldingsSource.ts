@@ -66,7 +66,7 @@ function mapAssetMix(raw: Record<string, unknown>): YahooAssetMix | null {
 
 /**
  * `quoteSummary`의 `topHoldings`. 정상적인 빈 목록은 "주식을 담지 않는다"는 답이라 `[]`로 둔다. 모듈이나 목록이 없거나(한국
- * 상장 펀드) 행이 있는데 하나도 읽지 못하면 `null`이다(SERVER.md#SA-18).
+ * 상장 펀드) `null`이고, 행이 있는데 하나도 읽지 못하면 던진다(SERVER.md#SA-18).
  */
 function mapTopHoldings(raw: unknown): YahooFundHoldings | null {
     const topHoldings = isRecord(raw) ? raw.topHoldings : undefined;
@@ -82,7 +82,8 @@ function mapTopHoldings(raw: unknown): YahooFundHoldings | null {
             ? []
             : [{ symbol, name, weightPct }];
     });
-    if (items.length > 0 && holdings.length === 0) return null;
+    if (items.length > 0 && holdings.length === 0)
+        throw new Error('yahoo topHoldings: every row is malformed');
     return {
         holdings: holdings.toSorted((a, b) => b.weightPct - a.weightPct),
         assetMix: mapAssetMix(topHoldings),
@@ -94,32 +95,41 @@ function mapTopHoldings(raw: unknown): YahooFundHoldings | null {
  * 읽는다. 비중은 순자산 대비 소수(0.08 = 8%)로 온다. 비공식 출처라 공개 API 경로에서는 부르지 않는다(호출부의
  * `allowUnofficialSources` 게이트).
  *
- * 던지지 않는다: 실패는 경고를 남기고 `null`이며, 모양이 다르거나 목록이 없는 응답도 `null`이고 둘 다 캐시하지 않는다. E2E fake
- * 모드에서는 네트워크에 나가지 않는다.
+ * 목록이 없는 응답은 `null`(캐시하지 않는다)이고 실패는 던진다. 화면은 둘을 다르게 그린다. E2E fake 모드에서는 네트워크에
+ * 나가지 않고 `null`이다.
  */
-export async function getYahooTopHoldings(
+export async function getYahooTopHoldingsOrThrow(
     symbol: string
 ): Promise<YahooFundHoldings | null> {
     if (isE2EFakeMode()) return null;
     const yahooSymbol = toYahooSymbol(sym(symbol));
+    return getOrSetCache<YahooFundHoldings | null>(
+        `yahoo:top-holdings:v1:${sym(symbol)}`,
+        TOP_HOLDINGS_TTL_SECONDS,
+        async () =>
+            mapTopHoldings(
+                await yahooFinance.quoteSummary(
+                    yahooSymbol,
+                    { modules: ['topHoldings'] },
+                    { validateResult: false }
+                )
+            ),
+        value => value !== null
+    );
+}
+
+/** {@link getYahooTopHoldingsOrThrow}과 같되 던지지 않는다. 실패는 경고를 남기고 `null`이다. */
+export async function getYahooTopHoldings(
+    symbol: string
+): Promise<YahooFundHoldings | null> {
     try {
-        return await getOrSetCache<YahooFundHoldings | null>(
-            `yahoo:top-holdings:v1:${sym(symbol)}`,
-            TOP_HOLDINGS_TTL_SECONDS,
-            async () =>
-                mapTopHoldings(
-                    await yahooFinance.quoteSummary(
-                        yahooSymbol,
-                        { modules: ['topHoldings'] },
-                        { validateResult: false }
-                    )
-                ),
-            value => value !== null
-        );
+        return await getYahooTopHoldingsOrThrow(symbol);
     } catch (error) {
-        console.warn('[yahooTopHoldings] lookup failed', yahooSymbol, {
-            errorName: error instanceof Error ? error.name : 'unknown',
-        });
+        console.warn(
+            '[yahooTopHoldings] lookup failed',
+            toYahooSymbol(sym(symbol)),
+            { errorName: error instanceof Error ? error.name : 'unknown' }
+        );
         return null;
     }
 }

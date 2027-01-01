@@ -51,6 +51,10 @@ vi.mock('@/shared/api/market/sessionSpecFor', () => ({
 const { withKrValuation } = vi.hoisted(() => ({
     withKrValuation: vi.fn((provider: unknown) => provider),
 }));
+const { isFundSymbol } = vi.hoisted(() => ({ isFundSymbol: vi.fn() }));
+vi.mock('@/entities/ticker/server/loadInstrumentProfile', () => ({
+    isFundSymbol,
+}));
 vi.mock('@/entities/kr-valuation/server/withKrValuation', () => ({
     withKrValuation,
 }));
@@ -113,6 +117,18 @@ describe('runFundamentalAnalysisAction 함수는', () => {
         getAssetInfo.mockReset().mockResolvedValue(null);
         resolveMarketProfile.mockReset().mockResolvedValue('us-equity');
         getQuote.mockReset().mockResolvedValue({ price: 150 });
+        isFundSymbol.mockReset().mockResolvedValue(false);
+    });
+
+    it('펀드면 core를 부르지 않고 이 분석이 없다는 끝난 결과를 준다', async () => {
+        isFundSymbol.mockResolvedValue(true);
+
+        await expect(
+            runFundamentalAnalysisAction('SPY', MODEL_ID, 'ko')
+        ).resolves.toEqual({ status: 'not_for_funds' });
+        expect(isFundSymbol).toHaveBeenCalledWith('SPY');
+        expect(mockRunFundamentalAnalysis).not.toHaveBeenCalled();
+        expect(withKrValuation).not.toHaveBeenCalled();
     });
 
     it('siglens-core runFundamentalAnalysis에 symbol과 modelId를 전달한다', async () => {

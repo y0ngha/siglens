@@ -8,22 +8,29 @@ import {
 // 한국 종목의 PER·PBR·EPS(미국 종목 분석은 한국 peer의 PER도)를 DART 기준 값으로 바꾼 provider를 분석 입력에
 // 넘긴다. 탭·에이전트가 같은 기준을 읽어야 core inputHash와 화면·에이전트 숫자가 갈라지지 않는다.
 import { withKrValuation } from '@/entities/kr-valuation/server/withKrValuation';
+// 펀드에는 이 분석의 입력이 없다. 펀드인지는 탭, 차트 분석과 같은 상품 종류로 가른다.
+import { isFundSymbol } from '@/entities/ticker/server/loadInstrumentProfile';
 import { getFundamentalDataProvider } from '@/shared/api/fmp/getFundamentalDataProvider';
 import { currencyForSymbol } from '@/shared/config/marketProfile/registry';
 import type { Locale } from '@/shared/i18n/locales';
 import type { AnalysisGateBlockedResult } from '@/shared/lib/types';
+import { NOT_FOR_FUNDS, type NotForFundsResult } from '../lib/notForFunds';
 import { fetchQuotePriceForAnalysis } from '../server/fetchQuotePriceForAnalysis';
 import { runGatedAnalysis } from '../server/runGatedAnalysis';
 
-/** core의 펀더멘털 분석 결과에 siglens 쪽 게이트 거부를 더한 최종 반환 타입. */
+/** core의 펀더멘털 분석 결과에 siglens 쪽 게이트 거부와 펀드 답을 더한 최종 반환 타입. */
 export type RunFundamentalAnalysisActionResult =
     | RunFundamentalAnalysisResult
+    | NotForFundsResult
     | AnalysisGateBlockedResult;
 
 /**
  * Server Action: tier·BYOK 게이트를 거쳐 FMP provider로 siglens-core 펀더멘털 분석을
  * 제출한다. `cached | submitted | error`를 돌려준다. 게이트·E2E 단락·catch-all은
  * `runGatedAnalysis`가 맡는다.
+ *
+ * ETF와 ETN이면 core를 부르지 않고 `not_for_funds`(끝난 결과, `NotForFundsResult`)를 돌려준다. 재무, 밸류에이션,
+ * 컨센서스가 없어 입력 없이 모델만 부르게 되고, 펀드의 펀더멘털 탭은 이 위젯을 그리지 않는다.
  */
 export async function runFundamentalAnalysisAction(
     symbol: string,
@@ -55,8 +62,9 @@ export async function runFundamentalAnalysisAction(
                 await import('@/shared/api/e2eAnalysisStub');
             return e2eCachedFundamental();
         },
-        submit: gated =>
-            runFundamentalAnalysis({
+        submit: async gated => {
+            if (await isFundSymbol(symbol)) return NOT_FOR_FUNDS;
+            return runFundamentalAnalysis({
                 symbol,
                 // 화면 로케일을 AI 산출물 언어로 그대로 넘긴다 — core 0.53.0부터
                 // 받는다. `ko`는 접미 없는 기존 캐시 키를 그대로 맞힌다.
@@ -81,6 +89,7 @@ export async function runFundamentalAnalysisAction(
                 currency: currencyForSymbol(symbol),
                 signal,
                 ...gated,
-            }),
+            });
+        },
     });
 }

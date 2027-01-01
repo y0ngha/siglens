@@ -143,6 +143,9 @@ export default async function CongressPage({ params }: Props) {
     // 두 데이터 소스가 동시에 죽어 형상만으로 실재를 보증할 수 없는 심볼 → 다른 탭과 같은 404.
     if (isUnresolvableDegraded(upper, degraded)) notFound();
 
+    // 탭 목록(칩, 이어서 볼 분석)과 차트 결론 띠가 함께 쓴다. degrade 화면도 탭 목록을 그리므로 그 분기보다 먼저 읽는다.
+    const instrument = await loadPageInstrumentProfile(upper, assetInfo);
+
     // 이 탭은 FMP 프로필만 있어도 렌더한다 — 자산 디렉터리에 없는 종목은 티커를 표시명으로 쓴다.
     const displayName = assetInfo
         ? buildDisplayName(assetInfo, upper, locale)
@@ -152,7 +155,11 @@ export default async function CongressPage({ params }: Props) {
     if (profileDegraded) {
         return (
             <CongressDegraded
-                tabKeys={symbolTabKeys('us-equity', assetInfo)}
+                tabKeys={symbolTabKeys(
+                    'us-equity',
+                    assetInfo,
+                    instrument?.kind
+                )}
                 displayName={displayName}
                 symbol={upper}
                 snapshotContent={congressSnapshot?.content}
@@ -175,7 +182,11 @@ export default async function CongressPage({ params }: Props) {
         await shortenRevalidateForRuntimeDegrade();
         return (
             <CongressDegraded
-                tabKeys={symbolTabKeys('us-equity', assetInfo)}
+                tabKeys={symbolTabKeys(
+                    'us-equity',
+                    assetInfo,
+                    instrument?.kind
+                )}
                 displayName={displayName}
                 symbol={upper}
                 snapshotContent={congressSnapshot?.content}
@@ -221,8 +232,6 @@ export default async function CongressPage({ params }: Props) {
         locale,
     });
 
-    const instrument = await loadPageInstrumentProfile(upper, assetInfo);
-
     return (
         <>
             <JsonLd data={jsonLd} />
@@ -240,7 +249,11 @@ export default async function CongressPage({ params }: Props) {
                 <SymbolTabGroupChips
                     symbol={upper}
                     current="congress"
-                    tabKeys={symbolTabKeys('us-equity', assetInfo)}
+                    tabKeys={symbolTabKeys(
+                        'us-equity',
+                        assetInfo,
+                        instrument?.kind
+                    )}
                 />
                 <ChartConclusionStrip
                     symbol={upper}
@@ -269,7 +282,11 @@ export default async function CongressPage({ params }: Props) {
 
                 <CongressTradesTable trades={trades} />
                 <CrossLinkCards
-                    tabKeys={symbolTabKeys('us-equity', assetInfo)}
+                    tabKeys={symbolTabKeys(
+                        'us-equity',
+                        assetInfo,
+                        instrument?.kind
+                    )}
                     symbol={upper}
                     current="congress"
                 />

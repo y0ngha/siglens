@@ -4,7 +4,8 @@ import {
     marketProfileOf,
 } from '@/shared/config/marketProfile/registry';
 import type { AssetInfo } from '@/shared/lib/types';
-import { classifyAsset } from './assetClassification';
+import { classifyAsset, classifyAssetStrict } from './assetClassification';
+import { isFundKind } from './fundKind';
 
 /** ETN 유형어. */
 const ETN_WORD_RE = /\bETNs?\b|\bExchange[- ]Traded Notes?\b/i;
@@ -184,18 +185,36 @@ function fundInstrument(
 }
 
 /**
+ * 공급자의 ETF 여부(`resolveUsEtfFlag`)를 물어야 종류가 정해지는 종목인가. 미국 상장이고 이름 규칙이 펀드라고 하지 않을 때만
+ * 그렇다. 국내 상장은 상장 유형이 정하고, 코인과 지수(`^`)는 펀드가 아니며, 이름이 이미 펀드라고 하면 공급자 값이 결과를
+ * 바꾸지 않는다.
+ */
+export function needsProviderEtfFlag(
+    symbol: string,
+    assetInfo: AssetInfo | null
+): assetInfo is AssetInfo {
+    if (assetInfo === null || isKrEquitySymbol(symbol)) return false;
+    if ([symbol, assetInfo.fmpSymbol].some(s => s?.startsWith('^')))
+        return false;
+    const kind = resolveInstrumentProfile(symbol, assetInfo, undefined)?.kind;
+    return kind !== 'crypto' && !isFundKind(kind);
+}
+
+/**
  * 종목이 어떤 상품인지 정한다. 결과는 core의 `instrument` 입력 그대로다. `kind`가 분석 캐시 키에 들어가므로 펀드인지는
  * 시장마다 늦게 바뀌지 않는 근거 하나로 정한다.
  *
- * - **미국 상장**: 영문 `name`만 읽는다. 한글명은 나중에 채워지는 번역이고 브랜드와 유형어를 자주 잃는다.
+ * - **미국 상장**: 영문 `name`만 읽는다. 한글명은 나중에 채워지는 번역이고 브랜드와 유형어를 자주 잃는다. 공급자가 ETF라고
+ *   하면(`providerIsEtf`) 이름이 회사처럼 읽혀도 펀드다. 공급자 값은 펀드를 더하기만 하고 빼지 않는다.
  * - **국내 상장**: 펀드인지는 이름이 아니라 상장 유형(`krxTickTable`)이 정한다. `share`면 이름이 무엇이든 `stock`, `etp`면
  *   펀드다. 이름(영문, 한글 순)에서는 ETN 여부, 방향, 배수, 추종 대상만 읽는다. 그래서 이 중 하나가 한 이름에만 적힌
  *   상품은 그 이름이 저장될 때 값이 바뀔 수 있다. ETN 여부, 방향, 배수는 `kind`(캐시 키)까지 바꾸고 추종 대상은 `tracks`만
  *   바꾼다. 읽을 이름이 아직 없으면 `etf`다. 유형을 모르면(`undefined`) 종류도 모르는 것이다.
  * - **코인**: `marketProfile`로 안다(심볼 모양으로는 가를 수 없다).
  *
- * 이름이 티커와 같으면(이름을 읽지 못한 폴백, `getAssetInfoResilient`) 읽을 이름이 없는 것으로 본다. 상장 유형으로 아는
- * 국내 상장이 아니면 이때 `undefined`다. 티커로 종류를 추측하지 않는다.
+ * 이름이 티커와 같으면(이름을 읽지 못한 폴백, `getAssetInfoResilient`) 읽을 이름이 없는 것으로 본다. 이때 상장 유형으로 아는
+ * 국내 상장, 편집해 둔 ETF 목록의 티커(`classifyAssetStrict`, 탭 목록과 같은 근거), 공급자가 ETF라고 한 종목은 배수와 방향을
+ * 모르는 `etf`이고, 그 밖에는 `undefined`다. 티커 모양으로 종류를 추측하지 않는다.
  *
  * - 확실하지 않으면 `stock`이나 배수 없는 `etf`·`etn`이다. 방향은 매일 다시 맞추는 상품이라고 이름이 말할 때만 낸다
  *   (`directionOf`). core가 그 종류에 일일 재조정 문장과 경고를 붙이기 때문이다.
@@ -210,13 +229,53 @@ function fundInstrument(
  * 페이지는 `loadPageInstrumentProfile`을 거친다. 모르는 값(`undefined`)이면 아무도 `instrument`를 넘기지 않는다.
  *
  * **한계**
- * - 이름에 브랜드도 유형어도 없는 미국 펀드(`Grayscale Bitcoin Trust`)는 `stock`이라 안내가 붙지 않는다.
+ * - 이름에 브랜드도 유형어도 없는 미국 펀드(`Grayscale Bitcoin Trust`)는 공급자 값을 읽지 못하면 `stock`이라 안내가 붙지
+ *   않는다.
  * - 매일 맞추면서 이름에 배수도 `Daily`도 없는 미국 상품(`ProShares Decline of the Retail Store ETF`,
  *   `Defiance Leveraged Long + Income MSTR ETF`)은 `etf`다.
  *
  * @param krxTickTable - 국내 상장 종목의 호가표(`resolveKrxTickTable`). `etp`가 ETF·ETN이다. 다른 시장에서는 읽지 않는다.
+ * @param providerIsEtf - 미국 상장 종목의 FMP 프로필 `isEtf`(`resolveUsEtfFlag`). 모르면 `undefined`이고 이름 규칙만 쓴다.
+ *   `isFund`는 실적을 내는 폐쇄형 펀드와 BDC에서도 참이라 받지 않는다.
  */
 export function resolveInstrumentProfile(
+    symbol: string,
+    assetInfo: AssetInfo | null,
+    krxTickTable: KrxTickTable | undefined,
+    providerIsEtf?: boolean
+): AnalysisInstrument | undefined {
+    const named = resolveNamedInstrument(symbol, assetInfo, krxTickTable);
+    if (
+        isKrEquitySymbol(symbol) ||
+        named?.kind === 'crypto' ||
+        isFundKind(named?.kind)
+    )
+        return named;
+    const isKnownFund =
+        providerIsEtf === true ||
+        classifyAssetStrict(symbol, assetInfo?.fmpSymbol) === 'etf';
+    return isKnownFund
+        ? fundInstrument(readableNames(symbol, assetInfo), false)
+        : named;
+}
+
+/** 읽을 수 있는 이름(영문, 국내 상장이면 한글까지). 티커와 같은 이름은 이름을 읽지 못한 폴백이라 뺀다. */
+function readableNames(symbol: string, assetInfo: AssetInfo | null): string[] {
+    const ticker = symbol.trim().toUpperCase();
+    return [
+        assetInfo?.name ?? '',
+        isKrEquitySymbol(symbol) ? (assetInfo?.koreanName ?? '') : '',
+    ]
+        .map(name => name.trim())
+        .filter(name => name !== '' && name.toUpperCase() !== ticker);
+}
+
+/**
+ * 이름과 국내 상장의 상장 유형만으로 읽은 상품. 미국 상장의 이름을 읽지 못했으면 `undefined`다: ETF 목록에 있는 티커라도
+ * 배수와 방향은 이름을 읽어야 안다. 상품 구조를 읽었는지를 따로 말해야 하는 `get_etf_profile` 도구가 쓰고, 그 밖의 자리는
+ * {@link resolveInstrumentProfile}을 쓴다.
+ */
+export function resolveNamedInstrument(
     symbol: string,
     assetInfo: AssetInfo | null,
     krxTickTable: KrxTickTable | undefined
@@ -227,10 +286,7 @@ export function resolveInstrumentProfile(
     if (assetInfo === null) return isKr ? { kind: 'etf' } : undefined;
     if (marketProfileOf(assetInfo) === 'crypto') return { kind: 'crypto' };
 
-    const ticker = symbol.trim().toUpperCase();
-    const names = [assetInfo.name, isKr ? (assetInfo.koreanName ?? '') : '']
-        .map(name => name.trim())
-        .filter(name => name !== '' && name.toUpperCase() !== ticker);
+    const names = readableNames(symbol, assetInfo);
     if (isKr) return fundInstrument(names, isKr);
     const [name] = names;
     if (name === undefined) return undefined;

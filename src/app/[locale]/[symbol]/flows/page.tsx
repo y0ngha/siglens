@@ -124,6 +124,9 @@ export default async function FlowsPage({ params }: Props) {
     // 두 데이터 소스가 동시에 죽어 형상만으로 실재를 보증할 수 없는 심볼 → 다른 탭과 같은 404.
     if (isUnresolvableDegraded(upper, degraded)) notFound();
 
+    // 탭 목록(칩, 이어서 볼 분석)과 차트 결론 띠가 함께 쓴다. degrade 화면도 탭 목록을 그리므로 그 분기보다 먼저 읽는다.
+    const instrument = await loadPageInstrumentProfile(upper, assetInfo);
+
     const displayName = assetInfo
         ? buildDisplayName(assetInfo, upper, locale)
         : upper;
@@ -134,7 +137,8 @@ export default async function FlowsPage({ params }: Props) {
             <FlowsDegraded
                 tabKeys={symbolTabKeys(
                     krListing ? 'kr-equity' : 'us-equity',
-                    assetInfo
+                    assetInfo,
+                    instrument?.kind
                 )}
                 displayName={displayName}
                 symbol={upper}
@@ -159,7 +163,8 @@ export default async function FlowsPage({ params }: Props) {
             <FlowsDegraded
                 tabKeys={symbolTabKeys(
                     krListing ? 'kr-equity' : 'us-equity',
-                    assetInfo
+                    assetInfo,
+                    instrument?.kind
                 )}
                 displayName={displayName}
                 symbol={upper}
@@ -209,8 +214,6 @@ export default async function FlowsPage({ params }: Props) {
         ? t('flows.krHeading', { v0: displayName })
         : t('flows.heading', { v0: displayName });
 
-    const instrument = await loadPageInstrumentProfile(upper, assetInfo);
-
     return (
         <>
             <JsonLd data={jsonLd} />
@@ -230,7 +233,8 @@ export default async function FlowsPage({ params }: Props) {
                     current="flows"
                     tabKeys={symbolTabKeys(
                         krListing ? 'kr-equity' : 'us-equity',
-                        assetInfo
+                        assetInfo,
+                        instrument?.kind
                     )}
                 />
                 <ChartConclusionStrip
@@ -246,7 +250,8 @@ export default async function FlowsPage({ params }: Props) {
                 <CrossLinkCards
                     tabKeys={symbolTabKeys(
                         krListing ? 'kr-equity' : 'us-equity',
-                        assetInfo
+                        assetInfo,
+                        instrument?.kind
                     )}
                     symbol={upper}
                     current="flows"

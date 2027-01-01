@@ -623,6 +623,12 @@
                     "nearHigh": "It is in the upper band, near the 52-week high.",
                     "nearLow": "It is in the lower band, near the 52-week low."
                 }
+            },
+            "FundPage": {
+                "heading": "{v0} Fund Holdings and Fees",
+                "loadFailed": "We couldn't load the fund details. Please come back in a moment.",
+                "empty": "We don't offer holdings details for this fund yet.",
+                "chartAction": "View chart analysis"
             }
         },
         "symbols": {
@@ -2636,6 +2642,10 @@
                     "description": "Combine {subject}'s chart, earnings, news, and buying sentiment into bull/bear scenarios to see which is more likely, with key price levels and the risks that would break each scenario.",
                     "titleCore": "Overall Analysis",
                     "titleTail": "Bull & Bear Scenarios"
+                },
+                "fund": {
+                    "titleCore": "Holdings and Expense Ratio",
+                    "description": "See the top holdings and weights, expense ratio and net assets of {subject}. Tables show what the fund owns."
                 }
             },
             "symbols": {
@@ -2766,6 +2776,7 @@
             "flowGroup": "Flows",
             "flows": "Flows",
             "flowsChip": "Investor Flows",
+            "fundGroup": "Fund",
             "fundamental": "Fundamentals",
             "news": "News",
             "options": "Options",
@@ -6009,6 +6020,70 @@
                 "noChange": "No change",
                 "srUp": "Up",
                 "srDown": "Down"
+            },
+            "fund": {
+                "overview": {
+                    "heading": "Fund overview",
+                    "issuer": "Issuer",
+                    "expenseRatio": "Expense ratio",
+                    "aum": "Net assets",
+                    "nav": "Net asset value (NAV)",
+                    "inceptionDate": "Inception date",
+                    "assetClass": "Asset class",
+                    "holdingsCount": "Number of holdings",
+                    "tracks": "Tracks",
+                    "leverage": "Daily return multiple",
+                    "leverageValue": "{multiple}x",
+                    "asOf": "As of {date}"
+                },
+                "holdings": {
+                    "heading": "Top holdings",
+                    "symbol": "Symbol",
+                    "name": "Name"
+                },
+                "assetMix": {
+                    "heading": "Asset mix",
+                    "value": "Stocks {stock}, bonds {bond}, cash {cash}, other {other}"
+                },
+                "weights": {
+                    "heading": "Sector and country weights",
+                    "sectors": "Sector weights",
+                    "countries": "Country weights",
+                    "sector": "Sector",
+                    "country": "Country",
+                    "weight": "Weight"
+                },
+                "assetClass": {
+                    "equity": "Stocks",
+                    "fixedIncome": "Bonds",
+                    "commodities": "Commodities",
+                    "realEstate": "Real estate",
+                    "currency": "Currency"
+                },
+                "sector": {
+                    "technology": "Technology",
+                    "financialServices": "Financial services",
+                    "healthcare": "Healthcare",
+                    "consumerCyclical": "Consumer cyclical",
+                    "consumerDefensive": "Consumer defensive",
+                    "communicationServices": "Communication services",
+                    "industrials": "Industrials",
+                    "energy": "Energy",
+                    "utilities": "Utilities",
+                    "basicMaterials": "Basic materials",
+                    "realEstate": "Real estate",
+                    "cashAndOthers": "Cash and others"
+                },
+                "tracks": {
+                    "longTreasury": "US Treasury bonds with 20 or more years to maturity",
+                    "gold": "Gold",
+                    "silver": "Silver",
+                    "bitcoin": "Bitcoin"
+                },
+                "peers": {
+                    "heading": "Similar funds",
+                    "name": "Fund name"
+                }
             }
         },
         "home": {

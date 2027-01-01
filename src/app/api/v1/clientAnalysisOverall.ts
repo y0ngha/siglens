@@ -26,6 +26,8 @@ import {
     type ClientAxisRecord,
     type ClientAxisResults,
 } from '@/entities/siglens-api-key/server/clientAnalysisStore';
+import { isFundKind } from '@/entities/ticker/lib/fundKind';
+import { loadInstrumentProfile } from '@/entities/ticker/server/loadInstrumentProfile';
 import { loadOverallHistoryInputs } from '@/features/agent-tools/server/freshAnalysis/freshAnalysisInputs';
 import { peekTechnicalCacheHit } from '@/features/agent-tools/server/tools/getCachedAnalysis';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
@@ -62,6 +64,13 @@ const cacheReader = ({ principal }: ClientAnalysisRequest): AnalysisCaller => ({
     tier: principal.tier,
     byokOnly: true,
 });
+
+/** 펀드(ETF와 ETN)에도 회사의 재무와 밸류에이션이 없어 펀더멘털 축이 없다. */
+const isFund = async ({
+    symbol,
+    krxTickTable,
+}: ClientAnalysisRequest): Promise<boolean> =>
+    isFundKind((await loadInstrumentProfile(symbol, krxTickTable))?.kind);
 
 /** 펀더멘털과 옵션은 코인에 없는 축이다. 사이트의 종합 분석도 두 축을 빼고 쓴다. */
 const isCrypto = ({ profile }: ClientAnalysisRequest): boolean =>
@@ -150,6 +159,8 @@ async function findFundamental(
     request: ClientAnalysisRequest
 ): Promise<AxisLookup<FundamentalAnalysisResponse | null>> {
     if (isCrypto(request)) return absent('crypto has no fundamentals');
+    if (await isFund(request))
+        return absent('a fund has no company fundamentals');
     const mine = await readOwn(request, 'fundamental');
     if (mine !== null) return own(mine);
     for (const reasoning of reasoningVariants(request)) {
@@ -240,7 +251,9 @@ export interface OverallAxesMissing {
  * 종합 분석의 프롬프트를 만든다. 재료(축 분석)는 이 회원이 만든 것과 사이트의 공유 캐시에서 찾고, 어디에도 없으면 무엇을
  * 먼저 만들어야 하는지 돌려준다. 여기서 모델을 부르는 일은 없다.
  *
- * 축이 원래 없는 종목(코인의 펀더멘털, 기사가 없는 종목, 옵션이 없는 종목)은 사이트의 종합 분석처럼 그 축 없이 쓴다.
+ * 축이 원래 없는 종목(코인과 펀드의 펀더멘털, 기사가 없는 종목, 옵션이 없는 종목)은 그 축 없이 쓴다. 펀드의 펀더멘털은 사이트의
+ * 종합 분석과 다르다: 사이트는 그 축을 코인에서만 빼고 펀드에서는 회사와 똑같이 돌린다. core가 펀드에서 축을 빼는 옵션을 주지
+ * 않기 때문이다.
  */
 export async function prepareOverall(request: ClientAnalysisRequest): Promise<
     | {

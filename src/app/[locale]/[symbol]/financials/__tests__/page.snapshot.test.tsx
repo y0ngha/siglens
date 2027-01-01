@@ -113,6 +113,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { expectNoFaq } from '@/__tests__/utils/expectFaqSingleSource';
 import { expectSymbolBreadcrumbName } from '@/__tests__/utils/expectSymbolBreadcrumbName';
 import { findElementByType } from '@/__tests__/utils/findElementByType';
+import { FinancialsNotApplicable } from '@/app/[locale]/[symbol]/financials/_components/FinancialsNotApplicable';
 import FinancialsPage from '@/app/[locale]/[symbol]/financials/page';
 import { isEmptyFinancialsSnapshot } from '@/entities/financials-statements/lib/financialsSnapshot';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
@@ -120,7 +121,6 @@ import { getProfileResilient } from '@/entities/ticker/server/getProfileResilien
 import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import { CrossLinkCards } from '@/shared/ui/CrossLinkCards';
 import { FinancialsSnapshotProse } from '@/views/symbol/snapshot/renderers/FinancialsSnapshotProse';
-import { ChartConclusionStrip } from '@/widgets/analysis/ui/ChartConclusionStrip';
 import { FinancialsAiSummary } from '@/widgets/financials/FinancialsAiSummary';
 import { FinancialsScorecard } from '@/widgets/financials/FinancialsScorecard';
 
@@ -221,7 +221,7 @@ describe('FinancialsPage — SEO snapshot prose (Task 7b)', () => {
         expectNoFaq(tree);
     });
 
-    it('결론 띠에 자산 정보로 정한 상품 종류를 넘긴다(펀드)', async () => {
+    it('목록에 없는 미국 펀드도 상품 종류로 가려 안내 화면을 그린다', async () => {
         mockGetAssetInfoResilient.mockResolvedValue({
             assetInfo: { symbol: 'SDS', name: 'ProShares UltraShort S&P500' },
             degraded: false,
@@ -232,9 +232,12 @@ describe('FinancialsPage — SEO snapshot prose (Task 7b)', () => {
             params: Promise.resolve({ locale: 'ko', symbol: 'sds' }),
         });
 
-        expect(
-            findElementByType(tree, ChartConclusionStrip)?.props
-        ).toMatchObject({ symbol: 'SDS', instrumentKind: 'inverse_etf' });
+        const notice = findElementByType(tree, FinancialsNotApplicable);
+        expect(notice?.props).toMatchObject({ symbol: 'SDS', category: 'etf' });
+        expect((notice?.props as { tabKeys: string[] }).tabKeys).not.toContain(
+            'financials'
+        );
+        expect(findElementByType(tree, FinancialsAiSummary)).toBeNull();
     });
 
     /**

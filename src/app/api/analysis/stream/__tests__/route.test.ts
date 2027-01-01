@@ -3806,7 +3806,9 @@ describe('POST /api/analysis/stream', () => {
          * 회귀(감사 M7): `technical`만 양성으로 단언돼 있어, 나머지 여섯 타입 중
          * 어느 하나를 허용 목록에서 빼도 테스트가 통과했다.
          */
-        it.each([
+        it.each<
+            [string, () => { mockResolvedValue: (value: never) => unknown }]
+        >([
             ['overall', () => vi.mocked(runOverallAnalysisAction)],
             ['news', () => vi.mocked(submitNewsAnalysisAction)],
             ['fundamental', () => vi.mocked(runFundamentalAnalysisAction)],
@@ -4529,6 +4531,30 @@ describe('POST /api/analysis/stream', () => {
             } as never);
             await collectSseEvents(await POST(makeRequest(undefined, body)));
             expect(mockQuotaRefund).not.toHaveBeenCalled();
+        });
+
+        it('DISPATCH(fundamental): 펀드라는 답은 그대로 내보내고 예약을 환불하며, 한도 초과여도 rate_limited로 바꾸지 않는다', async () => {
+            const body = JSON.stringify({
+                type: 'fundamental',
+                params: { symbol: 'SPY', modelId: 'gemini-3.5-flash-lite' },
+            });
+            vi.mocked(runFundamentalAnalysisAction).mockResolvedValue({
+                status: 'not_for_funds',
+            });
+            const events = await collectSseEvents(
+                await POST(makeRequest(undefined, body))
+            );
+            expect(events.some(e => e.includes('"not_for_funds"'))).toBe(true);
+            expect(mockQuotaRefund).toHaveBeenCalledOnce();
+
+            denyQuota();
+            const limited = await collectSseEvents(
+                await POST(makeRequest(undefined, body))
+            );
+            expect(limited.some(e => e.includes('"not_for_funds"'))).toBe(true);
+            expect(limited.some(e => e.includes('event: rate_limited'))).toBe(
+                false
+            );
         });
 
         describe('검증된 검색 크롤러 면제', () => {

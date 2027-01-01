@@ -47,6 +47,12 @@ const {
     mockGetSeedBarsStatic: vi.fn(),
 }));
 
+const { mockLoadInstrument } = vi.hoisted(() => ({
+    mockLoadInstrument: vi.fn(),
+}));
+vi.mock('@/entities/ticker/server/loadPageInstrumentProfile', () => ({
+    loadPageInstrumentProfile: mockLoadInstrument,
+}));
 vi.mock('next/navigation', () => ({
     notFound: () => mockNotFound(),
 }));
@@ -267,6 +273,17 @@ describe('SymbolLayoutChrome — 봉 seed 없이 공포·탐욕 스냅샷만 내
      * 칩 값을 계산한 세션 날짜를 함께 넘긴다. 탭 HTML이 지난 세션에 구워졌으면 브라우저가 이 날짜와
      * 자기 세션을 비교해 칩만 다시 받는다(`useFreshSymbolHeader`). 날짜가 빠지면 비교할 기준이 없다.
      */
+    it('탭 줄이 쓸 상품 종류를 헤더에 넘긴다', async () => {
+        mockLoadInstrument.mockResolvedValueOnce({ kind: 'etn' });
+        const tree = await SymbolLayoutChrome({
+            assetInfo: ASSET_INFO,
+            params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
+        });
+
+        expect(mockLoadInstrument).toHaveBeenCalledWith('AAPL', ASSET_INFO);
+        expect(headerPropsOf(tree).instrumentKind).toBe('etn');
+    });
+
     it('칩 세션 날짜와 시장 프로필을 헤더에 넘긴다', async () => {
         const tree = await SymbolLayoutChrome({
             assetInfo: ASSET_INFO,

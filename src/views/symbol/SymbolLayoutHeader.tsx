@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import type { SessionClose } from '@/entities/bars/lib/sessionClose';
 import { useAssetInfo } from '@/entities/ticker/hooks/useAssetInfo';
+import type { InstrumentKind } from '@/entities/ticker/lib/fundKind';
 import { canReceiveSymbolAlerts } from '@/features/mail-alert/lib/canReceiveSymbolAlerts';
 import { PremiumModelGateModal } from '@/features/premium-gate/ui/PremiumModelGateModal';
 import { useSymbolModel } from '@/features/symbol-model/model/SymbolModelContext';
@@ -49,6 +50,8 @@ interface SymbolLayoutHeaderProps {
     /** 마지막 종가. 차트 탭은 자기 가격 줄이 있어 그리지 않는다. 없으면 줄도 없다. */
     sessionClose?: SessionClose | null;
     marketProfile?: MarketProfileId;
+    /** 레이아웃이 정한 상품 종류. 탭 줄이 펀드에서 재무제표 탭을 뺀다. 모르면 생략한다. */
+    instrumentKind?: InstrumentKind;
     /** 가시 브레드크럼 `<nav>`의 접근 가능한 이름. 서버(레이아웃)가 번역해 넘긴다. */
     breadcrumbLabel: string;
     /**
@@ -74,6 +77,7 @@ export function SymbolLayoutHeader({
     fearGreedSnapshot,
     sessionClose = null,
     marketProfile = 'us-equity',
+    instrumentKind,
     breadcrumbLabel,
     tabCrumbLabels,
 }: SymbolLayoutHeaderProps) {
@@ -166,7 +170,10 @@ export function SymbolLayoutHeader({
 
             <div className="mt-3">
                 <Suspense fallback={<SymbolTabsSkeleton />}>
-                    <SymbolTabs symbol={symbol} />
+                    <SymbolTabs
+                        symbol={symbol}
+                        instrumentKind={instrumentKind}
+                    />
                 </Suspense>
             </div>
 

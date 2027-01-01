@@ -230,7 +230,8 @@ export default async function OverallPage({ params }: Props) {
                 {/* 결론을 읽은 다음 한 걸음 — 근거를 더 보는 차트·뉴스 두 곳만 화살표 링크로 낸다.
                     다른 탭은 상단 탭 바가 모두 링크한다. */}
                 <CrossLinkCards
-                    tabKeys={symbolTabKeys(marketProfile, assetInfo)}
+                    // 여기서 내는 링크(차트, 뉴스)는 펀드에도 있는 탭이라 상품 종류를 읽지 않는다.
+                    tabKeys={symbolTabKeys(marketProfile, assetInfo, undefined)}
                     symbol={upper}
                     current="overall"
                     marketProfile={marketProfile}

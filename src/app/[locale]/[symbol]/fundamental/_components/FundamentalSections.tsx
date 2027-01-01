@@ -1,3 +1,4 @@
+import type { FundamentalPeerInput } from '@y0ngha/siglens-core';
 import {
     getAnalystEstimates,
     getCashFlowStatement,
@@ -53,6 +54,11 @@ interface SymbolSectionProps {
 
 interface LocalizedSectionProps extends SymbolSectionProps {
     locale: Locale;
+}
+
+interface ProfileSectionProps extends LocalizedSectionProps {
+    /** 펀드 소개로 그린다(`ProfileCard`의 같은 prop). `false`면 회사 프로필이다. */
+    isFund: boolean;
 }
 
 /**
@@ -145,7 +151,8 @@ async function loadGradesSection(symbol: string): Promise<PageGradesConsensus> {
 export async function ProfileSection({
     symbol,
     locale,
-}: LocalizedSectionProps) {
+    isFund,
+}: ProfileSectionProps) {
     const [profile, description] = await Promise.all([
         loadSection(
             'fundamental:profile',
@@ -163,7 +170,13 @@ export async function ProfileSection({
         </p>
     );
 
-    return <ProfileCard profile={profile} descriptionSlot={descriptionSlot} />;
+    return (
+        <ProfileCard
+            profile={profile}
+            descriptionSlot={descriptionSlot}
+            isFund={isFund}
+        />
+    );
 }
 
 /**
@@ -204,9 +217,9 @@ export async function ValuationSection({ symbol }: SymbolSectionProps) {
     return <ValuationCard metrics={metrics} />;
 }
 
-/** 동종 기업 표. 실패하면 `PeersTable([])`의 빈 상태. */
-export async function PeersSection({ symbol }: SymbolSectionProps) {
-    const peers = await loadSection(
+/** 동종 종목. 실패하면 빈 목록이다. 펀드 화면은 그릴 것이 있는지 먼저 알아야 해서 목록을 직접 읽는다. */
+export function loadPeers(symbol: string): Promise<FundamentalPeerInput[]> {
+    return loadSection<FundamentalPeerInput[], FundamentalPeerInput[]>(
         // `-v2`: peer PER이 key-metrics와 같은 기준 변경을 따른다.
         'fundamental:peers-v2',
         symbol,
@@ -214,7 +227,11 @@ export async function PeersSection({ symbol }: SymbolSectionProps) {
         '[PeersSection] getStockPeers failed, degrading to []:',
         []
     );
-    return <PeersTable peers={peers} />;
+}
+
+/** 동종 기업 표. 실패하면 `PeersTable([])`의 빈 상태. */
+export async function PeersSection({ symbol }: SymbolSectionProps) {
+    return <PeersTable peers={await loadPeers(symbol)} isFund={false} />;
 }
 
 /** 수익성 카드. 실패하면 `ProfitabilityCard(null)`의 빈 상태. */

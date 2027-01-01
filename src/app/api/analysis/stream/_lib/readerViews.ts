@@ -78,6 +78,10 @@ async function withLocalizedGateError<T>(
  * 액션은 실패를 `{ status: 'error', ... }`로 돌려주는데 그 `message`가 `PROSE_FIELD_NAMES`에 걸려
  * 산문으로 추출된다. 그대로 두면 게이트 거부 문구를 LLM에 보내 "쉽게 쓴 에러 메시지"를 만들고
  * 거부마다 DeepSeek 왕복이 붙는다.
+ *
+ * ## 분석이 없는 봉투에도 붙이지 않는다
+ *
+ * `miss_no_trigger`, `not_for_funds`처럼 `result`가 없는 답에는 고쳐 쓸 산문이 없다. 시세를 조회하기 전에 돌려준다.
  */
 async function withPlainLanguage<T>(
     result: T,
@@ -96,11 +100,10 @@ async function withPlainLanguage<T>(
     // 넘기면 `extractProse`가 모든 경로에 `result.` 접두를 붙여 `dropSupersededPaths`(bare 경로로 매칭)가
     // 조용히 no-op이 된다 — 그러면 보정 전/후 매매 가격 두 벌이 함께 프롬프트에 실려, 그 함수가 막으려던
     // 모순 출력("다른 분석에서는 목표가를…")이 재현된다.
-    const envelope = result as { result?: unknown };
-    const payload =
-        typeof envelope.result === 'object' && envelope.result !== null
-            ? envelope.result
-            : result;
+    const payload = (result as { result?: unknown }).result;
+    if (typeof payload !== 'object' || payload === null) {
+        return result as WithPlain<T>;
+    }
     const plain = storedOnly
         ? await readStoredPlainText(payload, symbol, locale)
         : await rewriteToPlainLanguage(

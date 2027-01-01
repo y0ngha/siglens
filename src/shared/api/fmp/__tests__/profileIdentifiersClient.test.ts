@@ -78,6 +78,20 @@ describe('fetchFmpProfileIdentifiers', () => {
         expect(await fetchFmpProfileIdentifiers('GONE')).toBeNull();
     });
 
+    it.each([
+        ['an error object', { 'Error Message': 'Limit Reach' }, 'not an array'],
+        ['a null body', null, 'not an array'],
+        ['a malformed row', ['oops'], 'row is malformed'],
+    ])(
+        'throws on a 200 with %s instead of reporting no profile',
+        async (_label, body, message) => {
+            fetchSpy.mockResolvedValueOnce(ok(body));
+            await expect(fetchFmpProfileIdentifiers('AAPL')).rejects.toThrow(
+                message
+            );
+        }
+    );
+
     it('propagates FMP errors', async () => {
         fetchSpy.mockResolvedValueOnce(new Response('', { status: 402 }));
         await expect(fetchFmpProfileIdentifiers('BAD')).rejects.toMatchObject({

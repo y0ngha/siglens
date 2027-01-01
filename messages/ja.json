@@ -623,6 +623,12 @@
                     "nearHigh": "直近1年の高値に近い上限付近です。",
                     "nearLow": "直近1年の安値に近い下限付近です。"
                 }
+            },
+            "FundPage": {
+                "heading": "{v0} ファンドの構成と経費",
+                "loadFailed": "ファンド情報を読み込めませんでした。しばらくしてからもう一度お越しください。",
+                "empty": "このファンドの構成情報はまだ提供していません。",
+                "chartAction": "チャート分析を見る"
             }
         },
         "symbols": {
@@ -2636,6 +2642,10 @@
                     "description": "{subject}の株価をチャート、決算、ニュース、買い意欲の4つの観点から見て、強気と弱気のどちらのシナリオが有力かを整理します。主要な価格帯とシナリオが崩れるリスク要因も確認できます。",
                     "titleCore": "総合分析",
                     "titleTail": "強気と弱気のシナリオ"
+                },
+                "fund": {
+                    "titleCore": "構成銘柄と経費率",
+                    "description": "{subject}の上位構成銘柄と比率、経費率、純資産をまとめています。ファンドが何を保有しているかを表で確認できます。"
                 }
             },
             "symbols": {
@@ -2766,6 +2776,7 @@
             "flowGroup": "需給",
             "flows": "需給",
             "flowsChip": "投資家需給",
+            "fundGroup": "ファンド",
             "fundamental": "ファンダメンタルズ",
             "news": "ニュース",
             "options": "オプション",
@@ -6009,6 +6020,70 @@
                 "noChange": "変動なし",
                 "srUp": "上方",
                 "srDown": "下方"
+            },
+            "fund": {
+                "overview": {
+                    "heading": "ファンド概要",
+                    "issuer": "運用会社",
+                    "expenseRatio": "経費率",
+                    "aum": "純資産",
+                    "nav": "基準価額",
+                    "inceptionDate": "設定日",
+                    "assetClass": "資産クラス",
+                    "holdingsCount": "保有銘柄数",
+                    "tracks": "連動対象",
+                    "leverage": "日次リターンの倍率",
+                    "leverageValue": "{multiple}倍",
+                    "asOf": "{date}時点"
+                },
+                "holdings": {
+                    "heading": "上位保有銘柄",
+                    "symbol": "銘柄",
+                    "name": "名称"
+                },
+                "assetMix": {
+                    "heading": "資産構成",
+                    "value": "株式 {stock}、債券 {bond}、現金 {cash}、その他 {other}"
+                },
+                "weights": {
+                    "heading": "セクターと国の比率",
+                    "sectors": "セクター比率",
+                    "countries": "国別比率",
+                    "sector": "セクター",
+                    "country": "国",
+                    "weight": "比率"
+                },
+                "assetClass": {
+                    "equity": "株式",
+                    "fixedIncome": "債券",
+                    "commodities": "コモディティ",
+                    "realEstate": "不動産",
+                    "currency": "通貨"
+                },
+                "sector": {
+                    "technology": "テクノロジー",
+                    "financialServices": "金融",
+                    "healthcare": "ヘルスケア",
+                    "consumerCyclical": "一般消費財",
+                    "consumerDefensive": "生活必需品",
+                    "communicationServices": "通信サービス",
+                    "industrials": "資本財",
+                    "energy": "エネルギー",
+                    "utilities": "公益",
+                    "basicMaterials": "素材",
+                    "realEstate": "不動産",
+                    "cashAndOthers": "現金とその他"
+                },
+                "tracks": {
+                    "longTreasury": "残存期間20年以上の米国債",
+                    "gold": "金",
+                    "silver": "銀",
+                    "bitcoin": "ビットコイン"
+                },
+                "peers": {
+                    "heading": "似たファンド",
+                    "name": "ファンド名"
+                }
             }
         },
         "home": {

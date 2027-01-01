@@ -10,6 +10,7 @@ import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import { HEADING_SECTION } from '@/shared/lib/typographyStyles';
 import { EmptySectionCard } from '@/shared/ui/EmptySectionCard';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
+import { MISSING_VALUE } from '@/widgets/fundamental/utils/displayConstants';
 import { buildPeerRows } from '@/widgets/fundamental/utils/peerRows';
 
 const HEADING_ID = 'peers-heading';
@@ -17,18 +18,21 @@ const HEADING_CLASS_NAME = cn('mb-4', HEADING_SECTION);
 
 interface PeersTableProps {
     peers: FundamentalPeerInput[];
+    /** 비슷한 펀드 표로 그린다: 제목과 이름 열이 바뀌고 0 이하인 시가총액은 `-`다. `false`면 동종 업체 표다. */
+    isFund: boolean;
 }
 
 /** 동종 업체 표. peer가 없으면 빈 카드를 그린다. */
-export function PeersTable({ peers }: PeersTableProps) {
+export function PeersTable({ peers, isFund }: PeersTableProps) {
     const t = useTranslations('widgets.fundamental');
     const locale = useResolvedLocale();
     const rows = buildPeerRows(peers);
+    const heading = isFund ? t('fund.peers.heading') : t('PeersTable.0f2e1e');
     if (rows.length === 0) {
         return (
             <EmptySectionCard
                 headingId={HEADING_ID}
-                title={t('PeersTable.0f2e1e')}
+                title={heading}
                 headingClassName={HEADING_CLASS_NAME}
             />
         );
@@ -40,7 +44,7 @@ export function PeersTable({ peers }: PeersTableProps) {
             className={cn(SURFACE_CARD, 'p-6')}
         >
             <h2 id={HEADING_ID} className={HEADING_CLASS_NAME}>
-                {t('PeersTable.0f2e1e')}
+                {heading}
             </h2>
             <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -50,7 +54,9 @@ export function PeersTable({ peers }: PeersTableProps) {
                                 {t('PeersTable.c141c2')}
                             </th>
                             <th scope="col" className="pb-2 font-medium">
-                                {t('PeersTable.5e86bf')}
+                                {isFund
+                                    ? t('fund.peers.name')
+                                    : t('PeersTable.5e86bf')}
                             </th>
                             <th
                                 scope="col"
@@ -95,11 +101,13 @@ export function PeersTable({ peers }: PeersTableProps) {
                                     {peer.companyName}
                                 </td>
                                 <td className="py-2.5 text-right font-mono tabular-nums">
-                                    {formatCompactCurrency(
-                                        peer.marketCap,
-                                        peer.symbol,
-                                        locale
-                                    )}
+                                    {isFund && peer.marketCap <= 0
+                                        ? MISSING_VALUE
+                                        : formatCompactCurrency(
+                                              peer.marketCap,
+                                              peer.symbol,
+                                              locale
+                                          )}
                                 </td>
                             </tr>
                         ))}

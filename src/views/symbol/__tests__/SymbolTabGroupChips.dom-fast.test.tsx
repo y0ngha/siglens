@@ -3,10 +3,14 @@ import { koMessage } from '@/shared/test-utils/koMessage';
 import { SymbolTabGroupChips } from '@/views/symbol/ui/SymbolTabGroupChips';
 import { symbolTabKeys } from '@/views/symbol/utils/symbolTabsConfig';
 
-const US_KEYS = symbolTabKeys('us-equity', {
-    symbol: 'NFLX',
-    name: 'Netflix, Inc.',
-});
+const US_KEYS = symbolTabKeys(
+    'us-equity',
+    {
+        symbol: 'NFLX',
+        name: 'Netflix, Inc.',
+    },
+    undefined
+);
 
 describe('SymbolTabGroupChips', () => {
     it('수급 칸의 구성원을 묶음 순서대로 그리고 지금 페이지 칩만 링크가 아닌 aria-current다', () => {
@@ -82,18 +86,26 @@ describe('SymbolTabGroupChips', () => {
         [
             '한국 주식의 수급(구성원 하나)',
             'flows',
-            symbolTabKeys('kr-equity', {
-                symbol: '005930.KS',
-                name: 'Samsung Electronics',
-            }),
+            symbolTabKeys(
+                'kr-equity',
+                {
+                    symbol: '005930.KS',
+                    name: 'Samsung Electronics',
+                },
+                undefined
+            ),
         ],
         [
             '미국 ETF의 기업(구성원 하나)',
             'fundamental',
-            symbolTabKeys('us-equity', {
-                symbol: 'SPY',
-                name: 'SPDR S&P 500 ETF Trust',
-            }),
+            symbolTabKeys(
+                'us-equity',
+                {
+                    symbol: 'SPY',
+                    name: 'SPDR S&P 500 ETF Trust',
+                },
+                undefined
+            ),
         ],
         ['칸에 없는 탭(내 위치)', 'position', US_KEYS],
     ] as const)('%s이면 아무것도 그리지 않는다', (_case, current, tabKeys) => {
