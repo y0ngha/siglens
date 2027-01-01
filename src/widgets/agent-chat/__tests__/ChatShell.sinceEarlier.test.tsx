@@ -33,6 +33,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import {
     afterAll,
+    afterEach,
     beforeAll,
     beforeEach,
     describe,
@@ -112,10 +113,18 @@ afterAll(() => {
 describe('ChatShell — 다시 연 대화의 "달라진 점" 카드', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        // 카드의 날짜 라벨은 분석한 해가 지금과 다르면 연도를 붙인다. 실제 시계를 쓰면 해가 바뀐 날부터 기대 문장이
+        // 달라지므로, 분석 날짜(`result.analyzedDate`)와 같은 해의 시각으로 `Date`만 고정한다(타이머는 그대로 둔다).
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-11-25T03:00:00.000Z'));
         mockStream.conversationId = 'c1';
         mockStream.status = 'idle';
         mockStream.messages = [message('1', 'user'), message('2', 'assistant')];
         action.mockResolvedValue([result]);
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
     });
 
     it('저장된 대화를 열면 마지막 메시지 바로 아래에 카드가 붙는다', async () => {
