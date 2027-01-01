@@ -22,6 +22,7 @@ import {
     truncateToolResult,
 } from '@/features/agent-tools/lib/truncate';
 import { getCompanyFilingsTool } from '@/features/agent-tools/server/tools/getCompanyFilings';
+import { COMPANY_FILINGS_RESULT_NOTES } from '@/features/agent-tools/spec/resultNotes';
 
 const ctx = {
     userId: 'u',
@@ -122,6 +123,17 @@ describe('get_company_filings: 목록 모드', () => {
             reason: 'provider_failed',
         });
     });
+
+    it('펀드는 no_sec_filer에 펀드 note를 더해 돌려준다', async () => {
+        listFilings.mockResolvedValue({ status: 'fund_not_covered' });
+        expect(await run({ symbol: 'spy' })).toEqual({
+            symbol: 'SPY',
+            available: false,
+            reason: 'no_sec_filer',
+            notes: [COMPANY_FILINGS_RESULT_NOTES.fund],
+        });
+        expect(readFiling).not.toHaveBeenCalled();
+    });
 });
 
 describe('get_company_filings: 읽기 모드', () => {
@@ -169,6 +181,17 @@ describe('get_company_filings: 읽기 모드', () => {
             available: false,
             reason: 'provider_failed',
         });
+    });
+
+    it('펀드는 no_sec_filer에 펀드 note를 더해 돌려준다', async () => {
+        readFiling.mockResolvedValue({ status: 'fund_not_covered' });
+        expect(await run({ symbol: 'spy', accession: ACCESSION })).toEqual({
+            symbol: 'SPY',
+            available: false,
+            reason: 'no_sec_filer',
+            notes: [COMPANY_FILINGS_RESULT_NOTES.fund],
+        });
+        expect(listFilings).not.toHaveBeenCalled();
     });
 });
 

@@ -24,7 +24,7 @@ FSD 정석으로는 같은 레이어 안의 다른 슬라이스끼리 import 금
 | `entities/fundamental-facts/server/getFundamentalFacts.ts`, `entities/fundamental-facts/model.ts` | `entities/analyst-views/server/loadEarningsHint`, `entities/analyst-views/lib/resolveNextEarnings`, `entities/analyst-views/model` | 다음 실적일 판정을 표면들이 공유 |
 | `entities/earnings-report/api.ts`, `entities/earnings-report/lib/applyResolvedNextEarnings.ts` | `entities/analyst-views/server/loadEarningsHint`, `entities/analyst-views/lib/resolveNextEarnings` | DB 일정을 Yahoo 힌트로 한 함수에서 대조 |
 | `entities/company-filings/server/getCompanyFilings.ts`, `entities/earnings-report/server/loadSecQuarters.ts` | `entities/investor-flows/api/investorFlowsFilingsRepository` | SEC CIK 맵은 investor-flows 소유, 읽기만 |
-| `entities/company-filings/server/getCompanyFilings.ts` | `entities/ticker/lib/resolveMarketProfile` | 한국 주식·크립토(SEC 제출자 아님) 판별, 읽기 전용 |
+| `entities/company-filings/server/getCompanyFilings.ts` | `entities/ticker` (`resolveMarketProfile`, `isFundSymbol`) | 한국 주식·크립토·펀드 판별, 읽기만 |
 | `entities/earnings-report/lib/secQuarters.ts`, `entities/index-history/server/indexMembership.ts` | `entities/bars/lib/percent`, `entities/options-chain/lib/etTimeZone` | 등락률 반올림·ET 시간대 상수 재사용 |
 | `entities/siglens-api-key/api.ts` | `entities/llm-provider/lib/retiredModelSuccessors` | 퇴역 모델 ID 매핑 재사용 |
 | `entities/index-history/server/loadIndexMonthEnds.ts`, `entities/bars/server/loadDailyCloseHistory.ts` | `entities/market-fear-greed/lib/parseFmpEodRows` | 일별 종가 파서 재사용 |

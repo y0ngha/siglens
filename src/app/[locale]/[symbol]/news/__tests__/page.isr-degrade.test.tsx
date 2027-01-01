@@ -702,6 +702,33 @@ describe('/[symbol]/news 최근 공시 섹션', () => {
         expect(await CompanyFilingsSection({ symbol: 'IONQ' })).toBeNull();
     });
 
+    it('펀드(fund_not_covered)는 로더가 빈 목록으로 끝나 캐시되고 로그도 revalidate 단축도 없다', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        mockListCompanyFilings.mockResolvedValue({
+            status: 'fund_not_covered',
+        });
+        vi.mocked(staticSymbolCache).mockClear();
+        expect(await CompanyFilingsSection({ symbol: 'SPY' })).toBeNull();
+        const call = filingsCall();
+        expect(call?.[4]).toBe(SECONDS_PER_HALF_DAY);
+        await expect(call?.[2]()).resolves.toEqual([]);
+        expect(warn).not.toHaveBeenCalled();
+        expect(error).not.toHaveBeenCalled();
+        expect(mockShortenRevalidate).not.toHaveBeenCalled();
+        expect(mockShortenPending).not.toHaveBeenCalled();
+    });
+
+    it('조회 실패(failed)는 로더가 던져 캐시에 남지 않는다', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        mockListCompanyFilings.mockResolvedValue({ status: 'failed' });
+        vi.mocked(staticSymbolCache).mockClear();
+        await CompanyFilingsSection({ symbol: 'IONQ' });
+        await expect(filingsCall()?.[2]()).rejects.toThrow(
+            'company filings unavailable for IONQ'
+        );
+    });
+
     it('예산(4초) 안에 오지 않으면 섹션을 빼고 이번 렌더의 revalidate를 낮춘다(캐시가 곧 채워진다)', async () => {
         vi.useFakeTimers();
         try {

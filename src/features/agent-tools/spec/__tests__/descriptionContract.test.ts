@@ -68,6 +68,8 @@ const KNOWN_UNDESCRIBED: Readonly<Record<string, readonly string[]>> = {
         'reasoning',
         'requestedTab',
     ],
+    // 펀드 결과에만 붙는다. 시스템 프롬프트가 "notes가 있으면 따르라"고 이미 말한다.
+    get_company_filings: ['notes'],
     get_congress_trades: ['stats'],
     get_economy: ['note'],
     get_fundamentals: ['asOfIsFetchTime', 'cachedSectionsMaxAgeHours'],

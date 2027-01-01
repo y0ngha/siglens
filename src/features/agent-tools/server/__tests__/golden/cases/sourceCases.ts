@@ -442,6 +442,28 @@ export const companyFilingsCases: GoldenCase[] = [
         now: CLOCKS.krSession,
         args: { symbol: SYMBOLS.kr },
     },
+    {
+        tool: 'get_company_filings',
+        name: 'fund-list',
+        now: CLOCKS.usClosed,
+        args: { symbol: SYMBOLS.etf },
+        arrange: () => {
+            fakes.listCompanyFilings.mockResolvedValue({
+                status: 'fund_not_covered',
+            });
+        },
+    },
+    {
+        tool: 'get_company_filings',
+        name: 'fund-read',
+        now: CLOCKS.usClosed,
+        args: { symbol: SYMBOLS.etf, accession: FILINGS[0]?.accession },
+        arrange: () => {
+            fakes.readCompanyFiling.mockResolvedValue({
+                status: 'fund_not_covered',
+            });
+        },
+    },
 ];
 
 export const guideCases: GoldenCase[] = [

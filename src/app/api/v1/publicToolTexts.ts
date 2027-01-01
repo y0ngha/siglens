@@ -125,7 +125,7 @@ export const PUBLIC_TOOL_TEXTS: Readonly<Record<string, PublicToolText>> = {
             '',
             'Call it without `accession` to list recent filings with the form, date, 8-K item codes, headline and link. Then pass an `accession` from that list to read that filing. `truncated: true` means only the opening part of the text is returned.',
             '',
-            '`available: false` with reason `no_sec_filer` means the symbol does not file with the SEC, as with Korean stocks and crypto.',
+            '`available: false` with reason `no_sec_filer` means there is nothing to list for the symbol: Korean stocks and crypto do not file with the SEC, and these reports are carried for operating companies only, so funds are not covered. A symbol SIGLENS identifies as a fund (ETFs and ETNs) gets this reason with `notes` saying so; a fund it does not identify can come back as `provider_failed`.',
         ].join('\n'),
         arguments: {
             accession:

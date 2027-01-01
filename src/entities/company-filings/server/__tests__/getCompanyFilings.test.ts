@@ -23,6 +23,7 @@ const cache = vi.hoisted(() => ({
 }));
 const e2e = vi.hoisted(() => ({ fake: false }));
 const profile = vi.hoisted(() => ({ resolve: vi.fn() }));
+const fund = vi.hoisted(() => ({ isFundSymbol: vi.fn() }));
 const HEAD_CAP = vi.hoisted(() => 262_144);
 
 vi.mock('@/shared/api/sec/secClient', () => ({
@@ -48,6 +49,9 @@ vi.mock('@/shared/db/client', () => ({
 }));
 vi.mock('@/entities/ticker/lib/resolveMarketProfile', () => ({
     resolveMarketProfile: profile.resolve,
+}));
+vi.mock('@/entities/ticker/server/loadInstrumentProfile', () => ({
+    isFundSymbol: fund.isFundSymbol,
 }));
 vi.mock('@/shared/config/investorFlows', () => ({
     SEC_FILING_HEAD_MAX_BYTES: HEAD_CAP,
@@ -224,19 +228,98 @@ describe('심볼 → SEC 제출자 판정', () => {
         expect(secCallCount()).toBe(0);
     });
 
-    it('미국 주식인데 CIK 맵에 없으면 no_sec_filer가 아니라 failed(조회의 구멍)이고 심볼을 warn으로 남긴다', async () => {
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        db.getDatabaseClient.mockReturnValue({ db: {} });
-        db.findCikBySymbol.mockResolvedValue(null);
-        expect(await listCompanyFilings('NEWCO')).toEqual({ status: 'failed' });
-        expect(await readCompanyFiling('NEWCO', accessionOf(0))).toEqual({
-            status: 'failed',
+    describe('CIK 맵에 없는 미국 상장 종목', () => {
+        const CIK_MISSING_LOG = [
+            '[companyFilings] symbol missing from CIK map',
+            'NEWCO',
+        ];
+
+        beforeEach(() => {
+            vi.spyOn(console, 'warn').mockImplementation(() => {});
+            fund.isFundSymbol.mockReset().mockResolvedValue(false);
+            db.getDatabaseClient.mockReturnValue({ db: {} });
+            db.findCikBySymbol.mockResolvedValue(null);
         });
-        expect(warn).toHaveBeenCalledWith(
-            expect.stringContaining('CIK map'),
-            'NEWCO'
-        );
-        expect(secCallCount()).toBe(0);
+
+        it('펀드면 fund_not_covered이고 아무 로그도 남기지 않는다', async () => {
+            fund.isFundSymbol.mockResolvedValue(true);
+            expect(await listCompanyFilings('SPY')).toEqual({
+                status: 'fund_not_covered',
+            });
+            expect(await readCompanyFiling('SPY', accessionOf(0))).toEqual({
+                status: 'fund_not_covered',
+            });
+            expect(fund.isFundSymbol.mock.calls).toEqual([['SPY'], ['SPY']]);
+            expect(console.warn).not.toHaveBeenCalled();
+            expect(console.error).not.toHaveBeenCalled();
+            expect(secCallCount()).toBe(0);
+        });
+
+        it('회사면 failed(조회의 구멍)이고 심볼을 warn으로 남긴다', async () => {
+            expect(await listCompanyFilings('NEWCO')).toEqual({
+                status: 'failed',
+            });
+            expect(await readCompanyFiling('NEWCO', accessionOf(0))).toEqual({
+                status: 'failed',
+            });
+            expect(vi.mocked(console.warn).mock.calls).toEqual([
+                CIK_MISSING_LOG,
+                CIK_MISSING_LOG,
+            ]);
+            expect(console.error).not.toHaveBeenCalled();
+            expect(secCallCount()).toBe(0);
+        });
+
+        it('펀드 판정이 실패하면 회사처럼 failed이고 사유를 같은 한 줄에 남긴다(메시지는 빼고)', async () => {
+            fund.isFundSymbol.mockRejectedValue(
+                Object.assign(new TypeError('secret detail'), {
+                    code: 'ECONNRESET',
+                })
+            );
+            expect(await listCompanyFilings('NEWCO')).toEqual({
+                status: 'failed',
+            });
+            expect(vi.mocked(console.warn).mock.calls).toEqual([
+                [
+                    ...CIK_MISSING_LOG,
+                    {
+                        fundCheck: 'failed',
+                        errorName: 'TypeError',
+                        code: 'ECONNRESET',
+                    },
+                ],
+            ]);
+            expect(console.error).not.toHaveBeenCalled();
+        });
+
+        it('펀드 판정이 끝나지 않으면 예산에서 끊고 회사처럼 failed이며 사유를 같은 한 줄에 남긴다', async () => {
+            vi.useFakeTimers();
+            fund.isFundSymbol.mockReturnValue(new Promise(() => {}));
+            const settled = vi.fn();
+            const pending = listCompanyFilings('NEWCO').then(settled);
+            // 상한은 3초다. 1ms 앞에서는 아직 기다리고, 3초가 되면 끊는다.
+            await vi.advanceTimersByTimeAsync(2_999);
+            expect(settled).not.toHaveBeenCalled();
+            await vi.advanceTimersByTimeAsync(1);
+            await pending;
+            expect(settled.mock.calls).toEqual([[{ status: 'failed' }]]);
+            expect(vi.mocked(console.warn).mock.calls).toEqual([
+                [...CIK_MISSING_LOG, { fundCheck: 'timed_out' }],
+            ]);
+            expect(console.error).not.toHaveBeenCalled();
+        });
+    });
+
+    it('CIK 맵에 행이 있는 심볼은 펀드인지 묻지 않고 공시를 돌려준다', async () => {
+        fund.isFundSymbol.mockReset().mockResolvedValue(true);
+        happyPath();
+        const listed = await listCompanyFilings('IONQ');
+        if (listed.status !== 'ok') throw new Error('expected ok');
+        expect(listed.filings[0]?.accession).toBe(accessionOf(0));
+        const read = await readCompanyFiling('IONQ', accessionOf(0));
+        if (read.status !== 'ok') throw new Error('expected ok');
+        expect(read.filing.accession).toBe(accessionOf(0));
+        expect(fund.isFundSymbol).not.toHaveBeenCalled();
     });
 
     it('시장 프로필 해석이 실패하면 failed', async () => {

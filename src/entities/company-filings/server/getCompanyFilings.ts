@@ -9,6 +9,7 @@ import { DrizzleSecFilingsRepository } from '@/entities/investor-flows/api/inves
 // CIK 맵에 없다는 사실만으로는 "공시 없음"과 "조회 구멍"을 구분할 수 없어(한국 주식·크립토는 SEC 제출자가
 // 아님), 시장 프로필을 먼저 해석한다.
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
+import { isFundSymbol } from '@/entities/ticker/server/loadInstrumentProfile';
 import { isE2EFakeMode } from '@/shared/api/e2eEnv';
 import {
     fetchFilingDocumentHead,
@@ -29,7 +30,9 @@ import {
     SECONDS_PER_MINUTE,
 } from '@/shared/config/time';
 import { getDatabaseClient } from '@/shared/db/client';
+import { safeErrorFields } from '@/shared/lib/logToolDegrade';
 import { readErrorCode } from '@/shared/lib/readErrorCode';
+import { withTimeout } from '@/shared/lib/withTimeout';
 import { extractHeadline } from '../lib/extractHeadline';
 import { extractPrimaryHeadline } from '../lib/extractPrimaryHeadline';
 import { htmlToText } from '../lib/htmlToText';
@@ -91,8 +94,23 @@ const SEC_TOOL_OPTIONS = {
     totalBudgetMs: SEC_TOOL_TOTAL_BUDGET_MS,
 } as const;
 
+/** 펀드 판정을 기다리는 상한. 판정이 부르는 FMP 프로필 조회는 재시도까지 하면 도구 제한 시간(30초)을 넘길 수 있다. */
+const FUND_CHECK_BUDGET_MS = 3_000;
+
 /** head 상한에 닿았는지 판정할 때 멀티바이트 문자가 잘려 줄어드는 바이트의 여유. */
 const HEAD_CAP_SLACK_BYTES = 4;
+
+/**
+ * 공시를 돌려주지 못하는 제출자 판정.
+ * - `no_sec_filer`: SEC 제출자가 아니다(한국 주식, 크립토, E2E).
+ * - `fund_not_covered`: `isFundSymbol`이 펀드라고 하는 미국 상장 심볼(ETF, ETN)인데 CIK 맵에 행이 없다. 이 목록이 다루지 않는다는
+ *   뜻이지 그 펀드가 SEC에 공시하지 않는다는 뜻이 아니다. 정상 결과라 캐시해도 되고, 에이전트 도구가 note를 붙이도록 `no_sec_filer`와 나눈다.
+ * - `failed`: 조회하지 못했다. 캐시하지 않는다.
+ */
+type FilerUnavailable =
+    | { status: 'no_sec_filer' }
+    | { status: 'fund_not_covered' }
+    | { status: 'failed' };
 
 type ListCompanyFilingsResult =
     | {
@@ -108,19 +126,14 @@ type ListCompanyFilingsResult =
            */
           headlinesPending: boolean;
       }
-    | { status: 'no_sec_filer' }
-    | { status: 'failed' };
+    | FilerUnavailable;
 
 type ReadCompanyFilingResult =
     | { status: 'ok'; filing: CompanyFilingBody }
     | { status: 'unknown_filing' }
-    | { status: 'no_sec_filer' }
-    | { status: 'failed' };
+    | FilerUnavailable;
 
-type FilerLookup =
-    | { status: 'ok'; cik: string }
-    | { status: 'no_sec_filer' }
-    | { status: 'failed' };
+type FilerLookup = { status: 'ok'; cik: string } | FilerUnavailable;
 
 /**
  * 접수 직후 공시의 색인·문서가 아직 게시되지 않아 잠깐 404일 수 있는 기간(밀리초) — 접수일(`filedAt`)이 끝난 시각부터 센다.
@@ -182,10 +195,47 @@ function logDegrade(step: string, error: unknown): void {
     });
 }
 
+/** 펀드 판정의 결과. `unknown`의 `detail`은 CIK 누락 로그 한 줄에 함께 싣는다. */
+type FundCheck =
+    | { verdict: 'fund' }
+    | { verdict: 'not_a_fund' }
+    | {
+          verdict: 'unknown';
+          detail:
+              | { fundCheck: 'timed_out' }
+              | ({ fundCheck: 'failed' } & ReturnType<typeof safeErrorFields>);
+      };
+
+/**
+ * 펀드인가. `FUND_CHECK_BUDGET_MS`까지만 기다린다. 넘긴 판정은 더 기다리지 않을 뿐 취소하지 않으며, ETF 여부 캐시를 채우는지는
+ * 그 판정의 공급자 호출이 성공하는지에 달렸다. 던지지 않고 로그도 남기지 않는다(사유는 호출부가 남긴다).
+ */
+async function checkFund(symbol: string): Promise<FundCheck> {
+    try {
+        const isFund = await withTimeout<boolean | null>(
+            isFundSymbol(symbol),
+            FUND_CHECK_BUDGET_MS,
+            null
+        );
+        if (isFund === null)
+            return { verdict: 'unknown', detail: { fundCheck: 'timed_out' } };
+        return { verdict: isFund ? 'fund' : 'not_a_fund' };
+    } catch (error) {
+        return {
+            verdict: 'unknown',
+            detail: { fundCheck: 'failed', ...safeErrorFields(error) },
+        };
+    }
+}
+
 /**
  * 심볼 → CIK. SEC 제출자가 아닌 한국 주식은 심볼 모양만으로, 크립토는 시장 프로필로 가려 `no_sec_filer`를 돌려준다
- * (CIK 조회 없음). 그 밖의 심볼이 CIK 맵에 없으면 "공시 없는 회사"가 아니라 **조회의 구멍**(맵 갱신 지연·유니버스
- * 밖 상장사)이므로 `failed`다 — 모델에게 "이 회사는 공시가 없다"고 말하게 하지 않는다.
+ * (CIK 조회 없음). 그 밖에는 CIK 맵을 먼저 읽고, 행이 있으면 무엇이든 그 CIK의 공시를 돌려준다.
+ *
+ * 맵은 보통주 유니버스(`cusip_symbol_map`)로 거른 것이고 그 유니버스는 ETF·펀드 프로필을 뺀다(`classifyProfile`). 그래서 펀드는
+ * 보통 행이 없다. 행이 없는 심볼 가운데 `isFundSymbol`이 펀드라고 하는 것(ETF, ETN)은 `fund_not_covered`다. 나머지는 "공시 없는
+ * 회사"가 아니라 **조회의 구멍**(맵 갱신 지연, 유니버스 밖 상장사, `isFundSymbol`이 알아보지 못하는 일부 폐쇄형 펀드)이므로
+ * `failed`다 — 모델에게 "이 회사는 공시가 없다"고 말하게 하지 않는다.
  * E2E fake 모드는 DB도 SEC도 건드리지 않는다.
  */
 async function lookupCik(symbol: string): Promise<FilerLookup> {
@@ -199,9 +249,13 @@ async function lookupCik(symbol: string): Promise<FilerLookup> {
             symbol.toUpperCase()
         );
         if (cik === null) {
+            const check = await checkFund(symbol);
+            if (check.verdict === 'fund') return { status: 'fund_not_covered' };
+            // 여기서는 조회당 한 줄만 남긴다. ETF 여부를 읽지 못하면 `loadInstrumentProfile`이 제 로그를 한 줄 더 남길 수 있다.
             console.warn(
                 '[companyFilings] symbol missing from CIK map',
-                symbol
+                symbol,
+                ...(check.verdict === 'unknown' ? [check.detail] : [])
             );
             return { status: 'failed' };
         }

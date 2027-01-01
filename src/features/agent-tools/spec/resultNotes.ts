@@ -117,6 +117,18 @@ export const ANALYSIS_RESULT_NOTES = {
 } as const;
 
 /**
+ * Result-note texts the executor attaches to a `get_company_filings` result.
+ */
+export const COMPANY_FILINGS_RESULT_NOTES = {
+    /**
+     * A US-listed symbol that SIGLENS identifies as a fund (ETF, ETN) and that has no row in the map of SEC filers. It
+     * says what SIGLENS covers, not what the fund files. It names no tool: the public API returns it too, without the
+     * fund profile tool.
+     */
+    fund: 'This symbol is a fund. SIGLENS carries company current reports (8-K, 6-K) for operating companies only and has none for funds, so there is nothing to list in this result. If the question asks for its filings or announcements, say in one sentence that SIGLENS does not carry filings for funds; never say the lookup failed, and never say that the fund files nothing with the SEC (funds can file reports with it too). Its holdings, fees and size are fund profile data, not filings.',
+} as const;
+
+/**
  * Result-note texts the executor attaches to a `show_chart` compare summary.
  */
 export const COMPARE_CHART_NOTES = {

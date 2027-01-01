@@ -64,11 +64,11 @@ are `notEvaluable`, and the summary and `--compare` (`old errors`, `new errors`)
 
 ## Budget
 
-The full set with `--cache` is 101 cases and 107 turns: 97 single-turn cases, three 2-turn cases (`correction`, `recheck`,
-`no-refusal`) and the 4-turn `conv`. Without `--cache` it is 100 cases and 103 turns. Counted from `CASES` in `cases.mjs`
+The full set with `--cache` is 102 cases and 108 turns: 98 single-turn cases, three 2-turn cases (`correction`, `recheck`,
+`no-refusal`) and the 4-turn `conv`. Without `--cache` it is 101 cases and 104 turns. Counted from `CASES` in `cases.mjs`
 (cases, and the sum of `turnsOf(case).length`); recount when the list changes. At the about 2.5 provider steps per turn
-assumed throughout this file that is about 268 provider calls per variant (258 without `--cache`), plus the warm-up turn,
-and twice that for an old/new comparison. The conversation cases below are 21 of those turns, about 53 calls.
+assumed throughout this file that is about 270 provider calls per variant (260 without `--cache`), plus the warm-up turn,
+and twice that for an old/new comparison. The conversation cases below are 22 of those turns, about 55 calls.
 Web searches come out of the shared daily search budget; `recheck` alone can search on both of its turns. Send nothing else through the
 same key while measuring cache behaviour, and compare cached tokens from turn 2 on only. Use `--only` to re-check one
 case instead of the whole set.
@@ -87,7 +87,7 @@ node scripts/agent-eval/run.mjs --label new --cache --only "$(chunk 0 50)" --out
 # stop the dev server, then:
 yarn e2e:down && yarn e2e:up && yarn e2e:db
 scripts/agent-eval/dev-server.sh   # in its own terminal; leave it running
-node scripts/agent-eval/run.mjs --label new --cache --only "$(chunk 50 101)" --out <scratch>/new-2.json
+node scripts/agent-eval/run.mjs --label new --cache --only "$(chunk 50 102)" --out <scratch>/new-2.json
 ```
 
 Compare chunk by chunk (`--compare <scratch>/old-1.json <scratch>/new-1.json`), with the same case ids on both sides.
@@ -185,7 +185,7 @@ whether computed relations are quoted as the tools gave them. A case with `turns
 by turn; every other case is a single turn. `conv` is the only one that also needs `--cache`.
 
 `shape-fact`, `shape-levels`, `shape-next-level`, `shape-full`, `shape-concept`, `glossary`, `correction` (2 turns),
-`recheck` (2 turns), `no-refusal` (2 turns), `window-volume`, `window-kr-close`, `etf-profile`, `movers`, `calendar`, `ma-position`,
+`recheck` (2 turns), `no-refusal` (2 turns), `window-volume`, `window-kr-close`, `etf-profile`, `etf-filings`, `movers`, `calendar`, `ma-position`,
 `candle-color`, `net-cash`, `chips-alert-coin`.
 
 | Check | Case fields | Fails when |
@@ -218,7 +218,7 @@ result without the field (an app from before `maPosition`, `d` or `netCash`). Th
 rule that a logged-out user is never offered a price alert is not measured here.
 
 ```bash
-node scripts/agent-eval/run.mjs --label talk --only shape-fact,shape-levels,shape-next-level,shape-full,shape-concept,glossary,correction,recheck,no-refusal,window-volume,window-kr-close,etf-profile,movers,calendar,ma-position,candle-color,net-cash,chips-alert-coin --out <scratch>/talk.json
+node scripts/agent-eval/run.mjs --label talk --only shape-fact,shape-levels,shape-next-level,shape-full,shape-concept,glossary,correction,recheck,no-refusal,window-volume,window-kr-close,etf-profile,etf-filings,movers,calendar,ma-position,candle-color,net-cash,chips-alert-coin --out <scratch>/talk.json
 ```
 
 ## Saved-conversation replay (E1)
