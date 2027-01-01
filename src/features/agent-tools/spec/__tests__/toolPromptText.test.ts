@@ -749,7 +749,7 @@ describe('buildAgentSystemPrompt', () => {
         // Positive wording, qualifier once: a "never call it a buy/sell rule"
         // line made the model write "not a buy/sell rule" disclaimers.
         expect(prompt).toContain(
-            'Detailed: which signals lean bullish, which lean bearish and how far the indicator families agree. Plain: in words only.'
+            'Detailed: which signals lean bullish, which lean bearish and how far the indicator groups agree. Plain: in words only.'
         );
         expect(prompt).not.toMatch(/buy or sell rule/);
         expect(prompt).toContain('Higher timeframe:');

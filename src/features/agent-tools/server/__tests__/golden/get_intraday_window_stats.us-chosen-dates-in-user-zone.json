@@ -78,47 +78,21 @@
             "window": {
                 "from": "23:30",
                 "to": "00:30",
-                "timeZone": "Asia/Seoul"
+                "timeZone": "America/New_York"
             },
             "latestSessionDate": "2026-11-18",
             "dataThrough": "2026-11-18T21:00:00.000Z",
-            "sessions": [
-                {
-                    "date": "2026-11-11",
-                    "volume": 8255844,
-                    "open": 240.52,
-                    "high": 243.26,
-                    "highAt": "2026-11-11T14:40:00.000Z",
-                    "low": 240.39,
-                    "lowAt": "2026-11-11T15:25:00.000Z",
-                    "close": 240.39,
-                    "bars": 12,
-                    "expectedBars": 12,
-                    "complete": true
-                },
-                {
-                    "date": "2026-11-18",
-                    "volume": 10374324,
-                    "open": 246.6,
-                    "high": 247.81,
-                    "highAt": "2026-11-18T14:45:00.000Z",
-                    "low": 245.25,
-                    "lowAt": "2026-11-18T15:20:00.000Z",
-                    "close": 247.12,
-                    "bars": 12,
-                    "expectedBars": 12,
-                    "complete": true
-                }
-            ],
+            "sessions": [],
             "comparison": {
-                "volumeVsAverage": 1.26,
-                "volumeVsPrevious": 1.26,
-                "sessionsCompared": 1,
-                "previousDate": "2026-11-11"
+                "volumeVsAverage": null,
+                "volumeVsPrevious": null,
+                "sessionsCompared": 0,
+                "previousDate": null
             },
             "notes": [
                 "Only regular-session bars are counted: day-market, pre-market and after-hours trading is not included.",
-                "The window was moved to 23:30-00:30 because the bars are 5 minutes long. Name these times as the ones measured."
+                "The window was moved to 23:30-00:30 because the bars are 5 minutes long. Name these times as the ones measured.",
+                "No figures for trading date 2026-11-11, 2026-11-18 (exchange calendar, not the local date of a row): this window falls outside the regular trading hours of that day. Say so, and check whether the clock times were meant in the exchange time zone."
             ]
         },
         "charts": [],

@@ -497,6 +497,41 @@ describe('scan_symbols — 관심종목', () => {
         });
         expect(JSON.stringify(failed)).not.toContain('user_id');
     });
+
+    it('읽기가 멈추면 3초 뒤 읽지 못했다고 답하고, 스캔을 시작하지 않는다', async () => {
+        vi.useFakeTimers();
+        const logged = vi
+            .spyOn(console, 'error')
+            .mockImplementation(() => undefined);
+        try {
+            watchlist.findByUser.mockReturnValue(new Promise(() => undefined));
+            const settled = vi.fn();
+            const pending = run({
+                universe: 'watchlist',
+                timeframe: '1Day',
+            }).then(value => {
+                settled();
+                return value;
+            });
+            await vi.advanceTimersByTimeAsync(2_999);
+            expect(settled).not.toHaveBeenCalled();
+            await vi.advanceTimersByTimeAsync(1);
+            await expect(pending).resolves.toEqual({
+                universe: 'watchlist',
+                available: false,
+                reason: 'provider_failed',
+            });
+            expect(fetchBars).not.toHaveBeenCalled();
+            expect(logged).toHaveBeenCalledWith(
+                '[AgentTool]',
+                'scan_symbols',
+                'watchlist read failed, degrading',
+                expect.objectContaining({ errorName: 'TimeoutError' })
+            );
+        } finally {
+            vi.useRealTimers();
+        }
+    });
 });
 
 describe('scan_symbols — 시간 예산', () => {

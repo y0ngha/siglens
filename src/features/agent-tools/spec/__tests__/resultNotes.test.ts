@@ -67,6 +67,18 @@ describe('BARS_RESULT_NOTES', () => {
         );
     });
 
+    it('partialVolume says the last bar is unfinished, its colour is so far, and where the finished bar is', () => {
+        const note = BARS_RESULT_NOTES.partialVolume;
+        expect(note).toContain('The last bar in this result is unfinished');
+        expect(note).toContain(
+            'Never read its partial volume as low or as not confirming a move'
+        );
+        expect(note).toContain('Its `d` is the colour so far');
+        expect(note).toContain(
+            "for yesterday's or the last finished bar use lastCompletedClose (1Day)"
+        );
+    });
+
     it('closeStreakUnavailable is cause-free, question-conditioned and bans counting it', () => {
         const text = BARS_RESULT_NOTES.closeStreakUnavailable;
         expect(text).toContain('derived.closeStreak is null');
@@ -237,6 +249,7 @@ describe('result notes are model-facing statements about one result', () => {
         ['maCrossShortHistory', 'maCross50_200'],
         ['fearGreedUnavailable', 'fearGreed'],
         ['partialVolume', 'volumeVsAvg20Completed'],
+        ['partialVolume', 'lastCompletedClose'],
     ] as const;
     const FUNDAMENTALS_FIELDS = [
         ['earningsSessionUnknown', 'earningsSession'],

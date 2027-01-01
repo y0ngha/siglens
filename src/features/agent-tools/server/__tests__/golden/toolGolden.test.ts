@@ -561,7 +561,7 @@ async function runAgent(c: GoldenCase): Promise<ConfigRun> {
 
 async function runPublicApi(c: GoldenCase): Promise<ConfigRun> {
     const execute = createToolExecutor(
-        { analysisModel: AGENT_MODEL },
+        { analysisModel: AGENT_MODEL, defaultWindowTimeZone: 'exchange' },
         {
             refreshSymbolData: false,
             resultCaps: PUBLIC_API_RESULT_CAPS,

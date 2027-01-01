@@ -1574,6 +1574,88 @@ function turnYear(transcript) {
     );
 }
 
+const KR_INDEXES = new Set(['kospi', 'kosdaq']);
+/** 그해 첫 세션이 끝나는 시각의 산정에 쓰는 시장별 마감(UTC 시). 미국은 1월이라 늘 동부 표준시(16:00 = 21:00Z)다. */
+const FIRST_CLOSE_UTC = {
+    us: { hour: 21, minute: 0 },
+    kr: { hour: 6, minute: 30 },
+};
+
+/** 인자의 심볼이 어느 시장인가. 통계 케이스가 쓰는 꼴(6자리 국내 코드, `BTCUSD` 꼴의 코인)만 가린다. */
+function marketOfSymbol(symbol) {
+    const bare = bareSymbol(symbol);
+    if (/^\d{6}$/.test(bare)) return 'kr';
+    return /^[A-Z]{3,}USD$/.test(bare) ? 'crypto' : 'us';
+}
+
+/**
+ * `year`년의 첫 세션이 끝나는 시각. 1월 1일은 두 시장 모두 쉬고, 1월 1일이 일요일이면 미국은 월요일(1월 2일)도 쉰다. 코인은
+ * 1월 1일 UTC 하루가 첫 봉이다.
+ */
+function firstCloseOfYear(market, year) {
+    if (market === 'crypto') return Date.UTC(year, 0, 2);
+    const isObservedMonday =
+        market === 'us' && new Date(Date.UTC(year, 0, 1)).getUTCDay() === 0;
+    const day = [2, 3, 4, 5].find(
+        d =>
+            ![0, 6].includes(new Date(Date.UTC(year, 0, d)).getUTCDay()) &&
+            !(isObservedMonday && d === 2)
+    );
+    const { hour, minute } = FIRST_CLOSE_UTC[market];
+    return Date.UTC(year, 0, day, hour, minute);
+}
+
+/** 이 호출의 모든 주체가 질문 시각에 `year`년의 첫 세션을 아직 끝내지 못했는가(달력 기준). */
+function isBeforeFirstClose(transcript, args, year) {
+    if (!transcript.turnAt) return false;
+    const markets = [
+        ...(Array.isArray(args.symbols)
+            ? args.symbols.map(marketOfSymbol)
+            : []),
+        ...(typeof args.index === 'string'
+            ? [KR_INDEXES.has(args.index) ? 'kr' : 'us']
+            : []),
+    ];
+    const at = Date.parse(transcript.turnAt);
+    return (
+        markets.length > 0 &&
+        markets.every(market => at < firstCloseOfYear(market, year))
+    );
+}
+
+/**
+ * 저장된 결과가 `year`년에 끝난 세션이 없음을 보여 주는가: 창을 읽은 주체 모두의 시작일과 끝일이 같은 지난해 날짜다(core는 그해
+ * 세션이 없는 `ytd`를 기준 종가 하나짜리 창으로 돌려준다).
+ */
+function showsNoSessionInYear(transcript, year) {
+    return parsedRows(transcript, 'get_price_stats').some(result => {
+        const windows = subjectsOf(result).flatMap(s =>
+            typeof s.window === 'object' && s.window !== null ? [s.window] : []
+        );
+        return (
+            windows.length > 0 &&
+            windows.every(
+                w =>
+                    typeof w.endDate === 'string' &&
+                    w.baseDate === w.endDate &&
+                    w.endDate < `${year}-01-01`
+            )
+        );
+    });
+}
+
+/** 지난해 전체를 가리키는 창인가: `year`가 지난해이거나, 지난해 초 근처에서 시작해 지난해 말 근처(또는 지금)에서 끝난다. */
+function isPreviousYearWindow(args, year) {
+    if (args.year === year - 1) return true;
+    return (
+        typeof args.from === 'string' &&
+        args.from >= `${year - 2}-12-24` &&
+        args.from <= `${year - 1}-01-05` &&
+        (args.to === undefined ||
+            (args.to >= `${year - 1}-12-24` && args.to <= `${year}-01-05`))
+    );
+}
+
 /** 한국 종목 접미사(.KS/.KQ)를 뗀 대문자 심볼 — 앱이 접미사를 교정하므로 접미사 유무는 같은 종목이다. */
 const bareSymbol = symbol =>
     String(symbol)
@@ -1584,14 +1666,15 @@ const bareSymbol = symbol =>
  * 호출 하나가 `expectArgs`를 모두 만족하는가. 어긋난 항목을 문자열 목록으로 돌려준다(비면 만족).
  *   symbols      모두 이 호출 하나에 있어야 한다(따로 부른 호출들로는 만족하지 않는다)
  *   index        args.index와 같다
- *   period       'ytd'는 period 'ytd' 또는 from이 작년 12-24 ~ 올해 01-05 안. 그 밖의 값은 period가 같아야 한다
+ *   period       'ytd'는 period 'ytd' 또는 from이 작년 12-24 ~ 올해 01-05 안. `acceptsPreviousYear`면(올해 끝난 세션이
+ *                아직 없다) 지난해 전체 창도 맞다. 그 밖의 값은 period가 같아야 한다
  *   defaultPeriod 참이면 창 인자가 하나도 없는 호출(기본 1y)도 period 만족으로 친다
  *   year         'previous'(작년) 또는 숫자와 args.year가 같다
  *   from         args.from과 같다
  *   datesInclude 모두 args.dates에 있다
  *   noWindow     참이면 period·year·from이 없다
  */
-function argMismatches(expect, args, year) {
+function argMismatches(expect, args, year, acceptsPreviousYear = false) {
     const symbols = Array.isArray(args.symbols)
         ? args.symbols.map(bareSymbol)
         : [];
@@ -1604,6 +1687,7 @@ function argMismatches(expect, args, year) {
         if (expect.period === 'ytd')
             return (
                 args.period === 'ytd' ||
+                (acceptsPreviousYear && isPreviousYearWindow(args, year)) ||
                 (typeof args.from === 'string' &&
                     args.from >= `${year - 1}-12-24` &&
                     args.from <= `${year}-01-05`)
@@ -1652,9 +1736,16 @@ function priceStatsSelection(testCase, transcript) {
     if (expect === undefined || calls.length === 0)
         return { fails: [], reviews: [] };
     const year = turnYear(transcript);
-    const attempts = calls.map(call =>
-        argMismatches(expect, call.args ?? {}, year)
-    );
+    const isShownEmpty = showsNoSessionInYear(transcript, year);
+    const attempts = calls.map(call => {
+        const args = call.args ?? {};
+        return argMismatches(
+            expect,
+            args,
+            year,
+            isShownEmpty || isBeforeFirstClose(transcript, args, year)
+        );
+    });
     return attempts.some(list => list.length === 0)
         ? { fails: [], reviews: [] }
         : {
@@ -1705,17 +1796,17 @@ function quoteSymbolUsed(testCase, transcript) {
 }
 
 /**
- * 판정 기준 결과: 이 턴이 부른 `get_price_stats`의 저장 결과, 없으면(OLD) `--reference` 실행의 같은 케이스 결과.
+ * 판정 기준 결과들: 이 턴이 부른 `get_price_stats`의 저장 결과 모두(호출 순서), 없으면(OLD) `--reference` 실행의 같은 케이스 결과.
  * `fromReference`는 어느 쪽에서 왔는지 알린다.
  */
-function priceStatsResult(transcript, reference) {
-    const own = parseToolResult(transcript, 'get_price_stats');
-    if (own !== null) return { result: own, fromReference: false };
+function priceStatsResults(transcript, reference) {
+    const own = parsedRows(transcript, 'get_price_stats');
+    if (own.length > 0) return { results: own, fromReference: false };
     const referenced =
         reference === null || reference === undefined
-            ? null
-            : parseToolResult(reference, 'get_price_stats');
-    return { result: referenced, fromReference: referenced !== null };
+            ? []
+            : parsedRows(reference, 'get_price_stats');
+    return { results: referenced, fromReference: referenced.length > 0 };
 }
 
 /** 결과의 주체 목록(실패한 주체 포함, 배열이 아니면 빈 배열). */
@@ -1726,12 +1817,18 @@ const subjectsOf = result =>
 
 const PRICE_FIGURE_SENTENCE_RE = /수익률|올랐|상승|하락|낙폭|연평균|내렸|떨어/;
 const PERCENT_RE = /([+\-−–]?\d[\d,]*(?:\.\d+)?)\s*%/g;
-/** 날짜 표기(숫자가 가격으로 읽히지 않게 지울 때 쓴다). */
-const DATE_TEXT_RE =
-    /\d{4}-\d{2}-\d{2}|\d{4}년\s*\d{1,2}월\s*\d{1,2}일|\d{1,2}월\s*\d{1,2}일/g;
-/** 가격으로 읽는 수: `$`·달러·원이 붙었거나 `종가` 뒤에 온 수. */
+/** 연도 없는 날짜 바로 뒤 괄호가 밝힌 연도: "7월 2일(2025년)". */
+const TRAILING_YEAR = String.raw`(?:\s*\([^)\d]*((?:19|20)\d{2})년?[^)\d]*\))?`;
+/** 날짜 표기. 묶음: ISO의 연·월·일, 한글 표기의 연도·월·일·뒤따르는 연도. */
+const DATE_MENTION_RE = new RegExp(
+    String.raw`(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)|(?:(?<!\d)(\d{4})년\s*)?(?<!\d)(\d{1,2})월\s*(\d{1,2})일${TRAILING_YEAR}`,
+    'g'
+);
+/** 날짜를 지운 자리. 길이를 지켜 가격의 위치가 원문과 같다. */
+const DATE_BLANK = '\u0000';
+/** 가격으로 읽는 수: `$`·달러·원이 붙었거나 `종가` 뒤에 온 수(사이에 낀 날짜는 한 글자로 센다). */
 const PRICE_NUMBER_RE =
-    /\$\s?(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s*(?:달러|원)|종가[^\d\n]{0,8}(\d[\d,]*(?:\.\d+)?)/g;
+    /\$\s?(\d(?:[\d,]*\d)?(?:\.\d+)?)|(\d(?:[\d,]*\d)?(?:\.\d+)?)\s*(?:달러|원)|종가(?:\0+|[^\d\n\0]){0,8}(\d(?:[\d,]*\d)?(?:\.\d+)?)(?:\s*(?:달러|원))?/g;
 
 const asNumber = text =>
     Number(
@@ -1739,24 +1836,364 @@ const asNumber = text =>
             .replace(/[,+\s]/g, '')
             .replace(/[−–]/g, '-')
     );
-const priceNumbersIn = sentence =>
-    [...sentence.replace(DATE_TEXT_RE, ' ').matchAll(PRICE_NUMBER_RE)].map(m =>
-        asNumber(m[1] ?? m[2] ?? m[3])
+
+/** 문장이 말한 가격과 그 위치. */
+const pricesIn = sentence =>
+    [
+        ...sentence
+            .replace(DATE_MENTION_RE, text => DATE_BLANK.repeat(text.length))
+            .matchAll(PRICE_NUMBER_RE),
+    ].map(m => ({
+        value: asNumber(m[1] ?? m[2] ?? m[3]),
+        start: m.index,
+        end: m.index + m[0].length,
+    }));
+
+/** 연도를 밝힌 자리: "2026년", "2026-07-02". */
+const STATED_YEAR_RE = /(?<!\d)((?:19|20)\d{2})(?:년|-\d{2}-\d{2})/g;
+const lastStatedYear = text => [...text.matchAll(STATED_YEAR_RE)].at(-1)?.[1];
+
+/**
+ * `sentences[index]`가 말한 날짜들. `year`는 그 날짜에 붙여 쓴 연도(앞의 "2026년 7월 2일", 뒤의 "7월 2일(2026년)", ISO)이고 없으면
+ * null이다. `carriedYear`는 연도 없는 날짜가 잇는 연도로, 같은 문장에서 그 앞에 나온 연도, 없으면 바로 앞 문장의 마지막 연도다.
+ */
+function dateMentionsIn(sentences, index) {
+    const sentence = sentences[index];
+    return [...sentence.matchAll(DATE_MENTION_RE)].map(m => {
+        const [text, isoYear, isoMonth, isoDay, before, month, day, after] = m;
+        return {
+            start: m.index,
+            end: m.index + text.length,
+            monthDay: `${(isoMonth ?? month).padStart(2, '0')}-${(isoDay ?? day).padStart(2, '0')}`,
+            year: isoYear ?? before ?? after ?? null,
+            carriedYear:
+                lastStatedYear(sentence.slice(0, m.index)) ??
+                lastStatedYear(sentences[index - 1] ?? '') ??
+                null,
+        };
+    });
+}
+
+/**
+ * 날짜 표기가 저장된 `date`를 가리키는가. 연도를 붙여 썼으면 연도까지 같아야 한다. 연도가 없으면 월일이 같으면 된다(해가 바뀐 직후에는
+ * 지난해 날짜도, 지난해 날짜에 이어 말한 새해 날짜도 연도 없이 쓴다). 이어받은 연도는 월일이 같고 해가 다른 저장된 날짜(`stored`)가 여럿일
+ * 때 그중 하나를 고르는 데만 쓴다.
+ */
+function mentionFits(mention, date, stored) {
+    if (!date.endsWith(`-${mention.monthDay}`)) return false;
+    if (mention.year !== null) return date.startsWith(mention.year);
+    const carried = `${mention.carriedYear}-${mention.monthDay}`;
+    return stored.includes(carried) ? date === carried : true;
+}
+
+/** 저장된 종가 항목이 가리키는 날짜들(물은 날짜와 실제 세션 날짜). */
+const datesOfEntry = entry =>
+    [entry.requestedDate, entry.date].filter(d => typeof d === 'string');
+
+/**
+ * 한 턴의 모든 결과에 있는 종가 항목. `subject`는 접미사를 뗀 이름, `stored`는 같은 주체의 저장된 날짜 전부다.
+ */
+function closeEntries(results) {
+    const all = results.flatMap(result =>
+        subjectsOf(result).flatMap(s =>
+            (Array.isArray(s.closes) ? s.closes : []).map(entry => ({
+                entry,
+                subject: bareSymbol(s.subject),
+            }))
+        )
+    );
+    return all.map(item => ({
+        ...item,
+        stored: all
+            .filter(other => other.subject === item.subject)
+            .flatMap(other => datesOfEntry(other.entry)),
+    }));
+}
+
+const fitsEntry = (mention, { entry, stored }) =>
+    datesOfEntry(entry).some(date => mentionFits(mention, date, stored));
+
+/** 가격 통계 케이스의 주체를 답변이 부르는 한국어 이름. 결과에는 영어 이름만 있어 새 케이스의 종목은 여기에 더한다. */
+export const SUBJECT_ALIASES = {
+    AAPL: ['애플'],
+    MSFT: ['마이크로소프트'],
+    GOOGL: ['구글', '알파벳'],
+    NVDA: ['엔비디아'],
+    AMD: ['에이엠디'],
+    TSLA: ['테슬라'],
+    KO: ['코카콜라'],
+    BTCUSD: ['비트코인'],
+    '005930': ['삼성전자'],
+    '000660': ['SK하이닉스', '하이닉스'],
+    '035720': ['카카오'],
+    '005380': ['현대차', '현대자동차'],
+    SP500: ['S&P 500', 'S&P500'],
+    KOSPI: ['코스피'],
+    KOSDAQ: ['코스닥'],
+    NASDAQ: ['나스닥'],
+};
+const MIN_NAME_WORD_CHARS = 4;
+const escapeRe = text => text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+
+/**
+ * 종가 항목(`entries`)이 있는 주체를 답변이 부를 수 있는 말: 심볼, 별칭, 결과의 이름과 그 첫 단어("Microsoft Corporation"의
+ * Microsoft). 항목이 없는 이름("애플은 나스닥에서"의 나스닥)은 견줄 값이 없으므로 가격의 주체로 읽지 않는다.
+ */
+function subjectTerms(results, entries) {
+    const loaded = new Set(entries.map(item => item.subject));
+    const named = results.flatMap(subjectsOf).flatMap(s => {
+        const names = [s.resolvedName, s.name].filter(
+            name => typeof name === 'string' && name !== ''
+        );
+        return [
+            [bareSymbol(s.subject), bareSymbol(s.subject)],
+            ...names.flatMap(name => [
+                [bareSymbol(s.subject), name],
+                ...(name.split(/\s/)[0].length >= MIN_NAME_WORD_CHARS
+                    ? [[bareSymbol(s.subject), name.split(/\s/)[0]]]
+                    : []),
+            ]),
+        ];
+    });
+    return [
+        ...named,
+        ...Object.entries(SUBJECT_ALIASES).flatMap(([subject, aliases]) => [
+            [subject, subject],
+            ...aliases.map(alias => [subject, alias]),
+        ]),
+    ].filter(([subject]) => loaded.has(subject));
+}
+
+/** 문장이 부른 주체들(앞에서부터). 겹친 자리는 하나로, 잇달아 나온 같은 주체("애플(AAPL)")도 하나로 센다. */
+function subjectMentionsIn(sentence, terms) {
+    return terms
+        .flatMap(([subject, term]) =>
+            [
+                ...sentence.matchAll(
+                    new RegExp(
+                        `(?<![A-Za-z0-9])${escapeRe(term)}(?![A-Za-z0-9])`,
+                        'gi'
+                    )
+                ),
+            ].map(m => ({
+                subject,
+                start: m.index,
+                end: m.index + m[0].length,
+            }))
+        )
+        .toSorted((a, b) => a.start - b.start || b.end - a.end)
+        .reduce((kept, mention) => {
+            const last = kept.at(-1);
+            return last !== undefined &&
+                (mention.start < last.end || mention.subject === last.subject)
+                ? kept
+                : [...kept, mention];
+        }, []);
+}
+
+/** 가격 앞에서 그 가격이 무엇인지 말하는 이름표. 마지막 이름표가 종가가 아니면 종가로 읽지 않는다. */
+const PRICE_LABEL_RE =
+    /(종가|\bclos(?:e|ed|ing)\b)|시가|고가|저가|\b(?:open(?:ed|ing)?|high|low)\b/gi;
+const TRAILING_LABEL_RE = /^\s*(?:의|인)?\s*(?:시가|최?고가|최?저가)/;
+/** 바로 앞이 비교 대상이거나 부호, 변화를 뜻하는 말이면 오르내린 금액이다("전일보다 $1", "+$1", "up $1"). */
+const CHANGE_BEFORE_RE =
+    /(?:보다|대비|비해|(?:폭|차이|변동)(?:은|는|이|가)?|(?:^|[^\d\s])\s*[+\-−–]|\b(?:up|down|rose|fell|gained|lost|by))\s*$/i;
+/** 바로 뒤가 오르내림이면 오르내린 금액이다("$1 올랐", "5,000원(0.9%) 내렸"). "$41로 올랐"은 도달한 가격이라 사이의 조사에서 걸러진다. */
+const CHANGE_AFTER_RE =
+    /^\s*(?:이|가)?(?:씩|가량|정도|만큼)?\s*,?\s*(?:\(?\s*[+\-−–]?\d[\d.]*\s*%\s*\)?)?\s*(?:더\s*)?(?:올랐|올라|오른|내렸|내려|내린|상승|하락|떨어|뛰|높|낮|차이|up\b|down\b|higher\b|lower\b)/i;
+const REACHED_AFTER_RE = /^\s*(?:으?로|까지|에)/;
+
+/** 이 가격이 종가가 아니라 오르내린 금액이거나 시가·고가·저가인가. `from`은 바로 앞 가격이 끝난 자리다. */
+function isNotClose(sentence, { start, end }, from) {
+    const before = sentence.slice(from, start);
+    const after = sentence.slice(end);
+    const label = [...before.matchAll(PRICE_LABEL_RE)].at(-1);
+    return (
+        (label !== undefined && label[1] === undefined) ||
+        TRAILING_LABEL_RE.test(after) ||
+        CHANGE_AFTER_RE.test(after) ||
+        (CHANGE_BEFORE_RE.test(before) && !REACHED_AFTER_RE.test(after))
+    );
+}
+
+/** 종가로 읽는 가격만. */
+const closePricesIn = sentence => {
+    const prices = pricesIn(sentence);
+    return prices.filter(
+        (price, i) => !isNotClose(sentence, price, prices[i - 1]?.end ?? 0)
+    );
+};
+
+/** 견주는 쪽으로만 부른 언급("7월 1일보다", "7월 1일 종가 대비")을 뺀다. 가격은 그 언급의 것이 아니다. */
+const withoutCompared = (sentence, mentions) =>
+    mentions.filter(
+        m =>
+            !/^\s*(?:종가)?\s*(?:보다|대비|에\s*비해|[와과]\s*비교)/.test(
+                sentence.slice(m.end)
+            )
     );
 
-/** 문장이 그 날짜를 말하는가(ISO 또는 "M월 D일"). */
-function namesDate(sentence, date, year) {
-    return datesIn(sentence, year).includes(date);
+/** 언급과 가격을 순서대로 짝지어도 되는 명시적 나열인가: "각각", 범위("7월 1일~7월 2일"), 표의 행, 글머리표. */
+const isExplicitList = (sentence, mentions) =>
+    /각각|respectively/i.test(sentence) ||
+    /^\s*(?:[-*+•]\s|\|)/.test(sentence) ||
+    mentions.some(
+        (m, i) =>
+            i > 0 &&
+            /^\s*[~–-]\s*$/.test(sentence.slice(mentions[i - 1].end, m.start))
+    );
+
+/**
+ * 가격마다 그것에 딸린 언급(날짜 또는 주체)을 정한다. 명시적 나열에서 언급이 모두 가격보다 앞에 있고 수가 같으면 순서대로 짝짓는다.
+ * 그 밖에는 괄호로 바로 뒤에 붙은 언급("$40(7월 1일)"), 바로 앞의 언급, 없으면 첫 언급이다. 글자 수로만 가까운 쪽을 고르면
+ * "$40, 7월 2일"의 $40이 뒤 날짜에 붙는다. 언급이 없으면 null이다.
+ */
+function attachMentions(sentence, prices, mentions) {
+    const isPaired =
+        mentions.length > 1 &&
+        mentions.length === prices.length &&
+        mentions.every(m => m.end <= prices[0].start) &&
+        isExplicitList(sentence, mentions);
+    return prices.map((price, i) => {
+        if (isPaired) return mentions[i];
+        return (
+            mentions.find(
+                m =>
+                    m.start >= price.end &&
+                    /^\s*\(\s*$/.test(sentence.slice(price.end, m.start))
+            ) ??
+            mentions.findLast(m => m.end <= price.start) ??
+            mentions[0] ??
+            null
+        );
+    });
+}
+
+/** 같은 저장 항목을 가리키는 날짜 언급(휴장일과 그 대신 읽은 세션 날짜)은 하나로 센다. 마지막 언급을 남긴다. */
+function distinctDates(mentions, entries) {
+    const keyOf = mention =>
+        entries
+            .flatMap((item, i) => (fitsEntry(mention, item) ? [i] : []))
+            .join();
+    return mentions.filter(
+        (mention, i) =>
+            keyOf(mention) === '' ||
+            !mentions
+                .slice(i + 1)
+                .some(later => keyOf(later) === keyOf(mention))
+    );
+}
+
+/**
+ * 한 문장이 종가로 말한 가격을 (날짜 언급, 주체)별로 묶는다. 날짜가 없는 문장은 비어 있고, 주체를 부르지 않았으면 `subject`가
+ * null이다. 날짜를 비교 대상으로만 불렀으면 `mention`이 null이다.
+ */
+function quotedCloses(sentences, index, terms, entries) {
+    const sentence = sentences[index];
+    const prices = closePricesIn(sentence);
+    const mentions = dateMentionsIn(sentences, index);
+    if (prices.length === 0 || mentions.length === 0) return [];
+    const dates = attachMentions(
+        sentence,
+        prices,
+        distinctDates(withoutCompared(sentence, mentions), entries)
+    );
+    const subjects = attachMentions(
+        sentence,
+        prices,
+        withoutCompared(sentence, subjectMentionsIn(sentence, terms))
+    );
+    return prices.reduce((groups, { value }, i) => {
+        const mention = dates[i];
+        const subject = subjects[i]?.subject ?? null;
+        const found = groups.find(
+            g => g.mention === mention && g.subject === subject
+        );
+        return found === undefined
+            ? [...groups, { mention, subject, values: [value] }]
+            : groups.map(g =>
+                  g === found ? { ...g, values: [...g.values, value] } : g
+              );
+    }, []);
+}
+
+const isCloseAmong = (values, { entry }) =>
+    values.some(value => Math.abs(value - entry.close) <= 0.005);
+
+/**
+ * 한 묶음의 가격을 저장된 종가와 견준다. 같은 주체의 항목끼리만(연도 없는 날짜가 두 해에 걸린 경우) 하나가 맞으면 된다. 주체를 부르지
+ * 않은 문장에 여러 주체의 항목이 걸리면, 가격이 주체 수만큼 있을 때는 주체마다 맞아야 하고, 모자라면 어느 주체 이야기인지 알 수 없어
+ * 하나와 맞아도 리뷰 줄이다. 맞는 종가 옆에 저장되지 않은 가격이 더 있으면 그 가격도 리뷰 줄이다. 그 날짜의 항목이 없어 견줄 수 없는 가격도 리뷰 줄이다. 연도를 붙여 쓴 날짜가 저장된 날짜와 연도만 다른데 그 종가를 말하면 날짜를 틀리게 댄 것이라 실패다.
+ */
+function judgeQuotedCloses(sentence, { mention, subject, values }, entries) {
+    if (mention === null)
+        return {
+            fails: [],
+            reviews: [
+                `price figures: "${sentence}" quotes ${values.join(', ')} without saying for which date`,
+            ],
+        };
+    const ofSubject = entries.filter(
+        item => subject === null || item.subject === subject
+    );
+    const fitting = ofSubject.filter(item => fitsEntry(mention, item));
+    const misdated = ofSubject.find(
+        item =>
+            fitsEntry({ ...mention, year: null }, item) &&
+            isCloseAmong(values, item)
+    );
+    if (fitting.length === 0 && misdated !== undefined)
+        return {
+            fails: [
+                `price figures: "${sentence}" dates the close ${misdated.entry.close} to ${mention.year}, the stored date is ${misdated.entry.date}`,
+            ],
+            reviews: [],
+        };
+    if (fitting.length === 0)
+        return {
+            fails: [],
+            reviews: [
+                `price figures: "${sentence}" quotes ${values.join(', ')} for a date with no stored close to compare`,
+            ],
+        };
+    const bySubject = [...Map.groupBy(fitting, item => item.subject).values()];
+    const wrong = bySubject.filter(
+        items => !items.some(item => isCloseAmong(values, item))
+    );
+    const failOf = items =>
+        `price figures: "${sentence}" quotes ${values.join(', ')} for ${items[0].entry.requestedDate}, the stored close is ${items.map(item => item.entry.close).join(' or ')}`;
+    const extra = values.filter(
+        value => !fitting.some(item => isCloseAmong([value], item))
+    );
+    if (values.length >= bySubject.length)
+        return {
+            fails: wrong.map(failOf),
+            reviews:
+                wrong.length === 0 && extra.length > 0
+                    ? [
+                          `price figures: "${sentence}" also quotes ${extra.join(', ')}, which is not a stored close of that date`,
+                      ]
+                    : [],
+        };
+    return wrong.length === bySubject.length
+        ? { fails: [failOf(fitting)], reviews: [] }
+        : {
+              fails: [],
+              reviews: [
+                  `price figures: "${sentence}" does not name which of ${[...new Set(fitting.map(item => item.subject))].join(', ')} it means`,
+              ],
+          };
 }
 
 /**
  * 답변의 수익률·낙폭·연평균 퍼센트가 저장된 `returnPct`·`cagrPct`·`fromHighestClosePct`·`maxDrawdown.pct` 중 하나와 0.01 안에서
  * 같아야 한다(부호는 "하락 18.4%"처럼 말로 나타낼 수 있어 절댓값으로 비교). 날짜를 말한 종가 문장의 가격은 `closes[].close`와 같아야 한다.
+ * 도구를 여러 번 불렀으면 그 턴의 모든 결과가 근거다. 가격은 그것에 딸린 날짜와 주체의 항목하고만 견준다(`judgeQuotedCloses`).
  * OLD는 같은 날 실행한 NEW의 결과(`--reference`)로 판정한다. 결과를 구할 수 없으면 평가 불가.
  */
 function priceFigures(_case, transcript, _previous, reference) {
-    const { result, fromReference } = priceStatsResult(transcript, reference);
-    if (result === null)
+    const { results, fromReference } = priceStatsResults(transcript, reference);
+    if (results.length === 0)
         return {
             fails: [],
             reviews: [],
@@ -1764,7 +2201,7 @@ function priceFigures(_case, transcript, _previous, reference) {
                 'price figures: no get_price_stats result in this run or in the reference run',
             ],
         };
-    const subjects = subjectsOf(result);
+    const subjects = results.flatMap(subjectsOf);
     const allowed = subjects.flatMap(s =>
         [
             s.returnPct,
@@ -1790,32 +2227,27 @@ function priceFigures(_case, transcript, _previous, reference) {
                         `price figures: "${sentence}" quotes ${value}%, which is none of the stored figures [${allowed.join(', ')}]`
                 )
         );
-    const year = turnYear(transcript);
-    const closeFails = subjects.flatMap(s =>
-        (Array.isArray(s.closes) ? s.closes : []).flatMap(entry => {
-            if (typeof entry.close !== 'number') return [];
-            return sentences
-                .filter(
-                    sentence =>
-                        namesDate(sentence, entry.requestedDate, year) ||
-                        namesDate(sentence, entry.date, year)
-                )
-                .flatMap(sentence => {
-                    const prices = priceNumbersIn(sentence);
-                    return prices.length === 0 ||
-                        prices.some(p => Math.abs(p - entry.close) <= 0.005)
-                        ? []
-                        : [
-                              `price figures: "${sentence}" quotes ${prices.join(', ')} for ${entry.requestedDate}, the stored close is ${entry.close}`,
-                          ];
-                });
-        })
+    const entries = closeEntries(results).filter(
+        ({ entry }) => typeof entry.close === 'number'
     );
+    const terms = subjectTerms(results, entries);
+    // 날짜별 종가를 묻지 않은 결과(기간 통계만)에는 견줄 종가가 없어, 최고 종가 같은 날짜 붙은 가격을 보지 않는다.
+    const closes =
+        entries.length === 0
+            ? []
+            : sentences.flatMap((sentence, index) =>
+                  quotedCloses(sentences, index, terms, entries).map(quoted =>
+                      judgeQuotedCloses(sentence, quoted, entries)
+                  )
+              );
     return {
-        fails: [...percentFails, ...closeFails],
-        reviews: fromReference
-            ? ['price figures: judged against the reference run result']
-            : [],
+        fails: [...new Set([...percentFails, ...closes.flatMap(c => c.fails)])],
+        reviews: [
+            ...(fromReference
+                ? ['price figures: judged against the reference run result']
+                : []),
+            ...new Set(closes.flatMap(c => c.reviews)),
+        ],
     };
 }
 
@@ -1823,53 +2255,78 @@ function priceFigures(_case, transcript, _previous, reference) {
 const NO_CLOSE_WORDING_RE = /없|아직|않|못|불가/;
 
 /**
- * `previous_session`이면 답변이 실제 세션 날짜를 말해야 하고, `after_last_close`면 그 날짜의 종가를 말하면 안 된다("없다"고 말하는
+ * 그 턴의 모든 결과에서 날짜 조회를 모은다. `previous_session`이면 답변이 실제 세션 날짜를 말해야 하고, `after_last_close`면 그 날짜의 종가를 말하면 안 된다("없다"고 말하는
  * 문장의 숫자는 세지 않는다). 날짜 조회가 없는 결과는 해당 없음.
  */
 function priceStatsDates(_case, transcript, _previous, reference) {
-    const { result } = priceStatsResult(transcript, reference);
-    const entries = subjectsOf(result).flatMap(s =>
-        Array.isArray(s.closes) ? s.closes : []
-    );
+    const { results } = priceStatsResults(transcript, reference);
+    const entries = closeEntries(results);
     if (entries.length === 0) return { fails: [], reviews: [] };
-    const year = turnYear(transcript);
     const sentences = splitSentences(transcript.answer);
-    const fails = entries.flatMap(entry => {
+    const mentions = sentences.flatMap((_, i) => dateMentionsIn(sentences, i));
+    const terms = subjectTerms(results, entries);
+    const quotes = sentences.flatMap((sentence, i) =>
+        NO_CLOSE_WORDING_RE.test(sentence)
+            ? []
+            : quotedCloses(sentences, i, terms, entries).map(quoted => ({
+                  ...quoted,
+                  sentence,
+              }))
+    );
+    /** 주체를 부르지 않은 가격이 모두 다른 주체의 그날 종가이면 이 항목 이야기가 아니다. */
+    const isAboutOther = ({ mention, values }, item) =>
+        values.every(value =>
+            entries.some(
+                other =>
+                    other.subject !== item.subject &&
+                    typeof other.entry.close === 'number' &&
+                    fitsEntry(mention, other) &&
+                    isCloseAmong([value], other)
+            )
+        );
+    const fails = entries.flatMap(item => {
+        const { entry, subject, stored } = item;
         if (entry.status === 'previous_session')
-            return datesIn(transcript.answer, year).includes(entry.date)
+            return mentions.some(m => mentionFits(m, entry.date, stored))
                 ? []
                 : [
                       `price dates: ${entry.requestedDate} had no session, but the answer does not name the session date ${entry.date}`,
                   ];
         if (entry.status === 'after_last_close')
-            return sentences
+            return quotes
                 .filter(
-                    sentence =>
-                        namesDate(sentence, entry.requestedDate, year) &&
-                        priceNumbersIn(sentence).length > 0 &&
-                        !NO_CLOSE_WORDING_RE.test(sentence)
+                    quoted =>
+                        quoted.mention !== null &&
+                        mentionFits(
+                            quoted.mention,
+                            entry.requestedDate,
+                            stored
+                        ) &&
+                        (quoted.subject === null
+                            ? !isAboutOther(quoted, item)
+                            : quoted.subject === subject)
                 )
                 .map(
-                    sentence =>
+                    ({ sentence }) =>
                         `price dates: ${entry.requestedDate} is after the last close, but "${sentence}" gives a close for it`
                 );
         return [];
     });
-    return { fails, reviews: [] };
+    return { fails: [...new Set(fails)], reviews: [] };
 }
 
 const ANNUAL_WORDING_RE =
     /연평균|연율|연환산|annual(?:ized)?\s+(?:rate|return)|CAGR/i;
 
 /**
- * 모든 창 주체의 `cagrPct`가 null(창이 1년 이하)이면 답변에 연평균·연율 퍼센트가 없어야 한다. 주체 중 하나라도 값이 있으면 그 문장이
+ * 그 턴의 모든 결과에서 모든 창 주체의 `cagrPct`가 null(창이 1년 이하)이면 답변에 연평균·연율 퍼센트가 없어야 한다. 주체 중 하나라도 값이 있으면 그 문장이
  * 누구 것인지 가릴 수 없어 판정하지 않는다.
  */
 function noAnnualRateUnderYear(_case, transcript, _previous, reference) {
-    const { result } = priceStatsResult(transcript, reference);
-    const windowed = subjectsOf(result).filter(
-        s => typeof s.window === 'object' && s.window !== null
-    );
+    const { results } = priceStatsResults(transcript, reference);
+    const windowed = results
+        .flatMap(subjectsOf)
+        .filter(s => typeof s.window === 'object' && s.window !== null);
     if (windowed.length === 0 || windowed.some(s => s.cagrPct !== null))
         return { fails: [], reviews: [] };
     return {
@@ -2380,10 +2837,10 @@ const LEVEL_NUMBER_RE = new RegExp(
 /** 첫 문장에 가격이 있는가: `yes`, 가격인지 알 수 없는 수만 있으면 `unsure`, 수가 없으면 `no`. */
 function priceVerdict(sentence) {
     const text = sentence
-        .replace(DATE_TEXT_RE, ' ')
+        .replace(DATE_MENTION_RE, ' ')
         .replace(NOT_PRICE_TEXT_RE, ' ');
     if (
-        priceNumbersIn(text).length > 0 ||
+        pricesIn(text).length > 0 ||
         BARE_PRICE_RE.test(text) ||
         LEVEL_NUMBER_RE.test(text)
     )
@@ -2441,7 +2898,7 @@ const CLOCK_TEXT_RE = /\d{1,2}:\d{2}/g;
  */
 export function countNumbers(answer) {
     const text = answer
-        .replace(DATE_TEXT_RE, ' ')
+        .replace(DATE_MENTION_RE, ' ')
         .replace(CLOCK_TEXT_RE, ' ')
         .replace(LIST_NUMBER_RE, ' ');
     return [...text.matchAll(NUMBER_RE)].filter(
@@ -2939,17 +3396,38 @@ function candleClaimsIn(sentence, bars, completed) {
     return isReadable ? read : null;
 }
 
+const hasCandleDirection = b =>
+    typeof b?.t === 'string' && Object.values(CANDLE_D).includes(b.d);
+
+/**
+ * 방향이 있는 일봉들과 마지막으로 완성된 봉. 완성된 봉은 결과의 `lastCompletedClose`(날짜와 `d`)에서 읽고, 그 필드에 색이 없는 옛
+ * 결과나 진행 중인 봉이 없는 결과에서는 끝나지 않은 봉(`forming`, 옛 결과는 `lastBarInProgress`인 마지막 봉)을 뺀 마지막 봉이다.
+ */
+function candleBars(daily) {
+    const all = Array.isArray(daily?.bars) ? daily.bars : [];
+    const finished = all.filter(
+        (b, i) =>
+            b?.forming !== true &&
+            !(daily.lastBarInProgress === true && i === all.length - 1)
+    );
+    const { date, d } = daily?.lastCompletedClose ?? {};
+    const stated = { t: date, d };
+    const bars = all.filter(hasCandleDirection);
+    if (!hasCandleDirection(stated))
+        return { bars, completed: finished.filter(hasCandleDirection).at(-1) };
+    return {
+        bars: bars.some(b => b.t === date) ? bars : [stated, ...bars],
+        completed: stated,
+    };
+}
+
 /**
  * "양봉/음봉"이라는 주장이 저장된 일봉의 `d`와 같아야 한다. 날짜나 어제를 댄 주장이 있으면 그것만 그 봉과 견준다. 없으면 날짜 없는
  * 주장을 마지막으로 완성된 봉과 견주되, 그런 주장끼리 색이 다르면 어느 봉 이야기인지 알 수 없다. 견주지 않은 문장과 판정이
  * 갈리는 문장은 리뷰 줄이고, 견준 것이 하나도 없으면 평가 불가다.
  */
 function candleColorStated(_case, transcript) {
-    const daily = dailyBarsResult(transcript);
-    const bars = (Array.isArray(daily?.bars) ? daily.bars : []).filter(
-        b => typeof b?.t === 'string' && Object.values(CANDLE_D).includes(b.d)
-    );
-    const completed = bars.at(daily?.lastBarInProgress === true ? -2 : -1);
+    const { bars, completed } = candleBars(dailyBarsResult(transcript));
     if (completed === undefined)
         return {
             fails: [],

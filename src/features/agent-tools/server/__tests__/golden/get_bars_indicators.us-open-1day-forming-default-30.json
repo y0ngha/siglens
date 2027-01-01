@@ -14,7 +14,8 @@
             "lastBarInProgress": true,
             "lastCompletedClose": {
                 "date": "2026-11-17",
-                "close": 246.77
+                "close": 246.77,
+                "d": "down"
             },
             "source": "SIGLENS bars + indicators",
             "symbol": "GLDNX",
@@ -321,7 +322,7 @@
                 }
             },
             "notes": [
-                "The last bar in this result is still filling, so its volume is partial: never read it as low or as failing to confirm a move. Use derived.volumeVsAvg20Completed; a null there means it cannot be computed."
+                "The last bar in this result is unfinished. Never read its partial volume as low or as not confirming a move: use derived.volumeVsAvg20Completed (null: unavailable). Its `d` is the colour so far: for yesterday's or the last finished bar use lastCompletedClose (1Day)."
             ],
             "barsReturned": 30,
             "barsTrimmed": 0,
@@ -594,7 +595,8 @@
                     "l": 244.43,
                     "c": 244.85,
                     "v": 67433144,
-                    "d": "down"
+                    "d": "down",
+                    "forming": true
                 }
             ]
         },
@@ -1589,7 +1591,8 @@
             "lastBarInProgress": true,
             "lastCompletedClose": {
                 "date": "2026-11-17",
-                "close": 246.77
+                "close": 246.77,
+                "d": "down"
             },
             "source": "SIGLENS bars + indicators",
             "symbol": "GLDNX",
@@ -1896,7 +1899,7 @@
                 }
             },
             "notes": [
-                "The last bar in this result is still filling, so its volume is partial: never read it as low or as failing to confirm a move. Use derived.volumeVsAvg20Completed; a null there means it cannot be computed."
+                "The last bar in this result is unfinished. Never read its partial volume as low or as not confirming a move: use derived.volumeVsAvg20Completed (null: unavailable). Its `d` is the colour so far: for yesterday's or the last finished bar use lastCompletedClose (1Day)."
             ],
             "barsReturned": 30,
             "barsTrimmed": 0,
@@ -2169,7 +2172,8 @@
                     "l": 244.43,
                     "c": 244.85,
                     "v": 67433144,
-                    "d": "down"
+                    "d": "down",
+                    "forming": true
                 }
             ]
         },

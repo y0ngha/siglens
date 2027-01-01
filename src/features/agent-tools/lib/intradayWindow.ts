@@ -97,10 +97,11 @@ const isDateList = (value: unknown): value is string[] =>
 
 /**
  * 인자를 읽는다. 5분 경계가 아닌 시각은 앞 경계로 내린다. 봉 하나를 쪼갤 수 없고, 뒤로 올리면 "지금까지"를 물은 구간의 끝이
- * 아직 오지 않은 시각이 되기 때문이다. 두 시각이 같은 봉에 들면 잴 구간이 없어 거절한다.
+ * 아직 오지 않은 시각이 되기 때문이다. 두 시각이 같은 봉에 들면 잴 구간이 없어 거절한다. `timeZone`이 없으면 `defaultZone`이다.
  */
 export function parseWindowArgs(
-    args: Record<string, unknown>
+    args: Record<string, unknown>,
+    defaultZone: WindowRequest['zone'] = 'user'
 ): WindowRequest | WindowInvalidArgs {
     const from = clockMinutes(args.from);
     const to = clockMinutes(args.to);
@@ -108,7 +109,7 @@ export function parseWindowArgs(
         return invalid('from', 'from must be HH:mm (00:00-23:59)');
     if (to === null) return invalid('to', 'to must be HH:mm (00:00-23:59)');
     const {
-        timeZone = 'user',
+        timeZone = defaultZone,
         sessions = WINDOW_SESSIONS_DEFAULT,
         dates,
     } = args;

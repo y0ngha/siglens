@@ -1,15 +1,20 @@
 import 'server-only';
 import {
+    type AnalysisResponse,
+    type FilteredAnalysisResponse,
     UserApiKeyMissingError,
     type ModelId,
     type Timeframe,
 } from '@y0ngha/siglens-core';
 import { truncateToolResult } from '@/features/agent-tools/lib/truncate';
+import { boundedStep } from '@/features/agent-tools/server/boundedStep';
 import {
     unwrap,
     type Outcome,
 } from '@/features/agent-tools/server/freshAnalysis/runFreshAnalysis';
+import { loadSinceAnalysisFields } from '@/features/agent-tools/server/tools/getCachedAnalysis';
 import { PUBLIC_API_RESULT_CAPS } from '@/shared/config/publicApi';
+import { MS_PER_SECOND } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { providerFailureStatus } from '@/shared/lib/aiProviderFailure';
 import { ByokOnlyRoutingError } from '@/shared/lib/byokOnly';
@@ -39,17 +44,60 @@ export function fail(
     };
 }
 
-/** 분석 결과를 `unwrap`해 크기 상한을 적용한 성공 결과로 만든다. */
-export function analysisSuccess(
+/** 분석한 종목. 현재가와 봉을 분석이 읽은 것과 같은 심볼로 읽는다. */
+export interface AnalyzedInstrument {
+    readonly symbol: string;
+    readonly fmpSymbol?: string;
+}
+
+/**
+ * 현재가와의 비교를 기다리는 최대 시간. 시세와 봉 한 번씩이라 보통 캐시에서 온다. 이미 끝난 분석(사용자 키로 만든 것일 수 있다)에
+ * 덧붙이는 값이라, 넘기면 이 값 없이 분석을 돌려준다.
+ */
+const SINCE_ANALYSIS_TIMEOUT_MS = 10 * MS_PER_SECOND;
+
+/**
+ * 기술적 분석에 붙는 `sinceAnalysis`와 `notes`. 에이전트와 `get_cached_analysis`가 쓰는 함수로 구해 같은 분석에 같은 값을 낸다.
+ * 다른 종류이거나 읽지 못하면 빈 객체다. 이전 대화와의 차이(`sinceEarlier`)는 대화가 없는 이 API에 싣지 않는다.
+ */
+async function sinceAnalysisFieldsFor(
     kind: string,
     timeframe: Timeframe,
     outcome: Outcome,
-    meta: PublicToolMeta
-): PublicToolOutcome {
+    { symbol, fmpSymbol }: AnalyzedInstrument
+): ReturnType<typeof loadSinceAnalysisFields> {
+    const { result } = outcome;
+    if (kind !== 'technical' || result === undefined) return {};
+    return boundedStep<Awaited<ReturnType<typeof loadSinceAnalysisFields>>>(
+        'public_api_analysis',
+        'since-analysis lookup',
+        () =>
+            loadSinceAnalysisFields(
+                // 안전한 캐스트: core가 `technical`로 끝낸 결과다(`unwrap`도 같은 전제로 읽는다).
+                result as AnalysisResponse | FilteredAnalysisResponse,
+                symbol,
+                timeframe,
+                fmpSymbol
+            ),
+        SINCE_ANALYSIS_TIMEOUT_MS,
+        {}
+    );
+}
+
+/** 분석 결과를 `unwrap`해 크기 상한을 적용한 성공 결과로 만든다. 기술적 분석이면 현재가와의 비교를 함께 싣는다. */
+export async function analysisSuccess(
+    kind: string,
+    timeframe: Timeframe,
+    outcome: Outcome,
+    meta: PublicToolMeta,
+    instrument: AnalyzedInstrument
+): Promise<PublicToolOutcome> {
     const unwrapped = unwrap(
         kind,
         kind === 'technical' || kind === 'overall' ? timeframe : undefined,
-        outcome
+        outcome,
+        undefined,
+        await sinceAnalysisFieldsFor(kind, timeframe, outcome, instrument)
     );
     const data = truncateToolResult(
         unwrapped,
@@ -69,9 +117,16 @@ export function success(
     timeframe: Timeframe,
     outcome: Outcome,
     source: 'cache' | 'fresh',
-    model: ModelId
-): PublicToolOutcome {
-    return analysisSuccess(kind, timeframe, outcome, { source, model });
+    model: ModelId,
+    instrument: AnalyzedInstrument
+): Promise<PublicToolOutcome> {
+    return analysisSuccess(
+        kind,
+        timeframe,
+        outcome,
+        { source, model },
+        instrument
+    );
 }
 
 /** `unwrap`이 실패 시 돌려주는 `{ error, code }`에서 `code`만 꺼낸다(캐스트 없이). */

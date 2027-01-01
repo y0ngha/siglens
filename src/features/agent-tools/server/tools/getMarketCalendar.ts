@@ -12,7 +12,7 @@ import { EARNINGS_TIMING_LOOKUP_LIMIT } from '@/entities/market-calendar/lib/sel
 import type { EarningsTiming } from '@/entities/market-calendar/model';
 import { ET_TIME_ZONE } from '@/entities/options-chain/lib/etTimeZone';
 import { getTickerDisplayNames } from '@/entities/ticker/server/koreanNameStore';
-import { DrizzleWatchlistRepository } from '@/entities/watchlist/api';
+import { loadWatchlistNewestFirst } from '@/entities/watchlist/server/loadWatchlistNewestFirst';
 import {
     type CalendarSelection,
     isForeignOtcSymbol,
@@ -42,7 +42,6 @@ import type {
 } from '@/shared/api/fmp/marketCalendarClient';
 import { isKrEquitySymbol } from '@/shared/config/marketProfile/registry';
 import { MS_PER_DAY, MS_PER_SECOND } from '@/shared/config/time';
-import { getDatabaseClient } from '@/shared/db/client';
 import { isGuestSubject } from '@/shared/lib/guestSubject';
 import { addUtcIsoDays } from '@/shared/lib/isoDate';
 import { logToolDegrade } from '@/shared/lib/logToolDegrade';
@@ -137,12 +136,10 @@ const readWatchlist = (userId: string): Promise<string[] | null> =>
     boundedStep<string[] | null>(
         GET_MARKET_CALENDAR_TOOL,
         'watchlist read',
-        async () => {
-            const rows = await new DrizzleWatchlistRepository(
-                getDatabaseClient().db
-            ).findByUser(userId);
-            return rows.map(row => row.symbol.toUpperCase());
-        },
+        async () =>
+            (await loadWatchlistNewestFirst(userId)).map(row =>
+                row.symbol.toUpperCase()
+            ),
         WATCHLIST_TIMEOUT_MS,
         null
     );

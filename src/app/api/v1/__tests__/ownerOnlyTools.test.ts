@@ -17,10 +17,14 @@ import { SIGLENS_AGENT_TOOL_SET } from '@/features/agent-tools/spec/agentToolSet
 
 const OPENED = [
     'get_analyst_views',
+    'get_etf_profile',
     'get_index_history_stats',
+    'get_intraday_window_stats',
     'get_macro_quotes',
+    'get_market_calendar',
     'get_market_expectations',
     'get_market_issue',
+    'get_market_movers',
     'get_market_report',
     'get_my_watchlist',
     'get_price_stats',
@@ -36,14 +40,8 @@ const STILL_CLOSED = [
     'get_x_posts',
 ];
 
-/** 여는 것을 아직 정하지 않은 새 도구. */
-const NOT_OPENED_YET = [
-    'get_etf_profile',
-    'get_market_movers',
-    'get_market_calendar',
-    'get_intraday_window_stats',
-    'calculate',
-];
+/** 연결한 모델이 스스로 할 수 있어 어디에도 열지 않는 도구. */
+const LEFT_TO_THE_CLIENT = ['calculate'];
 
 describe('지정 회원 전용 도구', () => {
     beforeEach(() => {
@@ -74,9 +72,9 @@ describe('지정 회원 전용 도구', () => {
             expect(findOwnerOnlyToolSpec(name)).toBeUndefined();
     });
 
-    it('새 도구는 이 상태의 MCP에도 나가지 않는다', () => {
+    it('연결한 모델이 스스로 하는 계산은 이 상태의 MCP에도 나가지 않는다', () => {
         const opened = ownerOnlyToolSpecs().map(({ name }) => name);
-        for (const name of NOT_OPENED_YET) {
+        for (const name of LEFT_TO_THE_CLIENT) {
             expect(PUBLIC_API_EXCLUDED_TOOLS.has(name)).toBe(true);
             expect(opened).not.toContain(name);
             expect(findOwnerOnlyToolSpec(name)).toBeUndefined();
@@ -111,6 +109,22 @@ describe('지정 회원 전용 도구', () => {
             );
             expect(inputSchema.required).toEqual(agent?.inputSchema.required);
         }
+    });
+
+    it('사용자 시간대가 없는 경로라 시간 구간의 기본이 거래소 시각임을 도구와 인자가 함께 말한다', () => {
+        const spec = findOwnerOnlyToolSpec('get_intraday_window_stats');
+        expect(spec?.description).toContain(
+            'Clock times are in the time zone of the exchange unless `timeZone` says otherwise'
+        );
+        expect(spec?.inputSchema.properties.timeZone?.description).toMatch(
+            /^exchange \(default\)/
+        );
+    });
+
+    it('일정 도구는 관심종목이 API 키 주인의 것임을 말한다', () => {
+        expect(
+            findOwnerOnlyToolSpec('get_market_calendar')?.description
+        ).toContain('the account that owns the API key');
     });
 
     it('설명이 가리키는 다른 도구는 실제로 부를 수 있다', () => {

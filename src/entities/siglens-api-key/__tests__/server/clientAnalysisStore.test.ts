@@ -54,6 +54,17 @@ describe('clientAnalysisStore', () => {
         );
     });
 
+    it.each([{ fmpSymbol: '^SPX' }, { fmpSymbol: undefined }])(
+        '공급자 심볼은 있어도 없어도 읽는다: %o',
+        async extra => {
+            const stored = { ...record, ...extra };
+            redis.get.mockResolvedValue(stored);
+            await expect(readClientAnalysis('user-7', 'id')).resolves.toEqual(
+                stored
+            );
+        }
+    );
+
     it.each([
         ['없는 기록', null],
         ['객체가 아닌 값', 'opaque'],
@@ -63,6 +74,7 @@ describe('clientAnalysisStore', () => {
         ['언어가 없는 기록', { ...record, locale: undefined }],
         ['모르는 언어', { ...record, locale: 'xx' }],
         ['상태가 없는 기록', { ...record, state: undefined }],
+        ['문자열이 아닌 공급자 심볼', { ...record, fmpSymbol: 7 }],
     ])('%s은 null로 읽는다', async (_name, stored) => {
         redis.get.mockResolvedValue(stored);
         await expect(readClientAnalysis('user-7', 'id')).resolves.toBeNull();

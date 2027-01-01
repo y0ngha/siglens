@@ -6,15 +6,14 @@ import {
     type SwingHistory,
 } from '@y0ngha/siglens-core';
 import { loadDailyCloseHistory } from '@/entities/bars/server/loadDailyCloseHistory';
-import { marketProfileForAssetInfo } from '@/entities/ticker/lib/resolveMarketProfile';
 import {
-    resolveAssetInfoOrNull,
+    resolveAssetLookup,
     resolvedInstrumentFields,
 } from '@/entities/ticker/server/resolveAssetInfo';
 import type { ToolExecutor } from '@/features/agent-tools/model';
+import { toolMarketOf } from '@/features/agent-tools/server/toolMarket';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
 import { getOrSetCache } from '@/shared/cache/getOrSetCache';
-import { profileIdForSymbol } from '@/shared/config/marketProfile/registry';
 import { SECONDS_PER_HOUR } from '@/shared/config/time';
 import { logToolDegrade } from '@/shared/lib/logToolDegrade';
 import { lastClosedSessionDate } from '@/shared/lib/marketSessionDate';
@@ -46,7 +45,8 @@ function integerArg<F extends number | undefined>(
 /**
  * 한 종목의 과거 스윙 통계(core `computeSwingHistory`: 완결된 하락·상승 구간과 지금 구간). 완결 일봉 종가 전체 이력을
  * 엔티티가 읽고(미국·크립토 FMP, 한국 Yahoo), 결과는 심볼·인자·세션 날짜 키로 한 시간 캐시한다. 이력이 없거나 core가
- * `null`(종가 둘 미만)이면 `found: false`, 로드 실패는 `provider_failed`다. 절대 던지지 않는다.
+ * `null`(종가 둘 미만)이면 `found: false`, 로드 실패와 시장을 확정하지 못한 심볼(`toolMarketOf`)은 `provider_failed`다.
+ * 절대 던지지 않는다.
  */
 export const getSwingHistoryTool: ToolExecutor = async args => {
     const symbol = String(args.symbol).toUpperCase();
@@ -63,13 +63,13 @@ export const getSwingHistoryTool: ToolExecutor = async args => {
     if (minSwingPct === null || lookbackYears === null)
         return { error: 'invalid_args' };
 
-    const asset = await resolveAssetInfoOrNull(symbol, TOOL);
-    // 자산 조회가 실패하면 심볼 형상으로 시장을 고른다(한국 종목은 형상으로 알 수 있다). 크립토는 형상으로 알 수 없어 미국
-    // 세션으로 떨어지므로, 그 결과는 캐시하지 않고 키에도 시장을 넣어 정상 조회 키와 섞이지 않게 한다(SERVER.md#DC-1).
-    const profile =
-        asset === null
-            ? profileIdForSymbol(symbol)
-            : marketProfileForAssetInfo(asset);
+    const unreadable = { symbol, available: false, reason: 'provider_failed' };
+    const lookup = await resolveAssetLookup(symbol, TOOL);
+    const { asset } = lookup;
+    const market = toolMarketOf(symbol, lookup);
+    if (market === null) return unreadable;
+    // 자산 없이 읽은 결과는 캐시하지 않고 키에도 시장을 넣어 정상 조회 키와 섞이지 않게 한다(SERVER.md#DC-1).
+    const { profile } = market;
     const session = sessionSpecFor(profile);
     const now = new Date();
     const providerSymbol = asset?.fmpSymbol ?? symbol;
@@ -96,9 +96,9 @@ export const getSwingHistoryTool: ToolExecutor = async args => {
         logToolDegrade(TOOL, 'daily closes', error);
         return undefined;
     });
-    if (history === undefined)
-        return { symbol, available: false, reason: 'provider_failed' };
+    if (history === undefined) return unreadable;
     if (history === null) return { symbol, found: false };
+    if (market.isUnconfirmed) return unreadable;
     return {
         asOf: history.lastDate,
         source: SOURCE,

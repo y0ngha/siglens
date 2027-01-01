@@ -409,7 +409,9 @@ describe('getMarketCalendarTool: 배당과 상장', () => {
 
 describe('getMarketCalendarTool: 관심종목', () => {
     const watch = (...symbols: string[]) =>
-        mocks.findByUser.mockResolvedValue(symbols.map(symbol => ({ symbol })));
+        mocks.findByUser.mockResolvedValue(
+            symbols.map((symbol, i) => ({ symbol, createdAt: new Date(i) }))
+        );
 
     it('회원의 관심종목만 남기고 한국 종목 수를 알린다', async () => {
         watch('zzzz', '005930.KS', '000660.KS');

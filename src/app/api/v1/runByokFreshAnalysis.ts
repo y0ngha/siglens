@@ -133,7 +133,14 @@ export async function runByokFreshAnalysis(input: {
             caller: runner.callerFor(userKey),
         });
         if (probe.status === 'cached') {
-            return success(kind, timeframe, probe, 'cache', model);
+            return await success(
+                kind,
+                timeframe,
+                probe,
+                'cache',
+                model,
+                runner.instrument
+            );
         }
         if (probe.status !== 'miss_no_trigger') {
             return analysisFailed(kind, timeframe, probe);
@@ -205,13 +212,14 @@ export async function runByokFreshAnalysis(input: {
                     generated.status === 'done' ||
                     generated.status === 'cached'
                 ) {
-                    return success(
+                    return await success(
                         kind,
                         timeframe,
                         generated,
                         // 동시 호출이 먼저 채웠다면 캐시를 읽은 것이다(그래도 시도 한도는 소비됐다).
                         generated.status === 'cached' ? 'cache' : 'fresh',
-                        model
+                        model,
+                        runner.instrument
                     );
                 }
                 // 키를 넘겼으므로 보통은 오지 않지만, core 게이트가 키를 거절하면(`key_error`) 422가 아니라

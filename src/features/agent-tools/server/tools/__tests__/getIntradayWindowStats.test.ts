@@ -349,6 +349,22 @@ describe('getIntradayWindowStatsTool: 실패', () => {
         });
     });
 
+    it.each([
+        ['생략하면 사용자 시간대', undefined, undefined, 'Asia/Seoul'],
+        ['실행기의 기본값이 거래소', 'exchange', undefined, US.zone],
+        ['인자가 기본값을 이긴다', 'exchange', 'user', 'Asia/Seoul'],
+    ] as const)(
+        'timeZone 인자가 없을 때의 기준: %s',
+        async (_name, defaultWindowTimeZone, timeZone, expected) => {
+            const result = await run(
+                { symbol: 'nvda', from: '09:30', to: '10:00', timeZone },
+                toolContext(),
+                { ...makeToolRuntime(), defaultWindowTimeZone }
+            );
+            expect(result.window).toMatchObject({ timeZone: expected });
+        }
+    );
+
     it('조회가 모르는 한국 상장은 심볼 모양대로 서울 시각으로 집계한다', async () => {
         mocks.getAssetInfo.mockResolvedValue(null);
         mocks.getBars.mockResolvedValue(dayBars('2027-01-08', KR));

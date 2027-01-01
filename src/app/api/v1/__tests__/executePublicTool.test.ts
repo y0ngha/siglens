@@ -84,7 +84,10 @@ describe('executePublicTool — 실행 문맥', () => {
     it('에이전트와 같은 분석 모델(AGENT_MODEL)로, 서버 비용 경로는 끄고 API 전용 결과 상한으로 실행기를 만든다', async () => {
         await run();
         expect(mockCreateExecutor).toHaveBeenCalledWith(
-            { analysisModel: 'agent-model-for-test' },
+            {
+                analysisModel: 'agent-model-for-test',
+                defaultWindowTimeZone: 'exchange',
+            },
             {
                 refreshSymbolData: false,
                 resultCaps: PUBLIC_API_RESULT_CAPS,

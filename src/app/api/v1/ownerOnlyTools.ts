@@ -1,5 +1,6 @@
 import {
     AGENT_PRICE_STATS_MAX_SUBJECTS,
+    SESSION_WINDOW_SESSIONS,
     SWING_MIN_PCT,
     type AgentToolSpec,
 } from '@y0ngha/siglens-core';
@@ -8,8 +9,18 @@ import {
     SCAN_CUSTOM_MAX,
     SCAN_WATCHLIST_MAX,
 } from '@/features/agent-tools/lib/scanUniverse';
+import { GET_ETF_PROFILE_TOOL } from '@/features/agent-tools/spec/getEtfProfile';
+import {
+    GET_INTRADAY_WINDOW_STATS_TOOL,
+    WINDOW_SESSIONS_DEFAULT,
+} from '@/features/agent-tools/spec/getIntradayWindowStats';
+import {
+    CALENDAR_ITEMS_MAX,
+    GET_MARKET_CALENDAR_TOOL,
+} from '@/features/agent-tools/spec/getMarketCalendar';
 import { GET_MARKET_EXPECTATIONS_TOOL } from '@/features/agent-tools/spec/getMarketExpectations';
 import { GET_MARKET_ISSUE_TOOL } from '@/features/agent-tools/spec/getMarketIssue';
+import { GET_MARKET_MOVERS_TOOL } from '@/features/agent-tools/spec/getMarketMovers';
 import { GET_MARKET_REPORT_TOOL } from '@/features/agent-tools/spec/getMarketReport';
 import { SCAN_SYMBOLS_TOOL } from '@/features/agent-tools/spec/scanSymbols';
 import { GET_MY_WATCHLIST_TOOL } from '@/features/agent-tools/spec/watchlistAlertTools';
@@ -32,6 +43,7 @@ import type { PublicToolText } from './publicToolTexts';
  * 그래도 열지 않는 도구:
  * - `web_search`·`get_x_posts`: 부를 때마다 사이트가 검색·X 사용료를 낸다. MCP 클라이언트에는 대개 자체 웹 검색이 있다.
  * - `show_chart`·`propose_price_alert`: 결과가 사이트 화면에 그려지는 카드라, 받을 화면이 없으면 의미가 없다.
+ * - `calculate`: 연결한 모델이 스스로 계산한다.
  */
 const OWNER_ONLY_TOOL_TEXTS: Readonly<Record<string, PublicToolText>> = {
     get_analyst_views: {
@@ -162,6 +174,66 @@ const OWNER_ONLY_TOOL_TEXTS: Readonly<Record<string, PublicToolText>> = {
             '- These are symbols being followed, not holdings. get_my_portfolio has the holdings.',
             '- `priceAlerts: null` means the alerts could not be read.',
         ].join('\n'),
+    },
+    [GET_ETF_PROFILE_TOOL]: {
+        description: [
+            'What an ETF or ETN holds and how it is built: issuer, yearly fee, size, what it tracks, the daily leverage multiple, its asset mix, sector and country weights, and the largest holdings.',
+            '',
+            "- `leverage` is the daily multiple stated in the fund's name, and null when the name states none. Weights are shares of net assets, so do not multiply them by `leverage`.",
+            '- `topHoldings` lists the largest holdings, not all of them. `sectorsOmitted` and `countriesOmitted` count the rows left out.',
+            '- A negative value in `assetMix` is a short position.',
+            '- An empty list means the provider lists none. Null means the data is not available, as for most fields of Korean funds. `notes` says which.',
+            '- `available: false` comes with `not_etf`, `unknown_symbol` or `provider_failed`. Only `not_etf` says that the symbol is not a fund.',
+        ].join('\n'),
+    },
+    [GET_MARKET_MOVERS_TOOL]: {
+        description: [
+            'The US stocks and ETFs moving most, in the order of the data provider: top gainers, top losers or most traded. US market only.',
+            '',
+            '- It is a list of price moves, not a recommendation, and it is not filtered by company size. The top rows are usually very small companies.',
+            '- Rows under 1 dollar and over-the-counter rows are left out unless `includePenny` is true. `excluded` counts them.',
+            '- No row says why it moved. get_news has the news of a symbol. `actives` carries no volume figure.',
+            '- When `marketOpen` is false, the moves are those of the finished session in `lastSessionDate`.',
+            '- `available: false` means the ranking could not be read now.',
+        ].join('\n'),
+        arguments: {
+            kind: 'gainers, losers or actives (most traded).',
+            includePenny: 'true includes penny and over-the-counter stocks.',
+        },
+    },
+    [GET_MARKET_CALENDAR_TOOL]: {
+        description: [
+            'US market dates across many companies: earnings reports, ex-dividend dates or new listings over a range of days.',
+            '',
+            '- `scope: watchlist` covers the SIGLENS watchlist of the account that owns the API key. The default is the US stocks popular on SIGLENS. New listings have no scope.',
+            `- \`total\` and the \`count\` of a day cover the whole scope, while at most ${CALENDAR_ITEMS_MAX} entries are listed. \`trimmed\` counts the rest.`,
+            '- `timing` says before_market or after_market, and is absent when it is not known. Estimated revenue is in the reporting currency of the company.',
+            '- For dividends, `date` is the ex-dividend date. For new listings, `fund: true` marks a fund launch, and a row without it may still be a fund.',
+            '- Dates ahead can still change. `notes` says what could not be read or is not covered, such as Korean stocks in the watchlist.',
+            '- `available: false` with `provider_failed` means the dates or the watchlist could not be read, not that nothing is scheduled.',
+        ].join('\n'),
+        arguments: {
+            kind: 'earnings, dividends (ex-dividend dates) or ipos (new listings).',
+            scope: 'popular (default), watchlist (that of the account) or all.',
+        },
+    },
+    [GET_INTRADAY_WINDOW_STATS_TOOL]: {
+        description: [
+            'Volume, open, high, low and close of one symbol between two clock times, on each of its latest trading dates, with the volume of the newest window compared with the earlier ones.',
+            '',
+            '- Clock times are in the time zone of the exchange unless `timeZone` says otherwise: New York for US stocks, Seoul for Korean stocks, UTC for coins. This API does not know the time zone of the user. `window.timeZone` names the one that was used.',
+            '- Only trades of the regular session count.',
+            '- `complete: false` means the window is still running, so its figures are totals so far.',
+            '- A `comparison` value of 1.5 means 50% more volume. It has no ratio when no earlier window is comparable.',
+            '- `sessionDate` is the trading date at the exchange and appears only when it differs from `date`.',
+            '- `notes` says when a window was rounded, when dates are missing and when data is short or delayed.',
+            '- `found: false` means there is no intraday data for the symbol. `available: false` means it could not be read.',
+        ].join('\n'),
+        arguments: {
+            timeZone:
+                'exchange (default): New York for US stocks, Seoul for Korean stocks, UTC for coins. user: the usual time zone of the request language, such as Seoul for Korean.',
+            sessions: `How many of the latest dates, ${SESSION_WINDOW_SESSIONS.min} to ${SESSION_WINDOW_SESSIONS.max}. Default ${WINDOW_SESSIONS_DEFAULT}.`,
+        },
     },
 };
 

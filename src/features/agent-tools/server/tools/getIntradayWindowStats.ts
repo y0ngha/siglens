@@ -1,7 +1,6 @@
 import 'server-only';
 import type { Bar, MarketSessionSpec } from '@y0ngha/siglens-core';
 import { staleKrListingDate } from '@/entities/ticker/lib/freshness';
-import { marketProfileForAssetInfo } from '@/entities/ticker/lib/resolveMarketProfile';
 import {
     type AssetLookup,
     resolveAssetLookup,
@@ -20,17 +19,14 @@ import {
 import { resolveUserTimeZone } from '@/features/agent-tools/lib/userTimeZone';
 import type { ToolExecutor } from '@/features/agent-tools/model';
 import { boundedStep } from '@/features/agent-tools/server/boundedStep';
+import { toolMarketOf } from '@/features/agent-tools/server/toolMarket';
 import {
     GET_INTRADAY_WINDOW_STATS_TOOL,
     WINDOW_SESSIONS_DEFAULT,
 } from '@/features/agent-tools/spec/getIntradayWindowStats';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
-import {
-    getDescriptor,
-    isKrEquitySymbol,
-    profileIdForSymbol,
-} from '@/shared/config/marketProfile/registry';
+import { getDescriptor } from '@/shared/config/marketProfile/registry';
 import { MS_PER_DAY, MS_PER_MINUTE, MS_PER_SECOND } from '@/shared/config/time';
 import { toUtcIsoDate } from '@/shared/lib/isoDate';
 import { logToolDegrade } from '@/shared/lib/logToolDegrade';
@@ -105,7 +101,7 @@ export const getIntradayWindowStatsTool: ToolExecutor = async (
     ctx,
     runtime
 ) => {
-    const request = parseWindowArgs(args);
+    const request = parseWindowArgs(args, runtime.defaultWindowTimeZone);
     if ('error' in request) return request;
     const symbol = String(args.symbol).toUpperCase();
     const now = new Date();
@@ -115,19 +111,17 @@ export const getIntradayWindowStatsTool: ToolExecutor = async (
         available: false,
         reason: 'provider_failed',
     };
-    const { asset, lookupFailed } = await boundedStep<AssetLookup>(
+    const lookup = await boundedStep<AssetLookup>(
         GET_INTRADAY_WINDOW_STATS_TOOL,
         'asset lookup',
         () => resolveAssetLookup(symbol, GET_INTRADAY_WINDOW_STATS_TOOL),
         ASSET_TIMEOUT_MS,
         { asset: null, lookupFailed: true }
     );
-    // 코인은 심볼 모양으로 가릴 수 없다. 조회에 실패한 채 읽으면 코인을 뉴욕 정규장 시각으로 집계하게 된다.
-    if (lookupFailed) return unreadable;
-    const profile =
-        asset === null
-            ? profileIdForSymbol(symbol)
-            : marketProfileForAssetInfo(asset);
+    const { asset } = lookup;
+    const market = toolMarketOf(symbol, lookup);
+    if (market === null) return unreadable;
+    const { profile } = market;
     const session = sessionSpecFor(profile);
     const { quoteDelayMinutes, priceFormat } = getDescriptor(profile);
     const exchangeZone =
@@ -143,9 +137,7 @@ export const getIntradayWindowStatsTool: ToolExecutor = async (
     if (bars === null) return unreadable;
     const last = bars.at(-1);
     if (last === undefined) return { symbol, found: false };
-    // 조회가 성공했는데 자산이 없고 봉은 있는 심볼은 코인일 수 있다: 코인 목록을 읽지 못한 조회도 던지지 않고 "없음"으로 끝난다.
-    // 한국 상장은 심볼 모양이 시장을 확정한다.
-    if (asset === null && !isKrEquitySymbol(symbol)) return unreadable;
+    if (market.isUnconfirmed) return unreadable;
     const lastTradeDate = staleKrListingDate(
         profile,
         last.time * MS_PER_SECOND,

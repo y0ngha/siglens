@@ -30,9 +30,12 @@ export const BARS_RESULT_NOTES = {
     /** 1Day and `fearGreed` is null. */
     fearGreedUnavailable:
         "fearGreed is null in this result: SIGLENS could not compute this symbol's fear & greed reading from the loaded data. If the question asks about it, say it is not available; never estimate one and never substitute the market-wide index.",
-    /** The last bar is still filling, on any timeframe (`derived.volumeVsAvg20Completed` is present). */
+    /**
+     * The last bar is still filling, on any timeframe (`derived.volumeVsAvg20Completed` is present). `forming: true`
+     * marks it in `bars`; `lastCompletedClose` exists on 1Day only.
+     */
     partialVolume:
-        'The last bar in this result is still filling, so its volume is partial: never read it as low or as failing to confirm a move. Use derived.volumeVsAvg20Completed; a null there means it cannot be computed.',
+        "The last bar in this result is unfinished. Never read its partial volume as low or as not confirming a move: use derived.volumeVsAvg20Completed (null: unavailable). Its `d` is the colour so far: for yesterday's or the last finished bar use lastCompletedClose (1Day).",
 } as const;
 
 /**

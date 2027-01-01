@@ -16,6 +16,9 @@ const m = vi.hoisted(() => ({
         async (): Promise<string | undefined> => undefined
     ),
 }));
+const sinceAnalysis = vi.hoisted(() => ({
+    load: vi.fn(async (..._args: unknown[]): Promise<unknown> => ({})),
+}));
 const serverKeys = vi.hoisted(() => ({ getServerPrimaryKey: vi.fn() }));
 const core = vi.hoisted(() => ({
     cache: null as object | null,
@@ -134,6 +137,15 @@ vi.mock('@y0ngha/siglens-core', async importOriginal => {
         },
     };
 });
+vi.mock(
+    '@/features/agent-tools/server/tools/getCachedAnalysis',
+    async importOriginal => ({
+        ...(await importOriginal<
+            typeof import('@/features/agent-tools/server/tools/getCachedAnalysis')
+        >()),
+        loadSinceAnalysisFields: sinceAnalysis.load,
+    })
+);
 vi.mock('@/entities/llm-provider/api/serverKeys', () => ({
     getServerPrimaryKey: serverKeys.getServerPrimaryKey,
 }));
@@ -264,6 +276,10 @@ import {
 import { PUBLIC_API_RATE_LIMITS } from '@/shared/config/publicApi';
 import { ByokOnlyRoutingError } from '@/shared/lib/byokOnly';
 import {
+    isServerLlmAllowed,
+    runWithoutServerLlm,
+} from '@/shared/lib/serverLlmPolicy';
+import {
     __activeStreamCount,
     __resetActiveStreamsForTests,
 } from '@/shared/lib/sse/activeStreams';
@@ -365,6 +381,7 @@ function registerUserKey(provider = 'anthropic', apiKey = USER_ANTHROPIC_KEY) {
 beforeEach(() => {
     vi.clearAllMocks();
     mockMarketContext.mockResolvedValue(undefined);
+    sinceAnalysis.load.mockResolvedValue({});
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     for (const [name, value] of Object.entries(SERVER_ENV_KEYS))
@@ -551,6 +568,114 @@ describe('공유 캐시 적중 — LLM 미호출, ai 한도 미소비', () => {
             ok: true,
             data: { found: true, source: 'cached', tab: 'technical' },
         });
+    });
+});
+
+describe('기술적 분석과 현재가의 비교(sinceAnalysis, notes)', () => {
+    const FIELDS = {
+        sinceAnalysis: { priceNow: 190.5, levelsBroken: [{ price: 195 }] },
+        notes: ['levels already passed'],
+    };
+    const cached = { summary: 'cached', trend: 'bullish' };
+
+    beforeEach(() => {
+        sinceAnalysis.load.mockResolvedValue(FIELDS);
+    });
+
+    it('캐시 적중에 get_cached_analysis와 같은 필드를 싣는다', async () => {
+        core.cache = cached;
+        const result = await run({ model: BYOK_MODEL, timeframe: '1Hour' });
+        expect(result).toMatchObject({
+            ok: true,
+            meta: { source: 'cache' },
+            data: { source: 'cached', ...FIELDS },
+        });
+        expect(sinceAnalysis.load).toHaveBeenCalledExactlyOnceWith(
+            cached,
+            'AAPL',
+            '1Hour',
+            'AAPL'
+        );
+        expect(JSON.stringify(result)).not.toContain('sinceEarlier');
+    });
+
+    it('새로 만든 분석에도 싣는다', async () => {
+        registerUserKey();
+        await expect(run({ model: BYOK_MODEL })).resolves.toMatchObject({
+            meta: { source: 'fresh' },
+            data: { source: 'fresh', ...FIELDS },
+        });
+        expect(sinceAnalysis.load).toHaveBeenCalledExactlyOnceWith(
+            core.fresh,
+            'AAPL',
+            '1Day',
+            'AAPL'
+        );
+    });
+
+    it.each(['cache', 'fresh'] as const)(
+        '비교를 읽는 흐름이 바깥의 서버 LLM 금지를 물려받는다(source: %s)',
+        async source => {
+            if (source === 'cache') core.cache = cached;
+            registerUserKey();
+            const allowed: boolean[] = [];
+            sinceAnalysis.load.mockImplementation(async () => {
+                allowed.push(isServerLlmAllowed());
+                return FIELDS;
+            });
+            // `executePublicTool`이 이 함수를 감싸는 것과 같다. 생성의 completion은 감싼 호출이 끝난 뒤에도 돈다.
+            const raw = await runWithoutServerLlm(() =>
+                runRaw({ model: BYOK_MODEL })
+            );
+            const result = isPublicToolStream(raw) ? await raw.completion : raw;
+            expect(result).toMatchObject({ ok: true, meta: { source } });
+            expect(allowed).toEqual([false]);
+        }
+    );
+
+    it('기술적 분석이 아니면 읽지도 싣지도 않는다', async () => {
+        m.news.mockResolvedValue({
+            status: 'cached',
+            result: { currentDriverKo: 'x' },
+        });
+        const result = await run({ kind: 'news', model: BYOK_MODEL });
+        expect(result).toMatchObject({ ok: true, data: { tab: 'news' } });
+        expect(JSON.stringify(result)).not.toContain('sinceAnalysis');
+        expect(sinceAnalysis.load).not.toHaveBeenCalled();
+    });
+
+    it('비교를 읽지 못해도 분석은 돌려준다', async () => {
+        core.cache = cached;
+        sinceAnalysis.load.mockRejectedValue(new Error('quote down'));
+        const result = await run({ model: BYOK_MODEL });
+        expect(result).toMatchObject({
+            ok: true,
+            data: { analysis: { summary: 'cached' } },
+        });
+        expect(JSON.stringify(result)).not.toContain('sinceAnalysis');
+    });
+
+    it('비교가 멈추면 10초 뒤 그 값 없이 분석을 돌려준다', async () => {
+        vi.useFakeTimers();
+        try {
+            core.cache = cached;
+            sinceAnalysis.load.mockReturnValue(new Promise(() => undefined));
+            const settled = vi.fn();
+            const pending = run({ model: BYOK_MODEL }).then(value => {
+                settled();
+                return value;
+            });
+            await vi.advanceTimersByTimeAsync(9_999);
+            expect(sinceAnalysis.load).toHaveBeenCalledTimes(1);
+            expect(settled).not.toHaveBeenCalled();
+            await vi.advanceTimersByTimeAsync(1);
+            await expect(pending).resolves.toMatchObject({
+                ok: true,
+                data: { analysis: { summary: 'cached' } },
+            });
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });
 

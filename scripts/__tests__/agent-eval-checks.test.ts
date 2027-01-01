@@ -14,6 +14,7 @@ import {
     canContinueAfter,
     CACHE_TOLERANCE_TOKENS,
     CHECKS,
+    SUBJECT_ALIASES,
     answerHasClock,
     countNumbers,
     extractClockTimes,
@@ -2260,6 +2261,113 @@ describe('price statistics checks', () => {
             ).toEqual([]);
         });
 
+        describe('before the first finished session of the year', () => {
+            const select = (
+                args: Record<string, unknown>,
+                over: Partial<Transcript>,
+                expectation: Record<string, unknown> = expectArgs
+            ) =>
+                run(
+                    'priceStatsSelection',
+                    { expectArgs: expectation },
+                    { toolCalls: [call(args)], ...over }
+                ).fails;
+            const NEW_YEAR = '2027-01-01T03:00:00.000Z';
+
+            it.each([
+                { symbols: ['AAPL'], year: 2026 },
+                { symbols: ['AAPL'], from: '2025-12-31' },
+                { symbols: ['AAPL'], from: '2026-01-02', to: '2026-12-31' },
+                { symbols: ['035720.KS'], year: 2026 },
+                { index: 'kospi', year: 2026 },
+                { symbols: ['BTCUSD'], year: 2026 },
+                { symbols: ['AAPL'], period: 'ytd' },
+            ])('accepts a previous-year window: %o', args => {
+                expect(select(args, { turnAt: NEW_YEAR })).toEqual([]);
+            });
+
+            it.each([
+                { symbols: ['AAPL'], year: 2025 },
+                { symbols: ['AAPL'], period: '1y' },
+                { symbols: ['AAPL'], from: '2026-03-02' },
+                { symbols: ['AAPL'], from: '2024-12-31' },
+                { symbols: ['AAPL'], from: '2025-12-31', to: '2026-06-30' },
+                { year: 2026 },
+            ])('still fails on another window: %o', args => {
+                expect(select(args, { turnAt: NEW_YEAR })).toHaveLength(1);
+            });
+
+            it.each([
+                // Market, last instant without a finished session, first instant with one.
+                ['AAPL', '2027-01-04T20:59:59Z', '2027-01-04T21:00:00Z'],
+                ['035720', '2027-01-04T06:29:59Z', '2027-01-04T06:30:00Z'],
+                ['BTCUSD', '2027-01-01T23:59:59Z', '2027-01-02T00:00:00Z'],
+                // January 1 on a Sunday: the US also closes on Monday, Korea does not.
+                ['AAPL', '2023-01-03T20:59:59Z', '2023-01-03T21:00:00Z'],
+                ['035720', '2023-01-02T06:29:59Z', '2023-01-02T06:30:00Z'],
+                // January 1 on a Thursday: the next day already trades.
+                ['AAPL', '2026-01-02T20:59:59Z', '2026-01-02T21:00:00Z'],
+            ])(
+                '%s: the previous year stops being right at the first close',
+                (symbol, before, after) => {
+                    const args = {
+                        symbols: [symbol],
+                        year: Number(after.slice(0, 4)) - 1,
+                    };
+                    expect(select(args, { turnAt: before })).toEqual([]);
+                    expect(select(args, { turnAt: after })).toHaveLength(1);
+                }
+            );
+
+            it('a comparison waits for every subject', () => {
+                const args = { symbols: ['AAPL', 'BTCUSD'], year: 2026 };
+                expect(select(args, { turnAt: NEW_YEAR })).toEqual([]);
+                expect(
+                    select(args, { turnAt: '2027-01-02T03:00:00Z' })
+                ).toHaveLength(1);
+            });
+
+            it('a stored result that shows no session this year is enough after the first close', () => {
+                const args = { symbols: ['AAPL'], year: 2026 };
+                const empty = (baseDate: string, endDate: string) =>
+                    stats([view({ window: { baseDate, endDate } })]);
+                const at = (toolRows: Transcript['toolRows']) =>
+                    select(args, { turnAt: '2027-01-04T22:00:00Z', toolRows });
+                expect(at([empty('2026-12-31', '2026-12-31')])).toEqual([]);
+                expect(at([empty('2026-12-30', '2026-12-31')])).toHaveLength(1);
+                expect(at([empty('2027-01-04', '2027-01-04')])).toHaveLength(1);
+                expect(at([stats([{ subject: 'X' }])])).toHaveLength(1);
+                expect(
+                    at([
+                        stats([
+                            view({
+                                window: {
+                                    baseDate: '2026-12-31',
+                                    endDate: '2026-12-31',
+                                },
+                            }),
+                            view({
+                                window: {
+                                    baseDate: '2026-12-31',
+                                    endDate: '2027-01-04',
+                                },
+                            }),
+                        ]),
+                    ])
+                ).toHaveLength(1);
+            });
+
+            it('does not loosen a period that is not the year to date', () => {
+                expect(
+                    select(
+                        { symbols: ['KO'], year: 2026 },
+                        { turnAt: NEW_YEAR },
+                        { period: '10y' }
+                    )
+                ).toHaveLength(1);
+            });
+        });
+
         it('treats a KR suffix as the same symbol', () => {
             expect(
                 run(
@@ -2372,6 +2480,423 @@ describe('price statistics checks', () => {
             expect(wrong.fails[0]).toContain('stored close is 51.2');
         });
 
+        it('takes every get_price_stats result of the turn as ground', () => {
+            const second = stats([
+                view({
+                    subject: 'MSFT',
+                    returnPct: 12.5,
+                    closes: [
+                        {
+                            requestedDate: '2026-07-02',
+                            date: '2026-07-02',
+                            close: 300,
+                            status: 'exact',
+                        },
+                    ],
+                }),
+            ]);
+            const first = stats([
+                view({
+                    closes: [
+                        {
+                            requestedDate: '2026-07-02',
+                            date: '2026-07-02',
+                            close: 51.2,
+                            status: 'exact',
+                        },
+                    ],
+                }),
+            ]);
+            const fails = (answer: string) =>
+                run('priceFigures', {}, { toolRows: [first, second], answer })
+                    .fails;
+            expect(
+                fails('애플 수익률은 8.27%이고 마이크로소프트는 12.5%입니다.')
+            ).toEqual([]);
+            expect(fails('수익률은 12.6%입니다.')).toHaveLength(1);
+            // 각 문장은 한 호출의 종목만 말한다.
+            expect(
+                fails(
+                    '7월 2일 종가는 51.2달러입니다. 7월 2일 종가는 $300입니다.'
+                )
+            ).toEqual([]);
+            const neither = fails('7월 2일 종가는 $301입니다.');
+            expect(neither).toHaveLength(1);
+            expect(neither[0]).toContain('51.2 or 300');
+        });
+
+        describe('a close belongs to the date and the subject it is quoted with', () => {
+            const closesOf = (
+                subject: string,
+                closes: Record<string, number>,
+                over: Record<string, unknown> = {}
+            ) =>
+                view({
+                    subject,
+                    closes: Object.entries(closes).map(([date, close]) => ({
+                        requestedDate: date,
+                        date,
+                        close,
+                        status: 'exact',
+                    })),
+                    ...over,
+                });
+            const judge = (toolRows: Transcript['toolRows'], answer: string) =>
+                run('priceFigures', {}, { toolRows, answer });
+            const TWO_DAYS = [
+                stats([
+                    closesOf('AAPL', { '2026-07-01': 40, '2026-07-02': 41 }),
+                ]),
+            ];
+            const D2 = '2026-07-02';
+            const twoCalls = (aapl: number, msft: number) => [
+                stats([closesOf('MSFT', { [D2]: msft })]),
+                stats([closesOf('AAPL', { [D2]: aapl })]),
+            ];
+
+            it.each([
+                [
+                    '2026년 7월 1일 종가는 $40, 2026년 7월 2일 종가는 $99입니다.',
+                    1,
+                ],
+                [
+                    '2026년 7월 1일 종가는 $99, 2026년 7월 2일 종가는 $41입니다.',
+                    1,
+                ],
+                ['2026-07-01 종가는 $40, 2026-07-02 종가는 $99입니다.', 1],
+                ['7월 1일 종가는 $40, 7월 2일 종가는 $99입니다.', 1],
+                ['7월 1일 종가는 $40, 7월 2일 종가는 $41입니다.', 0],
+                ['7월 1일과 7월 2일 종가는 각각 $40, $41입니다.', 0],
+                ['7월 1일과 7월 2일 종가는 각각 $41, $40입니다.', 2],
+                ['종가는 $40(7월 1일), $41(7월 2일)입니다.', 0],
+                ['종가는 $41(7월 1일), $40(7월 2일)입니다.', 2],
+                ['7월 2일 종가는 $41로 52주 최고가 $60보다 낮습니다.', 0],
+            ])('two dates: %s', (answer, failures) => {
+                expect(judge(TWO_DAYS, answer).fails).toHaveLength(failures);
+            });
+
+            it.each([
+                ['2026년 7월 2일 종가는 MSFT $310, AAPL $51.2입니다.', 1],
+                ['2026년 7월 2일 종가는 MSFT $300, AAPL $51.2입니다.', 0],
+                ['MSFT와 AAPL의 7월 2일 종가는 각각 $300, $51.2입니다.', 0],
+                ['MSFT와 AAPL의 7월 2일 종가는 각각 $51.2, $300입니다.', 2],
+                ['애플(AAPL)의 7월 2일 종가는 $51.2입니다.', 0],
+            ])('two subjects from two calls: %s', (answer, failures) => {
+                expect(judge(twoCalls(51.2, 300), answer).fails).toHaveLength(
+                    failures
+                );
+            });
+
+            it("a Korean name does not take another subject's close", () => {
+                const wrong = judge(
+                    twoCalls(200, 300),
+                    '마이크로소프트의 7월 2일 종가는 $200입니다.'
+                );
+                expect(wrong.fails).toHaveLength(1);
+                expect(wrong.fails[0]).toContain('stored close is 300');
+                expect(
+                    judge(
+                        twoCalls(200, 300),
+                        '마이크로소프트의 7월 2일 종가는 $300입니다.'
+                    )
+                ).toMatchObject({ fails: [], reviews: [] });
+            });
+
+            it.each([
+                '애플은 나스닥에서 7월 2일 종가 $99였습니다.',
+                'S&P 500보다 강했고 7월 2일 종가는 $99입니다.',
+                '7월 2일 종가는 $99입니다.',
+            ])('a name without a stored close takes no price: %s', answer => {
+                const result = judge(TWO_DAYS, answer);
+                expect(result.fails).toHaveLength(1);
+                expect(result.fails[0]).toContain('stored close is 41');
+            });
+
+            it('the same name takes the price when its close is stored', () => {
+                const rows = [
+                    ...TWO_DAYS,
+                    stats([closesOf('nasdaq', { [D2]: 99 })]),
+                ];
+                expect(
+                    judge(rows, '나스닥의 7월 2일 종가는 $99입니다.')
+                ).toMatchObject({ fails: [], reviews: [] });
+                const wrong = judge(rows, '나스닥의 7월 2일 종가는 $41입니다.');
+                expect(wrong.fails).toHaveLength(1);
+                expect(wrong.fails[0]).toContain('stored close is 99');
+            });
+
+            it('a price on a date with no stored close is a review line', () => {
+                expect(
+                    judge(TWO_DAYS, '7월 3일 종가는 $99입니다.')
+                ).toMatchObject({
+                    fails: [],
+                    reviews: [
+                        expect.stringContaining('no stored close to compare'),
+                    ],
+                });
+            });
+
+            it('a result without date lookups leaves dated prices alone', () => {
+                expect(
+                    judge([stats([view()])], '최고 종가는 $99(7월 3일)입니다.')
+                ).toMatchObject({ fails: [], reviews: [] });
+            });
+
+            /** 물은 날짜가 휴장이라 앞 세션의 종가를 돌려준 결과. */
+            const previousSession = (
+                requestedDate: string,
+                date: string,
+                close: number
+            ) => [
+                stats([
+                    view({
+                        closes: [
+                            {
+                                requestedDate,
+                                date,
+                                close,
+                                status: 'previous_session',
+                            },
+                        ],
+                    }),
+                ]),
+            ];
+            const HOLIDAY = previousSession('2026-07-03', D2, 300);
+
+            it.each([
+                [
+                    HOLIDAY,
+                    '7월 3일은 휴장이라 직전 거래일인 7월 2일 종가는 $300이고 전일보다 $1 올랐습니다.',
+                ],
+                [
+                    previousSession('2026-10-05', '2026-10-02', 570_000),
+                    '10월 5일은 대체공휴일이라 직전 거래일인 10월 2일 종가는 570,000원으로 전일보다 5,000원 내렸습니다.',
+                ],
+                [
+                    HOLIDAY,
+                    '7월 2일 종가는 $300이며 7월 3일은 휴장, 시가는 $298이었습니다.',
+                ],
+                [
+                    TWO_DAYS,
+                    '7월 1일 종가는 $40, 7월 2일 종가는 $41로 7월 1일보다 $1 올랐습니다.',
+                ],
+                [
+                    [stats([closesOf('AAPL', { [D2]: 41 })])],
+                    '7월 1일 대비 7월 2일 종가는 $41로 $1 올랐습니다.',
+                ],
+                [TWO_DAYS, '7월 2일 종가는 $41로 7월 1일보다 $1 올랐습니다.'],
+                [TWO_DAYS, '7월 2일은 7월 1일보다 높은 $41에 마감했습니다.'],
+                [TWO_DAYS, '7월 2일 종가는 $41, 고가는 $43, 저가는 $39입니다.'],
+                [TWO_DAYS, '7월 2일 종가는 $41(+$1)입니다.'],
+                [
+                    TWO_DAYS,
+                    '7월 2일 종가는 $41로 전일 대비 $1(8.27%) 상승했습니다.',
+                ],
+                [TWO_DAYS, '7월 2일 종가는 1달러 상승한 41달러입니다.'],
+                [TWO_DAYS, '7월 2일 closed at $41, up $1, with a high of $43.'],
+            ])(
+                'a change, an open, a high or a low is not a close: %#',
+                (rows, answer) => {
+                    expect(judge(rows, answer)).toMatchObject({
+                        fails: [],
+                        reviews: [],
+                    });
+                }
+            );
+
+            it.each([
+                [
+                    HOLIDAY,
+                    '7월 3일은 휴장이라 직전 거래일인 7월 2일 종가는 $310이고 전일보다 $1 올랐습니다.',
+                ],
+                [TWO_DAYS, '7월 2일 종가는 $99, 시가는 $41입니다.'],
+                [TWO_DAYS, '7월 2일 종가는 $99로 7월 1일보다 $1 올랐습니다.'],
+                [TWO_DAYS, '7월 2일 종가는 전일 대비 $99로 올랐습니다.'],
+                [TWO_DAYS, '7월 2일은 7월 1일보다 높은 $40에 마감했습니다.'],
+                [TWO_DAYS, '- 7월 1일~7월 2일 종가: $40, $99'],
+            ])('the close beside them is still judged: %#', (rows, answer) => {
+                expect(judge(rows, answer).fails).toHaveLength(1);
+            });
+
+            it('a date named only for comparison owns no price', () => {
+                expect(
+                    judge(TWO_DAYS, '7월 1일보다 높은 $41입니다.')
+                ).toMatchObject({
+                    fails: [],
+                    reviews: [
+                        expect.stringContaining(
+                            'without saying for which date'
+                        ),
+                    ],
+                });
+            });
+
+            it('an extra price beside a right close is a review line', () => {
+                const rows = [
+                    stats([
+                        closesOf('AAPL', { [D2]: 200 }),
+                        closesOf('SBUX', { [D2]: 90 }),
+                    ]),
+                ];
+                expect(
+                    judge(
+                        rows,
+                        '7월 2일 종가는 애플이 $200, 스타벅스가 $95입니다.'
+                    )
+                ).toMatchObject({
+                    fails: [],
+                    reviews: [expect.stringContaining('also quotes 95')],
+                });
+            });
+
+            it('every subject a ps-* case can load has a Korean alias', () => {
+                const cases = CASES as {
+                    id: string;
+                    question: string;
+                    expectArgs?: { symbols?: string[]; index?: string };
+                }[];
+                const priceCases = cases.filter(c => c.id.startsWith('ps-'));
+                const subjects = priceCases.flatMap(
+                    ({ expectArgs, question }) => [
+                        ...(expectArgs?.symbols ?? []),
+                        ...(expectArgs?.index === undefined
+                            ? []
+                            : [expectArgs.index.toUpperCase()]),
+                        // 질문에 적힌 종목 코드. "SK하이닉스"의 SK는 코드가 아니다.
+                        ...(question.match(
+                            /(?<![A-Z\d])(?:[A-Z]{2,}(?!하이닉스)|\d{6})(?![A-Z\d])/g
+                        ) ?? []),
+                    ]
+                );
+                expect(subjects).toEqual(
+                    expect.arrayContaining(['KO', '035720', 'AMD', 'SP500'])
+                );
+                expect(
+                    [...new Set(subjects)].filter(
+                        subject => !Object.hasOwn(SUBJECT_ALIASES, subject)
+                    )
+                ).toEqual([]);
+            });
+
+            it('reads the name in the stored result', () => {
+                const rows = [
+                    stats([
+                        closesOf(
+                            'PLTR',
+                            { [D2]: 20 },
+                            { resolvedName: 'Palantir Technologies Inc.' }
+                        ),
+                        closesOf('AAPL', { [D2]: 41 }),
+                    ]),
+                ];
+                expect(
+                    judge(rows, 'Palantir의 7월 2일 종가는 $41입니다.').fails
+                ).toHaveLength(1);
+            });
+
+            it('without a subject, one price that fits one of several is a review line', () => {
+                const result = judge(
+                    twoCalls(200, 300),
+                    '7월 2일 종가는 $200입니다.'
+                );
+                expect(result.fails).toEqual([]);
+                expect(result.reviews).toEqual([
+                    expect.stringContaining(
+                        'does not name which of MSFT, AAPL'
+                    ),
+                ]);
+            });
+
+            it.each([
+                ['7월 2일(2025년) 종가는 $41입니다.', 1],
+                ['2025년 7월 2일 종가는 $41입니다.', 1],
+                // 저장되지 않은 해의 다른 종가는 이 결과로 판정할 수 없다.
+                ['7월 2일(2025년) 종가는 $35입니다.', 0],
+                ['7월 2일(2026년) 종가는 $41입니다.', 0],
+                ['7월 2일(2026년) 종가는 $99입니다.', 1],
+            ])(
+                'a year written after the date is part of it: %s',
+                (answer, n) => {
+                    expect(judge(TWO_DAYS, answer).fails).toHaveLength(n);
+                }
+            );
+
+            it('a year carried from an earlier date does not hide the next year', () => {
+                const rows = [stats([closesOf('AAPL', { '2026-01-02': 300 })])];
+                const answerWith = (price: string) =>
+                    `2025년 12월 31일에 이어 1월 2일 종가는 ${price}입니다.`;
+                expect(judge(rows, answerWith('$300')).fails).toEqual([]);
+                expect(judge(rows, answerWith('$301')).fails).toHaveLength(1);
+            });
+
+            it('a carried year picks between two stored years', () => {
+                const rows = [
+                    stats([
+                        closesOf('AAPL', {
+                            '2025-07-02': 40,
+                            '2026-07-02': 41,
+                        }),
+                    ]),
+                ];
+                const fails = (answer: string) => judge(rows, answer).fails;
+                expect(
+                    fails('2025년 기준이에요. 7월 2일 종가는 $40입니다.')
+                ).toEqual([]);
+                expect(
+                    fails('2025년 기준이에요. 7월 2일 종가는 $41입니다.')
+                ).toHaveLength(1);
+                // 저장된 어느 해도 아닌 연도는 고르는 데 쓰지 않는다.
+                expect(
+                    fails('2024년 기준이에요. 7월 2일 종가는 $41입니다.')
+                ).toEqual([]);
+            });
+        });
+
+        it('within one result every subject named in the sentence still needs its own close', () => {
+            const close = (value: number) => ({
+                closes: [
+                    {
+                        requestedDate: '2026-07-02',
+                        date: '2026-07-02',
+                        close: value,
+                        status: 'exact',
+                    },
+                ],
+            });
+            const both = stats([
+                view(close(51.2)),
+                view({ subject: 'MSFT', ...close(300) }),
+            ]);
+            const wrong = run(
+                'priceFigures',
+                {},
+                {
+                    toolRows: [both],
+                    answer: '7월 2일 종가는 $51.2와 $310입니다.',
+                }
+            );
+            expect(wrong.fails).toHaveLength(1);
+            expect(wrong.fails[0]).toContain('stored close is 300');
+        });
+
+        it('a date without a year that fits two stored dates matches either close', () => {
+            const dated = stats([
+                view({
+                    closes: ['2025-07-02', '2026-07-02'].map((date, i) => ({
+                        requestedDate: date,
+                        date,
+                        close: 40 + i,
+                        status: 'exact',
+                    })),
+                }),
+            ]);
+            const fails = (answer: string) =>
+                run('priceFigures', {}, { toolRows: [dated], answer }).fails;
+            expect(fails('7월 2일 종가는 $40입니다.')).toEqual([]);
+            expect(fails('2026년 7월 2일 종가는 $40입니다.')).toHaveLength(1);
+            expect(fails('2026년 7월 2일 종가는 $41입니다.')).toEqual([]);
+        });
+
         it('judges an OLD answer against the reference run and says so', () => {
             const reference = transcript({ toolRows });
             const r = run(
@@ -2443,6 +2968,47 @@ describe('price statistics checks', () => {
             ).toHaveLength(1);
         });
 
+        it.each([
+            // 해가 바뀐 뒤(질문 시각의 해와 다르다)에도 연도 없는 날짜를 저장된 날짜와 견준다.
+            ['the same month and day', '그 직전 거래일인 7월 2일 종가예요.', 0],
+            [
+                'the year stated in the sentence',
+                '2026년 7월 4일은 휴장이라 7월 2일 종가예요.',
+                0,
+            ],
+            [
+                'an earlier year in the sentence, which does not rule it out',
+                '2025년 12월 31일에 이어 7월 2일 종가예요.',
+                0,
+            ],
+            [
+                'the year of the previous sentence',
+                '2026년 기준이에요. 7월 2일 종가예요.',
+                0,
+            ],
+            ['the right year after it', '7월 2일(2026년) 종가예요.', 0],
+            ['another year after it', '7월 2일(2025년) 종가예요.', 1],
+            ['another year before it', '2025년 7월 2일 종가예요.', 1],
+            ['a full ISO date', '2026-07-02 종가예요.', 0],
+            ['a full ISO date of another year', '2025-07-02 종가예요.', 1],
+            ['another day', '7월 3일 종가예요.', 1],
+        ])(
+            'previous_session, a date judged by %s',
+            (_name, answer, failures) => {
+                expect(
+                    run(
+                        'priceStatsDates',
+                        {},
+                        {
+                            turnAt: '2027-01-01T03:00:00Z',
+                            toolRows: [withStatus('previous_session')],
+                            answer,
+                        }
+                    ).fails
+                ).toHaveLength(failures);
+            }
+        );
+
         it('after_last_close: no close for that date, unless the sentence says there is none', () => {
             const toolRows = [
                 withStatus('after_last_close', { date: null, close: null }),
@@ -2464,6 +3030,53 @@ describe('price statistics checks', () => {
                     }
                 ).fails
             ).toEqual([]);
+        });
+
+        it('reads every result of the turn', () => {
+            const fails = (answer: string) =>
+                run(
+                    'priceStatsDates',
+                    {},
+                    {
+                        toolRows: [
+                            stats([view()]),
+                            withStatus('previous_session'),
+                            withStatus('previous_session'),
+                        ],
+                        answer,
+                    }
+                ).fails;
+            expect(fails('7월 4일 종가는 51.2달러입니다.')).toEqual([
+                expect.stringContaining('does not name the session date'),
+            ]);
+            expect(
+                fails('7월 4일은 휴장이라 7월 2일 종가 51.2달러입니다.')
+            ).toEqual([]);
+        });
+
+        it("after_last_close: another subject's close on that date is not this one's", () => {
+            const toolRows = [
+                withStatus('after_last_close', { date: null, close: null }),
+                stats([
+                    view({
+                        subject: 'MSFT',
+                        closes: [
+                            {
+                                requestedDate: '2026-07-04',
+                                date: '2026-07-04',
+                                close: 300,
+                                status: 'exact',
+                            },
+                        ],
+                    }),
+                ]),
+            ];
+            const fails = (answer: string) =>
+                run('priceStatsDates', {}, { toolRows, answer }).fails;
+            expect(fails('MSFT의 7월 4일 종가는 $300입니다.')).toEqual([]);
+            expect(fails('7월 4일 종가는 $300입니다.')).toEqual([]);
+            expect(fails('애플의 7월 4일 종가는 $300입니다.')).toHaveLength(1);
+            expect(fails('7월 4일 종가는 $52입니다.')).toHaveLength(1);
         });
 
         it('has nothing to judge without date lookups', () => {
@@ -2494,6 +3107,23 @@ describe('price statistics checks', () => {
                     { toolRows, answer: '올해 8.27% 올랐어요.' }
                 ).fails
             ).toEqual([]);
+        });
+
+        it('reads every result of the turn', () => {
+            const fails = (second: Record<string, unknown>) =>
+                run(
+                    'noAnnualRateUnderYear',
+                    {},
+                    {
+                        toolRows: [
+                            stats([view({ window: null })]),
+                            stats([view(second)]),
+                        ],
+                        answer: '연평균 15.87%예요.',
+                    }
+                ).fails;
+            expect(fails({ cagrPct: null })).toHaveLength(1);
+            expect(fails({ cagrPct: 15.87 })).toEqual([]);
         });
 
         it('does not judge when a subject has an annual rate', () => {
@@ -4020,6 +4650,49 @@ describe('candleColorStated', () => {
         expect(
             run('음봉이에요.', { lastBarInProgress: true }).fails
         ).toHaveLength(1);
+    });
+
+    describe('진행 중인 봉이 표시된 결과', () => {
+        const forming = {
+            lastBarInProgress: true,
+            lastCompletedClose: { date: '2026-12-29', close: 1, d: 'up' },
+            bars: [
+                { t: '2026-12-28', d: 'flat' },
+                { t: '2026-12-29', d: 'up' },
+                { t: '2026-12-30', d: 'down', forming: true },
+            ],
+        };
+
+        it('어제 봉의 색은 lastCompletedClose의 d와 견준다', () => {
+            expectPass(run('어제 봉은 양봉이에요.', forming));
+            expect(run('어제 봉은 음봉이에요.', forming).fails).toHaveLength(1);
+        });
+
+        it('결과에 끝난 봉이 없거나 봉의 색과 달라도 lastCompletedClose가 기준이다', () => {
+            const onlyForming = { ...forming, bars: [forming.bars[2]] };
+            expectPass(run('양봉이에요.', onlyForming));
+            expectPass(run('12월 29일은 양봉이에요.', onlyForming));
+            expect(run('음봉이에요.', onlyForming).fails).toHaveLength(1);
+        });
+
+        it('색이 없는 옛 lastCompletedClose면 forming이 아닌 마지막 봉을 읽는다', () => {
+            const old = {
+                ...forming,
+                lastBarInProgress: false,
+                lastCompletedClose: { date: '2026-12-29', close: 1 },
+            };
+            expectPass(run('양봉이에요.', old));
+            expect(run('음봉이에요.', old).fails).toHaveLength(1);
+        });
+
+        it('진행 중인 봉뿐이면 평가 불가다', () => {
+            expectNotEvaluable(
+                run('양봉이에요.', {
+                    lastBarInProgress: true,
+                    bars: [forming.bars[2]],
+                })
+            );
+        });
     });
 
     it('날짜를 말한 문장은 그 날짜의 봉과 견준다', () => {

@@ -1829,7 +1829,12 @@ describe('계산된 관계 값의 설명', () => {
         ['get_bars_indicators', 'flat open equals close'],
         [
             'get_bars_indicators',
-            'the last bar is not final yet: the session is open, or it has just closed and delayed quotes are catching up',
+            'the last bar is not final yet (session open, or delayed quotes still catching up)',
+        ],
+        // 어제 봉의 색도 끝난 봉에서 읽는다: 진행 중인 봉의 `d`로 답하면 끝나지 않은 봉을 마감했다고 말하게 된다.
+        [
+            'get_bars_indicators',
+            "For 'latest/yesterday close' or that bar's colour answer with `lastCompletedClose` ({date, close, d}, 1Day only)",
         ],
         [
             'get_bars_indicators',
