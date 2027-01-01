@@ -40,7 +40,7 @@ async function listingOf(symbol: string): Promise<Reading<KrxTickTable>> {
 /**
  * 공급자의 ETF 여부. 읽지 못하면 이름 규칙만 쓰고 종류가 정해지지 않았다고 알린다. 여기서는 revalidate를 낮추지 않는다:
  * 레이아웃도 읽는 값이라, 낮추면 장애 동안 모든 종목의 모든 탭이 짧은 주기로 다시 생성된다. 종류에 따라 본문이 갈리는
- * 펀더멘털과 재무제표 페이지가 `settled`를 보고 직접 낮춘다.
+ * 펀더멘털, 재무제표, 종합 페이지가 `settled`를 보고 직접 낮춘다.
  */
 async function etfFlagOf(
     symbol: string,

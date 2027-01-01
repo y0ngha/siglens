@@ -538,8 +538,9 @@
                 "595d2d": "재무 데이터를 일시적으로 불러올 수 없어요"
             },
             "FinancialsNotApplicable": {
-                "etfAction": "펀더멘털 보기",
-                "etfBody": "펀드 소개와 가격 흐름은 펀더멘털과 차트에서 볼 수 있어요.",
+                "etfAction": "펀드 정보 보기",
+                "etfBody": "펀드 소개는 펀드 탭에서, 가격 흐름은 차트 탭에서 볼 수 있어요.",
+                "etfChartBody": "펀드의 가격 흐름은 차트 탭에서 볼 수 있어요.",
                 "etfTitle": "ETF는 재무제표가 없어요",
                 "indexAction": "차트 보기",
                 "indexBody": "지수의 흐름은 차트 탭에서 볼 수 있어요.",
@@ -549,6 +550,7 @@
                 "chartAction": "차트 분석 보기",
                 "empty": "이 펀드의 구성 정보는 아직 제공하지 않아요.",
                 "heading": "{v0} 펀드 구성과 보수",
+                "headingNoData": "{v0} 펀드 정보",
                 "loadFailed": "펀드 정보를 불러오지 못했어요. 잠시 후 다시 들어와 주세요."
             },
             "FundamentalDegraded": {
@@ -618,7 +620,9 @@
                 "overallGuideUsEquityP2": "옵션 시장이 가까운 만기에서 콜과 풋 어느 쪽에 더 큰 베팅을 걸고 있는지도 한 줄로 짚어 줘요. 네 축을 합쳐 강세와 약세 시나리오를 각각 정리하고, 어떤 가격대에서 진입을 고려해 볼 만한지, 어떤 신호가 나오면 시나리오가 깨지는지를 함께 짚어요.",
                 "overallHeadingCrypto": "{v0} 차트와 뉴스, 매수 분위기 종합 분석",
                 "overallHeadingKrEquity": "{v0} 차트와 실적, 뉴스 종합 분석",
+                "overallHeadingKrFund": "{v0} 차트와 뉴스 종합 분석",
                 "overallHeadingUsEquity": "{v0} 차트와 옵션 시장, 실적, 뉴스 종합 분석",
+                "overallHeadingUsFund": "{v0} 차트와 옵션 시장, 뉴스 종합 분석",
                 "positionGuideHeading": "{v0} 지금 가격은 이 아파트 몇 층?",
                 "positionRangeSentence": "{v0}의 최근 52주 범위는 {v1} ~ {v2}이고, 현재가 {v3}는 이 범위의 {v4}% 지점으로, {v5}에 해당해요.",
                 "positionRegisterHint": "아래에서 보유종목을 등록하면 같은 건물 안에서 내가 산 층까지 함께 확인할 수 있어요."
@@ -2060,7 +2064,9 @@
                 "overall": "차트, 실적, 뉴스, 매수 분위기를 묶은 AI 결론과 시나리오"
             },
             "descriptionFlowsKr": "5% 대량보유, 임원 소유 공시와 AI 해석",
+            "descriptionFundamentalFund": "총보수, 상위 보유 종목, 섹터 비중",
             "descriptionOverallCrypto": "차트, 뉴스, 시장 분위기를 묶은 AI 결론과 시나리오",
+            "descriptionOverallFund": "차트, 뉴스, 매수 분위기를 묶은 AI 결론과 시나리오",
             "title": {
                 "chart": "차트 분석",
                 "congress": "의회 거래",
@@ -2073,6 +2079,7 @@
                 "overall": "AI 종합 분석"
             },
             "titleFlowsKr": "지분 공시 수급",
+            "titleFundamentalFund": "펀드 구성과 보수",
             "viewLink": "{v0} 보기"
         },
         "enumLabel": {
@@ -2623,7 +2630,9 @@
                 },
                 "fund": {
                     "description": "{subject}의 상위 구성 종목과 비중, 총보수, 순자산을 정리합니다. 이 펀드가 무엇을 담고 있는지 표로 볼 수 있습니다.",
-                    "titleCore": "구성 종목과 보수"
+                    "descriptionNoData": "{subject}의 펀드 정보 페이지입니다. 한국 상장 펀드의 구성 종목과 보수는 아직 제공하지 않습니다. 가격 흐름은 차트에서 볼 수 있습니다.",
+                    "titleCore": "구성 종목과 보수",
+                    "titleCoreNoData": "펀드 정보"
                 },
                 "fundamental": {
                     "description": "{subject} 회사 프로필과 밸류에이션(PER, PSR), 수익성(ROE, 마진), 재무 건전성, 애널리스트 컨센서스와 목표 주가를 정리합니다.",
@@ -2644,6 +2653,7 @@
                 },
                 "overall": {
                     "description": "{subject} 주가를 차트, 실적, 뉴스, 매수 분위기 네 축으로 묶어 강세와 약세 중 어느 시나리오가 우세한지 정리합니다. 주요 가격대와 시나리오가 깨지는 위험 요인도 함께 짚습니다.",
+                    "descriptionFund": "{subject} 시세를 차트, 뉴스, 매수 분위기 세 축으로 묶어 강세와 약세 중 어느 시나리오가 우세한지 정리합니다. 주요 가격대와 시나리오가 깨지는 위험 요인도 함께 짚습니다.",
                     "titleCore": "종합 분석",
                     "titleTail": "강세와 약세 시나리오"
                 }

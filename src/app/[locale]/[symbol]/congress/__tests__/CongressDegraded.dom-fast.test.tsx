@@ -7,7 +7,9 @@ describe('CongressDegraded', () => {
     // 단일 렌더를 공유하되 facet별로 it()을 나눠 실패 지점을 명확히 한다
     // (FinancialsDegraded.dom-fast.test.tsx와 동일 패턴).
     beforeEach(() => {
-        render(<CongressDegraded displayName="애플" symbol="AAPL" />);
+        render(
+            <CongressDegraded displayName="애플" symbol="AAPL" isFund={false} />
+        );
     });
 
     it('renders exactly one h1 carrying the resolved display name (SEO contract)', () => {
@@ -30,11 +32,21 @@ describe('CongressDegraded', () => {
         ).toBeInTheDocument();
     });
 
+    it('펀드면 종합 분석 링크의 설명에 실적이 없다', () => {
+        render(<CongressDegraded displayName="SPY" symbol="SPY" isFund />);
+        expect(
+            screen.getByText(
+                koMessage('shared.crossLink.descriptionOverallFund')
+            )
+        ).toBeInTheDocument();
+    });
+
     it('renders the SEO snapshot prose when snapshotContent is present (spec §7)', () => {
         render(
             <CongressDegraded
                 displayName="애플"
                 symbol="AAPL"
+                isFund={false}
                 snapshotContent={{
                     summaryKo: '최근 3개월간 순매수 우위 흐름입니다.',
                     overallSentiment: 'bullish',
@@ -50,7 +62,9 @@ describe('CongressDegraded', () => {
     });
 
     it('omits the snapshot prose section when snapshotContent is absent', () => {
-        render(<CongressDegraded displayName="애플" symbol="AAPL" />);
+        render(
+            <CongressDegraded displayName="애플" symbol="AAPL" isFund={false} />
+        );
 
         expect(
             screen.queryByText(koMessage('shared.ui.misc.recentSummary'))
@@ -65,6 +79,7 @@ describe('CongressDegraded', () => {
             <CongressDegraded
                 displayName="애플"
                 symbol="AAPL"
+                isFund={false}
                 snapshotContent={{
                     summaryKo: '최근 3개월간 순매수 우위 흐름입니다.',
                     overallSentiment: 'bullish',

@@ -135,6 +135,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { findElementByType } from '@/__tests__/utils/findElementByType';
 import NewsPage, { generateMetadata } from '@/app/[locale]/[symbol]/news/page';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
+import { CrossLinkCards } from '@/shared/ui/CrossLinkCards';
 import { NewsSnapshotProse } from '@/views/symbol/snapshot/renderers/NewsSnapshotProse';
 import { ChartConclusionStrip } from '@/widgets/analysis/ui/ChartConclusionStrip';
 import { NewsAiSummary } from '@/widgets/news/NewsAiSummary';
@@ -180,6 +181,9 @@ describe('NewsPage — SEO snapshot prose (Task 7b, dual-section with NewsFactsS
         expect(
             findElementByType(tree, ChartConclusionStrip)?.props
         ).toMatchObject({ symbol: 'SDS', instrumentKind: 'inverse_etf' });
+        expect(findElementByType(tree, CrossLinkCards)?.props).toMatchObject({
+            isFund: true,
+        });
     });
 
     it('스냅샷 있으면 NewsSnapshotProse를 렌더하고, 결정론적 NewsFactsSummary는 공존하지만 중복되는 AI 위젯(NewsAiSummary)은 hideView로 UI만 끈다 (audit fix FIX 2)', async () => {

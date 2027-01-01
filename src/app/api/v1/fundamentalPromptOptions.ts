@@ -1,6 +1,6 @@
 import 'server-only';
 import type { FundamentalHandoffOptions } from '@y0ngha/siglens-core';
-import { fetchQuotePriceForAnalysis } from '@/entities/analysis/server/fetchQuotePriceForAnalysis';
+import { quotePriceGetter } from '@/entities/analysis/server/quotePriceGetter';
 import { withKrValuation } from '@/entities/kr-valuation/server/withKrValuation';
 import { getFundamentalDataProvider } from '@/shared/api/fmp/getFundamentalDataProvider';
 import { currencyForSymbol } from '@/shared/config/marketProfile/registry';
@@ -24,7 +24,6 @@ export function fundamentalPromptOptions({
             symbol
         ),
         currency: currencyForSymbol(symbol),
-        currentPrice: async () =>
-            (await fetchQuotePriceForAnalysis(symbol)) ?? null,
+        currentPrice: quotePriceGetter(symbol),
     };
 }

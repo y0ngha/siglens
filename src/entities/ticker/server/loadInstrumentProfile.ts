@@ -139,7 +139,7 @@ export async function loadInstrumentProfileForPeek(
 }
 
 /**
- * 아무 심볼이나 들어오는 공개 읽기(`peekCachedTrendsAction`)를 위한 변형. 심볼마다 Next 데이터 캐시 항목을 만들지 않고 외부
+ * 아무 심볼이나 들어오는 공개 읽기(`peekCachedTrendsAction`, `peekOverallForCaller`, 공유 화면)를 위한 변형. 심볼마다 Next 데이터 캐시 항목을 만들지 않고 외부
  * 시세 제공사도 부르지 않는다: 저장된 이름(`asset_translations`)과 이미 캐시된 상장 유형(`peekKrxTickTable`), ETF 여부
  * (`peekUsEtfFlag`)만 읽는다.
  * 분석을 만드는 경로에는 쓰지 않는다.

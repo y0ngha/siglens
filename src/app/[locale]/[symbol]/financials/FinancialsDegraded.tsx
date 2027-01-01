@@ -61,6 +61,8 @@ export function FinancialsDegraded({
             current="financials"
             marketProfile={marketProfile}
             tabKeys={tabKeys}
+            // 펀드는 페이지가 먼저 `FinancialsNotApplicable`로 가른다.
+            isFund={false}
         >
             <FinancialsSnapshotProse
                 content={snapshotContent}

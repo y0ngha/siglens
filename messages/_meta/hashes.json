@@ -5496,8 +5496,8 @@
     "widgets.financials.metricLabel.capexIntensity": "c6c2a131cb2f",
     "widgets.financials.metricLabel.operatingCashFlowGrowth": "0216e473fc49",
     "app.symbol.FinancialsNotApplicable.etfTitle": "4a0032581237",
-    "app.symbol.FinancialsNotApplicable.etfBody": "fbfa063f2ace",
-    "app.symbol.FinancialsNotApplicable.etfAction": "4bb2bae62c87",
+    "app.symbol.FinancialsNotApplicable.etfBody": "c81d0b6cd75d",
+    "app.symbol.FinancialsNotApplicable.etfAction": "99d5f31f5e12",
     "app.symbol.FinancialsNotApplicable.indexTitle": "9af8754b1db2",
     "app.symbol.FinancialsNotApplicable.indexBody": "c7ba59af3ebb",
     "app.symbol.FinancialsNotApplicable.indexAction": "dc79d303aa33",
@@ -5797,5 +5797,15 @@
     "widgets.fundamental.fund.weights.sectors": "61b87511eaf2",
     "widgets.fundamental.fund.weights.weight": "6d201fcba125",
     "widgets.fundamental.fund.peers.heading": "3bb29df31848",
-    "widgets.fundamental.fund.peers.name": "9e5906fda5b8"
+    "widgets.fundamental.fund.peers.name": "9e5906fda5b8",
+    "app.symbol.page.overallHeadingUsFund": "0c701bec0f29",
+    "app.symbol.page.overallHeadingKrFund": "8c5107c04a54",
+    "shared.crossLink.titleFundamentalFund": "3c24aabe5aba",
+    "shared.crossLink.descriptionFundamentalFund": "45e152d46ab9",
+    "shared.crossLink.descriptionOverallFund": "c75841e021bd",
+    "shared.seo.symbol.overall.descriptionFund": "71349af533e5",
+    "app.symbol.FundPage.headingNoData": "5aa39d36d831",
+    "app.symbol.FinancialsNotApplicable.etfChartBody": "1c1bb69e414e",
+    "shared.seo.symbol.fund.titleCoreNoData": "a9d6f29e32d0",
+    "shared.seo.symbol.fund.descriptionNoData": "9b34c1cf6a03"
 }

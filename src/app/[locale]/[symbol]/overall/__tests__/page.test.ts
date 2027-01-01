@@ -14,6 +14,21 @@ const { mockGetSeoSnapshotsStatic } = vi.hoisted(() => ({
 vi.mock('@/entities/analysis-plain/server/readStoredPlainText', () => ({
     readStoredPlainText: vi.fn(async () => null),
 }));
+const { mockLoadInstrument, mockShorten } = vi.hoisted(() => ({
+    mockLoadInstrument: vi.fn(),
+    mockShorten: vi.fn(),
+}));
+vi.mock('@/entities/ticker/server/loadPageInstrumentProfile', () => ({
+    loadPageInstrument: mockLoadInstrument,
+    loadPageInstrumentProfile: async (...args: unknown[]) =>
+        (await mockLoadInstrument(...args)).instrument,
+}));
+vi.mock('@/shared/cache/buildDegradedRevalidate', async importOriginal => ({
+    ...(await importOriginal<
+        typeof import('@/shared/cache/buildDegradedRevalidate')
+    >()),
+    shortenRevalidateForRuntimeDegrade: mockShorten,
+}));
 vi.mock('@/entities/seo-snapshot/server/getSnapshotStatic', () => ({
     getSeoSnapshotsStatic: mockGetSeoSnapshotsStatic,
 }));
@@ -49,7 +64,8 @@ vi.mock('@/entities/ticker/server/getAssetInfoResilient', () => ({
 vi.mock('@/shared/lib/seo', async importOriginal => ({
     // 실제 seo를 스프레드해 NOINDEX_SYMBOL_METADATA 등 정적 export를 가져온다(drift 방지).
     ...(await importOriginal<typeof import('@/shared/lib/seo')>()),
-    buildWebPageJsonLd: () => ({}),
+    // 페이지가 넘긴 값을 그대로 돌려줘 구조화 데이터의 배선을 볼 수 있게 한다.
+    buildWebPageJsonLd: (input: object) => input,
     buildBreadcrumbJsonLd: vi.fn().mockReturnValue({}),
     SITE_URL: 'https://siglens.io',
 }));
@@ -103,7 +119,10 @@ import {
     default as OverallPage,
 } from '@/app/[locale]/[symbol]/overall/page';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
+import { CrossLinkCards } from '@/shared/ui/CrossLinkCards';
+import { JsonLd } from '@/shared/ui/JsonLd';
 import { OverallSnapshotProse } from '@/views/symbol/snapshot/renderers/OverallSnapshotProse';
+import { SymbolPageHeading } from '@/views/symbol/ui/SymbolPageHeading';
 import { OverallContent } from '@/widgets/overall/OverallContent';
 import { OverallFactsSummary } from '@/widgets/overall/OverallFactsSummary';
 import { OverallFactualFallback } from '@/widgets/overall/OverallFactualFallback';
@@ -111,12 +130,16 @@ import { OverallFactualFallback } from '@/widgets/overall/OverallFactualFallback
 const mockGetAssetInfoResilient = getAssetInfoResilient as MockedFunction<
     typeof getAssetInfoResilient
 >;
+const STOCK = { instrument: { kind: 'stock' }, settled: true };
+const ETF = { instrument: { kind: 'etf' }, settled: true };
 const mockPeekOverall = peekOverallAnalysisCache as MockedFunction<
     typeof peekOverallAnalysisCache
 >;
 
 describe('generateMetadata', () => {
     beforeEach(() => {
+        mockLoadInstrument.mockReset().mockResolvedValue(STOCK);
+        mockShorten.mockReset();
         vi.clearAllMocks();
         // getBlockedSymbolMetadata reads snapshots only on the degraded path
         // (symbolIndexabilityMetadata.ts) — default to no-snapshot here.
@@ -160,6 +183,18 @@ describe('generateMetadata', () => {
         expect(JSON.stringify(metadata.title)).toContain('종합 분석');
     });
 
+    it('펀드의 설명에는 실적이 없다', async () => {
+        const describe = async () =>
+            (
+                await generateMetadata({
+                    params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
+                })
+            ).description;
+        expect(await describe()).toContain('실적');
+        mockLoadInstrument.mockResolvedValue(ETF);
+        expect(await describe()).not.toContain('실적');
+    });
+
     it('returns noindex for invalid ticker', async () => {
         const metadata = await generateMetadata({
             params: Promise.resolve({ locale: 'ko', symbol: '!!!invalid' }),
@@ -197,6 +232,7 @@ describe('generateMetadata', () => {
 describe('Overall page (narrative seed)', () => {
     interface OverallSeedProps {
         initialAnalysis: unknown;
+        instrumentKind: unknown;
         hasEnrichedNews: boolean;
     }
 
@@ -214,6 +250,8 @@ describe('Overall page (narrative seed)', () => {
     }
 
     beforeEach(() => {
+        mockLoadInstrument.mockReset().mockResolvedValue(STOCK);
+        mockShorten.mockReset();
         mockGetAssetInfoResilient.mockReset();
         mockPeekOverall.mockReset();
         mockGetSeoSnapshotsStatic.mockReset();
@@ -249,6 +287,50 @@ describe('Overall page (narrative seed)', () => {
             {}
         );
         expect(props.initialAnalysis).toEqual({ data: cached, plain: null });
+    });
+
+    it('펀드면 페이지가 읽은 종류로 펀더멘털 축을 뺀 키를 엿보고, 위젯에도 그 종류를 넘긴다', async () => {
+        mockPeekOverall.mockResolvedValue(null);
+        mockLoadInstrument.mockResolvedValue(ETF);
+
+        const props = await getOverallProps();
+
+        expect(mockLoadInstrument).toHaveBeenCalledWith(
+            'AAPL',
+            expect.objectContaining({ name: 'Apple Inc.' })
+        );
+        expect(mockPeekOverall).toHaveBeenCalledWith(
+            'AAPL',
+            'Apple Inc.',
+            '1Day',
+            DEEPSEEK_V4_1_FLASH_MODEL,
+            false,
+            undefined,
+            undefined,
+            'ko',
+            { skipFundamental: true }
+        );
+        expect(props.instrumentKind).toBe('etf');
+    });
+
+    it('종류를 읽지 못하면 옵션 없이 엿보고, 그 렌더의 revalidate를 낮춘다', async () => {
+        mockPeekOverall.mockResolvedValue(null);
+        mockLoadInstrument.mockResolvedValue({
+            instrument: undefined,
+            settled: false,
+        });
+
+        const props = await getOverallProps();
+
+        expect(mockPeekOverall.mock.lastCall?.at(-1)).toEqual({});
+        expect(props.instrumentKind).toBeUndefined();
+        expect(mockShorten).toHaveBeenCalledTimes(1);
+    });
+
+    it('종류를 읽었으면 revalidate를 낮추지 않는다', async () => {
+        mockPeekOverall.mockResolvedValue(null);
+        await getOverallProps();
+        expect(mockShorten).not.toHaveBeenCalled();
     });
 
     it('peek MISS(null) 시 initialAnalysis로 undefined를 전달한다', async () => {
@@ -392,6 +474,8 @@ describe('Overall page snapshot prose placement (FIX 1 / FIX 1b)', () => {
     }
 
     beforeEach(() => {
+        mockLoadInstrument.mockReset().mockResolvedValue(STOCK);
+        mockShorten.mockReset();
         mockGetAssetInfoResilient.mockReset();
         mockPeekOverall.mockReset();
         mockGetSeoSnapshotsStatic.mockReset();
@@ -468,4 +552,54 @@ describe('Overall page snapshot prose placement (FIX 1 / FIX 1b)', () => {
             findElementByType(fallback, OverallFactualFallback)
         ).not.toBeNull();
     });
+
+    it.each([
+        ['etf', ETF, true],
+        ['stock', STOCK, false],
+    ] as const)(
+        '페이지가 읽은 종류(%s)를 제목, 구조화 데이터, 산문, fallback, 하단 링크에 넘긴다',
+        async (kind, loaded, isFund) => {
+            mockPeekOverall.mockResolvedValue(null);
+            mockLoadInstrument.mockResolvedValue(loaded);
+            const render = () =>
+                OverallPage({
+                    params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
+                });
+
+            mockGetSeoSnapshotsStatic.mockResolvedValue([]);
+            const withoutProse = await render();
+            expect(
+                findElementByType(
+                    findSuspenseFallback(withoutProse),
+                    OverallFactualFallback
+                )?.props
+            ).toMatchObject({ instrumentKind: kind });
+            expect(
+                findElementByType(withoutProse, CrossLinkCards)?.props
+            ).toMatchObject({ isFund });
+            // 제목(h1)과 구조화 데이터의 설명도 펀드에서는 실적을 말하지 않는다.
+            const heading = findElementByType(withoutProse, SymbolPageHeading)
+                ?.props as { children: string };
+            const jsonLd = findElementByType(withoutProse, JsonLd)?.props as {
+                data: { description: string };
+            };
+            expect(heading.children.includes('실적')).toBe(!isFund);
+            expect(jsonLd.data.description.includes('실적')).toBe(!isFund);
+
+            mockGetSeoSnapshotsStatic.mockResolvedValue([
+                {
+                    symbol: 'AAPL',
+                    tab: 'overall',
+                    locale: 'ko',
+                    content: { headlineKo: 'valid headline' },
+                    model: 'deepseek-v4.1-flash',
+                    generatedAt: new Date(),
+                    updatedAt: new Date(),
+                },
+            ]);
+            expect(
+                findElementByType(await render(), OverallSnapshotProse)?.props
+            ).toMatchObject({ instrumentKind: kind });
+        }
+    );
 });

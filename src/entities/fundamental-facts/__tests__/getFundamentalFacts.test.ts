@@ -182,7 +182,7 @@ describe('getFundamentalFacts', () => {
         expect(keys).toEqual(
             expect.arrayContaining([
                 'fundamental:pt-consensus',
-                'fundamental:pt-summary',
+                'fundamental:pt-summary-v2',
                 'fundamental:grades-consensus-v2',
             ])
         );

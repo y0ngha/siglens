@@ -77,8 +77,12 @@ type PanelComponent<K extends ShareableKind> = (
 export const SHARE_KIND_PANEL_REGISTRY = {
     chart: props => <ChartSharePanel {...props} />,
     // `OverallView.hasOptions`는 required — 판정 근거는 `shareHasOptionsTab` JSDoc.
-    overall: ({ result, assetClass, symbol, plain }) => (
-        <OverallPlainSwitch result={result} plain={plain}>
+    overall: ({ result, assetClass, symbol, plain, instrumentKind }) => (
+        <OverallPlainSwitch
+            result={result}
+            plain={plain}
+            instrumentKind={instrumentKind}
+        >
             <OverallView
                 result={result}
                 assetClass={assetClass}

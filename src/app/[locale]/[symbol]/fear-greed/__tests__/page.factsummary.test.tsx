@@ -199,7 +199,9 @@ vi.mock('@/views/symbol/ui/SymbolPageHeading', async importOriginal => ({
     SymbolPageHeading: () => null,
 }));
 vi.mock('@/shared/ui/CrossLinkCards', () => ({
-    CrossLinkCards: () => null,
+    CrossLinkCards: ({ isFund }: { isFund: boolean }) => (
+        <div data-testid="cross-links" data-fund={String(isFund)} />
+    ),
 }));
 vi.mock('@/shared/ui/JsonLd', () => ({ JsonLd: () => null }));
 vi.mock('react-error-boundary', () => ({
@@ -312,6 +314,10 @@ describe('SymbolFearGreedPage — SSR factor summary wiring', () => {
         expect(screen.getByTestId('strip')).toHaveAttribute(
             'data-kind',
             'inverse_etf'
+        );
+        expect(screen.getByTestId('cross-links')).toHaveAttribute(
+            'data-fund',
+            'true'
         );
     });
 

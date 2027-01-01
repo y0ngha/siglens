@@ -538,12 +538,13 @@
                 "595d2d": "財務データを一時的に読み込めません"
             },
             "FinancialsNotApplicable": {
-                "etfAction": "ファンダメンタルズを見る",
-                "etfBody": "ファンドの概要はファンダメンタルズで、値動きはチャートで確認できます。",
+                "etfAction": "ファンド情報を見る",
+                "etfBody": "ファンドの概要はファンドタブで、値動きはチャートタブで確認できます。",
                 "etfTitle": "ETFには財務諸表がありません",
                 "indexAction": "チャートを見る",
                 "indexBody": "指数の動きはチャートタブで確認できます。",
-                "indexTitle": "指数には財務諸表がありません"
+                "indexTitle": "指数には財務諸表がありません",
+                "etfChartBody": "ファンドの値動きはチャートタブで確認できます。"
             },
             "FundamentalDegraded": {
                 "595d2d": "財務データを一時的に読み込めません",
@@ -615,7 +616,9 @@
                 "positionRangeSentence": "{v0} の直近52週レンジは {v1} 〜 {v2} で、現在値 {v3} はこのレンジの {v4}% 地点（{v5}）にあたります。",
                 "positionRegisterHint": "下で保有銘柄を登録すると、同じ建物の中で自分が買った階まで一緒に確認できます。",
                 "marketFearGreedLinkCrypto": "暗号資産市場の恐怖強欲指数",
-                "marketLabelCrypto": "暗号資産市場"
+                "marketLabelCrypto": "暗号資産市場",
+                "overallHeadingUsFund": "{v0} 総合分析：チャート、オプション、ニュース",
+                "overallHeadingKrFund": "{v0} 総合分析：チャート、ニュース"
             },
             "position": {
                 "band": {
@@ -628,7 +631,8 @@
                 "heading": "{v0} ファンドの構成と経費",
                 "loadFailed": "ファンド情報を読み込めませんでした。しばらくしてからもう一度お越しください。",
                 "empty": "このファンドの構成情報はまだ提供していません。",
-                "chartAction": "チャート分析を見る"
+                "chartAction": "チャート分析を見る",
+                "headingNoData": "{v0} ファンド情報"
             }
         },
         "symbols": {
@@ -2073,7 +2077,10 @@
             },
             "titleFlowsKr": "持分開示の需給",
             "descriptionFlowsKr": "5%大量保有、役員所有の開示とAIの読み解き",
-            "viewLink": "{v0}を見る"
+            "viewLink": "{v0}を見る",
+            "titleFundamentalFund": "ファンドの構成と経費",
+            "descriptionFundamentalFund": "経費率、上位保有銘柄、セクター比率",
+            "descriptionOverallFund": "チャート、ニュース、買い意欲をまとめたAI結論とシナリオ"
         },
         "enumLabel": {
             "backtestExitReason": {
@@ -2641,11 +2648,14 @@
                 "overall": {
                     "description": "{subject}の株価をチャート、決算、ニュース、買い意欲の4つの観点から見て、強気と弱気のどちらのシナリオが有力かを整理します。主要な価格帯とシナリオが崩れるリスク要因も確認できます。",
                     "titleCore": "総合分析",
-                    "titleTail": "強気と弱気のシナリオ"
+                    "titleTail": "強気と弱気のシナリオ",
+                    "descriptionFund": "{subject}の値動きをチャート、ニュース、買い意欲の3つの観点から見て、強気と弱気のどちらのシナリオが有力かを整理します。主要な価格帯とシナリオが崩れるリスク要因も確認できます。"
                 },
                 "fund": {
                     "titleCore": "構成銘柄と経費率",
-                    "description": "{subject}の上位構成銘柄と比率、経費率、純資産をまとめています。ファンドが何を保有しているかを表で確認できます。"
+                    "description": "{subject}の上位構成銘柄と比率、経費率、純資産をまとめています。ファンドが何を保有しているかを表で確認できます。",
+                    "titleCoreNoData": "ファンド情報",
+                    "descriptionNoData": "{subject}のファンド情報ページです。韓国上場ファンドの構成銘柄と経費率はまだ提供していません。値動きはチャートで確認できます。"
                 }
             },
             "symbols": {

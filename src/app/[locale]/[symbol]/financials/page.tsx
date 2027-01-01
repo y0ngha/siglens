@@ -359,6 +359,8 @@ export default async function FinancialsPage({ params }: Props) {
                     symbol={upper}
                     current="financials"
                     marketProfile={marketProfile}
+                    // 펀드는 위에서 `FinancialsNotApplicable`로 갈렸다.
+                    isFund={false}
                 />
             </main>
         </>

@@ -96,7 +96,9 @@ vi.mock('@/widgets/investor-flows/InvestorFlowsSummary', () => ({
     ),
 }));
 vi.mock('@/app/[locale]/[symbol]/flows/FlowsDegraded', () => ({
-    FlowsDegraded: () => <div data-testid="degraded" />,
+    FlowsDegraded: ({ isFund }: { isFund: boolean }) => (
+        <div data-testid="degraded" data-fund={String(isFund)} />
+    ),
 }));
 vi.mock('@/views/symbol/ui/SymbolPageHeading', () => ({
     SymbolPageHeading: ({ children }: { children: React.ReactNode }) => (
@@ -107,14 +109,17 @@ vi.mock('@/shared/ui/CrossLinkCards', () => ({
     CrossLinkCards: ({
         current,
         marketProfile,
+        isFund,
     }: {
         current: string;
         marketProfile?: string;
+        isFund?: boolean;
     }) => (
         <div
             data-testid="cross"
             data-current={current}
             data-profile={String(marketProfile)}
+            data-fund={String(isFund)}
         />
     ),
 }));
@@ -192,6 +197,30 @@ function arrange(flows: Record<string, unknown>) {
         ...flows,
     } as never);
 }
+
+describe('flows page 펀드 판정', () => {
+    const SPY = {
+        assetInfo: { symbol: 'SPY', name: 'SPDR S&P 500 ETF Trust' },
+        degraded: false,
+    };
+
+    it.each([
+        ['본문', {}, 'cross'],
+        ['degrade 안내', { degraded: true }, 'degraded'],
+    ])('%s의 하단 링크에 펀드인지를 넘긴다', async (_label, flows, testId) => {
+        arrange(flows);
+        const { unmount } = render(await FlowsPage({ params: params() }));
+        expect(screen.getByTestId(testId)).toHaveAttribute(
+            'data-fund',
+            'false'
+        );
+        unmount();
+
+        vi.mocked(getAssetInfoResilient).mockResolvedValue(SPY as never);
+        render(await FlowsPage({ params: params('SPY') }));
+        expect(screen.getByTestId(testId)).toHaveAttribute('data-fund', 'true');
+    });
+});
 
 describe('flows page ISR config', () => {
     it('generateStaticParams는 빈 배열(on-demand ISR)', async () => {

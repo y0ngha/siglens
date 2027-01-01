@@ -110,6 +110,7 @@ import {
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { OptionsSnapshotProse } from '@/views/symbol/snapshot/renderers/OptionsSnapshotProse';
 import { ChartConclusionStrip } from '@/widgets/analysis/ui/ChartConclusionStrip';
+import { OptionsEmptyState } from '@/widgets/options/OptionsEmptyState';
 import { OptionsPageClient } from '@/widgets/options/OptionsPageClient';
 
 const mockGetAssetInfoResilient = vi.mocked(getAssetInfoResilient);
@@ -148,6 +149,35 @@ describe('OptionsPage — SEO snapshot prose (Task 7b)', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockGetAssetInfoResilient.mockResolvedValue(EQUITY_ASSET_INFO);
+    });
+
+    it.each([
+        ['Sample 500 ETF', true],
+        ['Sample Corp.', false],
+    ])('%s: 본문과 빈 상태 화면에 펀드인지를 넘긴다', async (name, isFund) => {
+        mockHasOptionsMarket.mockResolvedValue(true);
+        mockFetchOptionsSnapshot.mockResolvedValue(OPTIONS_SNAPSHOT);
+        mockGetSeoSnapshotsStatic.mockResolvedValue([]);
+        mockGetAssetInfoResilient.mockResolvedValue({
+            assetInfo: { symbol: 'ZZTP', name },
+            degraded: false,
+        });
+
+        const tree = await OptionsPage({
+            params: Promise.resolve({ locale: 'ko', symbol: 'zztp' }),
+        });
+
+        expect(findElementByType(tree, OptionsPageClient)?.props).toMatchObject(
+            { isFund }
+        );
+
+        mockHasOptionsMarket.mockResolvedValue(false);
+        const empty = await OptionsPage({
+            params: Promise.resolve({ locale: 'ko', symbol: 'zztp' }),
+        });
+        expect(
+            findElementByType(empty, OptionsEmptyState)?.props
+        ).toMatchObject({ isFund });
     });
 
     it('옵션 시장 있고 스냅샷 있으면 OptionsSnapshotProse를 렌더하고, OptionsPageClient에 hasSnapshotProse=true를 전달해 중복 AI 위젯을 숨긴다 (audit fix FIX 2)', async () => {

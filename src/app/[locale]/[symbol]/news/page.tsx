@@ -17,6 +17,7 @@ import { findSnapshotForLocale } from '@/entities/seo-snapshot/lib/findSnapshotF
 import { hasNewsProse } from '@/entities/seo-snapshot/lib/newsContent';
 import { getSeoSnapshotsStatic } from '@/entities/seo-snapshot/server/getSnapshotStatic';
 import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
+import { isFundKind } from '@/entities/ticker/lib/fundKind';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
 import { loadPageInstrumentProfile } from '@/entities/ticker/server/loadPageInstrumentProfile';
 import { SuppressSymbolBottomAd } from '@/features/ad-slot/model/SymbolBottomAdContext';
@@ -332,6 +333,7 @@ export default async function NewsPage({ params }: Props) {
                     current="news"
                     marketProfile={marketProfile}
                     indexableOnly
+                    isFund={isFundKind(instrument?.kind)}
                 />
             </main>
         </>

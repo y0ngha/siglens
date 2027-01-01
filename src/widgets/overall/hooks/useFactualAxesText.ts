@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import type { InstrumentKind } from '@/entities/ticker/lib/fundKind';
 import type { MarketProfileId } from '@/shared/config/marketProfile/types';
 import { INTL_LOCALE } from '@/shared/i18n/locales';
 import { useResolvedLocale } from '@/shared/i18n/useResolvedLocale';
@@ -12,11 +13,14 @@ import { formatConjunction } from '../utils/listFormat';
  * 번역된 템플릿에 한국어 리터럴을 꽂지도 않는다. 이 문구는 JS 없는 크롤러가 읽는
  * SSR 본문이라 그대로 색인된다.
  */
-export function useFactualAxesText(marketProfile: MarketProfileId): string {
+export function useFactualAxesText(
+    marketProfile: MarketProfileId,
+    instrumentKind: InstrumentKind | undefined
+): string {
     const tTab = useTranslations('shared.symbolTab');
     const locale = useResolvedLocale();
     return formatConjunction(
         INTL_LOCALE[locale],
-        getFactualAxisKeys(marketProfile).map(key => tTab(key))
+        getFactualAxisKeys(marketProfile, instrumentKind).map(key => tTab(key))
     );
 }

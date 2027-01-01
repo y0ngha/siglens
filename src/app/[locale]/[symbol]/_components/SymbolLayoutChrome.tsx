@@ -8,6 +8,7 @@ import { FreshSymbolLayoutHeader } from '@/app/[locale]/[symbol]/_components/Fre
 import type { SymbolTabParams } from '@/app/[locale]/[symbol]/_lib/symbolTabEntry';
 import type { SymbolHeaderSnapshot } from '@/entities/bars/lib/symbolHeaderSnapshot';
 import { getSymbolHeaderSnapshotStatic } from '@/entities/bars/server/sessionBarsStaticCache';
+import { isFundKind } from '@/entities/ticker/lib/fundKind';
 import { loadPageInstrumentProfile } from '@/entities/ticker/server/loadPageInstrumentProfile';
 import { requestSessionWindow } from '@/shared/api/market/requestSessionWindow';
 import { assetInfoSeedUpdatedAt } from '@/shared/config/assetInfoSeed';
@@ -110,9 +111,13 @@ export async function SymbolLayoutChrome({
     ]);
     // `Object.fromEntries`는 키 타입을 `string`으로 넓힌다 — 키가 `SYMBOL_SUB_TAB_KEYS` 전수라 레코드는
     // 빠짐없이 채워진다.
-    const tabCrumbLabels = Object.fromEntries(
+    const tabLabels = Object.fromEntries(
         SYMBOL_SUB_TAB_KEYS.map(key => [key, tTab(key)])
     ) as Record<SymbolSubTabKey, string>;
+    // 펀드의 펀더멘털 탭은 탭 줄과 `FundPage`의 JSON-LD처럼 "펀드"다.
+    const tabCrumbLabels = isFundKind(instrument?.kind)
+        ? { ...tabLabels, fundamental: tTab('fundGroup') }
+        : tabLabels;
 
     return (
         <HydrationBoundary state={dehydrate(queryClient)}>

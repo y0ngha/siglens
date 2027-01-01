@@ -120,30 +120,40 @@ describe('ShareKindPanel (RSC boundary dispatcher)', () => {
             expect(queryByRole('radiogroup')).toBeNull();
         });
 
-        it('splits a long overall text into topics, like the live tab', async () => {
-            const { findByRole } = render(
-                <ShareKindPanel
-                    kind="overall"
-                    result={
-                        {
-                            technicalBulletsKo: ['종가 342.01달러예요.'],
-                            fundamentalBulletsKo: ['영업이익률 33.01%예요.'],
-                        } as never
-                    }
-                    symbol="AAPL"
-                    plain={
-                        '애플 주가는 342.01달러입니다.\n\n영업이익이 차지하는 비율은 33.01%입니다.'
-                    }
-                />
-            );
+        it.each([
+            ['AAPL', 'stock', 'company'],
+            ['SPY', 'etf', 'fundGroup'],
+            ['SPY', undefined, 'company'],
+        ] as const)(
+            'splits a long overall text into topics, like the live tab (%s, %s → %s)',
+            async (symbol, instrumentKind, key) => {
+                const { findByRole } = render(
+                    <ShareKindPanel
+                        kind="overall"
+                        result={
+                            {
+                                technicalBulletsKo: ['종가 342.01달러예요.'],
+                                fundamentalBulletsKo: [
+                                    '영업이익률 33.01%예요.',
+                                ],
+                            } as never
+                        }
+                        symbol={symbol}
+                        instrumentKind={instrumentKind}
+                        plain={
+                            '애플 주가는 342.01달러입니다.\n\n영업이익이 차지하는 비율은 33.01%입니다.'
+                        }
+                    />
+                );
 
-            expect(
-                await findByRole('heading', {
-                    name: koMessage('shared.symbolTab.company'),
-                    level: 3,
-                })
-            ).toBeInTheDocument();
-        });
+                expect(
+                    await findByRole('heading', {
+                        name: koMessage(`shared.symbolTab.${key}`),
+                        level: 3,
+                    })
+                ).toBeInTheDocument();
+            }
+        );
 
         it('leaves the shared chart text unfolded', async () => {
             // 공유 화면은 위에 캔들 차트뿐이라 접으면 핵심 가격이 화면에서 사라진다.

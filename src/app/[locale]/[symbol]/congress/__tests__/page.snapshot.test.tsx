@@ -90,9 +90,11 @@ import { expectNoFaq } from '@/__tests__/utils/expectFaqSingleSource';
 import { expectSymbolBreadcrumbName } from '@/__tests__/utils/expectSymbolBreadcrumbName';
 import { findElementByType } from '@/__tests__/utils/findElementByType';
 import { getCongressPageData } from '@/app/[locale]/[symbol]/congress/congressData';
+import { CongressDegraded } from '@/app/[locale]/[symbol]/congress/CongressDegraded';
 import CongressPage from '@/app/[locale]/[symbol]/congress/page';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { getProfileResilient } from '@/entities/ticker/server/getProfileResilient';
+import { CrossLinkCards } from '@/shared/ui/CrossLinkCards';
 import { CongressSnapshotProse } from '@/views/symbol/snapshot/renderers/CongressSnapshotProse';
 import { ChartConclusionStrip } from '@/widgets/analysis/ui/ChartConclusionStrip';
 import { CongressTrendSummary } from '@/widgets/congress/CongressTrendSummary';
@@ -127,6 +129,41 @@ const SNAPSHOT_CONTENT = {
     notableMembersKo: [],
     riskNoteKo: '',
 };
+
+describe('CongressPage — 하단 링크의 펀드 판정', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockGetSeoSnapshotsStatic.mockResolvedValue([]);
+        mockGetProfileResilient.mockResolvedValue(PROFILE_OK);
+    });
+
+    it.each([
+        ['본문', false, CrossLinkCards],
+        ['degrade 안내', true, CongressDegraded],
+    ] as const)('%s에 펀드인지를 넘긴다', async (_label, degraded, type) => {
+        mockGetCongressPageData.mockResolvedValue({
+            trades: [],
+            degraded,
+        } as Awaited<ReturnType<typeof getCongressPageData>>);
+        const isFundFor = async (name: string) => {
+            mockGetAssetInfoResilient.mockResolvedValue({
+                assetInfo: { symbol: 'ZZTP', name },
+                degraded: false,
+            });
+            const tree = await CongressPage({
+                params: Promise.resolve({ locale: 'ko', symbol: 'ZZTP' }),
+            });
+            return (
+                findElementByType(tree, type)?.props as
+                    | { isFund?: boolean }
+                    | undefined
+            )?.isFund;
+        };
+
+        await expect(isFundFor('Invesco NASDAQ 100 ETF')).resolves.toBe(true);
+        await expect(isFundFor('Quantum Corp.')).resolves.toBe(false);
+    });
+});
 
 describe('CongressPage — SEO snapshot prose (Task 7b)', () => {
     beforeEach(() => {

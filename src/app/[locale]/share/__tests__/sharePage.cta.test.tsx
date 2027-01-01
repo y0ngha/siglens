@@ -12,6 +12,12 @@ vi.mock('next-intl/server', () => ({
     setRequestLocale: vi.fn(),
     getTranslations: vi.fn(async () => (key: string) => key),
 }));
+const { mockKind } = vi.hoisted(() => ({
+    mockKind: vi.fn(async (..._args: unknown[]): Promise<unknown> => undefined),
+}));
+vi.mock('@/app/[locale]/share/[id]/shareInstrumentKind', () => ({
+    shareInstrumentKind: mockKind,
+}));
 vi.mock('@/app/[locale]/share/[id]/shareKrxTickTable', () => ({
     shareKrxTickTable: vi.fn(async () => undefined),
 }));
@@ -32,6 +38,7 @@ import type { ReactElement, ReactNode } from 'react';
 import SharePage from '@/app/[locale]/share/[id]/page';
 import { SHAREABLE_KIND_VALUES } from '@/shared/db/constants';
 import { LocaleLink } from '@/shared/ui/LocaleLink';
+import { ShareKindPanel } from '@/views/share/ShareKindPanel';
 
 /** 요소 트리에서 `type`이 같은 요소를 모두 모은다. */
 function findAll(node: ReactNode, type: unknown): ReactElement[] {
@@ -79,5 +86,32 @@ describe('SharePage 종목으로 가는 버튼', () => {
             expect(
                 existsSync(path.join(SYMBOL_ROUTE_DIR, kind, 'page.tsx'))
             ).toBe(true);
+    });
+});
+
+describe('SharePage 상품 종류', () => {
+    it('스냅샷의 종목과 자산군으로 읽은 종류를 패널에 넘긴다', async () => {
+        mockKind.mockResolvedValueOnce('etf');
+        mockLookup.mockResolvedValue({
+            status: 'found',
+            createdAt: new Date('2026-11-20T00:00:00Z'),
+            snapshot: {
+                kind: 'overall',
+                symbol: 'spy',
+                result: {},
+                chartBars: null,
+                context: { assetClass: 'equity' },
+                plain: null,
+            },
+        });
+
+        const tree = await SharePage({
+            params: Promise.resolve({ locale: 'ko', id: 'share-id-1' }),
+        });
+
+        expect(mockKind).toHaveBeenLastCalledWith('overall', 'SPY', 'equity');
+        expect(findAll(tree, ShareKindPanel)[0]?.props).toMatchObject({
+            instrumentKind: 'etf',
+        });
     });
 });

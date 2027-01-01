@@ -167,6 +167,7 @@ import SymbolLayout from '@/app/[locale]/[symbol]/layout';
 import { SymbolLayoutJail } from '@/app/[locale]/[symbol]/SymbolLayoutJail';
 import { SymbolBottomAd } from '@/features/ad-slot/ui/SymbolBottomAd';
 import { SymbolViewPing } from '@/features/visitor-ping/ui/SymbolViewPing';
+import { koMessage } from '@/shared/test-utils/koMessage';
 import { RelatedSymbols } from '@/views/symbol/RelatedSymbols';
 import { AskAiFab } from '@/widgets/ask-ai-fab/AskAiFab';
 
@@ -283,6 +284,28 @@ describe('SymbolLayoutChrome — 봉 seed 없이 공포·탐욕 스냅샷만 내
         expect(mockLoadInstrument).toHaveBeenCalledWith('AAPL', ASSET_INFO);
         expect(headerPropsOf(tree).instrumentKind).toBe('etn');
     });
+
+    it.each([
+        ['etf', 'fundGroup'],
+        ['stock', 'fundamental'],
+        ['crypto', 'fundamental'],
+        [undefined, 'fundamental'],
+    ] as const)(
+        '종류가 %s면 보이는 브레드크럼의 펀더멘털 탭 이름은 %s이다',
+        async (kind, key) => {
+            mockLoadInstrument.mockResolvedValueOnce(
+                kind === undefined ? undefined : { kind }
+            );
+            const tree = await SymbolLayoutChrome({
+                assetInfo: ASSET_INFO,
+                params: Promise.resolve({ locale: 'ko', symbol: 'aapl' }),
+            });
+            expect(headerPropsOf(tree).tabCrumbLabels).toMatchObject({
+                fundamental: koMessage(`shared.symbolTab.${key}`),
+                news: koMessage('shared.symbolTab.news'),
+            });
+        }
+    );
 
     it('칩 세션 날짜와 시장 프로필을 헤더에 넘긴다', async () => {
         const tree = await SymbolLayoutChrome({

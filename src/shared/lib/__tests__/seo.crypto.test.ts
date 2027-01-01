@@ -219,6 +219,7 @@ describe('buildCryptoSymbolOverallSeoContent', () => {
 describe('resolveSymbolOverallSeoContent', () => {
     it('crypto → buildCryptoSymbolOverallSeoContent (no 주가/분기실적 copy)', () => {
         const c = resolveSymbolOverallSeoContent('BTCUSD', 'crypto', t, {
+            isFund: false,
             displayName: 'Bitcoin USD',
         });
         expect(c.title).not.toContain('주가');
@@ -228,6 +229,7 @@ describe('resolveSymbolOverallSeoContent', () => {
 
     it('equity → buildSymbolOverallSeoContent (주가/실적 copy preserved)', () => {
         const c = resolveSymbolOverallSeoContent('AAPL', 'equity', t, {
+            isFund: false,
             displayName: '애플, Apple Inc. (AAPL)',
             koreanName: '애플',
         });
@@ -237,6 +239,22 @@ describe('resolveSymbolOverallSeoContent', () => {
         });
         expect(c.title).toBe(stock.title);
         expect(c.description).toBe(stock.description);
+    });
+
+    it('펀드는 제목은 같고 설명에서 실적을 뺀다', () => {
+        const opts = { displayName: 'SPDR S&P 500 ETF Trust (SPY)' };
+        const fund = resolveSymbolOverallSeoContent('SPY', 'equity', t, {
+            ...opts,
+            isFund: true,
+        });
+        const company = resolveSymbolOverallSeoContent('SPY', 'equity', t, {
+            ...opts,
+            isFund: false,
+        });
+        expect(fund.title).toBe(company.title);
+        expect(company.description).toContain('실적');
+        expect(fund.description).not.toContain('실적');
+        expect(fund.description).toContain(opts.displayName);
     });
 });
 

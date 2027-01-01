@@ -34,6 +34,8 @@ interface OptionsPageClientProps {
      * 가리키지 않게 페이지가 넘긴다. 생략하면 미국 주식 프로필의 탭 전체다.
      */
     tabKeys?: readonly TabKey[];
+    /** 펀드(ETF, ETN)인지. 하단 `CrossLinkCards`의 문구를 고른다. */
+    isFund: boolean;
     companyName: string;
     /** 클라이언트가 읽는 필드만 남긴 스냅샷(`toClientOptionsSnapshot`). */
     snapshot: ClientOptionsSnapshot;
@@ -72,6 +74,7 @@ export function OptionsPageClient({
     slots,
     hasSnapshotProse = false,
     tabKeys,
+    isFund,
 }: OptionsPageClientProps) {
     // 훅 선언 순서(REACT.md#HK-1):
     //   useState/useRef → 사용자 정의 훅 → useMemo/useCallback → derived → handlers → useEffect.
@@ -209,6 +212,7 @@ export function OptionsPageClient({
                 symbol={symbol}
                 current="options"
                 tabKeys={tabKeys}
+                isFund={isFund}
             />
         </div>
     );

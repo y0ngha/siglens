@@ -298,6 +298,7 @@ const PAGE_READS: Readonly<Record<string, readonly PageRead[]>> = {
         { token: 'getSeoSnapshotsStatic', revalidate: PAGE },
     ],
     'overall/page.tsx': [
+        KRX_LISTING_READ,
         { token: 'getNewsList', revalidate: NEWS_LIST_REVALIDATE_SECONDS },
         {
             token: "'peek:overall-v2'",

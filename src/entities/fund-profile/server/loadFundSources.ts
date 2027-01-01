@@ -6,10 +6,11 @@ import {
 } from '@/shared/api/fmp/etfProfileClient';
 import { getYahooTopHoldingsOrThrow } from '@/shared/api/yahoo/yahooTopHoldingsSource';
 import { staticSymbolCache } from '@/shared/cache/staticSymbolCache';
-import { isKrEquitySymbol } from '@/shared/config/marketProfile/registry';
+import { profileIdForSymbol } from '@/shared/config/marketProfile/registry';
 import { SECONDS_PER_DAY } from '@/shared/config/time';
 import { redactDbErrorForLog } from '@/shared/db/redactDbErrorForLog';
 import { isDynamicServerError } from '@/shared/lib/isDynamicServerError';
+import { listingHasFundData } from '../lib/listingHasFundData';
 import type { FundSources } from '../model';
 
 /** 펀드 프로필과 보유 종목 정적 캐시의 revalidate. `[symbol]` 탭 revalidate clamp 가드가 이 값을 직접 읽는다. */
@@ -107,7 +108,7 @@ async function readHoldings(
  * 던지지 않는다. 읽지 못한 쪽은 `*Failed`로 알리고 캐시에 남기지 않는다. 렌더의 revalidate를 낮추는 일은 호출하는 화면이
  * 한다(프리웜 크론도 이 함수를 부른다). 본문과 메타데이터가 함께 부르므로 요청 안에서 한 번으로 접는다(`cache`).
  *
- * 한국 상장 펀드는 두 공급자가 모두 다루지 않아 묻지 않는다.
+ * 한국 상장 펀드는 두 공급자가 모두 다루지 않아 묻지 않는다(`listingHasFundData`).
  *
  * @param fmpSymbol - FMP 표기가 종목 코드와 다를 때의 심볼(`AssetInfo.fmpSymbol`).
  */
@@ -115,7 +116,7 @@ export const loadFundSources = cache(async function loadFundSources(
     symbol: string,
     fmpSymbol: string | undefined
 ): Promise<FundSources> {
-    if (isKrEquitySymbol(symbol)) return NO_SOURCES;
+    if (!listingHasFundData(profileIdForSymbol(symbol))) return NO_SOURCES;
     const [profileRead, holdingsRead] = await Promise.all([
         readProfile(symbol, fmpSymbol ?? symbol),
         readHoldings(symbol),

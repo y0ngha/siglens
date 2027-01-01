@@ -538,12 +538,13 @@
                 "595d2d": "暂时无法加载财务数据"
             },
             "FinancialsNotApplicable": {
-                "etfAction": "查看基本面",
-                "etfBody": "基金简介可在基本面查看，价格走势可在图表查看。",
+                "etfAction": "查看基金信息",
+                "etfBody": "基金简介可在基金标签页查看，价格走势可在图表标签页查看。",
                 "etfTitle": "ETF没有财务报表",
                 "indexAction": "查看图表",
                 "indexBody": "可在图表标签页查看指数走势。",
-                "indexTitle": "指数没有财务报表"
+                "indexTitle": "指数没有财务报表",
+                "etfChartBody": "可在图表标签页查看基金价格走势。"
             },
             "FundamentalDegraded": {
                 "595d2d": "暂时无法加载财务数据",
@@ -615,7 +616,9 @@
                 "positionRangeSentence": "{v0} 近52周区间为 {v1} ~ {v2}，当前价 {v3} 位于该区间的 {v4}% 处（{v5}）。",
                 "positionRegisterHint": "在下方登记持仓后，还能在同一栋楼里看到自己买入的楼层。",
                 "marketFearGreedLinkCrypto": "加密货币市场恐惧与贪婪指数",
-                "marketLabelCrypto": "加密货币市场"
+                "marketLabelCrypto": "加密货币市场",
+                "overallHeadingUsFund": "{v0} 综合分析：图表、期权与新闻",
+                "overallHeadingKrFund": "{v0} 综合分析：图表与新闻"
             },
             "position": {
                 "band": {
@@ -628,7 +631,8 @@
                 "heading": "{v0} 基金持仓与费率",
                 "loadFailed": "未能加载基金信息，请稍后再来查看。",
                 "empty": "暂未提供该基金的持仓信息。",
-                "chartAction": "查看图表分析"
+                "chartAction": "查看图表分析",
+                "headingNoData": "{v0} 基金信息"
             }
         },
         "symbols": {
@@ -2073,7 +2077,10 @@
             },
             "titleFlowsKr": "持股公告",
             "descriptionFlowsKr": "5%大额持股与高管持股公告及AI解读",
-            "viewLink": "查看{v0}"
+            "viewLink": "查看{v0}",
+            "titleFundamentalFund": "基金持仓与费率",
+            "descriptionFundamentalFund": "总费率、主要持仓与行业权重",
+            "descriptionOverallFund": "综合图表、新闻与买盘情绪的AI结论与情景"
         },
         "enumLabel": {
             "backtestExitReason": {
@@ -2641,11 +2648,14 @@
                 "overall": {
                     "description": "从图表、财报、新闻与买盘情绪四个维度判断{subject}哪种情景更占优势,整理为多空情景,并给出主要价格区间及情景失效的风险因素。",
                     "titleCore": "综合分析",
-                    "titleTail": "多空情景"
+                    "titleTail": "多空情景",
+                    "descriptionFund": "从图表、新闻与买盘情绪三个维度判断{subject}哪种情景更占优势，整理为多空情景，并给出主要价格区间及情景失效的风险因素。"
                 },
                 "fund": {
                     "titleCore": "持仓与费率",
-                    "description": "汇总{subject}的主要持仓与权重、费率和净资产，可通过表格查看该基金持有的资产。"
+                    "description": "汇总{subject}的主要持仓与权重、费率和净资产，可通过表格查看该基金持有的资产。",
+                    "titleCoreNoData": "基金信息",
+                    "descriptionNoData": "这是{subject}的基金信息页面。韩国上市基金的持仓与费率暂未提供，价格走势可在图表中查看。"
                 }
             },
             "symbols": {

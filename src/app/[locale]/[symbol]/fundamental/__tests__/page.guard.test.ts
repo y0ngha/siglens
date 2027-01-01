@@ -339,6 +339,25 @@ describe('Fundamental generateMetadata crypto NOINDEX guard', () => {
         }
     );
 
+    it('한국 상장 펀드의 제목은 없는 구성과 보수를 약속하지 않는다', async () => {
+        mockIsTabAllowed.mockResolvedValue(true);
+        mockGetAssetInfoResilient.mockResolvedValue({
+            assetInfo: {
+                symbol: 'ZZTP',
+                name: 'SAMPLE 200 ETF',
+                marketProfile: 'kr-equity',
+            },
+            degraded: false,
+        } as Awaited<ReturnType<typeof getAssetInfoResilient>>);
+
+        const { title } = await generateMetadata({
+            params: Promise.resolve({ locale: 'ko', symbol: 'ZZTP' }),
+        });
+
+        expect(JSON.stringify(title)).toContain('펀드 정보');
+        expect(JSON.stringify(title)).not.toContain('보수');
+    });
+
     it('색인 대상이 아닌 펀드도 회사용 제목을 달지 않는다', async () => {
         mockIsTabAllowed.mockResolvedValue(true);
         mockGetAssetInfoResilient.mockResolvedValue({

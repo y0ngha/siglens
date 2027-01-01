@@ -1342,6 +1342,7 @@ describe('resolve*SeoContent — englishName 전달', () => {
         (_name, resolve) => {
             const content = resolve('AAPL', 'equity', t, {
                 displayName: 'Apple Inc. (AAPL)',
+                isFund: false,
                 koreanName: '애플',
                 englishName: 'Apple Inc.',
                 locale: 'en',

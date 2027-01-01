@@ -30,7 +30,9 @@ interface OverallViewProps {
 
 /**
  * 종합 분석 결과 섹션을 순서대로 그리는 표시 전용 컴포넌트. `OverallContent`의 done
- * 상태와 공유 페이지의 종류별 패널이 함께 쓴다. bullet이 빈 섹션은 섹션째 뺀다.
+ * 상태와 공유 페이지의 종류별 패널이 함께 쓴다. bullet이 빈 섹션은 섹션째 뺀다. 펀드의 펀더멘털
+ * 섹션도 그렇게 빠진다: 펀드 옵션(`skipFundamental`)으로 만든 결과는 core가 그 항목을 비우므로 섹션을 그리지 않는 코인과 같은
+ * 화면이 된다. 옵션이 생기기 전에 공유된 결과와 종류를 모르고 만든 결과에는 항목이 남아 있고, 저장된 그대로 그린다.
  */
 export function OverallView({
     result,

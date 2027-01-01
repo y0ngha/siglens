@@ -127,6 +127,7 @@ function renderOverall() {
     // clear할 필요가 없다 — 컴포넌트는 RTL cleanup이 unmount하고 client는 GC된다.
     return render(
         <OverallContent
+            instrumentKind="stock"
             symbol="AAPL"
             companyName="Apple Inc."
             hasEnrichedNews={true}

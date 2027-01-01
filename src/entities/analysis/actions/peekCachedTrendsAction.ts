@@ -7,7 +7,7 @@
  * **심볼마다 Next 캐시 항목을 만들지 않는다.** 누구나 아무 종목 형상의 문자열이나 보낼 수 있으므로, `unstable_cache`로 감싼
  * 읽기(`peekAnalysisStatic`, `isCryptoSymbolStatic`, `getAssetInfoStatic`)를 거치면 보낸 심볼마다 캐시 핸들러(Upstash)에
  * 새 항목이 생겨 저장소가 끝없이 늘 수 있다. 그래서 분석은 core `peekAnalysisCache`(Redis 읽기만)로 직접 읽고, 시장 판정은
- * 형상과 이미 캐시된 FMP 크립토 전체 목록(인스턴스 메모리와 Redis 한 키, `fmpCryptoMembership`)으로 하고, 시장 기대
+ * 형상과 이미 캐시된 FMP 크립토 전체 목록(인스턴스 메모리와 Redis 한 키)으로 하고(`resolvePublicMarketProfile`), 시장 기대
  * 맥락은 시장을 넘겨 전역 사본 하나만 읽게 한다(`resolvePeekMarketOptions`). 상품 종류도 저장된 이름과 캐시된
  * 상장 유형만 읽는 `loadStoredInstrumentProfile`로 정한다.
  */
@@ -19,12 +19,10 @@ import {
 } from '@y0ngha/siglens-core';
 import { resolveCallerTier } from '@/entities/auth/server/resolveCallerTier';
 import { resolvePeekMarketOptions } from '@/entities/market-expectations/api/resolvePeekMarketOptions';
-import { fmpCryptoMembership } from '@/entities/ticker/server/fmpCryptoMembership';
 import { loadStoredInstrumentProfile } from '@/entities/ticker/server/loadInstrumentProfile';
+import { resolvePublicMarketProfile } from '@/entities/ticker/server/resolvePublicMarketProfile';
 import { DEFAULT_TIMEFRAME } from '@/shared/config/market';
 import { benchmarkFor } from '@/shared/config/marketProfile/benchmark';
-import { isKrEquitySymbol } from '@/shared/config/marketProfile/registry';
-import type { MarketProfileId } from '@/shared/config/marketProfile/types';
 import { isAdmissibleSymbolShape } from '@/shared/config/ticker';
 import {
     HOME_WATCHLIST_DESKTOP_COUNT,
@@ -59,26 +57,13 @@ function sanitizeSymbols(symbols: unknown): string[] {
     return [...new Set(valid)].slice(0, MAX_SYMBOLS);
 }
 
-/**
- * 종목의 시장. 한국 종목은 형상으로, 크립토는 FMP 크립토 전체 목록에 있는지로 가른다. 비교 지수(`benchmarkFor`)가 분석
- * 캐시 키(`:bm=`)에 들어가므로 쓰는 쪽과 같은 시장이어야 적중한다.
- *
- * shortcut: `crypto_assets`에만 있고 FMP 목록에 없는 코인은 미국 주식으로 보아 비교 지수가 어긋나 흐름이 비는 것으로
- * 끝난다(틀린 단어를 보이지는 않는다). 그런 코인이 생기면 DB 크립토 목록 전체를 한 키로 캐시해 함께 본다.
- */
-async function profileFor(symbol: string): Promise<MarketProfileId> {
-    if (isKrEquitySymbol(symbol)) return 'kr-equity';
-    return (await fmpCryptoMembership(symbol)) !== null
-        ? 'crypto'
-        : 'us-equity';
-}
-
 async function peekOutlook(
     symbol: string,
     locale: Locale,
     tier: Tier
 ): Promise<ChartConclusionPeek | null> {
-    const profile = await profileFor(symbol);
+    // 비교 지수(`benchmarkFor`)가 분석 캐시 키(`:bm=`)에 들어가므로 쓰는 쪽과 같은 시장이어야 적중한다.
+    const profile = await resolvePublicMarketProfile(symbol);
     // 시장을 넘기면 프로필 캐시(`getAssetInfoStatic`)를 읽지 않는다. 스위치가 꺼져 있거나 맥락을 못 만들면 빈 옵션이다.
     const [marketOptions, instrument] = await Promise.all([
         resolvePeekMarketOptions(symbol, profile),

@@ -194,7 +194,9 @@ describe('CachedFundamentalProvider — simple cached methods', () => {
         expect(store.has('fundamental:estimates:v2:AAPL')).toBe(true);
         expect(store.has('fundamental:grades-consensus-v2:AAPL')).toBe(true);
         expect(store.has('fundamental:price-target-consensus:AAPL')).toBe(true);
-        expect(store.has('fundamental:price-target-summary:AAPL')).toBe(true);
+        expect(store.has('fundamental:price-target-summary-v2:AAPL')).toBe(
+            true
+        );
     });
 
     it('한국 종목의 매출 성장률은 새 세대 키로 읽는다', async () => {

@@ -18,6 +18,7 @@ import type {
     GradesEvent,
 } from '@y0ngha/siglens-core';
 import { toUtcIsoDate } from '@/shared/lib/isoDate';
+import { positiveOrNull } from '@/shared/lib/positiveOrNull';
 import { normalizeReportedCurrency } from '@/shared/lib/reportedCurrency';
 import { fmpGet } from './httpClient';
 import { toFiniteNumber } from './toFiniteNumber';
@@ -481,7 +482,12 @@ export class FmpFundamentalClient implements FundamentalDataProvider {
         };
     }
 
-    /** Fetch rolling average price targets (1-month, 3-month, 12-month); returns `null` when unavailable. */
+    /**
+     * Fetch rolling average price targets (1-month, 3-month, 12-month); returns `null` when unavailable.
+     *
+     * FMP fills an average with `0` when no target was published in that period. It is "no targets", not a
+     * zero-dollar target: passed through, the analysis prompt reads it as a -100% target momentum.
+     */
     async getPriceTargetSummary(
         symbol: string
     ): Promise<FundamentalPriceTargetSummaryInput | null> {
@@ -493,13 +499,19 @@ export class FmpFundamentalClient implements FundamentalDataProvider {
         if (!r) return null;
         return {
             lastMonth: {
-                avgPriceTarget: toFiniteNumber(r.lastMonthAvgPriceTarget),
+                avgPriceTarget: positiveOrNull(
+                    toFiniteNumber(r.lastMonthAvgPriceTarget)
+                ),
             },
             lastQuarter: {
-                avgPriceTarget: toFiniteNumber(r.lastQuarterAvgPriceTarget),
+                avgPriceTarget: positiveOrNull(
+                    toFiniteNumber(r.lastQuarterAvgPriceTarget)
+                ),
             },
             lastYear: {
-                avgPriceTarget: toFiniteNumber(r.lastYearAvgPriceTarget),
+                avgPriceTarget: positiveOrNull(
+                    toFiniteNumber(r.lastYearAvgPriceTarget)
+                ),
             },
         };
     }

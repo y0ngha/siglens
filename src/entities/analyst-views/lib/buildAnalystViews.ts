@@ -13,6 +13,7 @@ import { fractionToPct } from '@/shared/api/yahoo/yahooValues';
 import { MINUTES_PER_HOUR } from '@/shared/config/time';
 import { addUtcIsoDays, toUtcIsoDate } from '@/shared/lib/isoDate';
 import { zonedDate } from '@/shared/lib/marketSessionDate';
+import { positiveOrNull } from '@/shared/lib/positiveOrNull';
 import type {
     AnalystAction,
     AnalystActionKind,
@@ -114,12 +115,6 @@ export function buildEstimates(
         .filter(row => row.epsAvg !== null || row.revenueAvg !== null)
         .map(mapEstimate);
     return periods.length > 0 ? periods : null;
-}
-
-function positiveOrNull(value: number | null | undefined): number | null {
-    return typeof value === 'number' && Number.isFinite(value) && value > 0
-        ? value
-        : null;
 }
 
 function nonEmptyOrNull(value: string | null): string | null {

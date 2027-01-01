@@ -2,6 +2,7 @@
  * 탭 레일(`SymbolTabs`)·브레드크럼(`SymbolLayoutHeader`)·`[symbol]` 레이아웃이 함께 읽는 탭 정의 —
  * 각자 탭 목록을 들면 노출되는 탭과 링크가 갈린다.
  */
+import { listingHasFundData } from '@/entities/fund-profile/lib/listingHasFundData';
 import {
     type AssetCategory,
     classifyAssetStrict,
@@ -153,12 +154,31 @@ export function assetCategoryOf(
 /** 회사가 아닌 자산(ETF·지수)에서 빼는 탭. 재무제표는 회사의 손익·재무상태표라 ETF·지수에는 영영 없다. */
 const COMPANY_ONLY_TABS: ReadonlySet<TabKey> = new Set<TabKey>(['financials']);
 
+/** 이 자산의 탭 줄에서 뺄 탭인가. */
+function isHiddenTab(
+    key: TabKey,
+    profile: MarketProfileId,
+    assetCategory: AssetCategory
+): boolean {
+    if (assetCategory === 'stock') return false;
+    if (COMPANY_ONLY_TABS.has(key)) return true;
+    // 펀드의 펀더멘털 탭은 펀드 구성과 보수 화면이다. 그 데이터가 없는 상장이면 빈 화면으로 이끌지 않는다.
+    return (
+        key === 'fundamental' &&
+        assetCategory === 'etf' &&
+        !listingHasFundData(profile)
+    );
+}
+
 /**
  * Tabs visible for a given market profile, in canonical order.
  *
  * `assetCategory`가 `stock`이 아니면(ETF·지수) 회사 전용 탭(재무제표)을 뺀다. 미국 ETF는 미국 주식 프로필을
  * 그대로 쓰므로 프로필만으로는 갈리지 않는다 — 예전에는 SPY의 재무제표 탭이 "재무 데이터를 일시적으로 불러올 수
  * 없어요"라는 거짓 장애 안내를 보였다. 판정은 `assetCategoryOf`가 한다.
+ *
+ * 한국 상장 펀드는 펀더멘털(펀드) 탭도 뺀다. 구성과 보수를 주는 공급자가 없다(`listingHasFundData`). 뺀 탭도 주소로 들어오면
+ * 페이지는 열린다. 그때 탭 줄에는 켜진 칸이 없다.
  */
 export function tabsFor(
     profile: MarketProfileId,
@@ -166,9 +186,7 @@ export function tabsFor(
 ): (typeof TABS)[number][] {
     const allowed = new Set(getDescriptor(profile).tabs);
     return TABS.filter(
-        t =>
-            allowed.has(t.key) &&
-            (assetCategory === 'stock' || !COMPANY_ONLY_TABS.has(t.key))
+        t => allowed.has(t.key) && !isHiddenTab(t.key, profile, assetCategory)
     );
 }
 

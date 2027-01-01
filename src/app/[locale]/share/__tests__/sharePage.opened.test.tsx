@@ -12,6 +12,9 @@ vi.mock('next-intl/server', () => ({
     setRequestLocale: vi.fn(),
     getTranslations: vi.fn(async () => (key: string) => key),
 }));
+vi.mock('@/app/[locale]/share/[id]/shareInstrumentKind', () => ({
+    shareInstrumentKind: async () => undefined,
+}));
 vi.mock('@/app/[locale]/share/[id]/shareKrxTickTable', () => ({
     shareKrxTickTable: vi.fn(async () => undefined),
 }));

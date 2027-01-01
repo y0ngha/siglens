@@ -24,6 +24,7 @@ import { getSessionBarsStatic } from '@/entities/bars/server/sessionBarsStaticCa
 import { isMailAlertLaunched } from '@/entities/mail-alert/lib/mailAlertConstants';
 import { getMarketFearGreedReading } from '@/entities/market-fear-greed/api/marketFearGreedReading';
 import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
+import { isFundKind } from '@/entities/ticker/lib/fundKind';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
 import { loadPageInstrumentProfile } from '@/entities/ticker/server/loadPageInstrumentProfile';
 import { SuppressSymbolBottomAd } from '@/features/ad-slot/model/SymbolBottomAdContext';
@@ -378,6 +379,7 @@ export default async function SymbolFearGreedPage({ params }: Props) {
                     current="fear-greed"
                     marketProfile={marketProfile}
                     indexableOnly
+                    isFund={isFundKind(instrument?.kind)}
                 />
             </main>
         </>

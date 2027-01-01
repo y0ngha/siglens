@@ -13,6 +13,39 @@ vi.mock('server-only', () => ({}));
 const { mockPeekOptions } = vi.hoisted(() => ({
     mockPeekOptions: vi.fn(async (..._args: unknown[]) => ({})),
 }));
+// 상품 종류는 진짜 `loadStoredInstrumentProfile`로 정한다. 그 입력(저장된 이름, 캐시된 값, 크립토 목록)만 가짜다.
+const m = vi.hoisted(() => ({
+    storedName: vi.fn(),
+    etfFlag: vi.fn(),
+    listing: vi.fn(),
+    cryptoMembership: vi.fn(),
+    // 심볼마다 캐시 항목을 만들거나 공급자 조회와 번역을 시작하는 읽기. 하나도 불리면 안 된다.
+    forbidden: vi.fn(),
+}));
+vi.mock('@/entities/ticker/server/assetInfoPersistence', () => ({
+    readFromDatabase: m.storedName,
+}));
+vi.mock('@/entities/ticker/server/resolveUsEtfFlag', () => ({
+    peekUsEtfFlag: m.etfFlag,
+    resolveUsEtfFlag: m.forbidden,
+}));
+vi.mock('@/entities/ticker/server/resolveKrxTickTable', () => ({
+    peekKrxTickTable: m.listing,
+    resolveKrxTickTable: m.forbidden,
+}));
+vi.mock('@/entities/ticker/server/fmpCryptoMembership', () => ({
+    fmpCryptoMembership: m.cryptoMembership,
+}));
+vi.mock('@/entities/ticker/server/getAssetInfo', () => ({
+    getAssetInfo: m.forbidden,
+}));
+vi.mock('@/entities/ticker/server/getAssetInfoStatic', () => ({
+    getAssetInfoStatic: m.forbidden,
+}));
+vi.mock('next/cache', async importOriginal => ({
+    ...(await importOriginal<typeof import('next/cache')>()),
+    unstable_cache: m.forbidden,
+}));
 vi.mock('@/entities/market-expectations/api/resolvePeekMarketOptions', () => ({
     resolvePeekMarketOptions: mockPeekOptions,
 }));
@@ -62,6 +95,11 @@ describe('peekOverallForCaller', () => {
         mockReadPlain.mockReset();
         mockReadPlain.mockResolvedValue(null);
         mockIsE2E.mockReturnValue(false);
+        m.storedName.mockReset().mockResolvedValue(null);
+        m.etfFlag.mockReset().mockResolvedValue(undefined);
+        m.listing.mockReset().mockResolvedValue(undefined);
+        m.cryptoMembership.mockReset().mockResolvedValue(null);
+        m.forbidden.mockReset();
     });
 
     it('엿보기 키를 쓰는 쪽과 같게 맞춘다 — 대문자 심볼, 실제 tier, tier로 거른 깊은 생각, 로케일', async () => {
@@ -83,6 +121,75 @@ describe('peekOverallForCaller', () => {
             'ko',
             {}
         );
+    });
+
+    it.each([
+        ['이름이 펀드라고 말하는', 'SPY', 'SPDR S&P 500 ETF Trust', undefined],
+        ['캐시된 ETF 여부로 아는', 'GBTC', 'Grayscale Bitcoin Trust', true],
+    ])(
+        '%s 펀드면 맥락과 함께 펀더멘털 축을 뺀 키를 읽는다',
+        async (_label, symbol, name, isEtf) => {
+            mockResolveTier.mockResolvedValue('free');
+            mockPeek.mockResolvedValue(null);
+            mockPeekOptions.mockResolvedValueOnce(PEEK_OPTIONS);
+            m.storedName.mockResolvedValue({ symbol, name });
+            m.etfFlag.mockResolvedValue(isEtf);
+
+            await peekOverallForCaller({ ...VALID, symbol });
+
+            expect(mockPeek.mock.lastCall?.at(-1)).toEqual({
+                ...PEEK_OPTIONS,
+                skipFundamental: true,
+            });
+            expect(m.forbidden).not.toHaveBeenCalled();
+        }
+    );
+
+    it('한국 상장은 캐시된 상장 유형으로 펀드를 안다', async () => {
+        mockResolveTier.mockResolvedValue('free');
+        mockPeek.mockResolvedValue(null);
+        m.listing.mockResolvedValue('etp');
+
+        await peekOverallForCaller({ ...VALID, symbol: '069500.KS' });
+
+        expect(mockPeekOptions).toHaveBeenLastCalledWith(
+            '069500.KS',
+            'kr-equity'
+        );
+        expect(mockPeek.mock.lastCall?.at(-1)).toEqual({
+            skipFundamental: true,
+        });
+    });
+
+    it.each([
+        ['회사', 'AAPL', 'Apple Inc.', null],
+        ['코인', 'BTCUSD', 'Bitcoin', { name: 'Bitcoin' }],
+    ])('%s는 옵션 없는 키를 읽는다', async (_label, symbol, name, listed) => {
+        mockResolveTier.mockResolvedValue('free');
+        mockPeek.mockResolvedValue(null);
+        m.storedName.mockResolvedValue({ symbol, name });
+        m.cryptoMembership.mockResolvedValue(listed);
+
+        await peekOverallForCaller({ ...VALID, symbol });
+
+        expect(mockPeek.mock.lastCall?.at(-1)).toEqual({});
+    });
+
+    it('모르는 심볼을 보내도 종목 조회, 번역, 심볼별 캐시 항목을 만들지 않는다', async () => {
+        mockResolveTier.mockResolvedValue('free');
+        mockPeek.mockResolvedValue(null);
+        const fetchSpy = vi
+            .spyOn(globalThis, 'fetch')
+            .mockRejectedValue(new Error('network must not be used'));
+
+        await expect(
+            peekOverallForCaller({ ...VALID, symbol: 'ZZQQX' })
+        ).resolves.toEqual(MISS);
+
+        expect(mockPeek.mock.lastCall?.at(-1)).toEqual({});
+        expect(m.forbidden).not.toHaveBeenCalled();
+        expect(fetchSpy).not.toHaveBeenCalled();
+        fetchSpy.mockRestore();
     });
 
     it('저장된 분석이 있으면 함께 저장된 쉬운 글도 돌려준다', async () => {
@@ -113,7 +220,7 @@ describe('peekOverallForCaller', () => {
 
         await peekOverallForCaller(VALID);
 
-        expect(mockPeekOptions).toHaveBeenCalledWith('AAPL');
+        expect(mockPeekOptions).toHaveBeenCalledWith('AAPL', 'us-equity');
         expect(mockPeek).toHaveBeenCalledWith(
             'AAPL',
             'AAPL',

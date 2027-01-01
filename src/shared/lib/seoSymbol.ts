@@ -354,6 +354,11 @@ export interface BuildSymbolSeoOptions {
     locale?: Locale;
     /** 섹터명(영문, FMP 형식 — 예: "Technology"). 있으면 description에 녹인다. */
     sector?: string;
+    /**
+     * 펀드(ETF, ETN)인지. 종합 페이지의 description에서 실적을 뺀다. 종합 빌더만 읽으므로 공용 옵션에서는 선택이고, 페이지가
+     * 부르는 `resolveSymbolOverallSeoContent`에서는 필수다.
+     */
+    isFund?: boolean;
 }
 
 /** 주식·ETF·지수 차트(`/[symbol]`) 페이지의 SEO 카피(주가 프레임). */
@@ -658,6 +663,12 @@ export function buildSymbolFundamentalSeoContent(
     };
 }
 
+/** {@link buildSymbolFundSeoContent}의 입력. */
+export interface BuildSymbolFundSeoOptions extends BuildSymbolSeoOptions {
+    /** 이 상장의 펀드 구성과 보수 데이터가 있는가(`listingHasFundData`). 없으면 제목과 설명이 그 데이터를 약속하지 않는다. */
+    hasFundData: boolean;
+}
+
 /**
  * `/[symbol]/fundamental`이 펀드(ETF, ETN)일 때의 SEO 카피. 회사용 문구(PER, 컨센서스)가 약속하는 내용이 펀드 화면에는
  * 없다.
@@ -665,7 +676,7 @@ export function buildSymbolFundamentalSeoContent(
 export function buildSymbolFundSeoContent(
     symbol: string,
     t: SeoTranslator,
-    opts: BuildSymbolSeoOptions = {}
+    opts: BuildSymbolFundSeoOptions
 ): SymbolSeoContent {
     const upper = symbol.toUpperCase();
     const title = composeSymbolTitle({
@@ -673,29 +684,41 @@ export function buildSymbolFundSeoContent(
         koreanName: opts.koreanName,
         englishName: opts.englishName,
         locale: opts.locale,
-        core: t('symbol.fund.titleCore'),
+        core: opts.hasFundData
+            ? t('symbol.fund.titleCore')
+            : t('symbol.fund.titleCoreNoData'),
     });
+    const subject = opts.displayName ?? upper;
     return {
         ticker: upper,
         title,
         fullTitle: brandTitle(title, opts.locale ?? DEFAULT_LOCALE),
         description: clampSeoDescription(
-            t('symbol.fund.description', {
-                subject: opts.displayName ?? upper,
-            })
+            opts.hasFundData
+                ? t('symbol.fund.description', { subject })
+                : t('symbol.fund.descriptionNoData', { subject })
         ),
         url: `${SITE_URL}/${upper}/fundamental`,
-        keywords: [
-            upper,
-            `${upper} 구성 종목`,
-            `${upper} 보수`,
-            ...(opts.koreanName
-                ? [`${opts.koreanName} 구성 종목`, `${opts.koreanName} 보수`]
-                : []),
-            'ETF 구성 종목',
-            'ETF 보수',
-        ],
+        keywords: opts.hasFundData
+            ? buildSymbolFundKeywords(upper, opts.koreanName)
+            : [upper],
     };
+}
+
+function buildSymbolFundKeywords(
+    ticker: string,
+    koreanName?: string
+): string[] {
+    return [
+        ticker,
+        `${ticker} 구성 종목`,
+        `${ticker} 보수`,
+        ...(koreanName
+            ? [`${koreanName} 구성 종목`, `${koreanName} 보수`]
+            : []),
+        'ETF 구성 종목',
+        'ETF 보수',
+    ];
 }
 
 function buildSymbolFundamentalDescription(
@@ -906,7 +929,7 @@ export function buildSymbolOverallSeoContent(
         title,
         fullTitle,
         description: clampSeoDescription(
-            buildSymbolOverallDescription(t, subject)
+            buildSymbolOverallDescription(t, subject, opts.isFund === true)
         ),
         url: `${SITE_URL}/${upper}/overall`,
         keywords: buildSymbolOverallKeywords(upper, opts.koreanName),
@@ -915,9 +938,12 @@ export function buildSymbolOverallSeoContent(
 
 function buildSymbolOverallDescription(
     t: SeoTranslator,
-    subject: string
+    subject: string,
+    isFund: boolean
 ): string {
-    return t('symbol.overall.description', { subject });
+    return isFund
+        ? t('symbol.overall.descriptionFund', { subject })
+        : t('symbol.overall.description', { subject });
 }
 
 function buildSymbolOverallKeywords(
@@ -1166,13 +1192,14 @@ export function resolveSymbolOverallSeoContent(
     ticker: string,
     assetClass: AssetClass,
     t: SeoTranslator,
-    opts: ResolveSymbolSeoOpts
+    opts: ResolveSymbolSeoOpts & { isFund: boolean }
 ): SymbolSeoContent {
     return buildSymbolTabSeoContent('overall', ticker, assetClass, t, {
         displayName: opts.displayName,
         koreanName: opts.koreanName ?? undefined,
         englishName: opts.englishName ?? undefined,
         locale: opts.locale,
+        isFund: opts.isFund,
     });
 }
 

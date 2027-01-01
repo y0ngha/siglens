@@ -514,6 +514,7 @@ describe('공유 등록 plain 배선', () => {
 
             renderWithProbe(
                 <OverallContent
+                    instrumentKind="stock"
                     symbol="AAPL"
                     companyName="Apple Inc."
                     hasEnrichedNews={true}
@@ -534,6 +535,7 @@ describe('공유 등록 plain 배선', () => {
 
             renderWithProbe(
                 <OverallContent
+                    instrumentKind="stock"
                     symbol="AAPL"
                     companyName="Apple Inc."
                     hasEnrichedNews={true}

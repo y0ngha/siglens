@@ -18,6 +18,7 @@ import {
 } from '@/entities/analyst-views/lib/targetGap';
 import { loadAnalystEstimateTrend } from '@/entities/analyst-views/server/loadAnalystEstimateTrend';
 import { loadAnalystTargetsSummary } from '@/entities/analyst-views/server/loadAnalystTargetsSummary';
+import { PRICE_TARGET_SUMMARY_CACHE_KEY } from '@/entities/fundamental-facts/lib/priceTargetSummaryCacheKey';
 import { loadPageKrValuation } from '@/entities/kr-valuation/server/loadPageKrValuation';
 import { readGradesSource } from '@/shared/api/fmp/gradesConsensusSource';
 import {
@@ -324,7 +325,7 @@ export async function FutureDirectionSection({ symbol }: SymbolSectionProps) {
             null
         ),
         loadSection(
-            'fundamental:pt-summary',
+            PRICE_TARGET_SUMMARY_CACHE_KEY,
             symbol,
             () => getPriceTargetSummary(symbol),
             '[FutureDirectionSection] getPriceTargetSummary failed, degrading to null:',

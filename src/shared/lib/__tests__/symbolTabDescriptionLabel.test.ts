@@ -51,12 +51,20 @@ const CASES: ReadonlyArray<
     [
         'overall',
         'equity',
-        tr => resolveSymbolOverallSeoContent('AAPL', 'equity', tr, opts),
+        tr =>
+            resolveSymbolOverallSeoContent('AAPL', 'equity', tr, {
+                ...opts,
+                isFund: false,
+            }),
     ],
     [
         'overall',
         'crypto',
-        tr => resolveSymbolOverallSeoContent('BTCUSD', 'crypto', tr, opts),
+        tr =>
+            resolveSymbolOverallSeoContent('BTCUSD', 'crypto', tr, {
+                ...opts,
+                isFund: false,
+            }),
     ],
     [
         'news',

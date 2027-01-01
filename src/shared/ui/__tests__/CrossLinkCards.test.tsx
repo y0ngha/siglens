@@ -29,7 +29,7 @@ const hrefsOf = (container: HTMLElement): (string | null)[] =>
 describe('CrossLinkCards', () => {
     it('보이는 제목 아래 큰 카드 하나와 나머지 링크를 낸다', () => {
         const { container } = render(
-            <CrossLinkCards symbol="AAPL" current="chart" />
+            <CrossLinkCards isFund={false} symbol="AAPL" current="chart" />
         );
         expect(
             screen.getByRole('region', {
@@ -57,7 +57,7 @@ describe('CrossLinkCards', () => {
 
     it('종합 탭에서는 차트를 권하고, 지금 화면은 링크하지 않는다', () => {
         const { container } = render(
-            <CrossLinkCards symbol="AAPL" current="overall" />
+            <CrossLinkCards isFund={false} symbol="AAPL" current="overall" />
         );
         const hrefs = hrefsOf(container);
         expect(hrefs[0]).toBe('/AAPL');
@@ -67,8 +67,8 @@ describe('CrossLinkCards', () => {
     it('두 번 렌더돼도 구역 제목 id가 겹치지 않는다', () => {
         const { container } = render(
             <>
-                <CrossLinkCards symbol="AAPL" current="chart" />
-                <CrossLinkCards symbol="MSFT" current="news" />
+                <CrossLinkCards isFund={false} symbol="AAPL" current="chart" />
+                <CrossLinkCards isFund={false} symbol="MSFT" current="news" />
             </>
         );
         const [first, second] = container.querySelectorAll('section h2');
@@ -81,6 +81,7 @@ describe('CrossLinkCards — crypto profile', () => {
     it('links only the crypto tabs besides the current one', () => {
         const { container } = render(
             <CrossLinkCards
+                isFund={false}
                 symbol="BTCUSD"
                 current="chart"
                 marketProfile="crypto"
@@ -96,6 +97,7 @@ describe('CrossLinkCards — crypto profile', () => {
     it('does not render equity-only tabs (fundamental, financials, options, congress) for crypto', () => {
         render(
             <CrossLinkCards
+                isFund={false}
                 symbol="BTCUSD"
                 current="chart"
                 marketProfile="crypto"
@@ -118,6 +120,7 @@ describe('CrossLinkCards — crypto profile', () => {
     it('renders crypto-specific overall description instead of 4축 copy', () => {
         render(
             <CrossLinkCards
+                isFund={false}
                 symbol="BTCUSD"
                 current="chart"
                 marketProfile="crypto"
@@ -138,6 +141,7 @@ describe('CrossLinkCards — crypto profile', () => {
     it('still renders chart, news, fear-greed, overall tabs for crypto', () => {
         render(
             <CrossLinkCards
+                isFund={false}
                 symbol="BTCUSD"
                 current="chart"
                 marketProfile="crypto"
@@ -156,6 +160,7 @@ describe('CrossLinkCards — crypto profile', () => {
         it('색인되는 탭(차트·뉴스·공포탐욕) 만 링크하고 항상-noindex 탭 링크는 없다', () => {
             const { container } = render(
                 <CrossLinkCards
+                    isFund={false}
                     symbol="AAPL"
                     current="news"
                     marketProfile="us-equity"
@@ -180,6 +185,7 @@ describe('CrossLinkCards — crypto profile', () => {
         it('크립토에서도 overall 링크를 뺀다', () => {
             const { container } = render(
                 <CrossLinkCards
+                    isFund={false}
                     symbol="BTCUSD"
                     current="fear-greed"
                     marketProfile="crypto"
@@ -191,7 +197,7 @@ describe('CrossLinkCards — crypto profile', () => {
 
         it('플래그를 주지 않으면 다른 탭을 모두 링크한다', () => {
             const { container } = render(
-                <CrossLinkCards symbol="AAPL" current="news" />
+                <CrossLinkCards isFund={false} symbol="AAPL" current="news" />
             );
             expect(hrefsOf(container)).toHaveLength(8);
         });
@@ -200,7 +206,7 @@ describe('CrossLinkCards — crypto profile', () => {
     describe('flows(수급) 카드', () => {
         it('us-equity에서는 /flows 링크 카드를 낸다', () => {
             const { container } = render(
-                <CrossLinkCards symbol="AAPL" current="chart" />
+                <CrossLinkCards isFund={false} symbol="AAPL" current="chart" />
             );
             expect(
                 container.querySelector('a[href="/AAPL/flows"]')
@@ -209,7 +215,7 @@ describe('CrossLinkCards — crypto profile', () => {
 
         it('현재 페이지가 flows면 링크하지 않는다', () => {
             const { container } = render(
-                <CrossLinkCards symbol="AAPL" current="flows" />
+                <CrossLinkCards isFund={false} symbol="AAPL" current="flows" />
             );
             expect(container.querySelector('a[href="/AAPL/flows"]')).toBeNull();
         });
@@ -217,6 +223,7 @@ describe('CrossLinkCards — crypto profile', () => {
         it('kr-equity에서도 /flows 링크 카드를 낸다(DART 지분공시 탭)', () => {
             const { container } = render(
                 <CrossLinkCards
+                    isFund={false}
                     symbol="005930.KS"
                     current="chart"
                     marketProfile="kr-equity"
@@ -230,6 +237,7 @@ describe('CrossLinkCards — crypto profile', () => {
         it('kr-equity의 flows 카드는 DART 지분공시 제목이다(기관·공매도 카피 아님)', () => {
             const { container } = render(
                 <CrossLinkCards
+                    isFund={false}
                     symbol="005930.KS"
                     current="chart"
                     marketProfile="kr-equity"
@@ -247,6 +255,7 @@ describe('CrossLinkCards — crypto profile', () => {
         it('crypto에는 없는 탭이라 카드를 내지 않는다', () => {
             const { container } = render(
                 <CrossLinkCards
+                    isFund={false}
                     symbol="X"
                     current="chart"
                     marketProfile="crypto"
@@ -257,7 +266,12 @@ describe('CrossLinkCards — crypto profile', () => {
 
         it('색인되는 탭만 내는 모드(indexableOnly)에서는 noindex인 flows 카드를 뺀다', () => {
             const { container } = render(
-                <CrossLinkCards symbol="AAPL" current="news" indexableOnly />
+                <CrossLinkCards
+                    isFund={false}
+                    symbol="AAPL"
+                    current="news"
+                    indexableOnly
+                />
             );
             expect(container.querySelector('a[href$="/flows"]')).toBeNull();
         });
@@ -267,6 +281,7 @@ describe('CrossLinkCards — crypto profile', () => {
         it('준 순서대로 화살표 링크만 내고 카드와 현재 페이지 표시는 그리지 않는다', () => {
             const { container } = render(
                 <CrossLinkCards
+                    isFund={false}
                     symbol="AAPL"
                     current="overall"
                     marketProfile="us-equity"
@@ -296,6 +311,7 @@ describe('CrossLinkCards — crypto profile', () => {
         it('현재 페이지와 이 종목에 없는 탭은 뺀다', () => {
             render(
                 <CrossLinkCards
+                    isFund={false}
                     symbol="BTCUSD"
                     current="news"
                     marketProfile="crypto"
@@ -315,6 +331,7 @@ describe('CrossLinkCards — crypto profile', () => {
         it('남는 링크가 없으면 아무것도 그리지 않는다', () => {
             const { container } = render(
                 <CrossLinkCards
+                    isFund={false}
                     symbol="AAPL"
                     current="news"
                     marketProfile="us-equity"
@@ -332,6 +349,7 @@ describe('CrossLinkCards — crypto profile', () => {
     it('tabKeys를 주면 그 탭만 카드로 낸다(ETF는 재무제표 없음)', () => {
         const { container } = render(
             <CrossLinkCards
+                isFund={false}
                 symbol="SPY"
                 current="news"
                 tabKeys={[
@@ -356,6 +374,7 @@ describe('CrossLinkCards — crypto profile', () => {
     it('links 모드도 tabKeys를 따른다', () => {
         const { container } = render(
             <CrossLinkCards
+                isFund={false}
                 symbol="SPY"
                 current="overall"
                 links={['financials', 'fundamental']}
@@ -366,5 +385,89 @@ describe('CrossLinkCards — crypto profile', () => {
         expect(
             container.querySelector('a[href="/SPY/fundamental"]')
         ).not.toBeNull();
+    });
+});
+
+describe('CrossLinkCards — 펀드', () => {
+    const FUND_TITLE = koMessage('shared.crossLink.titleFundamentalFund');
+
+    it('종합 설명에서 실적을 빼고, 펀더멘털 링크를 펀드 화면의 이름으로 부른다', () => {
+        const { container } = render(
+            <CrossLinkCards symbol="SPY" current="chart" isFund />
+        );
+        expect(
+            screen.getByText(
+                koMessage('shared.crossLink.descriptionOverallFund')
+            )
+        ).toBeInTheDocument();
+        expect(container).not.toHaveTextContent('실적');
+        expect(screen.getByRole('link', { name: FUND_TITLE })).toHaveAttribute(
+            'href',
+            '/SPY/fundamental'
+        );
+        expect(
+            screen.queryByText(koMessage('shared.crossLink.title.fundamental'))
+        ).toBeNull();
+    });
+
+    it('links 모드도 펀드용 이름과 설명을 쓴다', () => {
+        render(
+            <CrossLinkCards
+                symbol="SPY"
+                current="chart"
+                links={['overall', 'fundamental']}
+                isFund
+            />
+        );
+        const nav = screen.getByRole('navigation');
+        expect(nav).toHaveTextContent(tCard('viewLink', { v0: FUND_TITLE }));
+        expect(nav).toHaveTextContent(
+            koMessage('shared.crossLink.descriptionFundamentalFund')
+        );
+        expect(nav).toHaveTextContent(
+            koMessage('shared.crossLink.descriptionOverallFund')
+        );
+    });
+
+    it('나머지 링크의 이름은 회사와 같다', () => {
+        const titles = (isFund: boolean) => {
+            const { container, unmount } = render(
+                <CrossLinkCards
+                    symbol="SPY"
+                    current="overall"
+                    isFund={isFund}
+                />
+            );
+            const names = [...container.querySelectorAll('a')]
+                .filter(a => a.getAttribute('href') !== '/SPY/fundamental')
+                .map(a => a.textContent);
+            unmount();
+            return names;
+        };
+        expect(titles(true)).toEqual(titles(false));
+    });
+
+    it('한국 펀드의 탭 목록이면 펀드 화면을 링크하지 않고 종합 설명은 펀드용이다', () => {
+        const { container } = render(
+            <CrossLinkCards
+                symbol="069500.KS"
+                current="chart"
+                marketProfile="kr-equity"
+                // `symbolTabKeys`가 한국 펀드에 주는 목록(`symbolTabsConfig.extra.test.ts`가 지킨다).
+                tabKeys={['chart', 'overall', 'news', 'flows', 'fear-greed']}
+                isFund
+            />
+        );
+        expect(hrefsOf(container)).toEqual([
+            '/069500.KS/overall',
+            '/069500.KS/news',
+            '/069500.KS/fear-greed',
+            '/069500.KS/flows',
+        ]);
+        expect(
+            screen.getByText(
+                koMessage('shared.crossLink.descriptionOverallFund')
+            )
+        ).toBeInTheDocument();
     });
 });

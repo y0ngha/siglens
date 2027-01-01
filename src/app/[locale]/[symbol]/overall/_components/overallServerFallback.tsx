@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { SymbolNewsListItems } from '@/app/[locale]/[symbol]/_lib/symbolNewsList';
 import type { OverallPeekResult } from '@/app/[locale]/[symbol]/overall/_lib/overallPeek';
+import type { InstrumentKind } from '@/entities/ticker/lib/fundKind';
 import type { MarketProfileId } from '@/shared/config/marketProfile/types';
 import { OverallFactsSummary } from '@/widgets/overall/OverallFactsSummary';
 import { OverallFactualFallback } from '@/widgets/overall/OverallFactualFallback';
@@ -12,6 +13,7 @@ interface OverallServerFallbackInput {
     readonly symbol: string;
     readonly displayName: string;
     readonly marketProfile: MarketProfileId;
+    readonly instrumentKind: InstrumentKind | undefined;
     readonly newsItems: SymbolNewsListItems;
 }
 
@@ -28,6 +30,7 @@ export function overallServerFallback({
     symbol,
     displayName,
     marketProfile,
+    instrumentKind,
     newsItems,
 }: OverallServerFallbackInput): ReactNode {
     if (showSnapshotProse) return null;
@@ -43,6 +46,7 @@ export function overallServerFallback({
         <OverallFactualFallback
             displayName={displayName}
             marketProfile={marketProfile}
+            instrumentKind={instrumentKind}
             newsItems={newsItems}
         />
     );

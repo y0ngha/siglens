@@ -3,6 +3,7 @@
 import { type OverallAnalysisResponse } from '@y0ngha/siglens-core';
 import { useNewsAnalysisTrigger } from '@/entities/news-article/hooks/useNewsAnalysisTrigger';
 import { useWaitForNewsCards } from '@/entities/news-article/hooks/useWaitForNewsCards';
+import type { InstrumentKind } from '@/entities/ticker/lib/fundKind';
 import { AnalysisFeedback } from '@/features/ai-feedback/ui/AnalysisFeedback';
 import { mapAnalysisStatus } from '@/features/share/lib/mapAnalysisStatus';
 import { useRegisterShareable } from '@/features/share/model/ShareableAnalysisContext';
@@ -58,6 +59,8 @@ interface OverallContentProps {
      * 떨어뜨린다. 기본값이 있으면 호출부가 빼먹어도 조용히 미국 주식으로 흡수되므로 필수로 둔다.
      */
     marketProfile: MarketProfileId;
+    /** 페이지가 정한 상품 종류(`loadPageInstrumentProfile`). 쉬운 글의 주제 제목이 따른다. 모르면 `undefined`. */
+    instrumentKind: InstrumentKind | undefined;
 }
 
 /**
@@ -77,6 +80,7 @@ export function OverallContent({
     assetClass = 'equity',
     hasOptions,
     marketProfile,
+    instrumentKind,
 }: OverallContentProps) {
     // /news와 동일 패턴: 마운트 시 개별 카드 분석 fire-and-forget trigger + cards ready 폴링.
     // 새 뉴스 fetch+분석을 사용자 클릭 전에 시작해두면 trigger 시점엔 분석 완료 row만
@@ -179,7 +183,11 @@ export function OverallContent({
             {/* 결론부터 — 헤드라인 한 문장과 분석 시각. 쉽게보기·원본 어느 쪽이든 맨 위에 두고, 원본의
                 헤드라인 카드는 이 카드가 대신한다. */}
             <OverallSummaryCard result={state.result} />
-            <OverallPlainSwitch result={state.result} plain={state.plain}>
+            <OverallPlainSwitch
+                result={state.result}
+                plain={state.plain}
+                instrumentKind={instrumentKind}
+            >
                 <OverallView
                     result={state.result}
                     assetClass={assetClass}

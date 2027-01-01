@@ -138,19 +138,28 @@ describe('상품 종류로 가르는 탭', () => {
     const KR_FUND = { symbol: '100000.KS', name: 'KODEX 200' };
 
     it.each(['etf', 'leveraged_etf', 'inverse_etf', 'etn'] as const)(
-        '%s면 목록에 없는 종목도 재무제표 탭을 뺀다',
+        '%s면 목록에 없는 종목도 재무제표 탭을 빼고, 한국 상장이면 데이터가 없는 펀드 탭도 뺀다',
         kind => {
             expect(assetCategoryOf(KR_FUND, kind)).toBe('etf');
-            expect(symbolTabKeys('kr-equity', KR_FUND, kind)).not.toContain(
-                'financials'
+            expect(symbolTabKeys('kr-equity', KR_FUND, kind)).toEqual(
+                symbolTabKeys('kr-equity', KR_FUND, 'stock').filter(
+                    key => key !== 'financials' && key !== 'fundamental'
+                )
             );
-            expect(symbolTabKeys('kr-equity', KR_FUND, kind)).toContain(
-                'fundamental'
+
+            const US_FUND = { symbol: 'ZZTP', name: 'Sample Fund' };
+            expect(symbolTabKeys('us-equity', US_FUND, kind)).toEqual(
+                symbolTabKeys('us-equity', US_FUND, 'stock').filter(
+                    key => key !== 'financials'
+                )
             );
         }
     );
 
-    it('주식이거나 종류를 모르면 재무제표 탭을 둔다', () => {
+    it('주식이거나 종류를 모르면 재무제표 탭과 펀더멘털 탭을 둔다', () => {
+        expect(symbolTabKeys('kr-equity', KR_FUND, 'stock')).toContain(
+            'fundamental'
+        );
         expect(symbolTabKeys('kr-equity', KR_FUND, 'stock')).toContain(
             'financials'
         );

@@ -24,7 +24,7 @@ import {
 interface SymbolTabsProps {
     /** Ticker symbol. Will be uppercased internally. */
     symbol: string;
-    /** 레이아웃이 정한 상품 종류. 펀드면 재무제표 탭을 빼고 기업 칸을 "펀드"로 부른다. 모르면 생략한다. */
+    /** 레이아웃이 정한 상품 종류. 펀드면 재무제표 탭(한국 상장이면 펀드 칸까지)을 빼고 기업 칸을 "펀드"로 부른다. 모르면 생략한다. */
     instrumentKind?: InstrumentKind;
 }
 

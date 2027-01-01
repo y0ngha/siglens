@@ -23,7 +23,7 @@ function view(category: 'etf' | 'index') {
 }
 
 describe('FinancialsNotApplicable', () => {
-    it('ETF: 거짓 장애 안내 대신 없는 이유와 펀더멘털로 가는 주 버튼을 보인다', () => {
+    it('ETF: 거짓 장애 안내 대신 없는 이유와 펀드 탭으로 가는 주 버튼을 보인다', () => {
         render(view('etf'));
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
             `${NAME} 재무제표`
@@ -58,6 +58,45 @@ describe('FinancialsNotApplicable', () => {
         ).not.toBeNull();
     });
 
+    it('문구가 탭 줄과 같은 이름(펀드)으로 부르고, 하단 링크도 펀드용이다', () => {
+        render(view('etf'));
+        const tab = koMessage('shared.symbolTab.fundGroup');
+        expect(screen.getByText(/펀드 소개는/)).toHaveTextContent(`${tab} 탭`);
+        expect(
+            screen.getByRole('link', {
+                name: koMessage('shared.crossLink.titleFundamentalFund'),
+            })
+        ).toHaveAttribute('href', '/SPY/fundamental');
+    });
+
+    it('한국 상장 ETF: 펀드 탭이 없으므로 차트 탭으로 보내고 펀드 탭을 말하지 않는다', () => {
+        const KR = { symbol: '069500.KS', name: 'KODEX 200' };
+        const { container } = render(
+            <FinancialsNotApplicable
+                category="etf"
+                displayName="KODEX 200"
+                headingName={symbolHeadingName('KODEX 200', KR.symbol, null)}
+                symbol={KR.symbol}
+                marketProfile="kr-equity"
+                tabKeys={symbolTabKeys('kr-equity', KR, 'etf')}
+            />
+        );
+        expect(
+            screen.getByText(
+                koMessage('app.symbol.FinancialsNotApplicable.etfChartBody')
+            )
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('link', {
+                name: koMessage(
+                    'app.symbol.FinancialsNotApplicable.indexAction'
+                ),
+            })
+        ).toHaveAttribute('href', '/069500.KS');
+        expect(container.querySelector('a[href$="/fundamental"]')).toBeNull();
+        expect(container).not.toHaveTextContent('펀드 탭');
+    });
+
     it('지수: 차트 탭으로 보낸다', () => {
         render(view('index'));
         expect(
@@ -75,9 +114,9 @@ describe('FinancialsNotApplicable', () => {
     });
 
     it.each([
-        ['en', "ETFs don't have financial statements", 'View fundamentals'],
-        ['ja', 'ETFには財務諸表がありません', 'ファンダメンタルズを見る'],
-        ['zh', 'ETF没有财务报表', '查看基本面'],
+        ['en', "ETFs don't have financial statements", 'View fund details'],
+        ['ja', 'ETFには財務諸表がありません', 'ファンド情報を見る'],
+        ['zh', 'ETF没有财务报表', '查看基金信息'],
     ] as const)('%s 로케일 문구', (locale, title, action) => {
         renderWithIntl(view('etf'), { locale });
         expect(screen.getByText(title)).toBeInTheDocument();
