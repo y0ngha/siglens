@@ -7,7 +7,7 @@ vi.mock(
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
     ChatSymbolChanges,
     ChatSymbolChangesResult,
@@ -67,7 +67,15 @@ function renderCard(
 
 describe('SinceEarlierCard', () => {
     beforeEach(() => {
+        // 날짜 라벨은 그 해가 지금과 다르면 연도를 붙인다. 실제 시계를 쓰면 해가 바뀐 날부터 기대 문장이 달라지므로,
+        // 픽스처 날짜(2026년 11월)와 같은 해의 시각으로 `Date`만 고정한다(타이머는 그대로 둔다).
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-11-26T03:00:00.000Z'));
         vi.clearAllMocks();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
     });
 
     it('대화 id로 서버 액션을 한 번 부른다', async () => {
