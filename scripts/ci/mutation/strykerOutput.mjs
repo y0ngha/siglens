@@ -18,6 +18,9 @@ const LOG_PREFIX = /^\d{2}:\d{2}:\d{2} \(\d+\) [A-Z]+ /u;
  *
  * 출력만으로는 가를 수 없어 목록이 실제보다 짧을 수 있다. 줄바꿈이 든 이름은 빠지고, 실패 메시지의 이어지는 줄이
  * 로그 줄처럼 생겼으면 거기서 목록이 끝나 뒤의 이름이 빠진다. 그래서 요약 코멘트는 전부라고 말하지 않는다.
+ *
+ * Stryker 버전을 올리면 실제로 실패한 실행의 출력으로 이 파서를 다시 확인한다. 로그 형식이 바뀌면 이름을 하나도
+ * 읽지 못하고 요약 코멘트는 일반 오류 문장으로 돌아간다.
  */
 export function initialRunFailures(output) {
     const lines = stripVTControlCharacters(output).split(/\r?\n/u);

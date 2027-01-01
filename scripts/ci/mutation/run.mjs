@@ -119,10 +119,10 @@ const readJson = file => {
 
 const FORWARDED_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 
-/** 자식이 끝난 뒤 남은 출력을 기다리는 상한. */
+/** 자식이 끝난 뒤 남은 출력을 기다리는 상한. 테스트에서도 쓰려고 export한다. */
 export const OUTPUT_DRAIN_MS = 5_000;
 
-/** 종료 전에 콘솔로 나갈 출력이 비워지기를 기다리는 상한. */
+/** 종료 전에 콘솔로 나갈 출력이 비워지기를 기다리는 상한. 테스트에서도 쓰려고 export한다. */
 export const FLUSH_MS = 5_000;
 
 /** promise가 끝나거나 `ms`가 지날 때까지 기다린다. */
@@ -137,7 +137,7 @@ const waitUpTo = (promise, ms) =>
 
 /**
  * 콘솔에 쓴 출력이 모두 나갈 때까지 기다린다. 파이프 쓰기는 대기열에 남을 수 있어 바로 `process.exit`하면 로그
- * 끝이 잘린다. 막힌 출력이 잡을 붙들지 않게 상한을 둔다.
+ * 끝이 잘린다. 막힌 출력이 잡을 붙들지 않게 상한을 둔다. 테스트에서도 쓰려고 export한다.
  *
  * @param {{
  *   write(chunk: string, done: () => void): unknown,
@@ -176,6 +176,7 @@ function teeOutput(stream, sink) {
 /**
  * node 자식 프로세스를 돌리고 종료 코드와 출력을 돌려준다. 출력은 그대로 콘솔에도 보인다.
  * 신호는 자식에게 넘기고 부모는 살아남는다. 신호로 끝나면 Stryker가 sandbox를 지우지 않으므로 부모가 그 뒤에 지운다.
+ * 테스트에서도 쓰려고 export한다. `deps`는 테스트에서만 바꾼다.
  *
  * @param {string[]} args
  * @param {Record<string, string>} [env]
@@ -234,7 +235,7 @@ function runStryker(configPath, env) {
 }
 
 /** Stryker가 실패로 끝난 실행의 payload extras. 초기 테스트 실행이 실패했으면 그 테스트 이름을 함께 싣는다. */
-export function strykerFailure({ code, output }) {
+function strykerFailure({ code, output }) {
     const failedTests = initialRunFailures(output);
     return {
         error: `stryker exit ${code}`,

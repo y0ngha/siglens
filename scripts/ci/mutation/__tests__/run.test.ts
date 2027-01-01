@@ -15,7 +15,6 @@ import {
     renderDryRun,
     runNode,
     runReview,
-    strykerFailure,
 } from '../run.mjs';
 
 describe('parseArgs', () => {
@@ -375,8 +374,11 @@ describe('runReview', () => {
         vi.restoreAllMocks();
     });
 
-    /** 대상 2개, 가드 2개로 돌리고 Stryker는 초기 실행 실패로 끝난 것으로 둔다. */
-    const runWithFailedInitialRun = async () => {
+    const INITIAL_RUN_FAILURE =
+        '19:40:32 (1) ERROR DryRunExecutor One or more tests failed in the initial test run:\n\ta > b\n\t\tboom\n';
+
+    /** 대상 2개, 가드 2개로 돌리고 Stryker는 주어진 코드와 출력으로 끝난 것으로 둔다. */
+    const runWithStrykerExit = async (code: number, output: string) => {
         const log = vi.spyOn(console, 'log').mockImplementation(() => {});
         const targets = ['src/shared/config/time.ts', 'src/shared/lib/cn.ts'];
         const payload = await runReview(
@@ -407,10 +409,7 @@ describe('runReview', () => {
                         project: 'dom-forks',
                     },
                 ],
-                stryker: async () => ({
-                    code: 1,
-                    output: '19:40:32 (1) ERROR DryRunExecutor One or more tests failed in the initial test run:\n\ta > b\n\t\tboom\n',
-                }),
+                stryker: async () => ({ code, output }),
             }
         );
         return {
@@ -420,7 +419,7 @@ describe('runReview', () => {
     };
 
     it('초기 실행에서 실패한 테스트 이름을 payload에 싣는다', async () => {
-        const { payload } = await runWithFailedInitialRun();
+        const { payload } = await runWithStrykerExit(1, INITIAL_RUN_FAILURE);
         expect(payload.extras).toMatchObject({
             error: 'stryker exit 1',
             failedTests: ['a > b'],
@@ -428,31 +427,22 @@ describe('runReview', () => {
         expect(payload.counts).toBeNull();
     });
 
+    it('초기 실행 실패가 아니면 종료 코드만 싣는다', async () => {
+        const { payload } = await runWithStrykerExit(2, 'boom');
+        expect(payload.extras).toEqual({
+            error: 'stryker exit 2',
+            durationSec: expect.any(Number),
+        });
+    });
+
     it('대상이 여럿이어도 뺀 가드 수를 한 번만 알린다', async () => {
-        const { lines } = await runWithFailedInitialRun();
+        const { lines } = await runWithStrykerExit(1, INITIAL_RUN_FAILURE);
         expect(lines[0]).toBe(
             'mutation review full: 대상 2개, 테스트 2개, 테스트 없음 0개'
         );
         expect(lines.filter(line => line.includes('가드'))).toEqual([
             '저장소 가드 테스트 2개는 후보에서 뺐다(실제 작업 트리를 검사해 sandbox에서는 맞지 않는다).',
         ]);
-    });
-});
-
-describe('strykerFailure', () => {
-    it('초기 테스트 실행이 실패했으면 테스트 이름을 함께 싣는다', () => {
-        expect(
-            strykerFailure({
-                code: 1,
-                output: '19:40:32 (1) ERROR DryRunExecutor One or more tests failed in the initial test run:\n\ta > b\n\t\tboom\n',
-            })
-        ).toEqual({ error: 'stryker exit 1', failedTests: ['a > b'] });
-    });
-
-    it('다른 이유로 끝났으면 종료 코드만 남긴다', () => {
-        expect(strykerFailure({ code: 2, output: 'boom' })).toEqual({
-            error: 'stryker exit 2',
-        });
     });
 });
 

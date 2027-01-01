@@ -9,8 +9,9 @@
  * 하나가 한 시간을 넘기므로, 대상마다 대상에서 import 거리가 가까운 테스트부터 `MAX_TESTS_PER_TARGET`개만
  * 쓴다. 가까운 테스트일수록 그 파일의 동작을 직접 검증하는 것이어서, 먼 테스트가 변형을 잡는 일은 드물다.
  *
- * 저장소 가드(`isRepositoryGuard`)는 여기서 후보에서 뺀다. 상한을 적용하기 전에 빼야 가드가 자리를 차지해
- * 실제 테스트를 밀어내지 않고, 범위 판단(reviewScope.mjs)과 실행 계획(targets.mjs)이 같은 목록을 쓴다.
+ * 저장소 가드(`isRepositoryGuard`)는 `createRelatedTestFinder`에서만 뺀다. 상한을 적용하기 전에 빼야 가드가 자리를
+ * 차지해 실제 테스트를 밀어내지 않는다. 범위 판단(reviewScope.mjs)과 실행 계획(targets.mjs의 `planMutationRun`)은
+ * 가드를 따로 거르지 않고, 이미 가드가 빠진 이 결과를 넘겨받는다.
  */
 import path from 'node:path';
 import { createClosureIndex } from '../../lib/moduleClosure.mjs';
