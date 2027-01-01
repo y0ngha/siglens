@@ -139,7 +139,7 @@
         "dotenv": "^17.4.2",
         "dotenv-cli": "^11.0.0",
         "drizzle-kit": "^0.31.11",
-        "glob": "^13.0.6",
+        "glob": "^15.0.14",
         "gray-matter": "^4.0.3",
         "happy-dom": "patch:happy-dom@npm%3A21.0.4#~/.yarn/patches/happy-dom-npm-21.0.4-28d0d1d9df.patch",
         "husky": "^9.1.7",
