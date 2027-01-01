@@ -177,7 +177,9 @@ describe('runNode', () => {
     const collect = () => {
         const written: string[] = [];
         return {
-            sink: { write: (chunk: string) => written.push(chunk) },
+            sink: Object.assign(new EventEmitter(), {
+                write: (chunk: string) => written.push(chunk),
+            }),
             text: () => written.join(''),
         };
     };
@@ -238,6 +240,30 @@ describe('runNode', () => {
         });
         expect(await running).toEqual({ code: 0, output: '가나\n' });
         expect(out.text()).toBe('가나');
+    });
+
+    it('콘솔이 닫혀도(EPIPE) 그만 쓰기만 하고 종료 코드와 전체 출력을 돌려준다', async () => {
+        const write = vi.fn(() => {
+            sink.emit('error', new Error('write EPIPE'));
+        });
+        const sink = Object.assign(new EventEmitter(), { write });
+        const child = fakeChild();
+        const running = runNode(
+            [],
+            {},
+            {
+                sinks: { stdout: sink, stderr: collect().sink },
+                spawnChild: () => child,
+            }
+        );
+        child.stdout.write('첫 줄,');
+        child.stdout.end('끝 줄');
+        child.stdout.once('end', () => {
+            child.emit('exit', 1, null);
+            child.emit('close', 1, null);
+        });
+        expect(await running).toEqual({ code: 1, output: '첫 줄,끝 줄\n' });
+        expect(write).toHaveBeenCalledTimes(1);
     });
 
     it('spawn 실패는 스트림이 없어도 원래 오류로 거부한다', async () => {
@@ -301,9 +327,9 @@ describe('flushOutput', () => {
 
     it('두 출력이 모두 비워진 뒤에 끝난다', async () => {
         const callbacks: (() => void)[] = [];
-        const sink = {
+        const sink = Object.assign(new EventEmitter(), {
             write: (_chunk: string, done: () => void) => callbacks.push(done),
-        };
+        });
         const settled = vi.fn();
         const flushing = flushOutput([sink, sink]).then(settled);
         expect(callbacks).toHaveLength(2);
@@ -316,9 +342,20 @@ describe('flushOutput', () => {
         expect(vi.getTimerCount()).toBe(0);
     });
 
+    it('이미 닫힌 출력의 쓰기 오류로 죽지 않는다', async () => {
+        const sink = Object.assign(new EventEmitter(), {
+            write: (_chunk: string, done: () => void) => {
+                sink.emit('error', new Error('write EPIPE'));
+                done();
+            },
+        });
+        await expect(flushOutput([sink])).resolves.toBeUndefined();
+    });
+
     it('비워지지 않는 출력은 상한까지만 기다린다', async () => {
         const settled = vi.fn();
-        void flushOutput([{ write: () => true }]).then(settled);
+        const sink = Object.assign(new EventEmitter(), { write: () => true });
+        void flushOutput([sink]).then(settled);
         await vi.advanceTimersByTimeAsync(FLUSH_MS - 1);
         expect(settled).not.toHaveBeenCalled();
         await vi.advanceTimersByTimeAsync(1);

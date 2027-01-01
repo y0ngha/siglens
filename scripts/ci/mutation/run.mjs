@@ -139,9 +139,14 @@ const waitUpTo = (promise, ms) =>
  * 콘솔에 쓴 출력이 모두 나갈 때까지 기다린다. 파이프 쓰기는 대기열에 남을 수 있어 바로 `process.exit`하면 로그
  * 끝이 잘린다. 막힌 출력이 잡을 붙들지 않게 상한을 둔다.
  *
- * @param {{ write(chunk: string, done: () => void): unknown }[]} [sinks]
+ * @param {{
+ *   write(chunk: string, done: () => void): unknown,
+ *   on(event: 'error', listener: () => void): unknown,
+ * }[]} [sinks]
  */
 export function flushOutput(sinks = [process.stdout, process.stderr]) {
+    // 닫힌 출력에 쓰면 나는 error 이벤트는 받아서 버린다. 받지 않으면 프로세스가 죽는다.
+    sinks.forEach(sink => sink.on('error', () => {}));
     return waitUpTo(
         Promise.all(
             sinks.map(sink => new Promise(resolve => sink.write('', resolve)))
@@ -155,11 +160,15 @@ function teeOutput(stream, sink) {
     // spawn이 바로 실패하면 스트림이 없을 수 있다. 원래 오류는 error 이벤트가 알린다.
     if (!stream) return () => '';
     const chunks = [];
+    // 콘솔을 읽던 쪽이 먼저 끝나면(EPIPE) 그 출력에는 그만 쓰고 모으기만 한다. 오류를 받지 않으면 실행기가 죽어
+    // payload와 임시 디렉터리 정리를 놓친다.
+    const closed = new AbortController();
+    sink.on('error', () => closed.abort());
     // 여러 바이트 글자가 청크 경계에서 깨지지 않게 스트림이 디코딩한다.
     stream.setEncoding('utf8');
     stream.on('data', chunk => {
         chunks.push(chunk);
-        sink.write(chunk);
+        if (!closed.signal.aborted) sink.write(chunk);
     });
     return () => chunks.join('');
 }
@@ -172,8 +181,8 @@ function teeOutput(stream, sink) {
  * @param {Record<string, string>} [env]
  * @param {{
  *   sinks?: {
- *     stdout: { write(chunk: string): unknown },
- *     stderr: { write(chunk: string): unknown },
+ *     stdout: { write(chunk: string): unknown, on(event: 'error', listener: () => void): unknown },
+ *     stderr: { write(chunk: string): unknown, on(event: 'error', listener: () => void): unknown },
  *   },
  *   spawnChild?: (...args: any[]) => any,
  * }} [deps]
