@@ -3,6 +3,7 @@ import {
     ScenarioBullet,
     narrowOverallContent,
 } from '@/entities/seo-snapshot/lib/overallContent';
+import type { InstrumentKind } from '@/entities/ticker/lib/fundKind';
 import type { MarketProfileId } from '@/shared/config/marketProfile/types';
 import { HEADING_SUBSECTION } from '@/shared/lib/typographyStyles';
 import { useConclusionTitles } from '@/widgets/overall/hooks/useConclusionTitles';
@@ -36,6 +37,8 @@ interface OverallSnapshotProseProps {
      * 반드시 실제 값을 넘긴다.
      */
     marketProfile: MarketProfileId;
+    /** 페이지가 정한 상품 종류. 펀드면 쉬운 글의 기업 주제 제목이 "펀드"다. 모르면 `undefined`. */
+    instrumentKind: InstrumentKind | undefined;
     /** 스냅샷 행의 `generatedAt`. 셸이 기준일 캡션과 "지난 AI 분석" 배지를 렌더하는 데 쓴다. */
     generatedAt?: Date;
     /**
@@ -74,6 +77,7 @@ export function OverallSnapshotProse({
     symbol,
     displayName,
     marketProfile,
+    instrumentKind,
     generatedAt,
     plain,
     duplicatesLiveWidget = false,
@@ -81,7 +85,7 @@ export function OverallSnapshotProse({
     const t = useTranslations('views.symbol');
     const tProse = useTranslations('views.symbol.snapshot.prose');
     const tMisc = useTranslations('shared.ui.misc');
-    const topicTitles = useTopicTitles();
+    const topicTitles = useTopicTitles(instrumentKind);
     const conclusionTitles = useConclusionTitles();
     const narrowed = narrowOverallContent(content);
     if (narrowed === null) return null;

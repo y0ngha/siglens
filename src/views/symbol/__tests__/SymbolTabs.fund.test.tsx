@@ -1,6 +1,7 @@
+const { mockPathname } = vi.hoisted(() => ({ mockPathname: vi.fn() }));
 vi.mock('next/navigation', async importOriginal => ({
     ...(await importOriginal<typeof import('next/navigation')>()),
-    usePathname: () => '/100000.KS/financials',
+    usePathname: mockPathname,
 }));
 const { mockAssetInfo } = vi.hoisted(() => ({ mockAssetInfo: vi.fn() }));
 vi.mock('@/entities/ticker/hooks/useAssetInfo', () => ({
@@ -20,6 +21,7 @@ const KR_LISTED = {
     name: 'KODEX 200',
     marketProfile: 'kr-equity',
 } as const;
+const US_LISTED = { symbol: 'ZZTP', name: 'Sample Fund' } as const;
 const COMPANY = koMessage('shared.symbolTab.company');
 const FUND = koMessage('shared.symbolTab.fundGroup');
 
@@ -30,13 +32,31 @@ const fundTab = () => screen.getByRole('link', { name: FUND });
 describe('SymbolTabs: 상품 종류', () => {
     beforeEach(() => {
         mockAssetInfo.mockReturnValue(KR_LISTED);
+        mockPathname.mockReturnValue('/100000.KS/financials');
     });
 
     it('펀드면 칸 이름이 펀드이고 재무제표 탭이 빠진다', () => {
-        render(<SymbolTabs symbol="100000.KS" instrumentKind="etf" />);
-        expect(fundTab()).toHaveAttribute('href', '/100000.KS/fundamental');
+        mockAssetInfo.mockReturnValue(US_LISTED);
+        mockPathname.mockReturnValue('/ZZTP/financials');
+        render(<SymbolTabs symbol="ZZTP" instrumentKind="etf" />);
+        expect(fundTab()).toHaveAttribute('href', '/ZZTP/fundamental');
         expect(fundTab()).not.toHaveAttribute('aria-current');
         expect(screen.queryByText(COMPANY)).toBeNull();
+    });
+
+    it('한국 상장 펀드는 데이터가 없는 펀드 칸이 없고, 그 주소로 들어와도 켜진 칸 없이 그린다', () => {
+        mockPathname.mockReturnValue('/100000.KS/fundamental');
+        const { container } = render(
+            <SymbolTabs symbol="100000.KS" instrumentKind="etf" />
+        );
+        expect(screen.queryByText(FUND)).toBeNull();
+        expect(screen.queryByText(COMPANY)).toBeNull();
+        expect(
+            screen.getByRole('link', {
+                name: koMessage('shared.symbolTab.chart'),
+            })
+        ).toBeInTheDocument();
+        expect(container.querySelector('[aria-current]')).toBeNull();
     });
 
     it('ETF 목록의 종목은 상품 종류를 몰라도 펀드다', () => {
@@ -63,14 +83,15 @@ describe('SymbolTabs: 상품 종류', () => {
         ['etn', FUND, null],
         ['leveraged_etf', FUND, null],
     ])('%s: 탭 줄과 칩 줄의 칸 이름이 어긋나지 않는다', (kind, rail, chips) => {
-        render(<SymbolTabs symbol="100000.KS" instrumentKind={kind} />);
+        mockAssetInfo.mockReturnValue(US_LISTED);
+        render(<SymbolTabs symbol="ZZTP" instrumentKind={kind} />);
         expect(screen.getByRole('link', { name: rail })).toBeInTheDocument();
 
         const { container } = render(
             <SymbolTabGroupChips
-                symbol="100000.KS"
+                symbol="ZZTP"
                 current="fundamental"
-                tabKeys={symbolTabKeys('kr-equity', KR_LISTED, kind)}
+                tabKeys={symbolTabKeys('us-equity', US_LISTED, kind)}
             />
         );
         expect(

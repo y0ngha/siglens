@@ -490,6 +490,36 @@ describe('getCachedAnalysisTool', () => {
         );
     });
 
+    it('overall: 펀드면 펀더멘털 축을 뺀 키를 읽는다', async () => {
+        peekOverall.mockResolvedValue(null);
+        mockPeekOptions.mockResolvedValueOnce(PEEK_OPTIONS);
+        loadInstrument.mockResolvedValueOnce({ kind: 'etf' });
+
+        await getCachedAnalysisTool({ symbol: 'SPY', tab: 'overall' }, ctx, rt);
+
+        expect(loadInstrument).toHaveBeenCalledWith('SPY');
+        expect(peekOverall.mock.lastCall?.at(-1)).toEqual({
+            ...PEEK_OPTIONS,
+            skipFundamental: true,
+        });
+    });
+
+    it.each([{ kind: 'stock' }, { kind: 'crypto' }])(
+        'overall: %o면 옵션 없는 키를 읽는다',
+        async instrument => {
+            peekOverall.mockResolvedValue(null);
+            loadInstrument.mockResolvedValueOnce(instrument);
+
+            await getCachedAnalysisTool(
+                { symbol: 'AAPL', tab: 'overall' },
+                ctx,
+                rt
+            );
+
+            expect(peekOverall.mock.lastCall?.at(-1)).toEqual({});
+        }
+    );
+
     it('positionBucket 계산 시 holding.fmpSymbol이 있으면 그 값으로 시세를 조회한다', async () => {
         findByUserAndSymbol.mockResolvedValue({
             averagePrice: '100',

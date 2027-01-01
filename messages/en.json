@@ -538,12 +538,13 @@
                 "595d2d": "Financial data is temporarily unavailable"
             },
             "FinancialsNotApplicable": {
-                "etfAction": "View fundamentals",
-                "etfBody": "You can see the fund profile in Fundamentals and its price trend in Chart.",
+                "etfAction": "View fund details",
+                "etfBody": "You can see the fund profile in the Fund tab and its price trend in the Chart tab.",
                 "etfTitle": "ETFs don't have financial statements",
                 "indexAction": "View chart",
                 "indexBody": "You can follow the index's trend in the Chart tab.",
-                "indexTitle": "Indices don't have financial statements"
+                "indexTitle": "Indices don't have financial statements",
+                "etfChartBody": "You can follow the fund's price trend in the Chart tab."
             },
             "FundamentalDegraded": {
                 "595d2d": "Financial data is temporarily unavailable",
@@ -615,7 +616,9 @@
                 "positionRangeSentence": "The 52-week range for {v0} is {v1} to {v2}, and the current price of {v3} sits at the {v4}% mark of that range: {v5}.",
                 "positionRegisterHint": "Register a holding below and you can also see the floor you bought on, inside the same building.",
                 "marketFearGreedLinkCrypto": "Crypto Market Fear & Greed Index",
-                "marketLabelCrypto": "the crypto market"
+                "marketLabelCrypto": "the crypto market",
+                "overallHeadingUsFund": "{v0} Overall Analysis: Chart, Options and News",
+                "overallHeadingKrFund": "{v0} Overall Analysis: Chart and News"
             },
             "position": {
                 "band": {
@@ -628,7 +631,8 @@
                 "heading": "{v0} Fund Holdings and Fees",
                 "loadFailed": "We couldn't load the fund details. Please come back in a moment.",
                 "empty": "We don't offer holdings details for this fund yet.",
-                "chartAction": "View chart analysis"
+                "chartAction": "View chart analysis",
+                "headingNoData": "{v0} Fund Information"
             }
         },
         "symbols": {
@@ -2073,7 +2077,10 @@
             },
             "titleFlowsKr": "Ownership Filings",
             "descriptionFlowsKr": "5% major-holder and insider ownership filings with an AI reading",
-            "viewLink": "View {v0}"
+            "viewLink": "View {v0}",
+            "titleFundamentalFund": "Fund Holdings and Fees",
+            "descriptionFundamentalFund": "Expense ratio, top holdings and sector weights",
+            "descriptionOverallFund": "AI conclusion and scenarios from chart, news and buying sentiment"
         },
         "enumLabel": {
             "backtestExitReason": {
@@ -2641,11 +2648,14 @@
                 "overall": {
                     "description": "Combine {subject}'s chart, earnings, news, and buying sentiment into bull/bear scenarios to see which is more likely, with key price levels and the risks that would break each scenario.",
                     "titleCore": "Overall Analysis",
-                    "titleTail": "Bull & Bear Scenarios"
+                    "titleTail": "Bull & Bear Scenarios",
+                    "descriptionFund": "Combine {subject}'s chart, news, and buying sentiment into bull/bear scenarios to see which is more likely, with key price levels and the risks that would break each scenario."
                 },
                 "fund": {
                     "titleCore": "Holdings and Expense Ratio",
-                    "description": "See the top holdings and weights, expense ratio and net assets of {subject}. Tables show what the fund owns."
+                    "description": "See the top holdings and weights, expense ratio and net assets of {subject}. Tables show what the fund owns.",
+                    "titleCoreNoData": "Fund Information",
+                    "descriptionNoData": "This is the fund information page for {subject}. Holdings and fees are not available yet for funds listed in Korea. You can see the price trend in the chart."
                 }
             },
             "symbols": {

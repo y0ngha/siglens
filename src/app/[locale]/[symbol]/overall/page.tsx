@@ -15,7 +15,13 @@ import { findSnapshotForLocale } from '@/entities/seo-snapshot/lib/findSnapshotF
 import { hasOverallProse } from '@/entities/seo-snapshot/lib/overallContent';
 import { getSeoSnapshotsStatic } from '@/entities/seo-snapshot/server/getSnapshotStatic';
 import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
+import { isFundKind } from '@/entities/ticker/lib/fundKind';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
+import {
+    loadPageInstrument,
+    loadPageInstrumentProfile,
+} from '@/entities/ticker/server/loadPageInstrumentProfile';
+import { shortenRevalidateForRuntimeDegrade } from '@/shared/cache/buildDegradedRevalidate';
 import { SymbolRouteParams } from '@/shared/config/market';
 import {
     getDescriptor,
@@ -79,11 +85,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
     const displayName = buildDisplayName(assetInfo, upper, locale);
     const assetClass = getDescriptor(marketProfileOf(assetInfo)).assetClass;
+    // 본문과 레이아웃이 읽는 것과 같은 캐시 항목이다.
+    const instrument = await loadPageInstrumentProfile(upper, assetInfo);
     const seo = resolveSymbolOverallSeoContent(upper, assetClass, tSeo, {
         displayName,
         koreanName: assetInfo.koreanName,
         englishName: assetInfo.name,
         locale,
+        isFund: isFundKind(instrument?.kind),
     });
     return {
         ...symbolMetadataFromSeo(seo, locale),
@@ -108,14 +117,35 @@ export default async function OverallPage({ params }: Props) {
         requireResolvableAsset(upper),
     ]);
 
-    // 셋 다 서로 독립이고 실패를 스스로 흡수한다(목록 `[]`, 엿보기 `null`, 스냅샷 fail-open).
-    // 엿보기가 비면 위젯은 idle CTA로, 목록이 비면 클라의 `useWaitForNewsCards`가 폴링으로 회복한다.
-    const [newsItems, cachedOverall, snapshots] = await Promise.all([
+    // 펀드의 종합 분석은 다른 캐시 키에 있다. 레이아웃이 탭 줄에 쓰는 것과 같은 캐시 항목이라 새로 부르는 곳이 없다.
+    const instrumentPromise = loadPageInstrument(upper, assetInfo);
+    // 엿보기만 상품 종류를 기다리고(키가 종류에 달려 있다) 나머지는 서로 독립이다. 목록(`[]`), 엿보기(`null`), 스냅샷
+    // (fail-open), 상품 종류(`settled: false`)는 읽기 실패를 스스로 흡수한다. 엿보기가 비면 위젯은
+    // idle CTA로, 목록이 비면 클라의 `useWaitForNewsCards`가 폴링으로 회복한다.
+    const [
+        newsItems,
+        cachedOverall,
+        snapshots,
+        { instrument, settled: isKindSettled },
+    ] = await Promise.all([
         loadSymbolNewsList(upper, locale),
-        loadOverallPeek(upper, assetInfo.name, locale),
+        instrumentPromise.then(loaded =>
+            loadOverallPeek(
+                upper,
+                assetInfo.name,
+                locale,
+                loaded.instrument?.kind
+            )
+        ),
         // revalidate는 이 페이지 선언과 같은 값이라 색인 게이트의 읽기와 캐시를 공유한다.
         getSeoSnapshotsStatic(upper, revalidate, locale),
+        instrumentPromise,
     ]);
+    const instrumentKind = instrument?.kind;
+    const isFund = isFundKind(instrumentKind);
+    // 상품 종류를 읽지 못해 회사로 본 렌더(제목, 엿보기 키, 안내)가 12h 굳지 않게 한다. 이 탭은 늘 noindex라 펀더멘털
+    // 탭과 달리 `flagNoindexDegradedRender`는 필요 없다.
+    if (!isKindSettled) await shortenRevalidateForRuntimeDegrade();
     // 종합 분석은 AI 반영 뉴스 카드가 하나라도 있을 때 의미가 있다 — SSR 시점 여부를 넘겨 클라의
     // 폴링 게이트를 즉시 통과시키거나 폴링을 시작하게 한다.
     const hasEnrichedNews = newsItems.some(item => item.sentiment !== null);
@@ -132,7 +162,12 @@ export default async function OverallPage({ params }: Props) {
     // 옵션 문구는 탭 화이트리스트로 판정한다 — 한국 개별주식은 유동성 있는 옵션 시장이 없어 옵션 탭이
     // 없는데, assetClass(equity)만 보면 미국 종목과 같은 "옵션 시장" 문구가 나간다.
     const hasOptions = descriptor.tabs.includes('options');
-    const heading = buildOverallHeading(marketProfile, displayName, t);
+    const heading = buildOverallHeading(
+        marketProfile,
+        instrumentKind,
+        displayName,
+        t
+    );
     const { fullTitle, description, url } = resolveSymbolOverallSeoContent(
         upper,
         assetClass,
@@ -142,6 +177,7 @@ export default async function OverallPage({ params }: Props) {
             koreanName: assetInfo.koreanName,
             englishName: assetInfo.name,
             locale,
+            isFund,
         }
     );
 
@@ -193,6 +229,7 @@ export default async function OverallPage({ params }: Props) {
                         symbol={upper}
                         displayName={displayName}
                         marketProfile={marketProfile}
+                        instrumentKind={instrumentKind}
                         generatedAt={overallSnapshot?.generatedAt}
                         plain={overallSnapshot?.plain}
                         duplicatesLiveWidget={hasStoredPlain}
@@ -207,6 +244,7 @@ export default async function OverallPage({ params }: Props) {
                         symbol: upper,
                         displayName,
                         marketProfile,
+                        instrumentKind,
                         newsItems,
                     })}
                 >
@@ -225,17 +263,22 @@ export default async function OverallPage({ params }: Props) {
                         assetClass={assetClass}
                         hasOptions={hasOptions}
                         marketProfile={marketProfile}
+                        instrumentKind={instrumentKind}
                     />
                 </Suspense>
                 {/* 결론을 읽은 다음 한 걸음 — 근거를 더 보는 차트·뉴스 두 곳만 화살표 링크로 낸다.
                     다른 탭은 상단 탭 바가 모두 링크한다. */}
                 <CrossLinkCards
-                    // 여기서 내는 링크(차트, 뉴스)는 펀드에도 있는 탭이라 상품 종류를 읽지 않는다.
-                    tabKeys={symbolTabKeys(marketProfile, assetInfo, undefined)}
+                    tabKeys={symbolTabKeys(
+                        marketProfile,
+                        assetInfo,
+                        instrumentKind
+                    )}
                     symbol={upper}
                     current="overall"
                     marketProfile={marketProfile}
                     links={OVERALL_NEXT_LINKS}
+                    isFund={isFund}
                 />
             </main>
         </>

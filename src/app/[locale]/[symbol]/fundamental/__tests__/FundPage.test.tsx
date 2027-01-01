@@ -37,6 +37,7 @@ import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { CrossLinkCards } from '@/shared/ui/CrossLinkCards';
 import { JsonLd } from '@/shared/ui/JsonLd';
+import { SymbolPageHeading } from '@/views/symbol/ui/SymbolPageHeading';
 import { SymbolTabGroupChips } from '@/views/symbol/ui/SymbolTabGroupChips';
 import { ChartConclusionStrip } from '@/widgets/analysis/ui/ChartConclusionStrip';
 import { InstrumentNoticeLine } from '@/widgets/analysis/ui/InstrumentNoticeLine';
@@ -156,6 +157,7 @@ describe('FundPage', () => {
             peers: PEERS,
             isFund: true,
         });
+        expect(propsOf(tree, CrossLinkCards)).toMatchObject({ isFund: true });
         // 일반 펀드에는 안내 줄이 없다.
         expect(propsOf(tree, InstrumentNoticeLine)).toEqual({ notice: null });
         expect(noticesOf(tree)).toEqual([]);
@@ -173,9 +175,28 @@ describe('FundPage', () => {
         const tree = await FundPage(US);
         const page = propsOf(tree, JsonLd)?.data as Record<string, unknown>;
         expect(page.name).toContain('구성 종목과 보수');
+        expect(propsOf(tree, SymbolPageHeading)?.children).toBe(
+            'S&P 500 (SPY) 펀드 구성과 보수'
+        );
         expect(page.about).toBeUndefined();
         expect(page.dateModified).toBeUndefined();
     });
+
+    it.each([
+        ['미국', US],
+        ['한국', KR],
+    ])(
+        '%s 상장 펀드의 구조화 브레드크럼은 탭을 "펀드"라고 부른다',
+        async (_label, props) => {
+            arrange(NONE, props.instrument);
+            const tree = await FundPage(props);
+            const breadcrumb = findAllElementsByType(tree, JsonLd).at(-1)
+                ?.props as { data: { itemListElement: { name: string }[] } };
+            expect(breadcrumb.data.itemListElement.at(-1)?.name).toBe(
+                koMessage('shared.symbolTab.fundGroup')
+            );
+        }
+    );
 
     it.each([
         [{ kind: 'leveraged_etf', leverage: 3 }, 'leveraged_etf'],
@@ -201,6 +222,20 @@ describe('FundPage', () => {
             holdings: [],
             assetMix: BOND_HOLDINGS.assetMix,
         });
+    });
+
+    it('데이터가 없는 한국 상장이면 제목과 구조화 데이터가 구성과 보수를 약속하지 않는다', async () => {
+        arrange(NONE, KR.instrument);
+        m.peers.mockResolvedValue([]);
+        const tree = await FundPage({ ...KR, displayName: 'SAMPLE' });
+        const page = propsOf(tree, JsonLd)?.data as Record<string, unknown>;
+
+        expect(propsOf(tree, SymbolPageHeading)?.children).toBe(
+            'SAMPLE 펀드 정보'
+        );
+        expect(page.name).toContain('펀드 정보');
+        expect(page.name).not.toContain('보수');
+        expect(page.description).toContain('아직 제공하지 않습니다');
     });
 
     it('그릴 것이 없는 한국 펀드는 한 문장과 차트 링크로 끝내고 광고를 두지 않는다', async () => {

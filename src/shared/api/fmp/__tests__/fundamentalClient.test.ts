@@ -729,6 +729,40 @@ describe('FmpFundamentalClient', () => {
             expect(result?.lastYear.avgPriceTarget).toBe(232.99);
         });
 
+        // FMP는 그 기간에 나온 목표가가 없으면 평균을 0으로 채운다.
+        it.each([
+            ['lastMonth', [0, 204.2, 232.99], [null, 204.2, 232.99]],
+            ['lastQuarter', [0, 0, 232.99], [null, null, 232.99]],
+            ['lastYear', [0, 0, 0], [null, null, null]],
+        ])(
+            'reads a 0 average as "no targets in the period" (%s)',
+            async (_period, [month, quarter, year], expected) => {
+                mockOk([
+                    {
+                        symbol: 'AAPL',
+                        lastMonthCount: 0,
+                        lastMonthAvgPriceTarget: month,
+                        lastQuarterCount: 3,
+                        lastQuarterAvgPriceTarget: quarter,
+                        lastYearCount: 48,
+                        lastYearAvgPriceTarget: year,
+                        allTimeCount: 167,
+                        allTimeAvgPriceTarget: 201.21,
+                        publishers: '["Benzinga"]',
+                    },
+                ]);
+                const result =
+                    await new FmpFundamentalClient().getPriceTargetSummary(
+                        'AAPL'
+                    );
+                expect([
+                    result?.lastMonth.avgPriceTarget,
+                    result?.lastQuarter.avgPriceTarget,
+                    result?.lastYear.avgPriceTarget,
+                ]).toEqual(expected);
+            }
+        );
+
         it('maps missing average fields to null', async () => {
             mockOk([
                 {

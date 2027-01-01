@@ -335,7 +335,8 @@ export class CachedFundamentalProvider implements FundamentalProviderWithRawPeer
     getPriceTargetSummary = cache(
         (symbol: string): Promise<FundamentalPriceTargetSummaryInput | null> =>
             getOrSetCache(
-                `fundamental:price-target-summary:${sym(symbol)}`,
+                // `-v2`: 목표가가 없는 기간의 평균이 `0`에서 `null`로 바뀌었다.
+                `fundamental:price-target-summary-v2:${sym(symbol)}`,
                 TTL,
                 () => this.inner.getPriceTargetSummary(symbol)
             )

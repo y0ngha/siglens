@@ -21,6 +21,7 @@ import {
     DrizzleAnalysisHistoryRepository,
     type AnalysisHistoryTab,
 } from '@/entities/analysis/analysisHistoryRepository';
+import { overallFundamentalAxisOption } from '@/entities/analysis/lib/overallFundamentalAxis';
 import { pctVs } from '@/entities/bars/lib/percent';
 import { getCachedBarsWithIndicators } from '@/entities/bars/server/barsDataCache';
 import { resolvePeekMarketOptions } from '@/entities/market-expectations/api/resolvePeekMarketOptions';
@@ -1009,7 +1010,18 @@ async function resolveCachedAnalysis(
         }
     }
     if (tab === 'overall') {
-        const marketOptions = await resolvePeekMarketOptions(symbol);
+        const [instrument, marketOptions] = await Promise.all([
+            loadInstrumentProfileForPeek(symbol),
+            resolvePeekMarketOptions(symbol),
+        ]);
+        // 펀드의 종합 분석은 펀더멘털 축을 뺀 키에 있다. 쓰는 쪽(`executeOverallAnalysis`)과 같은 함수로 정한다.
+        const peekOptions = {
+            ...marketOptions,
+            ...overallFundamentalAxisOption(
+                instrument?.kind,
+                marketOptions.assetClass
+            ),
+        };
         // 한계: core의 overall peek 키(`buildOverallPeekCacheKey`)에는 tier 세그먼트가 없어,
         // 회원의 peek이 free 호출자가 만든 overall을 돌려줄 수 있다. 그래서 overall에는 technical과
         // 달리 "회원 깊이 분석" 보장을 하지 않는다(reasoning on/off 양쪽 조회만 맞춘다).
@@ -1028,7 +1040,7 @@ async function resolveCachedAnalysis(
                 ctx.tier,
                 TIER_CONFIG,
                 ctx.locale,
-                marketOptions
+                peekOptions
             );
         const { hit: cached, reasoning } = memberCaller
             ? await peekMemberLatest(peekOverall, c => c.analyzedAt)

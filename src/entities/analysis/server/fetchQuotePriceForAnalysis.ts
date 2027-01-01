@@ -13,8 +13,8 @@ import { safeErrorFields } from '@/shared/lib/logToolDegrade';
  *
  * 실패·타임아웃·유효하지 않은 가격이면 무엇이든 `undefined`다. core도 비유한·0·음수를
  * 없는 값으로 취급하지만, 여기서 `undefined`로 풀어 실패한 조회가 옵션 객체에 아예
- * 닿지 않게 한다. 요청 경로 액션(`runFundamentalAnalysisAction`)과 SEO 프리웜 seam
- * (`prewarmFundamental`)이 함께 써서, 두 경로 모두 `## Derived Metrics`의 목표가
+ * 닿지 않게 한다. 펀더멘털 분석을 만드는 모든 경로(단독 분석, 프리웜, 공개 API, 종합 분석의
+ * 펀더멘털 축)가 `quotePriceGetter`를 거쳐 함께 써서, `## Derived Metrics`의 목표가
  * 상승여력 행을 채운다.
  *
  * `@/entities/analysis-plain`의 `resolveCurrentPrice(symbol, payload)`(payload를 받는

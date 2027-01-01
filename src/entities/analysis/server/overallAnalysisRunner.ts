@@ -48,6 +48,7 @@ import {
     loadFinancialsScorecardOrUndefined,
     loadOptionsSnapshotOrNull,
 } from './overallAxisInputs';
+import { overallFundamentalRunOptions } from './overallFundamentalRunOptions';
 
 /**
  * 재분석(force) 같이 axis 일반 인자가 아니라 호출자 의도를 전달하기 위한 옵션.
@@ -123,7 +124,7 @@ export interface ExecuteOverallAnalysisParams {
 }
 
 /**
- * 종합 분석 본문 — 4축 입력 조립(뉴스·실적·옵션·재무) 후 core `runOverallAnalysis`.
+ * 종합 분석 본문 — 4축 입력 조립(뉴스·실적·옵션·재무) 후 core `runOverallAnalysis`. 펀드는 펀더멘털 축 없이 돈다.
  *
  * `runOverallAnalysisAction`(쿠키 세션)과 공개 API의 `run_fresh_analysis`가 공유한다. 세션을 읽지
  * 않고 `caller`(userId·tier·userApiKey)만 쓴다 — 어떤 키로 LLM을 부르는지는 호출부가 정하고,
@@ -304,6 +305,12 @@ export async function executeOverallAnalysis({
             getFundamentalDataProvider(symbol),
             symbol
         ),
+        // 펀드면 펀더멘털 축을 빼고, 회사면 단독 펀더멘털 분석과 같은 현재가를 넘긴다. 종류는 위에서 읽은 값이다.
+        ...overallFundamentalRunOptions({
+            symbol,
+            kind: instrument?.kind,
+            assetClass,
+        }),
         marketDataProvider,
         newsItems: enrichedNews,
         upcomingCalendar: next !== null ? [next] : [],

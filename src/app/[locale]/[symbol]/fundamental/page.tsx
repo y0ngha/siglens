@@ -11,6 +11,7 @@ import {
 } from '@/app/[locale]/[symbol]/_lib/symbolTabEntry';
 import { getBlockedSymbolMetadata } from '@/app/[locale]/[symbol]/symbolIndexabilityMetadata';
 import { buildSymbolWebPageJsonLd } from '@/app/[locale]/[symbol]/symbolWebPageJsonLd';
+import { listingHasFundData } from '@/entities/fund-profile/lib/listingHasFundData';
 import { getFundamentalFacts } from '@/entities/fundamental-facts/server/getFundamentalFacts';
 import { getFundamentalIndexability } from '@/entities/fundamental-facts/server/getFundamentalIndexability';
 import { findSnapshotForLocale } from '@/entities/seo-snapshot/lib/findSnapshotForLocale';
@@ -120,15 +121,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const isFund = isFundKind(instrument?.kind);
     if (blockedMetadata && !isFund) return blockedMetadata;
 
-    const buildSeoContent = isFund
-        ? buildSymbolFundSeoContent
-        : buildSymbolFundamentalSeoContent;
-    const seo = buildSeoContent(upper, tSeo, {
+    const seoOptions = {
         displayName: buildDisplayName(assetInfo, upper, locale),
         koreanName: assetInfo.koreanName,
         englishName: assetInfo.name,
         locale,
-    });
+    };
+    const seo = isFund
+        ? buildSymbolFundSeoContent(upper, tSeo, {
+              ...seoOptions,
+              hasFundData: listingHasFundData(marketProfileOf(assetInfo)),
+          })
+        : buildSymbolFundamentalSeoContent(upper, tSeo, seoOptions);
     if (blockedMetadata)
         return {
             ...symbolMetadataFromSeo(seo, locale),
@@ -369,6 +373,8 @@ export default async function FundamentalPage({ params }: Props) {
                     symbol={upper}
                     current="fundamental"
                     marketProfile={marketProfile}
+                    // 펀드는 위에서 `FundPage`로 갈렸다.
+                    isFund={false}
                 />
             </main>
         </>

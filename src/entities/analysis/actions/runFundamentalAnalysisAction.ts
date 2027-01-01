@@ -15,7 +15,7 @@ import { currencyForSymbol } from '@/shared/config/marketProfile/registry';
 import type { Locale } from '@/shared/i18n/locales';
 import type { AnalysisGateBlockedResult } from '@/shared/lib/types';
 import { NOT_FOR_FUNDS, type NotForFundsResult } from '../lib/notForFunds';
-import { fetchQuotePriceForAnalysis } from '../server/fetchQuotePriceForAnalysis';
+import { quotePriceGetter } from '../server/quotePriceGetter';
 import { runGatedAnalysis } from '../server/runGatedAnalysis';
 
 /** core의 펀더멘털 분석 결과에 siglens 쪽 게이트 거부와 펀드 답을 더한 최종 반환 타입. */
@@ -81,10 +81,7 @@ export async function runFundamentalAnalysisAction(
                 // — core는 캐시 미스 **뒤에만** 호출하므로 캐시 적중은 이 시세 조회
                 // 비용을 내지 않는다. 조회 실패는 분석 자체를 막지 않는다
                 // (`fetchQuotePriceForAnalysis`가 `undefined`로 감싼다 → `null`).
-                currentPrice: () =>
-                    fetchQuotePriceForAnalysis(symbol).then(
-                        price => price ?? null
-                    ),
+                currentPrice: quotePriceGetter(symbol),
                 // 시가총액·목표주가의 상장 통화. core는 심볼에서 추론하지 않는다.
                 currency: currencyForSymbol(symbol),
                 signal,

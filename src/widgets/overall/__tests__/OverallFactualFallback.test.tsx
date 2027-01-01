@@ -30,6 +30,7 @@ describe('OverallFactualFallback', () => {
     it('renders equity axes and news enrichment state', () => {
         render(
             <OverallFactualFallback
+                instrumentKind="stock"
                 displayName="Apple Inc. (AAPL)"
                 marketProfile="us-equity"
                 newsItems={[
@@ -60,6 +61,7 @@ describe('OverallFactualFallback', () => {
     it('renders crypto axes without equity-only wording', () => {
         render(
             <OverallFactualFallback
+                instrumentKind="crypto"
                 displayName="Bitcoin (BTCUSD)"
                 marketProfile="crypto"
                 newsItems={[makeNewsItem('crypto-1', { sentiment: 'bearish' })]}
@@ -85,6 +87,7 @@ describe('OverallFactualFallback', () => {
     it('renders kr-equity axes without the options claim', () => {
         render(
             <OverallFactualFallback
+                instrumentKind="stock"
                 displayName="Samsung Electronics (005930.KS)"
                 marketProfile="kr-equity"
                 newsItems={[makeNewsItem('kr-1', { sentiment: 'bullish' })]}
@@ -100,9 +103,25 @@ describe('OverallFactualFallback', () => {
         expect(section).not.toHaveTextContent('옵션');
     });
 
+    it('펀드에는 없는 펀더멘털 분석을 적지 않는다', () => {
+        render(
+            <OverallFactualFallback
+                instrumentKind="etf"
+                displayName="SPDR S&P 500 ETF Trust (SPY)"
+                marketProfile="us-equity"
+                newsItems={[]}
+            />
+        );
+
+        expect(screen.getByRole('region')).toHaveTextContent(
+            'SPDR S&P 500 ETF Trust (SPY) 종합 분석은 차트, 뉴스, 옵션 및 공포 탐욕 지수를 함께 봅니다.'
+        );
+    });
+
     it('renders an honest empty news state', () => {
         render(
             <OverallFactualFallback
+                instrumentKind="stock"
                 displayName="Apple Inc. (AAPL)"
                 marketProfile="us-equity"
                 newsItems={[]}

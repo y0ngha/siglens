@@ -16,6 +16,7 @@ import { hasOptionsProse } from '@/entities/seo-snapshot/lib/optionsContent';
 import { getSeoSnapshotsStatic } from '@/entities/seo-snapshot/server/getSnapshotStatic';
 import { isTabAllowedForSymbol } from '@/entities/ticker/api';
 import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
+import { isFundKind } from '@/entities/ticker/lib/fundKind';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { loadPageInstrumentProfile } from '@/entities/ticker/server/loadPageInstrumentProfile';
@@ -141,6 +142,10 @@ export default async function OptionsPage({ params }: Props) {
     if (isUnresolvableDegraded(upper, degraded)) notFound();
     if (!assetInfo) notFound();
 
+    // 빈 상태 화면도 쓰므로 그 분기보다 먼저 읽는다. 레이아웃이 읽는 것과 같은 캐시 항목이다.
+    const instrument = await loadPageInstrumentProfile(upper, assetInfo);
+    const isFund = isFundKind(instrument?.kind);
+
     const displayName = buildDisplayName(assetInfo, upper, locale);
     // 이 탭은 미국 주식 전용이라(위 탭 가드) 시장 프로필을 고정한다 — `OptionsSnapshotProseProps` JSDoc.
     const snapshotProse = (
@@ -157,6 +162,7 @@ export default async function OptionsPage({ params }: Props) {
     const emptyState = (
         <OptionsEmptyState
             symbol={upper}
+            isFund={isFund}
             snapshotSlot={showOptionsProse ? snapshotProse : undefined}
         />
     );
@@ -208,8 +214,6 @@ export default async function OptionsPage({ params }: Props) {
         locale,
     });
 
-    const instrument = await loadPageInstrumentProfile(upper, assetInfo);
-
     return (
         <>
             <JsonLd data={jsonLd} />
@@ -251,6 +255,7 @@ export default async function OptionsPage({ params }: Props) {
                         assetInfo,
                         instrument?.kind
                     )}
+                    isFund={isFund}
                     companyName={displayName}
                     snapshot={clientSnapshot}
                     slots={slots}

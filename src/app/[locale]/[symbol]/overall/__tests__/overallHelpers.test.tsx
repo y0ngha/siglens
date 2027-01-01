@@ -79,7 +79,7 @@ describe('loadOverallPeek', () => {
         vi.mocked(peekOverallAnalysisCache).mockResolvedValue(STORED as never);
 
         await expect(
-            loadOverallPeek('AAPL', 'Apple Inc.', 'ko')
+            loadOverallPeek('AAPL', 'Apple Inc.', 'ko', 'stock')
         ).resolves.toEqual(PEEK);
         expect(mockReadPlain).toHaveBeenCalledWith(STORED, 'AAPL', 'ko');
         expect(staticSymbolCache).toHaveBeenCalledWith(
@@ -106,7 +106,7 @@ describe('loadOverallPeek', () => {
         mockPeekOptions.mockResolvedValueOnce(PEEK_OPTIONS);
         vi.mocked(peekOverallAnalysisCache).mockResolvedValue(STORED as never);
 
-        await loadOverallPeek('AAPL', 'Apple Inc.', 'ko');
+        await loadOverallPeek('AAPL', 'Apple Inc.', 'ko', 'stock');
 
         expect(mockPeekOptions).toHaveBeenCalledWith('AAPL');
         expect(peekOverallAnalysisCache).toHaveBeenCalledWith(
@@ -122,13 +122,52 @@ describe('loadOverallPeek', () => {
         );
     });
 
+    it('펀드면 펀더멘털 축을 뺀 키를 엿보고, 회사로 보고 읽은 항목과 다른 캐시 항목을 쓴다', async () => {
+        mockPeekOptions.mockResolvedValueOnce(PEEK_OPTIONS);
+        vi.mocked(peekOverallAnalysisCache).mockResolvedValue(STORED as never);
+
+        await loadOverallPeek('SPY', 'SPDR S&P 500 ETF Trust', 'ko', 'etf');
+
+        expect(
+            vi.mocked(peekOverallAnalysisCache).mock.lastCall?.at(-1)
+        ).toEqual({ ...PEEK_OPTIONS, skipFundamental: true });
+        expect(vi.mocked(staticSymbolCache).mock.lastCall?.[0]).toEqual([
+            'peek:overall-v2',
+            'SPY',
+            DEEPSEEK_V4_1_FLASH_MODEL,
+            'ko',
+            expect.any(String),
+            'skip-fundamental',
+        ]);
+    });
+
+    it.each(['stock', 'crypto', undefined] as const)(
+        '종류가 %s면 옵션도 키 조각도 더하지 않는다',
+        async kind => {
+            vi.mocked(peekOverallAnalysisCache).mockResolvedValue(null);
+
+            await loadOverallPeek('AAPL', 'Apple Inc.', 'ko', kind);
+
+            expect(
+                vi.mocked(peekOverallAnalysisCache).mock.lastCall?.at(-1)
+            ).toEqual({});
+            expect(vi.mocked(staticSymbolCache).mock.lastCall?.[0]).toEqual([
+                'peek:overall-v2',
+                'AAPL',
+                DEEPSEEK_V4_1_FLASH_MODEL,
+                'ko',
+                '',
+            ]);
+        }
+    );
+
     it('캐시 키에 맥락 지문을 넣고 맥락이 바뀌면 지문이 바뀐다', async () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date('2026-12-10T12:00:00.000Z'));
         vi.mocked(peekOverallAnalysisCache).mockResolvedValue(STORED as never);
         const digestOf = async (): Promise<unknown> => {
             vi.mocked(staticSymbolCache).mockClear();
-            await loadOverallPeek('AAPL', 'Apple Inc.', 'ko');
+            await loadOverallPeek('AAPL', 'Apple Inc.', 'ko', 'stock');
             return vi.mocked(staticSymbolCache).mock.lastCall?.[0].at(-1);
         };
 
@@ -160,7 +199,7 @@ describe('loadOverallPeek', () => {
         vi.mocked(peekOverallAnalysisCache).mockResolvedValue(null);
 
         await expect(
-            loadOverallPeek('AAPL', 'Apple Inc.', 'ko')
+            loadOverallPeek('AAPL', 'Apple Inc.', 'ko', 'stock')
         ).resolves.toBeNull();
         expect(mockReadPlain).not.toHaveBeenCalled();
     });
@@ -171,7 +210,7 @@ describe('loadOverallPeek', () => {
         const logSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
         await expect(
-            loadOverallPeek('AAPL', 'Apple Inc.', 'ko')
+            loadOverallPeek('AAPL', 'Apple Inc.', 'ko', 'stock')
         ).resolves.toBeNull();
         expect(logSpy).toHaveBeenCalledWith(
             '[OverallPage] peekOverallAnalysisCache failed:',
@@ -183,18 +222,37 @@ describe('loadOverallPeek', () => {
 
 describe('buildOverallHeading', () => {
     it.each([
-        ['us-equity', 'page.overallHeadingUsEquity'],
-        ['kr-equity', 'page.overallHeadingKrEquity'],
-        ['crypto', 'page.overallHeadingCrypto'],
-    ] as const)('%s는 %s 문구다', async (profile, key) => {
+        ['us-equity', 'stock', 'page.overallHeadingUsEquity'],
+        ['us-equity', undefined, 'page.overallHeadingUsEquity'],
+        ['us-equity', 'etf', 'page.overallHeadingUsFund'],
+        ['kr-equity', 'stock', 'page.overallHeadingKrEquity'],
+        ['kr-equity', 'etn', 'page.overallHeadingKrFund'],
+        ['crypto', 'crypto', 'page.overallHeadingCrypto'],
+    ] as const)('%s의 %s는 %s 문구다', async (profile, kind, key) => {
         const t = await getTranslations({
             locale: 'ko',
             namespace: 'app.symbol',
         });
 
-        expect(buildOverallHeading(profile, '애플', t)).toBe(
+        expect(buildOverallHeading(profile, kind, '애플', t)).toBe(
             t(key, { v0: '애플' })
         );
+    });
+
+    it.each([
+        ['ko', '실적'],
+        ['en', 'Earnings'],
+        ['ja', '決算'],
+        ['zh', '财报'],
+    ] as const)('%s 펀드 제목에는 %s이 없다', async (locale, earnings) => {
+        const t = await getTranslations({ locale, namespace: 'app.symbol' });
+        for (const profile of ['us-equity', 'kr-equity'] as const) {
+            const headingOf = (kind: 'stock' | 'etf') =>
+                buildOverallHeading(profile, kind, 'SPY', t);
+            expect(headingOf('stock')).toContain(earnings);
+            expect(headingOf('etf')).not.toContain(earnings);
+            expect(headingOf('etf')).toContain('SPY');
+        }
     });
 });
 
@@ -204,6 +262,7 @@ describe('overallServerFallback', () => {
         displayName: '애플',
         marketProfile: 'us-equity' as const,
         newsItems: [],
+        instrumentKind: 'etf' as const,
     };
 
     it('스냅샷 산문이 있으면 비운다', () => {
@@ -232,5 +291,8 @@ describe('overallServerFallback', () => {
             cachedOverall: null,
         });
         expect(isValidElement(node) && node.type).toBe(OverallFactualFallback);
+        expect(isValidElement(node) && node.props).toMatchObject({
+            instrumentKind: 'etf',
+        });
     });
 });

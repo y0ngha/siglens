@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import type { OverallAnalysisResponse } from '@y0ngha/siglens-core';
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { InstrumentKind } from '@/entities/ticker/lib/fundKind';
 import { OverallPlainSwitch } from '@/widgets/overall/OverallPlainSwitch';
 import messages from '../../../../messages/ko.json';
 
@@ -22,10 +23,14 @@ const PLAIN = [
     '종합하면 방향은 중립에 가깝습니다.',
 ].join('\n\n');
 
-const renderSwitch = (plain: string | null) =>
+const renderSwitch = (plain: string | null, kind: InstrumentKind = 'stock') =>
     render(
         <NextIntlClientProvider locale="ko" messages={messages}>
-            <OverallPlainSwitch result={RESULT} plain={plain}>
+            <OverallPlainSwitch
+                result={RESULT}
+                plain={plain}
+                instrumentKind={kind}
+            >
                 <p>전문가용 원본</p>
             </OverallPlainSwitch>
         </NextIntlClientProvider>
@@ -46,6 +51,16 @@ describe('OverallPlainSwitch', () => {
         expect(headings()).toEqual([tab.chart, tab.company, tab.overall]);
         expect(screen.queryByText('전문가용 원본')).not.toBeInTheDocument();
     });
+
+    it.each(['etf', 'etn'] as const)(
+        '펀드(%s)면 기업 주제의 제목이 "펀드"다',
+        kind => {
+            renderSwitch(PLAIN, kind);
+
+            const tab = messages.shared.symbolTab;
+            expect(headings()).toEqual([tab.chart, tab.fundGroup, tab.overall]);
+        }
+    );
 
     it('주제를 나눌 수 없는 글은 문단 그대로 보여 준다', () => {
         renderSwitch('첫 문단입니다.\n\n둘째 문단입니다.');

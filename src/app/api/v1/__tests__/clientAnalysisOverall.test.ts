@@ -398,6 +398,9 @@ describe('prepareOverall', () => {
                 options: null,
             })
         );
+        expect(
+            mocks.prepareOverallHandoff.mock.lastCall?.[0]
+        ).not.toHaveProperty('skipFundamental');
         expect(mocks.runFundamentalAnalysis).not.toHaveBeenCalled();
         expect(mocks.options).not.toHaveBeenCalled();
     });
@@ -416,6 +419,7 @@ describe('prepareOverall', () => {
         expect(mocks.prepareOverallHandoff).toHaveBeenCalledWith(
             expect.objectContaining({
                 fundamental: null,
+                skipFundamental: true,
                 news: 'site news',
                 options: 'site options',
             })

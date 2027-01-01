@@ -7,6 +7,8 @@ import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 
 interface OptionsEmptyStateProps {
     symbol: string;
+    /** 펀드(ETF, ETN)인지. 펀더멘털 카드를 `CrossLinkCards`처럼 펀드 화면의 이름과 설명으로 부른다. */
+    isFund: boolean;
     /**
      * Pre-rendered SEO snapshot prose section (`<OptionsSnapshotProse />`),
      * composed by the caller (app layer — this widget must not import
@@ -35,6 +37,7 @@ const FALLBACK_PAGES = [
 
 export function OptionsEmptyState({
     symbol,
+    isFund,
     snapshotSlot,
 }: OptionsEmptyStateProps) {
     const t = useTranslations('widgets.options');
@@ -65,10 +68,14 @@ export function OptionsEmptyState({
                             className={FALLBACK_LINK_CLASSES}
                         >
                             <p className="font-semibold">
-                                {tCard(`title.${key}`)}
+                                {isFund && key === 'fundamental'
+                                    ? tCard('titleFundamentalFund')
+                                    : tCard(`title.${key}`)}
                             </p>
                             <p className="mt-1 text-sm text-secondary-400">
-                                {tCard(`description.${key}`)}
+                                {isFund && key === 'fundamental'
+                                    ? tCard('descriptionFundamentalFund')
+                                    : tCard(`description.${key}`)}
                             </p>
                         </Link>
                     ))}

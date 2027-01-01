@@ -213,6 +213,7 @@ describe('OverallContent tf 쿼리 파라미터 처리 (§18 분기)', () => {
         setSearch('tf=1Hour');
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -237,6 +238,7 @@ describe('OverallContent tf 쿼리 파라미터 처리 (§18 분기)', () => {
         setSearch('tf=not-a-timeframe');
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -276,6 +278,7 @@ describe('OverallContent 공유 등록의 분석 기준 시각', () => {
         mockDoneState(makeDoneResult({ analyzedAt: ANALYZED_AT }));
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple"
                 marketProfile="us-equity"
@@ -291,6 +294,7 @@ describe('OverallContent 공유 등록의 분석 기준 시각', () => {
         mockDoneState(makeDoneResult());
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple"
                 marketProfile="us-equity"
@@ -310,6 +314,7 @@ describe('OverallContent 공유 등록의 분석 기준 시각', () => {
         });
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple"
                 marketProfile="us-equity"
@@ -329,6 +334,7 @@ describe('OverallContent 공유 등록의 분석 기준 시각', () => {
         });
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple"
                 marketProfile="us-equity"
@@ -354,6 +360,7 @@ describe('OverallContent non-done branches', () => {
         });
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -376,6 +383,7 @@ describe('OverallContent non-done branches', () => {
         });
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -400,6 +408,7 @@ describe('OverallContent non-done branches', () => {
         });
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -420,6 +429,7 @@ describe('OverallContent non-done branches', () => {
         });
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -443,6 +453,7 @@ describe('OverallContent non-done branches', () => {
         });
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -480,6 +491,7 @@ describe('OverallContent non-done branches', () => {
             });
             const { container } = renderWithIntl(
                 <OverallContent
+                    instrumentKind="stock"
                     symbol="AAPL"
                     companyName="Apple Inc."
                     hasEnrichedNews={true}
@@ -515,6 +527,7 @@ describe('OverallContent non-done branches', () => {
         });
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -536,6 +549,7 @@ describe('OverallContent non-done branches', () => {
         });
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -557,6 +571,7 @@ describe('OverallContent done branch', () => {
         mockDoneState(makeDoneResult());
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -582,6 +597,7 @@ describe('OverallContent done branch', () => {
         mockDoneState(makeDoneResult({ optionsBulletsKo: [] }));
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -601,6 +617,7 @@ describe('OverallContent done branch', () => {
         mockDoneState(makeDoneResult());
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -620,6 +637,7 @@ describe('OverallContent done branch', () => {
         mockDoneState(makeDoneResult());
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -641,6 +659,7 @@ describe('OverallContent done branch', () => {
         );
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -661,6 +680,7 @@ describe('OverallContent done branch', () => {
         );
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -678,6 +698,7 @@ describe('OverallContent done branch', () => {
         mockDoneState(makeDoneResult(), { trigger, reanalyze });
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -695,6 +716,7 @@ describe('OverallContent done branch', () => {
         mockDoneState(makeDoneResult(), { reanalyze, reanalyzing: true });
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -720,6 +742,7 @@ describe('OverallContent done branch', () => {
         const renderOverall = () =>
             render(
                 <OverallContent
+                    instrumentKind="stock"
                     symbol="AAPL"
                     companyName="Apple Inc."
                     hasEnrichedNews={true}
@@ -764,6 +787,7 @@ describe('OverallContent done branch', () => {
         });
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -788,6 +812,7 @@ describe('OverallContent done branch', () => {
         });
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -810,6 +835,7 @@ describe('OverallContent done branch', () => {
         mockDoneState(makeDoneResult());
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -831,6 +857,7 @@ describe('OverallContent done branch', () => {
         );
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -855,6 +882,7 @@ describe('OverallContent done branch', () => {
         );
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -873,6 +901,7 @@ describe('OverallContent done branch', () => {
         mockDoneState(makeDoneResult({ financialsBulletsKo: [] }));
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -882,6 +911,46 @@ describe('OverallContent done branch', () => {
         );
         expect(
             screen.queryByRole('heading', { name: /재무 분석/ })
+        ).not.toBeInTheDocument();
+    });
+});
+
+describe('OverallContent 펀드', () => {
+    it('쉬운 글의 기업 주제를 탭 줄처럼 "펀드"라고 부른다', () => {
+        mockUseOverallAnalysis.mockReturnValue({
+            state: {
+                status: 'done',
+                plain: '종가는 342.01달러입니다.\n\n총자산이익률은 33.01%입니다.',
+                result: makeDoneResult({
+                    technicalBulletsKo: ['종가 342.01달러예요.'],
+                    fundamentalBulletsKo: [],
+                    financialsBulletsKo: ['총자산이익률 33.01%예요.'],
+                }),
+                reanalyzing: false,
+                notice: null,
+            },
+            trigger: vi.fn(),
+            reanalyze: vi.fn(),
+        });
+        render(
+            <OverallContent
+                instrumentKind="etf"
+                symbol="SPY"
+                companyName="SPDR S&P 500 ETF Trust"
+                hasEnrichedNews={true}
+                hasOptions={true}
+                marketProfile="us-equity"
+            />
+        );
+        expect(
+            screen.getByRole('heading', {
+                name: koMessage('shared.symbolTab.fundGroup'),
+            })
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByRole('heading', {
+                name: koMessage('shared.symbolTab.company'),
+            })
         ).not.toBeInTheDocument();
     });
 });
@@ -923,6 +992,7 @@ describe('OverallContent SSR seed', () => {
     it('initialAnalysis가 주어지면 done 서사(headline)를 저장된 쉬운 글과 함께 즉시 렌더하고 생성을 트리거하지 않는다', () => {
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 initialAnalysis={{
@@ -944,6 +1014,7 @@ describe('OverallContent SSR seed', () => {
     it('initialAnalysis가 없으면 받기 버튼 대신 저장된 분석부터 찾는다(checking)', () => {
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -1005,6 +1076,7 @@ describe('OverallContent — /news와 동일 순차 게이트 (useNewsAnalysisTr
     it('마운트 시 useNewsAnalysisTrigger가 symbol과 함께 호출된다 (/news와 동일 fire-and-forget trigger)', async () => {
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={false}
@@ -1022,6 +1094,7 @@ describe('OverallContent — /news와 동일 순차 게이트 (useNewsAnalysisTr
         });
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="PCLOF"
                 companyName="Pacific"
                 hasEnrichedNews={false}
@@ -1035,6 +1108,7 @@ describe('OverallContent — /news와 동일 순차 게이트 (useNewsAnalysisTr
     it('hasEnrichedNews=false(개별 분석 미완료)면 CTA 버튼이 disabled', () => {
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={false}
@@ -1057,6 +1131,7 @@ describe('OverallContent — /news와 동일 순차 게이트 (useNewsAnalysisTr
     it('hasEnrichedNews=true(이미 enriched card 있음)면 CTA 버튼이 즉시 활성 (회귀 가드: 게이트가 정상 통과)', () => {
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -1084,6 +1159,7 @@ describe('OverallContent — /news와 동일 순차 게이트 (useNewsAnalysisTr
         ).mockReturnValue({ isReady: false, hasEnded, pollError: null });
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={false}
@@ -1127,6 +1203,7 @@ describe('OverallContent — /news와 동일 순차 게이트 (useNewsAnalysisTr
         });
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={false}
@@ -1152,6 +1229,7 @@ describe('OverallContent — /news와 동일 순차 게이트 (useNewsAnalysisTr
         });
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={false}
@@ -1189,6 +1267,7 @@ describe('OverallContent — /news와 동일 순차 게이트 (useNewsAnalysisTr
         try {
             render(
                 <OverallContent
+                    instrumentKind="stock"
                     symbol="AAPL"
                     companyName="Apple Inc."
                     hasEnrichedNews={false}
@@ -1236,6 +1315,7 @@ describe('OverallContent — pollError는 idle CTA만 막는다', () => {
     function renderContent() {
         return render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={false}
@@ -1332,6 +1412,7 @@ describe('OverallContent — idle CTA 부제', () => {
     it('뉴스 분석이 끝났으면 다른 탭과 같은 설명 줄을 보인다', () => {
         render(
             <OverallContent
+                instrumentKind="stock"
                 symbol="AAPL"
                 companyName="Apple Inc."
                 hasEnrichedNews={true}
@@ -1375,6 +1456,7 @@ describe('OverallContent — crypto assetClass (F1 / UI Group 3)', () => {
         });
         render(
             <OverallContent
+                instrumentKind="crypto"
                 symbol="BTCUSD"
                 companyName="Bitcoin USD"
                 hasEnrichedNews={false}
@@ -1410,6 +1492,7 @@ describe('OverallContent — crypto assetClass (F1 / UI Group 3)', () => {
         });
         render(
             <OverallContent
+                instrumentKind="crypto"
                 symbol="BTCUSD"
                 companyName="Bitcoin USD"
                 hasEnrichedNews={true}
@@ -1437,6 +1520,7 @@ describe('OverallContent — crypto assetClass (F1 / UI Group 3)', () => {
         });
         render(
             <OverallContent
+                instrumentKind="crypto"
                 symbol="BTCUSD"
                 companyName="Bitcoin USD"
                 hasEnrichedNews={true}
@@ -1464,6 +1548,7 @@ describe('OverallContent — crypto assetClass (F1 / UI Group 3)', () => {
         });
         render(
             <OverallContent
+                instrumentKind="crypto"
                 symbol="BTCUSD"
                 companyName="Bitcoin USD"
                 hasEnrichedNews={true}
@@ -1494,6 +1579,7 @@ describe('OverallContent — crypto assetClass (F1 / UI Group 3)', () => {
         });
         render(
             <OverallContent
+                instrumentKind="crypto"
                 symbol="BTCUSD"
                 companyName="Bitcoin USD"
                 hasEnrichedNews={true}

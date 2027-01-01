@@ -10,6 +10,7 @@ describe('SymbolDegradedShell', () => {
     beforeEach(() => {
         render(
             <SymbolDegradedShell
+                isFund={false}
                 heading="AAPL Financials"
                 noticeTitle="Temporarily unavailable"
                 noticeBody="Try again shortly."
@@ -62,6 +63,7 @@ describe('SymbolDegradedShell — shared bottom ad', () => {
         render(
             <SymbolBottomAdProvider>
                 <SymbolDegradedShell
+                    isFund={false}
                     heading="AAPL Financials"
                     noticeTitle="Temporarily unavailable"
                     noticeBody="Try again shortly."

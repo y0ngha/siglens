@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import type { OverallAnalysisResponse } from '@y0ngha/siglens-core';
 import { describe, it, expect } from 'vitest';
 import { hasOverallProse } from '@/entities/seo-snapshot/lib/overallContent';
+import type { InstrumentKind } from '@/entities/ticker/lib/fundKind';
 import { koMessage } from '@/shared/test-utils/koMessage';
 import { OverallSnapshotProse } from '../renderers/OverallSnapshotProse';
 
@@ -56,6 +57,7 @@ describe('OverallSnapshotProse', () => {
     it('headline·conclusion·강세/약세 시나리오가 모두 채워지면 눈에 보이는 텍스트로 렌더한다', () => {
         const { container } = render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture()}
                 symbol="AAPL"
                 displayName="Apple Inc."
@@ -84,6 +86,7 @@ describe('OverallSnapshotProse', () => {
     it('모든 <ul>이 role="list"를 갖는다(FIX 7a)', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture()}
                 symbol="AAPL"
                 displayName="Apple Inc."
@@ -103,6 +106,7 @@ describe('OverallSnapshotProse', () => {
     it('불릿 텍스트가 min-w-0 break-words span으로 감싸져 있다(FIX 7b)', () => {
         const { container } = render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture()}
                 symbol="AAPL"
                 displayName="Apple Inc."
@@ -124,6 +128,7 @@ describe('OverallSnapshotProse', () => {
     it('모든 프로즈 필드가 비어있거나 content가 비객체면 아무것도 렌더하지 않는다', () => {
         const { container: emptyContainer } = render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture({
                     headlineKo: '',
                     integratedConclusionKo: '',
@@ -138,6 +143,7 @@ describe('OverallSnapshotProse', () => {
 
         const { container: nullContainer } = render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={null}
                 symbol="AAPL"
                 displayName="Apple Inc."
@@ -148,6 +154,7 @@ describe('OverallSnapshotProse', () => {
 
         const { container: stringContainer } = render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content="not-an-object"
                 symbol="AAPL"
                 displayName="Apple Inc."
@@ -160,6 +167,7 @@ describe('OverallSnapshotProse', () => {
     it('headline만 있고 시나리오가 비어있으면 headline만 렌더하고 빈 시나리오 목록은 렌더하지 않는다', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture({
                     integratedConclusionKo: '',
                     scenarios: [],
@@ -195,6 +203,7 @@ describe('OverallSnapshotProse', () => {
     it('중립 시나리오를 강세/약세와 동일하게 라벨 붙은 목록으로 렌더한다 (FIX 3)', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture()}
                 symbol="AAPL"
                 displayName="Apple Inc."
@@ -218,6 +227,7 @@ describe('OverallSnapshotProse', () => {
         const RISK_TEXT = '규제 리스크가 부각되고 있습니다.';
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture({ riskFactorsKo: [RISK_TEXT] })}
                 symbol="AAPL"
                 displayName="Apple Inc."
@@ -236,6 +246,7 @@ describe('OverallSnapshotProse', () => {
     it('중립 시나리오·riskFactorsKo가 모두 비어있으면 두 섹션 다 렌더하지 않는다 (FIX 3)', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture({
                     scenarios: [
                         {
@@ -270,6 +281,7 @@ describe('OverallSnapshotProse — FIX 2 (4축 bullet 배열)', () => {
     it('technicalBulletsKo를 기술적 분석 라벨 붙은 목록으로 렌더한다', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture({
                     technicalBulletsKo: [
                         'RSI가 과매수 구간에 진입했습니다.',
@@ -294,6 +306,7 @@ describe('OverallSnapshotProse — FIX 2 (4축 bullet 배열)', () => {
     it('fundamentalBulletsKo를 펀더멘털 라벨 붙은 목록으로 렌더한다', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture({
                     fundamentalBulletsKo: ['PER이 업종 평균 대비 낮습니다.'],
                 })}
@@ -316,6 +329,7 @@ describe('OverallSnapshotProse — FIX 2 (4축 bullet 배열)', () => {
     it('newsBulletsKo를 뉴스 라벨 붙은 목록으로 렌더한다', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture({
                     newsBulletsKo: ['최근 실적 발표가 긍정적이었습니다.'],
                 })}
@@ -334,6 +348,7 @@ describe('OverallSnapshotProse — FIX 2 (4축 bullet 배열)', () => {
     it('optionsBulletsKo를 옵션 라벨 붙은 목록으로 렌더한다', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture({
                     optionsBulletsKo: ['콜옵션 프리미엄이 우세합니다.'],
                 })}
@@ -352,6 +367,7 @@ describe('OverallSnapshotProse — FIX 2 (4축 bullet 배열)', () => {
     it('financialsBulletsKo를 재무제표 라벨 붙은 목록으로 렌더한다', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture({
                     financialsBulletsKo: ['영업이익이 5년 연속 증가했습니다.'],
                 })}
@@ -374,6 +390,7 @@ describe('OverallSnapshotProse — FIX 2 (4축 bullet 배열)', () => {
     it('investorFlowsBulletsKo(선택 필드)를 수급 라벨 붙은 목록으로 렌더한다', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture({
                     investorFlowsBulletsKo: ['기관 순매수가 이어졌습니다.'],
                 })}
@@ -392,6 +409,7 @@ describe('OverallSnapshotProse — FIX 2 (4축 bullet 배열)', () => {
     it('필드가 없는 옛 스냅샷은 수급 섹션을 내지 않는다', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture({ financialsBulletsKo: ['재무 한 줄'] })}
                 symbol="AAPL"
                 displayName="Apple Inc."
@@ -405,6 +423,7 @@ describe('OverallSnapshotProse — FIX 2 (4축 bullet 배열)', () => {
     it('다섯 bullet 배열이 모두 비어있으면 다섯 섹션 헤딩 모두 렌더하지 않는다', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture()}
                 symbol="AAPL"
                 displayName="Apple Inc."
@@ -438,6 +457,7 @@ describe('OverallSnapshotProse — FIX 2 (4축 bullet 배열)', () => {
         expect(hasOverallProse(content)).toBe(true);
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={content}
                 symbol="AAPL"
                 displayName="Apple Inc."
@@ -454,6 +474,7 @@ describe('OverallSnapshotProse — FIX 4 (markdown marker 제거)', () => {
     it('세 단락 결론은 라이브 위젯과 같은 제목을 붙인다', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture({
                     integratedConclusionKo: '중립\n\n엇갈림\n\n200 돌파',
                 })}
@@ -478,6 +499,7 @@ describe('OverallSnapshotProse — FIX 4 (markdown marker 제거)', () => {
     it('headline/conclusion/bullet의 **bold**·- 목록 마커를 제거한다', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture({
                     headlineKo: '**AAPL** 강세 전환',
                     integratedConclusionKo: '- 첫 번째 근거\n- 두 번째 근거',
@@ -527,6 +549,7 @@ describe('OverallSnapshotProse — scenarios 방어적 좁히기', () => {
     it('malformed 시나리오 원소를 걸러낸다', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={{
                     headlineKo: '종합 헤드라인',
                     scenarios: [
@@ -568,6 +591,7 @@ describe('OverallSnapshotProse — scenarios 방어적 좁히기', () => {
     it('trigger·priceRange 중 하나만 유효하면 그 하나로 bullet을 합성한다', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={{
                     scenarios: [
                         // priceRangeKo가 문자열이 아니므로 trigger만 남는다.
@@ -597,6 +621,7 @@ describe('OverallSnapshotProse — scenarios 방어적 좁히기', () => {
     it('trigger·priceRange가 둘 다 비면 그 시나리오 섹션 자체를 렌더하지 않는다', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={{
                     headlineKo: '헤드라인만 유효',
                     scenarios: [
@@ -626,6 +651,7 @@ describe('OverallSnapshotProse — 기준일 표기 + 라이브 분석 상호참
     it('generatedAt이 있으면 기준일 캡션과 "지난 AI 분석" 배지를 렌더한다', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture()}
                 symbol="AAPL"
                 displayName="Apple Inc."
@@ -650,6 +676,7 @@ describe('OverallSnapshotProse — 기준일 표기 + 라이브 분석 상호참
     it('kr-equity로 렌더하면 "국내 장마감 기준" 캡션을 쓴다', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture()}
                 symbol="005930.KS"
                 displayName="삼성전자"
@@ -667,6 +694,7 @@ describe('OverallSnapshotProse — 기준일 표기 + 라이브 분석 상호참
     it('crypto로 렌더하면 "UTC 시세 기준" 캡션을 쓴다 — "장마감"을 쓰지 않는다', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="crypto"
                 content={buildFixture()}
                 symbol="BTCUSD"
                 displayName="비트코인"
@@ -684,6 +712,7 @@ describe('OverallSnapshotProse — 기준일 표기 + 라이브 분석 상호참
     it('라이브 분석 패널을 가리키는 상호참조 문장을 렌더한다', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture()}
                 symbol="AAPL"
                 displayName="Apple Inc."
@@ -701,6 +730,7 @@ describe('OverallSnapshotProse — 기준일 표기 + 라이브 분석 상호참
     it('generatedAt이 없어도 헤딩은 그대로 렌더한다', () => {
         render(
             <OverallSnapshotProse
+                instrumentKind="stock"
                 content={buildFixture()}
                 symbol="AAPL"
                 displayName="Apple Inc."
@@ -726,9 +756,13 @@ describe('OverallSnapshotProse — 기준일 표기 + 라이브 분석 상호참
             '회사는 돈을 잘 법니다. 영업이익이 차지하는 비율은 33.01%입니다.',
             '종합하면 방향은 중립에 가깝습니다.',
         ].join('\n\n');
-        const renderPlain = (duplicatesLiveWidget: boolean) =>
+        const renderPlain = (
+            duplicatesLiveWidget: boolean,
+            instrumentKind: InstrumentKind = 'stock'
+        ) =>
             render(
                 <OverallSnapshotProse
+                    instrumentKind={instrumentKind}
                     content={buildFixture({
                         technicalBulletsKo: ['종가 342.01달러예요.'],
                         fundamentalBulletsKo: ['영업이익률 33.01%예요.'],
@@ -752,6 +786,21 @@ describe('OverallSnapshotProse — 기준일 표기 + 라이브 분석 상호참
             ).toEqual([
                 koMessage('shared.symbolTab.chart'),
                 koMessage('shared.symbolTab.company'),
+                koMessage('shared.symbolTab.overall'),
+            ]);
+        });
+
+        it('펀드면 기업 주제의 제목이 탭 줄처럼 "펀드"다', () => {
+            renderPlain(false, 'etf');
+
+            expect(
+                screen
+                    .getAllByRole('heading', { level: 3 })
+                    .slice(0, 3)
+                    .map(heading => heading.textContent)
+            ).toEqual([
+                koMessage('shared.symbolTab.chart'),
+                koMessage('shared.symbolTab.fundGroup'),
                 koMessage('shared.symbolTab.overall'),
             ]);
         });

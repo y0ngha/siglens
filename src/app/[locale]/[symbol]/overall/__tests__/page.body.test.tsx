@@ -19,6 +19,13 @@ const { mockGetSeoSnapshotsStatic } = vi.hoisted(() => ({
 vi.mock('@/entities/analysis-plain/server/readStoredPlainText', () => ({
     readStoredPlainText: vi.fn(async () => null),
 }));
+vi.mock('@/entities/ticker/server/loadPageInstrumentProfile', () => ({
+    loadPageInstrumentProfile: async () => ({ kind: 'stock' }),
+    loadPageInstrument: async () => ({
+        instrument: { kind: 'stock' },
+        settled: true,
+    }),
+}));
 vi.mock('@/entities/seo-snapshot/server/getSnapshotStatic', () => ({
     getSeoSnapshotsStatic: mockGetSeoSnapshotsStatic,
 }));

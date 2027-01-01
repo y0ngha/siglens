@@ -10,6 +10,8 @@ interface FlowsDegradedProps {
     krListing: boolean;
     /** 이 종목의 탭 레일 탭 키(`symbolTabKeys`). 하단 링크가 레일에 없는 탭(ETF의 재무제표)을 가리키지 않게 한다. */
     tabKeys?: readonly TabKey[];
+    /** 펀드(ETF, ETN)인지. 하단 링크의 문구를 고른다(`CrossLinkCards`). */
+    isFund: boolean;
 }
 
 /**
@@ -25,6 +27,7 @@ export function FlowsDegraded({
     symbol,
     krListing,
     tabKeys,
+    isFund,
 }: FlowsDegradedProps) {
     const t = useTranslations('app.symbol');
     return (
@@ -42,6 +45,7 @@ export function FlowsDegraded({
             current="flows"
             marketProfile={krListing ? 'kr-equity' : 'us-equity'}
             tabKeys={tabKeys}
+            isFund={isFund}
         >
             {null}
         </SymbolDegradedShell>

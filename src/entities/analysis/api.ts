@@ -60,13 +60,14 @@ import {
 } from './analysisHistoryRepository';
 import { companyEarningsDates } from './lib/companyEarningsDates';
 import { NOT_FOR_FUNDS, type NotForFundsResult } from './lib/notForFunds';
-import { fetchQuotePriceForAnalysis } from './server/fetchQuotePriceForAnalysis';
 import {
     isOptionsOiStale,
     loadFinancialsScorecardOrUndefined,
     loadOptionsSnapshotOrNull,
 } from './server/overallAxisInputs';
+import { overallFundamentalRunOptions } from './server/overallFundamentalRunOptions';
 import { loadOverallPromptInputs } from './server/overallPromptInputs';
+import { quotePriceGetter } from './server/quotePriceGetter';
 import { loadTechnicalPromptInputs } from './server/technicalPromptInputs';
 
 /**
@@ -275,8 +276,7 @@ export async function prewarmFundamental(
         ),
         // 방문자 경로와 같은 통화를 넘겨야 prewarm이 채운 캐시의 산출 텍스트가 갈리지 않는다.
         currency: currencyForSymbol(symbol),
-        currentPrice: () =>
-            fetchQuotePriceForAnalysis(symbol).then(price => price ?? null),
+        currentPrice: quotePriceGetter(symbol),
         tier: 'free',
         reasoning: false,
         providerFallback: PREWARM_PROVIDER_FALLBACK,
@@ -456,6 +456,12 @@ export async function prewarmOverall(
             symbol,
             { mode: 'background' }
         ),
+        // 방문자 경로와 같은 함수. `skipFundamental`은 엿보기 키에도 접히므로 두 경로가 같아야 한다.
+        ...overallFundamentalRunOptions({
+            symbol,
+            kind: instrument?.kind,
+            assetClass,
+        }),
         marketDataProvider,
         newsItems: enrichedNews,
         upcomingCalendar: next !== null ? [next] : [],

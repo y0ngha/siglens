@@ -23,10 +23,11 @@ import {
     buildFundamentalFacts,
     isFundamentalIndexable,
 } from '../lib/buildFundamentalFacts';
+import { PRICE_TARGET_SUMMARY_CACHE_KEY } from '../lib/priceTargetSummaryCacheKey';
 import type { FundamentalFactsInput, FundamentalFactsResult } from '../model';
 
 /**
- * 목표가 컨센서스·요약 정적 캐시(`fundamental:pt-consensus`·`fundamental:pt-summary`)의 revalidate. `[symbol]` 탭 revalidate clamp 가드가 이 값을 직접 읽는다.
+ * 목표가 컨센서스·요약 정적 캐시(`fundamental:pt-consensus`·`fundamental:pt-summary-v2`)의 revalidate. `[symbol]` 탭 revalidate clamp 가드가 이 값을 직접 읽는다.
  */
 export const PRICE_TARGET_REVALIDATE_SECONDS = SECONDS_PER_DAY;
 
@@ -131,7 +132,7 @@ export const getFundamentalFacts = cache(
                 ),
                 settle('price-target-summary', symbol, () =>
                     staticSymbolCache(
-                        ['fundamental:pt-summary', symbol],
+                        [PRICE_TARGET_SUMMARY_CACHE_KEY, symbol],
                         symbol,
                         () => provider.getPriceTargetSummary(symbol),
                         [],

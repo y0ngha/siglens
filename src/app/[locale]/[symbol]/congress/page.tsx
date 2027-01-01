@@ -17,6 +17,7 @@ import { findSnapshotForLocale } from '@/entities/seo-snapshot/lib/findSnapshotF
 import { getSeoSnapshotsStatic } from '@/entities/seo-snapshot/server/getSnapshotStatic';
 import { isTabAllowedForSymbol } from '@/entities/ticker/api';
 import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
+import { isFundKind } from '@/entities/ticker/lib/fundKind';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { getProfileResilient } from '@/entities/ticker/server/getProfileResilient';
@@ -145,6 +146,7 @@ export default async function CongressPage({ params }: Props) {
 
     // 탭 목록(칩, 이어서 볼 분석)과 차트 결론 띠가 함께 쓴다. degrade 화면도 탭 목록을 그리므로 그 분기보다 먼저 읽는다.
     const instrument = await loadPageInstrumentProfile(upper, assetInfo);
+    const isFund = isFundKind(instrument?.kind);
 
     // 이 탭은 FMP 프로필만 있어도 렌더한다 — 자산 디렉터리에 없는 종목은 티커를 표시명으로 쓴다.
     const displayName = assetInfo
@@ -160,6 +162,7 @@ export default async function CongressPage({ params }: Props) {
                     assetInfo,
                     instrument?.kind
                 )}
+                isFund={isFund}
                 displayName={displayName}
                 symbol={upper}
                 snapshotContent={congressSnapshot?.content}
@@ -187,6 +190,7 @@ export default async function CongressPage({ params }: Props) {
                     assetInfo,
                     instrument?.kind
                 )}
+                isFund={isFund}
                 displayName={displayName}
                 symbol={upper}
                 snapshotContent={congressSnapshot?.content}
@@ -289,6 +293,7 @@ export default async function CongressPage({ params }: Props) {
                     )}
                     symbol={upper}
                     current="congress"
+                    isFund={isFund}
                 />
             </main>
         </>

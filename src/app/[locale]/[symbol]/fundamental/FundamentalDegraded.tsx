@@ -62,6 +62,8 @@ export function FundamentalDegraded({
             current="fundamental"
             marketProfile={marketProfile}
             tabKeys={tabKeys}
+            // 펀드는 페이지가 먼저 `FundPage`로 가른다.
+            isFund={false}
         >
             <FundamentalSnapshotProse
                 content={snapshotContent}

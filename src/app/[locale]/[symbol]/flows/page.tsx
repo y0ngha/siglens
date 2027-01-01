@@ -14,6 +14,7 @@ import { buildSymbolWebPageJsonLd } from '@/app/[locale]/[symbol]/symbolWebPageJ
 import { getInvestorFlowsScorecard } from '@/entities/investor-flows/server/getInvestorFlowsScorecard';
 import { isTabAllowedForSymbol } from '@/entities/ticker/api';
 import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
+import { isFundKind } from '@/entities/ticker/lib/fundKind';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { getProfileResilient } from '@/entities/ticker/server/getProfileResilient';
@@ -126,6 +127,7 @@ export default async function FlowsPage({ params }: Props) {
 
     // 탭 목록(칩, 이어서 볼 분석)과 차트 결론 띠가 함께 쓴다. degrade 화면도 탭 목록을 그리므로 그 분기보다 먼저 읽는다.
     const instrument = await loadPageInstrumentProfile(upper, assetInfo);
+    const isFund = isFundKind(instrument?.kind);
 
     const displayName = assetInfo
         ? buildDisplayName(assetInfo, upper, locale)
@@ -140,6 +142,7 @@ export default async function FlowsPage({ params }: Props) {
                     assetInfo,
                     instrument?.kind
                 )}
+                isFund={isFund}
                 displayName={displayName}
                 symbol={upper}
                 krListing={krListing}
@@ -166,6 +169,7 @@ export default async function FlowsPage({ params }: Props) {
                     assetInfo,
                     instrument?.kind
                 )}
+                isFund={isFund}
                 displayName={displayName}
                 symbol={upper}
                 krListing={krListing}
@@ -256,6 +260,7 @@ export default async function FlowsPage({ params }: Props) {
                     symbol={upper}
                     current="flows"
                     marketProfile={krListing ? 'kr-equity' : 'us-equity'}
+                    isFund={isFund}
                 />
             </main>
         </>

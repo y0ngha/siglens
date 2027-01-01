@@ -15,6 +15,7 @@ import { INVESTMENT_DISCLAIMER_KEY } from '@/shared/lib/legal';
 import { SURFACE_CARD } from '@/shared/lib/surfaceStyles';
 import { LocaleLink as Link } from '@/shared/ui/LocaleLink';
 import { ShareKindPanel } from '@/views/share/ShareKindPanel';
+import { shareInstrumentKind } from './shareInstrumentKind';
 import { shareKrxTickTable } from './shareKrxTickTable';
 
 /** 공유 스냅샷은 id별로 달라 정적 생성 불가 → force-dynamic. */
@@ -72,12 +73,16 @@ export default async function SharePage({ params }: Props) {
     const { snapshot, createdAt } = lookup;
     const ticker = snapshot.symbol.toUpperCase();
     const asOf = formatKoreanDateTime(resolveAsOf(snapshot, createdAt), locale);
+    const assetClass =
+        snapshot.context.assetClass === 'crypto' ? 'crypto' : 'equity';
     // 공유 화면의 가격도 분석을 만든 쪽과 같은 호가표로 보여야 한다(ETF 40,125가 40,150으로 깎이지 않게).
     // 번역 로드와 함께 기다린다(차트 종류에서만 조회 — `shareKrxTickTable`).
-    const [tLabel, tLegal, krxTickTable] = await Promise.all([
+    // 상품 종류는 종합 종류에서만 읽는다(`shareInstrumentKind`).
+    const [tLabel, tLegal, krxTickTable, instrumentKind] = await Promise.all([
         getTranslations('shared.enumLabel'),
         getTranslations('shared.lib.legal'),
         shareKrxTickTable(snapshot.kind, ticker),
+        shareInstrumentKind(snapshot.kind, ticker, assetClass),
     ]);
     const label = tLabel(kindLabelKey(snapshot.kind));
     return (
@@ -116,13 +121,10 @@ export default async function SharePage({ params }: Props) {
                 kind={snapshot.kind}
                 result={snapshot.result}
                 chartBars={snapshot.chartBars}
-                assetClass={
-                    snapshot.context.assetClass === 'crypto'
-                        ? 'crypto'
-                        : 'equity'
-                }
+                assetClass={assetClass}
                 symbol={ticker}
                 krxTickTable={krxTickTable}
+                instrumentKind={instrumentKind}
                 plain={snapshot.plain}
             />
 

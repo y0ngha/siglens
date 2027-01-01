@@ -7,6 +7,7 @@ import { getTranslations } from 'next-intl/server';
 import { buildSymbolTabBreadcrumbJsonLd } from '@/app/[locale]/[symbol]/_lib/symbolTabBreadcrumb';
 import { buildSymbolWebPageJsonLd } from '@/app/[locale]/[symbol]/symbolWebPageJsonLd';
 import { hasFundOverview } from '@/entities/fund-profile/lib/fundView';
+import { listingHasFundData } from '@/entities/fund-profile/lib/listingHasFundData';
 import {
     type FundFacts,
     loadFundFacts,
@@ -114,6 +115,8 @@ export async function FundPage({
     const hasIntro = hasFundIntro(profile);
     const hasContent = hasIntro || hasFundBlocks(facts) || peers.length > 0;
     const notice = instrumentNoticeOf(instrument);
+    // 데이터가 없는 상장이면 제목과 메타데이터가 구성과 보수를 약속하지 않는다. 탭 줄에도 없어 주소로 들어온 사람만 본다.
+    const hasFundData = listingHasFundData(marketProfile);
 
     const { fullTitle, description, url } = buildSymbolFundSeoContent(
         symbol,
@@ -123,12 +126,13 @@ export async function FundPage({
             koreanName: assetInfo?.koreanName,
             englishName: assetInfo?.name,
             locale,
+            hasFundData,
         }
     );
     const breadcrumbJsonLd = await buildSymbolTabBreadcrumbJsonLd({
         ticker: symbol,
         displayName,
-        tab: 'fundamental',
+        tab: 'fundGroup',
         tabUrl: url,
         tSeo,
         locale,
@@ -162,7 +166,9 @@ export async function FundPage({
                         assetInfo?.koreanName
                     )}
                 >
-                    {t('FundPage.heading', { v0: displayName })}
+                    {hasFundData
+                        ? t('FundPage.heading', { v0: displayName })
+                        : t('FundPage.headingNoData', { v0: displayName })}
                 </SymbolPageHeading>
                 <SymbolTabGroupChips
                     symbol={symbol}
@@ -222,6 +228,7 @@ export async function FundPage({
                     symbol={symbol}
                     current="fundamental"
                     marketProfile={marketProfile}
+                    isFund
                 />
             </main>
         </>

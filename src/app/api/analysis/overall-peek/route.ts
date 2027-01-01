@@ -12,8 +12,8 @@ const CACHE_CONTROL = 'private, no-store';
 
 /**
  * `GET /api/analysis/overall-peek?symbol=&tf=&model=&reasoning=1&locale=` — 저장된 최근 종합 분석과 그 쉬운 글.
- * 저장소 읽기뿐이고 생성·입력 조회는 없다. 검증 실패·미스·오류는 모두 `{ result: null, plain: null }`이다
- * (`peekOverallForCaller`).
+ * 저장소 읽기뿐이고 생성·입력 조회는 없다. 아무 심볼이나 들어오므로 심볼별 캐시 항목, 공급자의 종목 조회, 이름 번역도
+ * 만들지 않는다. 검증 실패·미스·오류는 모두 `{ result: null, plain: null }`이다(`peekOverallForCaller`).
  */
 export async function GET(request: Request): Promise<Response> {
     const params = new URL(request.url).searchParams;

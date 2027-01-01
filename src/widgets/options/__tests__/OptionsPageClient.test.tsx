@@ -22,7 +22,9 @@ vi.mock('@/features/ad-slot/ui/AdSlot', () => ({
 }));
 
 vi.mock('@/shared/ui/CrossLinkCards', () => ({
-    CrossLinkCards: () => <div data-testid="cross-links" />,
+    CrossLinkCards: ({ isFund }: { isFund?: boolean }) => (
+        <div data-testid="cross-links" data-fund={String(isFund)} />
+    ),
 }));
 
 vi.mock('@/widgets/options/ExpirationSelector', () => ({
@@ -171,6 +173,7 @@ describe('OptionsPageClient', () => {
 
             render(
                 <OptionsPageClient
+                    isFund={false}
                     symbol="AAPL"
                     companyName="Apple"
                     snapshot={SNAPSHOT}
@@ -194,6 +197,7 @@ describe('OptionsPageClient', () => {
         it('enables the analysis once staleness is evaluated for a fresh snapshot', () => {
             render(
                 <OptionsPageClient
+                    isFund={false}
                     symbol="AAPL"
                     companyName="Apple"
                     snapshot={SNAPSHOT}
@@ -208,9 +212,26 @@ describe('OptionsPageClient', () => {
         });
     });
 
+    it.each([true, false])('하단 링크에 펀드인지(%s)를 넘긴다', isFund => {
+        render(
+            <OptionsPageClient
+                symbol="SPY"
+                isFund={isFund}
+                companyName="SPY"
+                snapshot={SNAPSHOT}
+                slots={SLOTS}
+            />
+        );
+        expect(screen.getByTestId('cross-links')).toHaveAttribute(
+            'data-fund',
+            String(isFund)
+        );
+    });
+
     it('renders ExpirationSelector', () => {
         render(
             <OptionsPageClient
+                isFund={false}
                 symbol="AAPL"
                 companyName="Apple"
                 snapshot={SNAPSHOT}
@@ -223,6 +244,7 @@ describe('OptionsPageClient', () => {
     it('renders AI analysis section', () => {
         render(
             <OptionsPageClient
+                isFund={false}
                 symbol="AAPL"
                 companyName="Apple"
                 snapshot={SNAPSHOT}
@@ -240,6 +262,7 @@ describe('OptionsPageClient', () => {
     it('keeps the AI analysis widget mounted but view-less when hasSnapshotProse is true (Share registration must keep running)', () => {
         render(
             <OptionsPageClient
+                isFund={false}
                 symbol="AAPL"
                 companyName="Apple"
                 snapshot={SNAPSHOT}
@@ -262,6 +285,7 @@ describe('OptionsPageClient', () => {
 
         render(
             <OptionsPageClient
+                isFund={false}
                 symbol="AAPL"
                 companyName="Apple"
                 snapshot={SNAPSHOT}
@@ -280,6 +304,7 @@ describe('OptionsPageClient', () => {
 
         render(
             <OptionsPageClient
+                isFund={false}
                 symbol="AAPL"
                 companyName="Apple"
                 snapshot={SNAPSHOT}
@@ -303,6 +328,7 @@ describe('OptionsPageClient', () => {
         it('stale 배너와 안내 카드를 띄우지 않고 AI 위젯을 정상 렌더한다', () => {
             render(
                 <OptionsPageClient
+                    isFund={false}
                     symbol="AAPL"
                     companyName="Apple"
                     snapshot={SNAPSHOT}
@@ -318,6 +344,7 @@ describe('OptionsPageClient', () => {
         it('AI 분석 카드에도 같은 수집 시각과 기준 표시를 넘긴다', () => {
             render(
                 <OptionsPageClient
+                    isFund={false}
                     symbol="AAPL"
                     companyName="Apple"
                     snapshot={SNAPSHOT}
@@ -336,6 +363,7 @@ describe('OptionsPageClient', () => {
         it('지표 행에 수집 시각을 넘기고 직전 정규장 캡션을 켠다', () => {
             render(
                 <OptionsPageClient
+                    isFund={false}
                     symbol="AAPL"
                     companyName="Apple"
                     snapshot={SNAPSHOT}
@@ -357,6 +385,7 @@ describe('OptionsPageClient', () => {
 
         render(
             <OptionsPageClient
+                isFund={false}
                 symbol="AAPL"
                 companyName="Apple"
                 snapshot={SNAPSHOT}
@@ -371,6 +400,7 @@ describe('OptionsPageClient', () => {
 
         render(
             <OptionsPageClient
+                isFund={false}
                 symbol="AAPL"
                 companyName="Apple"
                 snapshot={SNAPSHOT}
@@ -389,6 +419,7 @@ describe('OptionsPageClient', () => {
 
         render(
             <OptionsPageClient
+                isFund={false}
                 symbol="AAPL"
                 companyName="Apple"
                 snapshot={SNAPSHOT}
@@ -406,6 +437,7 @@ describe('OptionsPageClient', () => {
     it('renders metrics row', () => {
         render(
             <OptionsPageClient
+                isFund={false}
                 symbol="AAPL"
                 companyName="Apple"
                 snapshot={SNAPSHOT}
@@ -418,6 +450,7 @@ describe('OptionsPageClient', () => {
     it('renders charts', () => {
         render(
             <OptionsPageClient
+                isFund={false}
                 symbol="AAPL"
                 companyName="Apple"
                 snapshot={SNAPSHOT}
@@ -431,6 +464,7 @@ describe('OptionsPageClient', () => {
     it('renders chain table and cross links', () => {
         render(
             <OptionsPageClient
+                isFund={false}
                 symbol="AAPL"
                 companyName="Apple"
                 snapshot={SNAPSHOT}
@@ -444,6 +478,7 @@ describe('OptionsPageClient', () => {
     it('광고는 핵심 지표 다음, 행사가별 차트 앞에 둔다', () => {
         render(
             <OptionsPageClient
+                isFund={false}
                 symbol="AAPL"
                 companyName="Apple"
                 snapshot={SNAPSHOT}

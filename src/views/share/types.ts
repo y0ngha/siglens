@@ -7,6 +7,7 @@
 
 import type { Bar, KrxTickTable } from '@y0ngha/siglens-core';
 import type { SnapshotResultOf } from '@/entities/shared-analysis/types';
+import type { InstrumentKind } from '@/entities/ticker/lib/fundKind';
 import type { AssetClass } from '@/shared/config/marketProfile/types';
 import type { ShareableKind } from '@/shared/db/constants';
 
@@ -31,6 +32,11 @@ export interface SharePanelProps<K extends ShareableKind> {
     symbol?: string;
     /** 종목의 KRX 호가표(주식/ETF). 차트 패널의 가격 표기에 쓰인다. 생략하면 'share'. */
     krxTickTable?: KrxTickTable;
+    /**
+     * 상품 종류 — `overall` 패널의 쉬운 글이 펀드에서 기업 주제를 "펀드"라고 부르는 데 쓴다. 저장된 값으로 알 수 없으면
+     * 생략하고 제목은 "기업"이다.
+     */
+    instrumentKind?: InstrumentKind;
     /**
      * 스냅샷에 저장된 쉽게보기 산문. 공유 시점에 공유자 화면에 있던 값이다.
      * 없으면(이 필드 이전 스냅샷·평이화 실패) 토글 없이 원문만 렌더한다.

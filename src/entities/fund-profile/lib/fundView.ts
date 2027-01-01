@@ -1,4 +1,5 @@
 import type { AnalysisInstrument } from '@y0ngha/siglens-core';
+import { positiveOrNull } from '@/shared/lib/positiveOrNull';
 import type { FundSources, FundView } from '../model';
 import {
     fundProfileAsOf,
@@ -9,10 +10,6 @@ import {
 
 /** 색인하려면 총보수, 순자산, 상장일 가운데 이만큼은 있어야 한다. */
 const INDEX_MIN_OVERVIEW_VALUES = 2;
-
-/** 공급자가 모르는 금액과 개수를 0으로 주는 일이 있다. 순자산, 기준가, 보유 종목 수는 0일 수 없어 없는 값으로 본다. */
-const positiveOrNull = (value: number | null | undefined): number | null =>
-    value !== null && value !== undefined && value > 0 ? value : null;
 
 /** 총보수. 0%는 실제로 있는 값이고, 음수는 없는 값으로 본다. */
 const nonNegativeOrNull = (value: number | null | undefined): number | null =>

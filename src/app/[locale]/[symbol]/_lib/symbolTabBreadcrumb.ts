@@ -9,8 +9,8 @@ interface SymbolTabBreadcrumbInput {
     readonly ticker: string;
     /** 둘째 마디 이름. 페이지 h1·헤더 브레드크럼과 같은 표시명이다. */
     readonly displayName: string;
-    /** 셋째 마디 탭 — 이름은 `shared.symbolTab.<tab>`에서 온다. */
-    readonly tab: SymbolSubTabKey;
+    /** 셋째 마디 탭 — 이름은 `shared.symbolTab.<tab>`에서 온다. 펀드의 펀더멘털 탭은 탭 줄과 같은 이름인 `fundGroup`이다. */
+    readonly tab: SymbolSubTabKey | 'fundGroup';
     /** 셋째 마디 URL(이 탭의 canonical 경로). */
     readonly tabUrl: string;
     readonly tSeo: SeoTranslator;

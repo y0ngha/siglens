@@ -47,18 +47,27 @@ type PageKey = (typeof ALL_PAGES)[number];
 function descriptionKey(
     page: PageKey,
     assetClass: AssetClass,
-    region: MarketRegion
+    region: MarketRegion,
+    isFund: boolean
 ): string {
     // overall 카피만 자산군을 탄다 — 크립토엔 실적·옵션 축이 없다.
     if (page === 'overall' && assetClass === 'crypto') {
         return 'descriptionOverallCrypto';
     }
+    // 펀드에는 실적이 없고, 펀더멘털 탭은 펀드 구성과 보수를 보여 준다.
+    if (isFund && page === 'overall') return 'descriptionOverallFund';
+    if (isFund && page === 'fundamental') return 'descriptionFundamentalFund';
     // 한국 수급 탭은 DART 지분공시다 — 기관 매매·공매도 카피를 쓰지 않는다.
     if (page === 'flows' && region === 'kr') return 'descriptionFlowsKr';
     return `description.${page}`;
 }
 
-function titleKey(page: PageKey, region: MarketRegion): string {
+function titleKey(
+    page: PageKey,
+    region: MarketRegion,
+    isFund: boolean
+): string {
+    if (isFund && page === 'fundamental') return 'titleFundamentalFund';
     if (page === 'flows' && region === 'kr') return 'titleFlowsKr';
     return `title.${page}`;
 }
@@ -156,6 +165,11 @@ interface CrossLinkCardsProps {
      * 페이지가 계산해 넘긴다. 생략하면 예전처럼 프로필의 탭 전체다.
      */
     tabKeys?: readonly TabKey[];
+    /**
+     * 펀드(ETF, ETN)인지. 참이면 종합 설명에서 실적을 빼고, 펀더멘털 링크를 펀드 화면의 이름으로 부른다. `tabKeys`처럼 페이지가
+     * 상품 종류로 판정해 넘긴다. 빠뜨리면 펀드에 회사용 문구가 나가므로 필수다.
+     */
+    isFund: boolean;
 }
 
 /** {@link CrossLinkCards}의 `links` 모드 — 카드 대신 화살표 링크 목록. */
@@ -164,11 +178,13 @@ function CrossLinkNextList({
     pages,
     assetClass,
     region,
+    isFund,
 }: {
     symbol: string;
     pages: readonly PageKey[];
     assetClass: AssetClass;
     region: MarketRegion;
+    isFund: boolean;
 }) {
     const t = useTranslations('shared.ui');
     const tCard = useTranslations('shared.crossLink');
@@ -188,12 +204,14 @@ function CrossLinkNextList({
                             className={LINK_ACTION}
                         >
                             {tCard('viewLink', {
-                                v0: tCard(titleKey(p, region)),
+                                v0: tCard(titleKey(p, region, isFund)),
                             })}{' '}
                             <span aria-hidden="true">→</span>
                         </Link>
                         <p className="text-sm text-secondary-400">
-                            {tCard(descriptionKey(p, assetClass, region))}
+                            {tCard(
+                                descriptionKey(p, assetClass, region, isFund)
+                            )}
                         </p>
                     </li>
                 ))}
@@ -213,6 +231,7 @@ export function CrossLinkCards({
     indexableOnly = false,
     links,
     tabKeys,
+    isFund,
 }: CrossLinkCardsProps) {
     const t = useTranslations('shared.ui');
     const headingId = useId();
@@ -234,6 +253,7 @@ export function CrossLinkCards({
                 )}
                 assetClass={assetClass}
                 region={descriptor.region}
+                isFund={isFund}
             />
         );
     }
@@ -263,10 +283,12 @@ export function CrossLinkCards({
             >
                 <span className="min-w-0">
                     <span className={cn(HEADING_SUBSECTION, 'block')}>
-                        {tCard(titleKey(primary, region))}
+                        {tCard(titleKey(primary, region, isFund))}
                     </span>
                     <span className="mt-1 block text-sm text-secondary-400">
-                        {tCard(descriptionKey(primary, assetClass, region))}
+                        {tCard(
+                            descriptionKey(primary, assetClass, region, isFund)
+                        )}
                     </span>
                 </span>
                 <span aria-hidden="true" className="text-primary-400">
@@ -283,7 +305,7 @@ export function CrossLinkCards({
                                 prefetch={false}
                                 className={BUTTON_CHIP}
                             >
-                                {tCard(titleKey(p, region))}
+                                {tCard(titleKey(p, region, isFund))}
                             </Link>
                         </li>
                     ))}
