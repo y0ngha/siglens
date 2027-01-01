@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { useHydrated } from '@/shared/hooks/useHydrated';
+import { LOCALES } from '@/shared/i18n/locales';
+import { MESSAGE_CATALOGS } from '@/shared/test-utils/messageCatalogs';
 import {
     MaxPainTooltip,
     PutCallRatioTooltip,
@@ -85,6 +87,15 @@ describe('optionsTooltips', () => {
             expect(screen.getByText(/옵션 시장이/)).toBeInTheDocument();
         });
 
+        it('예상 변동폭을 그만큼 움직일 가능성이 높다는 말로 풀지 않는다', () => {
+            mockUseHydrated.mockReturnValue(true);
+            render(<ImpliedMoveTooltip />);
+            expect(
+                screen.getByText(/움직일 수 있다는 예상이 담겨 있어요/)
+            ).toBeInTheDocument();
+            expect(document.body.textContent).not.toContain('가능성이 높다');
+        });
+
         describe('useHydrated=false (SSR / first render)', () => {
             it('지금은 DST 문장은 없지만 정적 kstWindow fallback은 렌더된다', () => {
                 mockUseHydrated.mockReturnValue(false);
@@ -109,14 +120,36 @@ describe('optionsTooltips', () => {
     });
 
     describe('Call/Put volume tooltips', () => {
-        it('renders CallVolumeTooltip', () => {
+        it('콜 거래량만으로 강세 기대를 말하지 않는다', () => {
             render(<>{CallVolumeTooltip}</>);
-            expect(screen.getByText(/오늘 새로 체결된 콜/)).toBeInTheDocument();
+            expect(screen.getByText(/오늘 거래된 콜/)).toBeInTheDocument();
+            expect(
+                screen.getByText(/강세 기대가 늘었다고 볼 수 없어요/)
+            ).toBeInTheDocument();
         });
 
-        it('renders PutVolumeTooltip', () => {
+        it('풋 거래량만으로 하락 대비를 말하지 않는다', () => {
             render(<>{PutVolumeTooltip}</>);
-            expect(screen.getByText(/오늘 새로 체결된 풋/)).toBeInTheDocument();
+            expect(screen.getByText(/오늘 거래된 풋/)).toBeInTheDocument();
+            expect(
+                screen.getByText(/하락 대비가 늘었다고 볼 수 없어요/)
+            ).toBeInTheDocument();
+        });
+    });
+
+    // 화면이 미결제약정의 전일 대비 변화를 보여 주지 않으므로, 둘을 함께 읽는 셋째 문단을 두지 않는다.
+    describe.each(LOCALES)('%s 미결제약정과 거래량 도움말', locale => {
+        const { tooltip } = MESSAGE_CATALOGS[locale].widgets.options;
+
+        it.each([
+            'callOpenInterest',
+            'putOpenInterest',
+            'openInterest',
+            'callVolume',
+            'putVolume',
+        ] as const)('%s는 두 문단이고 화살표나 +로 잇지 않는다', key => {
+            expect(tooltip[key]).toHaveLength(2);
+            expect(tooltip[key].join(' ')).not.toMatch(/[↑↓+＋]/);
         });
     });
 });
