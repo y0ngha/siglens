@@ -33,7 +33,7 @@ function renderRow(id: ScoreMetric['id'], value: number | null = 1.2) {
 describe('MetricRow', () => {
     it('순이익 대비 영업현금 줄은 라벨, ⓘ, 값을 보인다', () => {
         renderRow('accrualRatio');
-        expect(screen.getByText('순이익 대비 영업현금')).toBeInTheDocument();
+        expect(screen.getByText(koMessage(LABEL_PATH))).toBeInTheDocument();
         expect(screen.getByText('1.20x')).toBeInTheDocument();
         expect(
             screen.getByRole('button', { name: INFO_NAME })
