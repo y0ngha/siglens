@@ -10,9 +10,9 @@ gating:
   signal_kind: event
   triggers: [new_52w_high, new_52w_low]
   timeframes: [1Day, 1Week]
-token_cost: 562
-digest_hash: "8d064e1e"
-digest_text_hash: "badcac8b"
+token_cost: 643
+digest_hash: "07ed6204"
+digest_text_hash: "ecc82fe9"
 ---
 
 ## Overview
@@ -26,6 +26,7 @@ A new 52-week high is one of the most-watched momentum events. The intuitive rea
 - The detector abstains unless the history reaches back at least 358 days, so a "new high" on a stock with less than a year of data never fires.
 - The guide appears only when one of the two signals fired on the latest bar of a daily or weekly chart. The signal name is **not printed** anywhere in the prompt; tell the side from the line below.
 - `## Loaded Window` prints a `- 52-week high <price> (<date>, …) / low <price> (<date>, …)` line. It includes the latest bar, so on a new high the high carries the latest bar's date, and on a new low the low does. `Window High` / `Window Low` in the same section cover every loaded bar, which can be longer than a year, so they are not the 52-week range.
+- The next line, `- 52-week position: …% of the way from the low up to the high (nearer the …)`, places the price inside that range; at an extreme it reads `at the 52-week high` or `at the 52-week low`. Say which extreme the price is nearer to only from this line. The two percentages of the `52-week high` line each have their own base, so they are never compared with each other. When the position line is not printed, do not say which extreme is nearer.
 
 ## Evidence
 
@@ -53,11 +54,11 @@ A new 52-week high is one of the most-watched momentum events. The intuitive rea
 
 ## AI Analysis Instructions
 
-Name the side from the 52-week line, check the template on daily charts only, cite the computed volume line, and set `trend` as a description of the current state, never as a forecast.
+Name the side from the `52-week high` line, take nearness to an extreme only from the `52-week position` line, check the template on daily charts only, cite the computed volume line, and set `trend` as a description of the current state, never as a forecast.
 
 <!-- PROMPT_DIGEST:START -->
 52주 신고가 모멘텀 (confidence_weight 0.65)
-- Injected only on daily or weekly charts whose latest close is above every high (new high) or below every low (new low) of the prior 365 days. The signal name is not printed: tell the side from ## Loaded Window, where the `- 52-week high … / low …` line includes the latest bar. The side that fired carries the latest bar's date; quote its price from there. `Window High/Low` cover every loaded bar: never call them the 52-week range.
+- Injected only on daily or weekly charts whose latest close is above every high (new high) or below every low (new low) of the prior 365 days. The signal name is not printed: tell the side from ## Loaded Window, where the `- 52-week high … / low …` line includes the latest bar. The side that fired carries the latest bar's date; quote its price from there. Which extreme the price is nearer to comes only from the next line, `- 52-week position: …% of the way from the low up to the high (nearer the …)` (or `at the 52-week high` / `at the 52-week low`); never compare the two percentages of the `52-week high` line, and say nothing about it when the position line is not printed. `Window High/Low` cover every loaded bar: never call them the 52-week range.
 - Evidence: George & Hwang (Journal of Finance 2004): nearness to the 52-week high predicted future returns better than past returns and did not reverse in the long run. Portfolio-level ranking: never quote a hit rate, return or target for this chart. International evidence is mixed after trading costs (Liu, Liu & Ma 2011).
 - New high = price is strong now, NOT an overbought sell signal; RSI > 70 at a new high is normal in strong trends. On SIGLENS daily data (55 U.S. + 10 Korean symbols, 2018-2026) a new high showed no measured edge.
 - New low = price is weak now. It is not a measured forecast of further decline: on the same data new 52-week lows were not followed by further declines more often than matched dates. Do not call a bottom either; a reversal needs separate evidence (detected reversal pattern + structure break).

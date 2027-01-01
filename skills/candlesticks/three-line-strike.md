@@ -9,9 +9,9 @@ gating:
   tier: gated
   signal_kind: event
   triggers: [bullish_three_line_strike, bearish_three_line_strike]
-token_cost: 405
-digest_hash: "7cb41c26"
-digest_text_hash: "717dc52d"
+token_cost: 417
+digest_hash: "99f01cb3"
+digest_text_hash: "89610f53"
 ---
 
 ## Overview
@@ -40,7 +40,7 @@ The traditional names call these **continuation** patterns (the "bullish" one co
 ## Signal Interpretation
 
 - Read the fourth candle as the signal: a bullish strike bar (bearish_three_line_strike) → bullish reading; a bearish strike bar (bullish_three_line_strike) → bearish reading.
-- **Stronger**: bearish_three_line_strike ending a pullback inside an uptrend or near the 52-week low (judge this only from the `52-week high` / low line of ## Loaded Window, when it is printed); a tall fourth candle; at support/resistance.
+- **Stronger**: bearish_three_line_strike ending a pullback inside an uptrend or near the 52-week low (judge this only from the `52-week position` line of ## Loaded Window, never by comparing the two percentages of the `52-week high` line; when it is not printed, leave it out); a tall fourth candle; at support/resistance.
 - **Weak**: sideways range (ADX < 20); very small candles.
 - Rare pattern — few samples behind any single chart; describe Bulkowski's result in words, not as certainty or a probability.
 
@@ -58,6 +58,6 @@ Three-Line Strike Guide
 - Name vs Bulkowski's study (literature, US stocks; not measured by SIGLENS, so describe it in words: never quote its percentages, call them a probability or restate them as a ratio such as 50% or 반반): the names say continuation, but both usually reversed in the 4th candle's direction — bullish_three_line_strike as a BEARISH reversal, bearish_three_line_strike as a BULLISH reversal — and he ranked them his two best-performing candles. Both rare.
 - His performance rank mixes both breakout directions, and for both versions the largest average move followed the breakout AGAINST the reversal, often on few samples. Never present the rank as strong follow-through in the reversal direction.
 - The trend label shown with the pattern already follows that reversal direction — keep it; do not flip it to match the name.
-- Stronger: bearish_three_line_strike ending a pullback in an uptrend or near the 52-week low (only when ## Loaded Window prints the 52-week line); tall 4th candle; at S/R. Weak: ADX < 20.
+- Stronger: bearish_three_line_strike ending a pullback in an uptrend or near the 52-week low (judge this only from the `52-week position` line of ## Loaded Window; not printed = leave it out); tall 4th candle; at S/R. Weak: ADX < 20.
 - Never derive a target from the candles; cite levels only from Market Reference / S/R.
 <!-- PROMPT_DIGEST:END -->
