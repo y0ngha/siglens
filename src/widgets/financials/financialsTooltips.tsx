@@ -2,8 +2,8 @@
  * Shared tooltip JSX for financials-page metrics.
  *
  * Tooltip copy for financial statement terms used across
- * IncomeStatementSection, BalanceSheetSection, CashFlowSection, and
- * GrowthAnalysisSection. Centralising here prevents silent drift when a term
+ * IncomeStatementSection, BalanceSheetSection, CashFlowSection,
+ * GrowthAnalysisSection, and the scorecard's MetricRow. Centralising here prevents silent drift when a term
  * appears in multiple sections and one site is reworded while the others are
  * forgotten.
  *
@@ -37,5 +37,12 @@ export const GrossMarginTooltip = (
     <TooltipParagraphs
         namespace="widgets.financials"
         tooltipKey="grossMargin"
+    />
+);
+
+export const AccrualRatioTooltip = (
+    <TooltipParagraphs
+        namespace="widgets.financials"
+        tooltipKey="accrualRatio"
     />
 );

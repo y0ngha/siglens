@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import {
+    AccrualRatioTooltip,
     FcfTooltip,
     NetDebtTooltip,
     CapExTooltip,
@@ -50,5 +51,15 @@ describe('financialsTooltips', () => {
             screen.getByText(/매출에서 원가를 뺀 매출총이익이 매출의/)
         ).toBeInTheDocument();
         expect(screen.getByText(/기본 수익성이 좋다/)).toBeInTheDocument();
+    });
+
+    it('AccrualRatioTooltip은 무엇을 무엇으로 나눈 값인지 설명한다', () => {
+        render(<div>{AccrualRatioTooltip}</div>);
+        expect(
+            screen.getByText(/영업으로 들어온 현금을 순이익으로 나눈 값/)
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(/적자인 기간에는 계산하지 않아요/)
+        ).toBeInTheDocument();
     });
 });
