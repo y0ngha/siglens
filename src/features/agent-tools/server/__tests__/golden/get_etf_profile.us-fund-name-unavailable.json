@@ -1,0 +1,94 @@
+{
+    "tool": "get_etf_profile",
+    "case": "us-fund-name-unavailable",
+    "now": "2026-11-18T15:30:00.000Z",
+    "caller": "member",
+    "locale": "ko",
+    "args": {
+        "symbol": "SQQQ"
+    },
+    "agent": {
+        "result": {
+            "asOf": "2026-11-18T15:30:00.000Z",
+            "source": "market data provider and Yahoo Finance fund data",
+            "symbol": "SQQQ",
+            "name": "SQQQ",
+            "kind": "etf",
+            "issuer": "Goldenrod Advisors",
+            "expenseRatioPct": 0.95,
+            "aum": 2400000000,
+            "nav": 31.2,
+            "navCurrency": "USD",
+            "inceptionDate": "2010-02-09",
+            "assetClass": "Equity",
+            "holdingsCount": 101,
+            "leverage": null,
+            "inverse": null,
+            "tracks": null,
+            "description": null,
+            "assetMix": null,
+            "sectorWeights": [
+                {
+                    "name": "Technology",
+                    "weightPct": 51.2
+                }
+            ],
+            "countryWeights": [
+                {
+                    "name": "United States",
+                    "weightPct": 97.1
+                }
+            ],
+            "topHoldings": null,
+            "profileUpdatedAt": null,
+            "notes": [
+                "leverage and inverse are null: whether this fund is leveraged or inverse could not be read from its name. Take it from `description` if it is stated there, otherwise say it could not be confirmed.",
+                "topHoldings and assetMix are null: they are not available from the provider here. Say so; never list holdings from memory."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    },
+    "publicApi": {
+        "result": {
+            "asOf": "2026-11-18T15:30:00.000Z",
+            "source": "market data provider and Yahoo Finance fund data",
+            "symbol": "SQQQ",
+            "name": "SQQQ",
+            "kind": "etf",
+            "issuer": "Goldenrod Advisors",
+            "expenseRatioPct": 0.95,
+            "aum": 2400000000,
+            "nav": 31.2,
+            "navCurrency": "USD",
+            "inceptionDate": "2010-02-09",
+            "assetClass": "Equity",
+            "holdingsCount": 101,
+            "leverage": null,
+            "inverse": null,
+            "tracks": null,
+            "description": null,
+            "assetMix": null,
+            "sectorWeights": [
+                {
+                    "name": "Technology",
+                    "weightPct": 51.2
+                }
+            ],
+            "countryWeights": [
+                {
+                    "name": "United States",
+                    "weightPct": 97.1
+                }
+            ],
+            "topHoldings": null,
+            "profileUpdatedAt": null,
+            "notes": [
+                "leverage and inverse are null: whether this fund is leveraged or inverse could not be read from its name. Take it from `description` if it is stated there, otherwise say it could not be confirmed.",
+                "topHoldings and assetMix are null: they are not available from the provider here. Say so; never list holdings from memory."
+            ]
+        },
+        "charts": [],
+        "refreshedSymbols": []
+    }
+}

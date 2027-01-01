@@ -65,6 +65,28 @@ describe('ChartSharePanel', () => {
         );
     });
 
+    it('스냅샷 결과의 상품 안내를 분석 위에 그린다', async () => {
+        render(
+            <ChartSharePanel
+                result={{ instrumentNotice: 'leveraged_etf' } as never}
+                symbol="SOXL"
+            />
+        );
+        expect(
+            await screen.findByText(
+                koMessage('widgets.analysis.instrumentNotice.leveraged')
+            )
+        ).toBeInTheDocument();
+    });
+
+    it('스냅샷에 상품 안내가 없으면 그리지 않는다', async () => {
+        const { container } = render(
+            <ChartSharePanel result={{} as never} symbol="SOXL" />
+        );
+        await waitFor(() => expect(mockAnalysisPanel).toHaveBeenCalled());
+        expect(container.querySelector('[data-instrument-notice]')).toBeNull();
+    });
+
     // 리포트 복사는 공유 페이지에만 남긴다(종목 페이지는 `false`).
     it('keeps the copy-report button on the share page', async () => {
         render(<ChartSharePanel result={{} as never} symbol="AAPL" />);

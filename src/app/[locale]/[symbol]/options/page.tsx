@@ -229,7 +229,11 @@ export default async function OptionsPage({ params }: Props) {
                 <SymbolTabGroupChips
                     symbol={upper}
                     current="options"
-                    tabKeys={symbolTabKeys('us-equity', assetInfo)}
+                    tabKeys={symbolTabKeys(
+                        'us-equity',
+                        assetInfo,
+                        instrument?.kind
+                    )}
                 />
                 <ChartConclusionStrip
                     symbol={upper}
@@ -242,7 +246,11 @@ export default async function OptionsPage({ params }: Props) {
                 {snapshotProse}
                 <OptionsPageClient
                     symbol={upper}
-                    tabKeys={symbolTabKeys('us-equity', assetInfo)}
+                    tabKeys={symbolTabKeys(
+                        'us-equity',
+                        assetInfo,
+                        instrument?.kind
+                    )}
                     companyName={displayName}
                     snapshot={clientSnapshot}
                     slots={slots}

@@ -18,6 +18,16 @@ export function buildKrxTickTableCacheKey(symbol: string): string {
     return `krx-tick-table:v1:${symbol.toUpperCase()}`;
 }
 
+/** 미국 상장 종목의 FMP `isEtf` 캐시 수명. 상장 기간 내내 바뀌지 않는 값이라 호가표와 같이 길게 둔다. */
+export const US_ETF_FLAG_CACHE_TTL = 30 * SECONDS_PER_DAY;
+/** FMP에 아직 프로필이 없는 종목의 수명. 새로 상장한 상품은 프로필이 뒤늦게 실린다. */
+export const US_ETF_FLAG_MISSING_TTL = SECONDS_PER_DAY;
+
+/** 미국 상장 종목의 FMP `isEtf` 캐시 키(`resolveUsEtfFlag`). */
+export function buildUsEtfFlagCacheKey(symbol: string): string {
+    return `us-etf-flag:v1:${symbol.toUpperCase()}`;
+}
+
 /** 티커 검색 결과: 하루 캐시 */
 export const TICKER_SEARCH_CACHE_TTL = SECONDS_PER_DAY;
 

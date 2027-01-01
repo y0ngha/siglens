@@ -75,6 +75,12 @@ const { mockGetFundamentalFacts } = vi.hoisted(() => ({
         > => ({ facts: [], complete: true, indexable: false })
     ),
 }));
+const { mockLoadFundFacts } = vi.hoisted(() => ({
+    mockLoadFundFacts: vi.fn(),
+}));
+vi.mock('@/entities/fund-profile/server/loadFundFacts', () => ({
+    loadFundFacts: mockLoadFundFacts,
+}));
 vi.mock('@/entities/fundamental-facts/server/getFundamentalFacts', () => ({
     getFundamentalFacts: mockGetFundamentalFacts,
 }));
@@ -304,6 +310,50 @@ describe('Fundamental generateMetadata crypto NOINDEX guard', () => {
         expect(mockGetFundamentalFacts).toHaveBeenCalledWith('LAES');
         expect(result.robots).toBeUndefined();
         expect(result.alternates?.canonical).toBeDefined();
+    });
+
+    it.each([
+        ['색인 기준을 채우면', true, undefined],
+        ['모자라면', false, { index: false, follow: true }],
+    ])(
+        '펀드는 펀드용 제목을 쓰고 %s 그 판정대로 robots를 낸다',
+        async (_label, indexable, robots) => {
+            mockIsTabAllowed.mockResolvedValue(true);
+            mockGetAssetInfoResilient.mockResolvedValue({
+                assetInfo: { symbol: 'SPY', name: 'SPDR S&P 500 ETF Trust' },
+                degraded: false,
+            } as Awaited<ReturnType<typeof getAssetInfoResilient>>);
+            mockGetProfileResilient.mockResolvedValue({
+                profile: { sector: '', description: null },
+                degraded: false,
+            } as Awaited<ReturnType<typeof getProfileResilient>>);
+            mockLoadFundFacts.mockResolvedValue({ complete: true, indexable });
+
+            const result = await generateMetadata({
+                params: Promise.resolve({ locale: 'ko', symbol: 'SPY' }),
+            });
+
+            expect(JSON.stringify(result.title)).toContain('구성 종목과 보수');
+            expect(result.robots).toEqual(robots);
+            expect(mockGetFundamentalFacts).not.toHaveBeenCalled();
+        }
+    );
+
+    it('색인 대상이 아닌 펀드도 회사용 제목을 달지 않는다', async () => {
+        mockIsTabAllowed.mockResolvedValue(true);
+        mockGetAssetInfoResilient.mockResolvedValue({
+            assetInfo: { symbol: 'SDS', name: 'ProShares UltraShort S&P500' },
+            degraded: false,
+        } as Awaited<ReturnType<typeof getAssetInfoResilient>>);
+
+        const result = await generateMetadata({
+            params: Promise.resolve({ locale: 'ko', symbol: 'SDS' }),
+        });
+
+        expect(JSON.stringify(result.title)).toContain('구성 종목과 보수');
+        expect(result.robots).toEqual({ index: false, follow: true });
+        // 큐레이션 밖이라 판정이 이미 났다. 펀드 데이터를 읽지 않는다.
+        expect(mockLoadFundFacts).not.toHaveBeenCalled();
     });
 
     it('프로필이 degrade면 사실을 읽지 않고 noindex다 — 본문이 안내 화면이다', async () => {

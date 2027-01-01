@@ -12,15 +12,20 @@ import {
 import { getBlockedSymbolMetadata } from '@/app/[locale]/[symbol]/symbolIndexabilityMetadata';
 import { buildSymbolWebPageJsonLd } from '@/app/[locale]/[symbol]/symbolWebPageJsonLd';
 import { getFundamentalFacts } from '@/entities/fundamental-facts/server/getFundamentalFacts';
+import { getFundamentalIndexability } from '@/entities/fundamental-facts/server/getFundamentalIndexability';
 import { findSnapshotForLocale } from '@/entities/seo-snapshot/lib/findSnapshotForLocale';
 import { hasFundamentalProse } from '@/entities/seo-snapshot/lib/fundamentalContent';
 import { getSeoSnapshotsStatic } from '@/entities/seo-snapshot/server/getSnapshotStatic';
 import { isTabAllowedForSymbol } from '@/entities/ticker/api';
 import { buildAssetAboutNode } from '@/entities/ticker/lib/assetClassification';
+import { isFundKind } from '@/entities/ticker/lib/fundKind';
 import { buildDisplayName, pickAssetName } from '@/entities/ticker/lib/ticker';
 import { getAssetInfoResilient } from '@/entities/ticker/server/getAssetInfoResilient';
 import { getProfileResilient } from '@/entities/ticker/server/getProfileResilient';
-import { loadPageInstrumentProfile } from '@/entities/ticker/server/loadPageInstrumentProfile';
+import {
+    loadPageInstrument,
+    loadPageInstrumentProfile,
+} from '@/entities/ticker/server/loadPageInstrumentProfile';
 import { AdSlot } from '@/features/ad-slot/ui/AdSlot';
 import {
     flagNoindexDegradedRender,
@@ -33,7 +38,10 @@ import {
 } from '@/shared/config/marketProfile/registry';
 import { type MarketProfileId } from '@/shared/config/marketProfile/types';
 import { ALWAYS_NOINDEX_TAB_ROBOTS } from '@/shared/lib/seo';
-import { buildSymbolFundamentalSeoContent } from '@/shared/lib/seoSymbol';
+import {
+    buildSymbolFundamentalSeoContent,
+    buildSymbolFundSeoContent,
+} from '@/shared/lib/seoSymbol';
 import { isUnresolvableDegraded } from '@/shared/lib/symbolGuard';
 import { symbolMetadataFromSeo } from '@/shared/lib/symbolMetadata';
 import { CrossLinkCards } from '@/shared/ui/CrossLinkCards';
@@ -57,6 +65,7 @@ import {
     ProfitabilitySection,
     ValuationSection,
 } from './_components/FundamentalSections';
+import { FundPage } from './_components/FundPage';
 import { FundamentalDegraded } from './FundamentalDegraded';
 
 /**
@@ -83,6 +92,9 @@ interface Props {
  * 게이트로 쓴다(`getFundamentalFacts` — 본문과 같은 함수·같은 요청 캐시, CP-2). 입력은 데이터뿐이고
  * 방문자가 채우는 캐시(AI 산문)는 읽지 않아 색인 여부가 방문 이력에 따라 흔들리지 않는다.
  *
+ * 펀드(ETF, ETN)는 본문이 다르므로 제목과 설명도 펀드용이고, 색인은 상위 보유 종목과 개요 값으로 정한다. 어느 쪽이든
+ * `getFundamentalIndexability` 하나가 정하고 프리웜 스탬프도 같은 함수를 쓴다.
+ *
  * 크립토엔 이 탭이 없다 — 본문과 같은 `isTabAllowedForSymbol` 판정으로 메타데이터 단계에서도
  * 404다(탭 카피 + self-canonical이 404 응답에 얹히지 않게).
  */
@@ -103,23 +115,30 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         revalidateSeconds: revalidate,
         tab: 'fundamental',
     });
-    if (blockedMetadata) return blockedMetadata;
+    // 펀드는 본문이 회사와 달라 제목과 설명도 다르다. 차단된(noindex) 펀드도 회사용 문구를 달지 않는다.
+    const instrument = await loadPageInstrumentProfile(upper, assetInfo);
+    const isFund = isFundKind(instrument?.kind);
+    if (blockedMetadata && !isFund) return blockedMetadata;
 
-    const displayName = buildDisplayName(assetInfo, upper, locale);
-    const seo = buildSymbolFundamentalSeoContent(upper, tSeo, {
-        displayName,
+    const buildSeoContent = isFund
+        ? buildSymbolFundSeoContent
+        : buildSymbolFundamentalSeoContent;
+    const seo = buildSeoContent(upper, tSeo, {
+        displayName: buildDisplayName(assetInfo, upper, locale),
         koreanName: assetInfo.koreanName,
         englishName: assetInfo.name,
         locale,
     });
+    if (blockedMetadata)
+        return {
+            ...symbolMetadataFromSeo(seo, locale),
+            // 차단 메타와 같이 self-canonical만 남기고 hreflang 군집은 뺀다.
+            alternates: blockedMetadata.alternates,
+            robots: blockedMetadata.robots,
+        };
     // 본문이 degrade 안내(`FundamentalDegraded`)나 404를 그리는 경우엔 사실을 읽지 않고 noindex다.
     // 프로필은 본문과 같은 캐시 키라 추가 비용이 없고, 없는 종목이 사실 입력원(FMP·DB)을 때리지 않는다.
-    const { profile, degraded: profileDegraded } =
-        await getProfileResilient(upper);
-    const { indexable } =
-        profileDegraded || profile === null
-            ? { indexable: false }
-            : await getFundamentalFacts(upper);
+    const { indexable } = await getFundamentalIndexability(upper, assetInfo);
     if (indexable) return symbolMetadataFromSeo(seo, locale);
     return {
         ...symbolMetadataFromSeo(seo, locale),
@@ -134,6 +153,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  *   다음 revalidate에 자동 복구된다. 프로필이 "빈 결과"면 실존하지 않는 종목이라 404다.
  * - AI 스냅샷 산문과 AI 위젯은 같은 결론을 그리므로 XOR이다 — 산문이 렌더 가능하면 산문만 보이고,
  *   위젯은 `hideView`로 화면만 끈 채 마운트를 유지한다(헤더 공유 버튼의 `useRegisterShareable`).
+ * - 펀드(ETF, ETN)는 `FundPage`가 그린다. 회사의 재무 카드와 AI 분석이 없어 헤더 공유 버튼도 분석이 없는 탭과 같다.
  */
 export default async function FundamentalPage({ params }: Props) {
     const { locale, ticker: upper } = await enterSymbolTabPage(params);
@@ -177,13 +197,35 @@ export default async function FundamentalPage({ params }: Props) {
     const marketProfile: MarketProfileId = assetInfo
         ? marketProfileOf(assetInfo)
         : profileIdForSymbol(upper);
+    // 상품 종류는 차트 분석의 안내와 캐시 키, 탭 목록과 같은 값이다. 펀드면 회사용 읽기와 화면을 모두 건너뛴다.
+    const { instrument, settled: isKindSettled } = await loadPageInstrument(
+        upper,
+        assetInfo
+    );
+    const tabKeys = symbolTabKeys(marketProfile, assetInfo, instrument?.kind);
+    if (isFundKind(instrument?.kind)) {
+        if (profile === null && !profileDegraded) notFound();
+        return (
+            <FundPage
+                symbol={upper}
+                locale={locale}
+                displayName={displayName}
+                assetInfo={assetInfo}
+                marketProfile={marketProfile}
+                instrument={instrument}
+                tabKeys={tabKeys}
+                profile={profile}
+                profileDegraded={profileDegraded}
+            />
+        );
+    }
     if (profileDegraded) {
         // 이 렌더는 안내문 + `noindex`다. 300초 창이 지나면 stale로 내보내지 않게 표시한다 —
         // 안 하면 다음 요청자(롱테일에서는 몇 시간 뒤의 크롤러)가 이 `noindex` 사본을 받는다.
         await flagNoindexDegradedRender();
         return (
             <FundamentalDegraded
-                tabKeys={symbolTabKeys(marketProfile, assetInfo)}
+                tabKeys={tabKeys}
                 displayName={displayName}
                 symbol={upper}
                 marketProfile={marketProfile}
@@ -201,7 +243,8 @@ export default async function FundamentalPage({ params }: Props) {
     // 이 렌더의 revalidate를 짧게 낮춘다 — 복구되면 다음 재생성에서 다시 판정한다.
     // 그 렌더는 `noindex`이므로(`getFundamentalFacts`의 `indexable`) 창이 지난 뒤 stale로도
     // 내보내지 않는다 — 위 프로필 degrade와 같은 이유다.
-    if (!factsResult.complete) {
+    // 상품 종류를 읽지 못해 이름만으로 회사라고 본 렌더도 같다: 펀드였다면 다음 재생성에서 펀드 화면으로 바뀐다.
+    if (!factsResult.complete || !isKindSettled) {
         await shortenRevalidateForRuntimeDegrade();
         await flagNoindexDegradedRender();
     }
@@ -248,8 +291,6 @@ export default async function FundamentalPage({ params }: Props) {
         locale,
     });
 
-    const instrument = await loadPageInstrumentProfile(upper, assetInfo);
-
     return (
         <>
             <JsonLd data={jsonLd} />
@@ -267,7 +308,7 @@ export default async function FundamentalPage({ params }: Props) {
                 <SymbolTabGroupChips
                     symbol={upper}
                     current="fundamental"
-                    tabKeys={symbolTabKeys(marketProfile, assetInfo)}
+                    tabKeys={tabKeys}
                 />
                 <ChartConclusionStrip
                     symbol={upper}
@@ -285,7 +326,7 @@ export default async function FundamentalPage({ params }: Props) {
                     흔들린다. 형제 async 섹션은 서버에서 병렬로 렌더되고, 실패는 섹션마다 흡수한다.
                     남는 경계는 클라 위젯 `FundamentalAiSummary`의 것 하나뿐이다
                     (`src/__tests__/guards/serverDataSuspenseBoundaries.test.ts`). */}
-                <ProfileSection symbol={upper} locale={locale} />
+                <ProfileSection symbol={upper} locale={locale} isFund={false} />
 
                 {/* 광고 — 요약과 회사 소개를 읽은 뒤. 사실 카드는 비면 그려지지 않으므로 늘 내용이 있는 프로필 뒤에 둔다. */}
                 <AdSlot placement="symbol-content" />
@@ -324,7 +365,7 @@ export default async function FundamentalPage({ params }: Props) {
                 <FinancialHealthSection symbol={upper} />
                 <FutureDirectionSection symbol={upper} />
                 <CrossLinkCards
-                    tabKeys={symbolTabKeys(marketProfile, assetInfo)}
+                    tabKeys={tabKeys}
                     symbol={upper}
                     current="fundamental"
                     marketProfile={marketProfile}

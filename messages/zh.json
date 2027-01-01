@@ -623,6 +623,12 @@
                     "nearHigh": "处于接近近一年高点的上方区间。",
                     "nearLow": "处于接近近一年低点的下方区间。"
                 }
+            },
+            "FundPage": {
+                "heading": "{v0} 基金持仓与费率",
+                "loadFailed": "未能加载基金信息，请稍后再来查看。",
+                "empty": "暂未提供该基金的持仓信息。",
+                "chartAction": "查看图表分析"
             }
         },
         "symbols": {
@@ -2636,6 +2642,10 @@
                     "description": "从图表、财报、新闻与买盘情绪四个维度判断{subject}哪种情景更占优势,整理为多空情景,并给出主要价格区间及情景失效的风险因素。",
                     "titleCore": "综合分析",
                     "titleTail": "多空情景"
+                },
+                "fund": {
+                    "titleCore": "持仓与费率",
+                    "description": "汇总{subject}的主要持仓与权重、费率和净资产，可通过表格查看该基金持有的资产。"
                 }
             },
             "symbols": {
@@ -2766,6 +2776,7 @@
             "flowGroup": "资金流向",
             "flows": "资金流向",
             "flowsChip": "投资者资金流向",
+            "fundGroup": "基金",
             "fundamental": "基本面",
             "news": "新闻",
             "options": "期权",
@@ -6009,6 +6020,70 @@
                 "noChange": "无变化",
                 "srUp": "上调",
                 "srDown": "下调"
+            },
+            "fund": {
+                "overview": {
+                    "heading": "基金概况",
+                    "issuer": "发行方",
+                    "expenseRatio": "总费率",
+                    "aum": "净资产",
+                    "nav": "单位净值",
+                    "inceptionDate": "成立日期",
+                    "assetClass": "资产类别",
+                    "holdingsCount": "持仓数量",
+                    "tracks": "跟踪标的",
+                    "leverage": "每日收益倍数",
+                    "leverageValue": "{multiple}倍",
+                    "asOf": "截至{date}"
+                },
+                "holdings": {
+                    "heading": "主要持仓",
+                    "symbol": "代码",
+                    "name": "名称"
+                },
+                "assetMix": {
+                    "heading": "资产构成",
+                    "value": "股票 {stock}，债券 {bond}，现金 {cash}，其他 {other}"
+                },
+                "weights": {
+                    "heading": "行业与国家权重",
+                    "sectors": "行业权重",
+                    "countries": "国家权重",
+                    "sector": "行业",
+                    "country": "国家",
+                    "weight": "权重"
+                },
+                "assetClass": {
+                    "equity": "股票",
+                    "fixedIncome": "债券",
+                    "commodities": "大宗商品",
+                    "realEstate": "房地产",
+                    "currency": "货币"
+                },
+                "sector": {
+                    "technology": "科技",
+                    "financialServices": "金融",
+                    "healthcare": "医疗保健",
+                    "consumerCyclical": "可选消费",
+                    "consumerDefensive": "必需消费",
+                    "communicationServices": "通信服务",
+                    "industrials": "工业",
+                    "energy": "能源",
+                    "utilities": "公用事业",
+                    "basicMaterials": "基础材料",
+                    "realEstate": "房地产",
+                    "cashAndOthers": "现金及其他"
+                },
+                "tracks": {
+                    "longTreasury": "剩余期限20年以上的美国国债",
+                    "gold": "黄金",
+                    "silver": "白银",
+                    "bitcoin": "比特币"
+                },
+                "peers": {
+                    "heading": "类似基金",
+                    "name": "基金名称"
+                }
             }
         },
         "home": {

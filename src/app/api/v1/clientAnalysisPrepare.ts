@@ -20,6 +20,8 @@ import { NEWS_ANALYSIS_LOOKBACK_DAYS } from '@/entities/news-article/lib/newsLoo
 import { fetchLatestNews } from '@/entities/news-article/server/fetchLatestNews';
 import { loadNewsPromptOptions } from '@/entities/news-article/server/newsAnalysisRunner';
 import { fetchOptionsSnapshot } from '@/entities/options-chain/server/optionsDataCache';
+import { isFundKind } from '@/entities/ticker/lib/fundKind';
+import { loadInstrumentProfile } from '@/entities/ticker/server/loadInstrumentProfile';
 import { getCongressTradesProvider } from '@/shared/api/fmp/getCongressTradesProvider';
 import { getFinancialStatementsProvider } from '@/shared/api/fmp/getFinancialStatementsProvider';
 import { getDescriptor } from '@/shared/config/marketProfile/registry';
@@ -156,6 +158,15 @@ async function prepareOptions({
 async function prepareFundamental(
     request: ClientAnalysisRequest
 ): Promise<PreparedClientAnalysis> {
+    const instrument = await loadInstrumentProfile(
+        request.symbol,
+        request.krxTickTable
+    );
+    if (isFundKind(instrument?.kind))
+        return unavailable(
+            'not_for_funds',
+            'This analysis does not exist for ETFs and ETNs: a fund has no company financials, valuation or analyst consensus. Use technical, news, options or overall.'
+        );
     const handoff = await prepareFundamentalHandoff(
         fundamentalPromptOptions(request)
     );
@@ -163,7 +174,7 @@ async function prepareFundamental(
         ? handoff
         : unavailable(
               'fetch_failed',
-              'The data for this analysis could not be loaded, or this symbol has no company profile (funds and indices often have none). Try once more. If it fails again, this analysis and the overall analysis are not available for the symbol.'
+              'The data for this analysis could not be loaded, or this symbol has no company profile (indices often have none). Try once more. If it fails again, this analysis and the overall analysis are not available for the symbol.'
           );
 }
 

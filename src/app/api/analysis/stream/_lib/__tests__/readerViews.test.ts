@@ -106,23 +106,28 @@ describe('withReaderViews', () => {
             );
         });
 
-        it('result 필드가 없으면 봉투 자체를 payload로 넘긴다', async () => {
-            const envelope = { status: 'cached', headline: 'h' };
-            await withReaderViews(
-                Promise.resolve(envelope),
-                'ko',
-                'news',
-                'AAPL'
-            );
-            expect(rewriteToPlainLanguage).toHaveBeenCalledWith(
-                envelope,
-                'AAPL',
-                'ko',
-                'USD',
-                101,
-                'asOf'
-            );
-        });
+        it.each([
+            ['not_for_funds', false],
+            ['miss_no_trigger', false],
+            ['miss_no_trigger', true],
+        ])(
+            '분석이 없는 답(%s, 저장된 글만 읽기 %s)은 아무것도 조회하지 않고 plain: null이다',
+            async (status, storedOnly) => {
+                await expect(
+                    withReaderViews(
+                        Promise.resolve({ status }),
+                        'ko',
+                        'fundamental',
+                        'SPY',
+                        storedOnly
+                    )
+                ).resolves.toEqual({ status, plain: null });
+                expect(resolveCurrentPrice).not.toHaveBeenCalled();
+                expect(resolvePriceAsOf).not.toHaveBeenCalled();
+                expect(readStoredPlainText).not.toHaveBeenCalled();
+                expect(rewriteToPlainLanguage).not.toHaveBeenCalled();
+            }
+        );
 
         it('평이화 결과가 null이면 plain을 null로 둔다', async () => {
             vi.mocked(rewriteToPlainLanguage).mockResolvedValue(null);

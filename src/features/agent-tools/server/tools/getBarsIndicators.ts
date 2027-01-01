@@ -90,6 +90,7 @@ import {
     resolvedInstrumentFields,
 } from '@/entities/ticker/server/resolveAssetInfo';
 import { peekKrxTickTable } from '@/entities/ticker/server/resolveKrxTickTable';
+import { peekUsEtfFlag } from '@/entities/ticker/server/resolveUsEtfFlag';
 import {
     barClockAt,
     candleDirection,
@@ -1516,18 +1517,20 @@ function sessionTotals(
  * 돌려주지만, 답변에서 지수는 주식이 아니다.
  *
  * 이 판별 때문에 시세 제공사를 더 부르지 않는다. `asset`은 도구가 심볼을 해석하려고 이미 읽은 값이다(그 조회는 캐시에 없으면
- * 제공사까지 갈 수 있다). 더 읽는 것은 한국 종목의 상장 유형 캐시뿐이고(`peekKrxTickTable`), 캐시에 없어도 새로 구하지 않는다.
+ * 제공사까지 갈 수 있다). 더 읽는 것은 상장 유형과 ETF 여부의 캐시뿐이고(`peekKrxTickTable`, `peekUsEtfFlag`), 캐시에 없어도
+ * 새로 구하지 않는다.
  * 분석 캐시 키에 쓰는 값이 아니라서 공용 로더를 거치지 않는다.
  */
 function instrumentOf(
     symbol: string,
     asset: AssetInfo | null,
-    krxTickTable: KrxTickTable | undefined
+    krxTickTable: KrxTickTable | undefined,
+    isEtf: boolean | undefined
 ): AnalysisInstrument | undefined {
     const isIndex = [symbol, asset?.fmpSymbol].some(s => s?.startsWith('^'));
     return isIndex
         ? undefined
-        : resolveInstrumentProfile(symbol, asset, krxTickTable);
+        : resolveInstrumentProfile(symbol, asset, krxTickTable, isEtf);
 }
 
 const instrumentView = ({
@@ -1551,7 +1554,7 @@ export const getBarsIndicatorsTool: ToolExecutor = async (
         : timeframe;
     const count = clampBars(args.bars);
     const now = new Date();
-    const [profile, asset, krxTickTable] = await Promise.all([
+    const [profile, asset, krxTickTable, isEtf] = await Promise.all([
         resolveMarketProfile(symbol),
         // `Promise.all` rejects as soon as ANY promise rejects, so an
         // unwrapped `getAssetInfo` would sink the sibling
@@ -1560,8 +1563,9 @@ export const getBarsIndicatorsTool: ToolExecutor = async (
         resolveAssetInfoOrNull(symbol, 'get_bars_indicators'),
         // 캐시만 읽고, 없거나 읽지 못하면 던지지 않고 `undefined`다.
         peekKrxTickTable(symbol),
+        peekUsEtfFlag(symbol),
     ]);
-    const instrument = instrumentOf(symbol, asset, krxTickTable);
+    const instrument = instrumentOf(symbol, asset, krxTickTable, isEtf);
     const session = sessionSpecFor(profile);
     const provider = getCachedMarketDataProvider(session);
     const barsData = await getCachedBarsWithIndicators(

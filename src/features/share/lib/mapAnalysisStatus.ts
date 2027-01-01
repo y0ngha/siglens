@@ -26,6 +26,7 @@ export function mapAnalysisStatus(status: string): ShareableStatus {
 
         case 'cache_miss':
         case 'no_trades':
+        case 'not_for_funds':
             return 'unavailable';
 
         case 'error':

@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
     snapshot: vi.fn(),
     latestNews: vi.fn(),
     marketContext: vi.fn(),
+    instrument: vi.fn(),
     provider: {},
 }));
 vi.mock('@y0ngha/siglens-core', async importOriginal => ({
@@ -56,6 +57,9 @@ vi.mock(
 );
 vi.mock('@/shared/api/market/getCachedMarketDataProvider', () => ({
     getCachedMarketDataProvider: () => mocks.provider,
+}));
+vi.mock('@/entities/ticker/server/loadInstrumentProfile', () => ({
+    loadInstrumentProfile: mocks.instrument,
 }));
 vi.mock('@/app/api/v1/fundamentalPromptOptions', () => ({
     fundamentalPromptOptions: () => ({ symbol: 'AAPL' }),
@@ -117,6 +121,7 @@ describe('prepareOverall', () => {
             sources: [{ name: 'Naver', status: 'failed', count: 0 }],
         });
         mocks.marketContext.mockReset().mockResolvedValue(undefined);
+        mocks.instrument.mockReset().mockResolvedValue({ kind: 'stock' });
     });
 
     afterEach(() => {
@@ -398,5 +403,31 @@ describe('prepareOverall', () => {
         );
         expect(mocks.runFundamentalAnalysis).not.toHaveBeenCalled();
         expect(mocks.options).not.toHaveBeenCalled();
+    });
+
+    it('펀드는 펀더멘털만 빼고 쓴다. 회원이 예전에 만든 것도 쓰지 않는다', async () => {
+        mocks.instrument.mockResolvedValue({ kind: 'leveraged_etf' });
+        mocks.own.mockImplementation(async (_user, { kind }) =>
+            kind === 'fundamental' ? { savedAt: MADE_AT, result: 'old' } : null
+        );
+        const prepared = await prepareOverall({
+            ...request,
+            symbol: '100000.KS',
+            krxTickTable: 'etp',
+        });
+        expect(mocks.instrument).toHaveBeenCalledWith('100000.KS', 'etp');
+        expect(mocks.prepareOverallHandoff).toHaveBeenCalledWith(
+            expect.objectContaining({
+                fundamental: null,
+                news: 'site news',
+                options: 'site options',
+            })
+        );
+        expect(prepared).toMatchObject({
+            notes: expect.stringContaining(
+                '- fundamental: none, a fund has no company fundamentals'
+            ),
+        });
+        expect(mocks.runFundamentalAnalysis).not.toHaveBeenCalled();
     });
 });

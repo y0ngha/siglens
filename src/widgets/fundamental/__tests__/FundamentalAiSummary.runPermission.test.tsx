@@ -134,4 +134,16 @@ describe('FundamentalAiSummary — 실행 권한', () => {
         expect(requestCounts()).toEqual({ cacheOnly: 1, generate: 1 });
         expect(mockGrant).not.toHaveBeenCalled();
     });
+
+    it('펀드라는 답이면 아무것도 그리지 않고 다시 부르지 않는다', async () => {
+        mockUseAiAutoRunAllowed.mockReturnValue({
+            allowed: true,
+            grant: mockGrant,
+        });
+        mockStream.mockResolvedValue({ status: 'not_for_funds' });
+        const { container } = renderWidget(false);
+
+        await waitFor(() => expect(container).toBeEmptyDOMElement());
+        expect(mockStream).toHaveBeenCalledTimes(1);
+    });
 });
