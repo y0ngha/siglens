@@ -145,9 +145,9 @@ describe('loadTechnicalPromptInputs', () => {
             instrument: undefined,
         });
         expect(error.mock.calls.map(([message]) => message)).toEqual([
-            '[loadTechnicalPromptInputs] history read failed:',
-            '[loadTechnicalPromptInputs] market events read failed:',
-            '[loadTechnicalPromptInputs] earnings dates read failed:',
+            '[analysisPromptInputs] history read failed:',
+            '[analysisPromptInputs] market events read failed:',
+            '[analysisPromptInputs] earnings dates read failed:',
         ]);
     });
 

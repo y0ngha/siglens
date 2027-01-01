@@ -7,6 +7,7 @@ import {
     type PriceStatsSubjectInput,
     type PriceStatsSubjectView,
 } from '@y0ngha/siglens-core';
+import { isUsableClose } from '@/entities/bars/lib/usableClose';
 import {
     loadIndexPriceStatsCloses,
     loadPriceStatsCloses,
@@ -46,6 +47,7 @@ const MARKET_OF: Record<MarketProfileId, Market> = {
 
 /** 한 주체(종목 또는 지수)를 읽기 전에 정해지는 것: 시장 프로필·세션·거래소 현지 오늘 날짜. */
 interface Subject {
+    kind: 'readable';
     label: string;
     profile: MarketProfileId;
     session: ReturnType<typeof sessionSpecFor>;
@@ -62,6 +64,7 @@ interface Subject {
 
 /** 시장을 정하지 못해 읽지 않는 심볼. 거래소 현지 날짜도 모르므로 미래 창 판정에서 빠진다. */
 interface UnreadableSubject {
+    kind: 'unreadable';
     label: string;
 }
 
@@ -77,7 +80,11 @@ type Failure =
 
 type Loaded =
     | { ok: true; subject: Subject; input: PriceStatsSubjectInput }
-    | { ok: false; subject: UnreadableSubject; failure: Failure };
+    | {
+          ok: false;
+          subject: Subject | UnreadableSubject;
+          failure: Failure;
+      };
 
 const todayOf = (session: Subject['session'], now: Date): string =>
     session.kind === 'always-open'
@@ -91,10 +98,11 @@ async function resolveSymbol(
     const lookup = await resolveAssetLookup(symbol, TOOL);
     const { asset, lookupFailed } = lookup;
     const market = toolMarketOf(symbol, lookup);
-    if (market === null) return { label: symbol };
+    if (market === null) return { kind: 'unreadable', label: symbol };
     const { profile } = market;
     const session = sessionSpecFor(profile);
     return {
+        kind: 'readable',
         label: symbol,
         profile,
         session,
@@ -133,6 +141,7 @@ function resolveIndex(index: AgentHistoryIndex, now: Date): Subject {
     const { profile } = INDEX_SOURCES[index];
     const session = sessionSpecFor(profile);
     return {
+        kind: 'readable',
         label: index,
         profile,
         session,
@@ -145,7 +154,7 @@ function resolveIndex(index: AgentHistoryIndex, now: Date): Subject {
 }
 
 const isReadable = (subject: Subject | UnreadableSubject): subject is Subject =>
-    'session' in subject;
+    subject.kind === 'readable';
 
 const notFound = (subject: Subject): Loaded => ({
     ok: false,
@@ -153,7 +162,7 @@ const notFound = (subject: Subject): Loaded => ({
     failure: { subject: subject.label, found: false },
 });
 
-const providerFailed = (subject: UnreadableSubject): Loaded => ({
+const providerFailed = (subject: Subject | UnreadableSubject): Loaded => ({
     ok: false,
     subject,
     failure: {
@@ -198,7 +207,7 @@ async function loadSubject(
         }
     );
     if (loaded === undefined) return providerFailed(subject);
-    const lastDate = loaded?.closes.at(-1)?.date;
+    const lastDate = loaded?.closes.findLast(isUsableClose)?.date;
     if (loaded === null || lastDate === undefined) return notFound(subject);
     if (subject.isMarketUnconfirmed) return providerFailed(subject);
     // 한국의 죽은 리스팅은 묵은 종가를 수익률로 내보내지 않고 데이터 오류로 돌린다.
@@ -228,6 +237,7 @@ async function loadSubject(
             alwaysOpen: subject.session.kind === 'always-open',
             sessionInProgress: loaded.sessionInProgress,
             today: subject.today,
+            sessionSpec: subject.session,
         },
     };
 }

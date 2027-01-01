@@ -7,13 +7,13 @@ import type {
 } from '@/entities/chat-conversation/types';
 import { DrizzleEarningsReportsRepository } from '@/entities/earnings-report/server/earningsReportsRepository';
 import { isTabAllowedForSymbol } from '@/entities/ticker/api';
-import { marketProfileForAssetInfo } from '@/entities/ticker/lib/resolveMarketProfile';
-import { resolveAssetInfoOrNull } from '@/entities/ticker/server/resolveAssetInfo';
+import { resolveAssetLookup } from '@/entities/ticker/server/resolveAssetInfo';
 import {
     noData,
     type VisualBuildEnv,
     type VisualOutcome,
 } from '@/features/agent-tools/lib/visualBlocks/types';
+import { toolMarketOf } from '@/features/agent-tools/server/toolMarket';
 import { getFinancialStatementsProvider } from '@/shared/api/fmp/getFinancialStatementsProvider';
 import { getDescriptor } from '@/shared/config/marketProfile/registry';
 import { MS_PER_DAY } from '@/shared/config/time';
@@ -103,23 +103,25 @@ export async function buildFinancialsBlock(
 ): Promise<VisualOutcome> {
     if (!(await isTabAllowedForSymbol(symbol, 'financials')))
         return noData('financials_not_available_for_this_symbol');
-    const [rows, reported, profile] = await Promise.all([
+    // 재무제표 공급자는 심볼 모양으로 정해져 자산 조회를 기다리지 않는다. 시장을 정하지 못하면 읽은 행을 버린다.
+    const [lookup, rows, reported] = await Promise.all([
+        resolveAssetLookup(symbol, 'show_chart'),
         getFinancialStatementsProvider(symbol).getIncomeStatements(
             symbol,
             'quarter',
             FINANCIAL_QUARTERS_MAX
         ),
         loadReportedEps(symbol, env.now),
-        // 통화를 정하는 데만 쓴다 — 자산 조회가 실패해도 그림 전체를 버리지 않고 기본 시장으로 내려간다.
-        resolveAssetInfoOrNull(symbol, 'show_chart').then(
-            marketProfileForAssetInfo
-        ),
     ]);
+    const market = toolMarketOf(symbol, lookup);
+    // 행을 읽다가 던졌을 때 도구가 답하는 사유와 같다.
+    if (market === null) return noData('load_failed');
     const quarters = financialsQuartersFrom(rows, reported);
     if (quarters.length === 0) return noData('no_quarterly_statements');
+    if (market.isUnconfirmed) return noData('load_failed');
     const currency =
         rows.find(r => r.reportedCurrency)?.reportedCurrency ??
-        getDescriptor(profile).priceFormat.currency;
+        getDescriptor(market.profile).priceFormat.currency;
     const block: ChatFinancialsBlock = {
         version: 1,
         kind: 'financials',

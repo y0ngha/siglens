@@ -128,7 +128,7 @@ export const TAB_SEAMS: Record<SeoSnapshotTab, TabSeamDispatch> = {
     technical: (ctx, force = false) =>
         prewarmTechnical(ctx.symbol, ctx.companyName, ctx.fmpSymbol, force),
     overall: (ctx, force = false) =>
-        prewarmOverall(ctx.symbol, ctx.companyName, force),
+        prewarmOverall(ctx.symbol, ctx.companyName, ctx.fmpSymbol, force),
     fundamental: (ctx, force = false) => prewarmFundamental(ctx.symbol, force),
     financials: (ctx, force = false) => prewarmFinancials(ctx.symbol, force),
     congress: (ctx, force = false) => prewarmCongress(ctx.symbol, force),

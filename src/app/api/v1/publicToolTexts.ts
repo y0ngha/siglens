@@ -1,3 +1,4 @@
+import { CYCLE_LOOKBACK_BARS } from '@y0ngha/siglens-core';
 import { FRESH_ANALYSIS_DEADLINE_SECONDS } from '@/shared/config/freshAnalysisDeadline';
 
 /** 공개 API가 도구 하나를 설명하는 글. */
@@ -48,7 +49,7 @@ export const PUBLIC_TOOL_TEXTS: Readonly<Record<string, PublicToolText>> = {
             '- Keys such as `20bars` count bars of the requested timeframe: 20 sessions on 1Day, 20 hours on 1Hour. `calendarChange` (1Day only) goes by calendar months and a year.',
             '- `high` and `low` are intraday extremes. `highClose` and `lowClose` are on a closing basis.',
             '- `lastBarInProgress: true` means the last bar is not finished, so its close is the latest price and not a final close. On 1Week and 1Month that can be the last daily close. That bar carries `forming: true`. `lastCompletedClose` (1Day only) is the last session close, with the direction `d` of that finished bar.',
-            '- `d` on a bar is its direction, close against open: `up`, `down` or `flat` (open equals close). On a bar with `forming: true` it is the direction so far. `derived.maPosition` lists the moving averages the price is above, below or at, and `derived.maAlignment` gives the order of MA5, MA20 and MA60 with the stage of that cycle.',
+            `- \`d\` on a bar is its direction, close against open: \`up\`, \`down\` or \`flat\` (open equals close). On a bar with \`forming: true\` it is the direction so far. \`derived.maPosition\` lists the moving averages the price is above, below or at, and \`derived.maAlignment\` gives the order of MA5, MA20 and MA60 with the stage of that cycle, the stage before it (\`prevStage\`) and the bars since the change (\`barsSinceChange\`). Both are null when no change is found among the bars that have a stage, looking back at most ${CYCLE_LOOKBACK_BARS} bars.`,
             '- `divergences` lists the regular RSI divergences on the chart now, each with the date, price and RSI of its two swings. It is empty when there is none and null when the history is too short.',
             '- `derived.volumeVsAvg20` is null while the last bar is still filling. `volumeVsAvg20Completed` then gives the ratio of the last finished bar.',
             '- `sessions` (5Min to 1Hour) totals the last three sessions; its `volume` is null when the feed carries none, as for an index. `instrument` says whether the symbol is a stock, a coin or a fund, with the daily leverage multiple when it is known.',

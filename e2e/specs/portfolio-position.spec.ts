@@ -24,7 +24,7 @@ import { test, expect } from '../support/fixtures';
  * BARS AVAILABILITY: `FakeMarketProvider.getBars` (`src/shared/api/market/
  * FakeMarketProvider.ts`) always returns the fixed 3-bar fixture
  * `e2e/fixtures/bars.json` under `E2E_TEST=1`, regardless of symbol, so the
- * range for AAPL (the only DB-seeded ticker — `e2e/setup/seed.ts`) is real
+ * range for AAPL (a DB-seeded ticker — `e2e/setup/seed.ts`) is real
  * and non-empty — the positive "member + holding + valid range → building
  * renders" path is reachable in this harness.
  *
@@ -46,7 +46,7 @@ import { test, expect } from '../support/fixtures';
  * `authed` project (seeded storageState, no UI login round-trip).
  *
  * Isolation — like the sibling portfolio specs, this spec owns this user's
- * AAPL holding row (the only DB-seeded ticker). `yarn e2e`'s `CI=1` →
+ * AAPL holding row (a DB-seeded ticker). `yarn e2e`'s `CI=1` →
  * `workers: 1` serializes the `authed` project against the persisted e2e
  * Postgres, so the add/delete round-trips across specs never race.
  * `beforeEach` normalizes the row away first, exactly like the sibling specs.

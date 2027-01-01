@@ -60,7 +60,15 @@ function narrowNumberRecord(value: unknown): Record<string, number> | null {
 export function narrowCycleReading(value: unknown): CycleReading | null {
     const record = asRecord(value);
     if (record === null) return null;
-    const { kind, stage, previousStage, barsInStage, progression } = record;
+    const {
+        kind,
+        stage,
+        previousStage,
+        barsInStage,
+        // 이 필드가 생기기 전에 저장된 카드에는 없다.
+        barsSinceStageChange = null,
+        progression,
+    } = record;
     const values = narrowNumberRecord(record.values);
     const slopesRecord = asRecord(record.slopes);
     if (
@@ -70,6 +78,10 @@ export function narrowCycleReading(value: unknown): CycleReading | null {
         !(
             barsInStage === null ||
             (isFiniteNumber(barsInStage) && barsInStage >= 0)
+        ) ||
+        !(
+            barsSinceStageChange === null ||
+            (isFiniteNumber(barsSinceStageChange) && barsSinceStageChange >= 0)
         ) ||
         !(
             progression === null ||

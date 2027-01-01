@@ -6,14 +6,15 @@ import {
     type Timeframe,
 } from '@y0ngha/siglens-core';
 import { executeOverallAnalysis } from '@/entities/analysis/server/overallAnalysisRunner';
+import { loadOverallPromptInputs } from '@/entities/analysis/server/overallPromptInputs';
 import { executeNewsAnalysis } from '@/entities/news-article/server/newsAnalysisRunner';
 import { executeOptionsAnalysis } from '@/entities/options-chain/server/optionsAnalysisRunner';
 import type { ApiKeyPrincipal } from '@/entities/siglens-api-key/model';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
 import { resolveAssetInfoOrNull } from '@/entities/ticker/server/resolveAssetInfo';
 import { resolveKrxTickTable } from '@/entities/ticker/server/resolveKrxTickTable';
-import { loadOverallHistoryInputs } from '@/features/agent-tools/server/freshAnalysis/freshAnalysisInputs';
 import type { Outcome } from '@/features/agent-tools/server/freshAnalysis/runFreshAnalysis';
+import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
 import type { Locale } from '@/shared/i18n/locales';
 import {
     ByokOnlyRoutingError,
@@ -86,7 +87,11 @@ export async function prepareRunner(input: RunnerInput): Promise<Runner> {
         })
     );
     const overallInputs = once(() =>
-        loadOverallHistoryInputs({ symbol, timeframe, profile })
+        loadOverallPromptInputs({
+            symbol,
+            timeframe,
+            session: sessionSpecFor(profile),
+        })
     );
 
     const run = async ({

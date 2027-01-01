@@ -11,8 +11,7 @@ import type {
     ChatCompareChartPeriod,
 } from '@/entities/chat-conversation/types';
 import { staleKrListingDate } from '@/entities/ticker/lib/freshness';
-import { marketProfileForAssetInfo } from '@/entities/ticker/lib/resolveMarketProfile';
-import { resolveAssetInfoOrNull } from '@/entities/ticker/server/resolveAssetInfo';
+import { resolveAssetLookup } from '@/entities/ticker/server/resolveAssetInfo';
 import { barDate } from '@/features/agent-tools/lib/calendarChange';
 import {
     downsample,
@@ -23,6 +22,7 @@ import {
     type VisualBuildEnv,
     type VisualOutcome,
 } from '@/features/agent-tools/lib/visualBlocks/types';
+import { toolMarketOf } from '@/features/agent-tools/server/toolMarket';
 import { COMPARE_CHART_NOTES } from '@/features/agent-tools/spec/resultNotes';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
@@ -84,14 +84,17 @@ async function loadDailyBars(
     try {
         // 시장 프로필은 이미 받는 자산 정보에서 정한다 — 따로 `resolveMarketProfile`을 부르면 자산 조회가 던질 때
         // (모르는 종목·FMP 장애) 그 종목 전체가 빠져, 두 종목 비교가 한 종목으로 줄어 그림이 사라졌다.
-        const asset = await resolveAssetInfoOrNull(symbol, 'show_chart');
-        const profile = marketProfileForAssetInfo(asset);
+        const lookup = await resolveAssetLookup(symbol, 'show_chart');
+        const market = toolMarketOf(symbol, lookup);
+        // 시장을 확정하지 못한 종목은 읽지 않고 `missing`에 싣는다.
+        if (market === null || market.isUnconfirmed) return null;
+        const { profile } = market;
         const session = sessionSpecFor(profile);
         const { bars: loaded } = await getCachedBarsWithIndicators(
             getCachedMarketDataProvider(session),
             symbol,
             '1Day',
-            asset?.fmpSymbol,
+            lookup.asset?.fmpSymbol,
             session
         );
         // 마감된 세션만 쓴다 — 장중에는 마지막 봉이 형성 중이라 그 종가는 현재가이지 종가가 아니다.

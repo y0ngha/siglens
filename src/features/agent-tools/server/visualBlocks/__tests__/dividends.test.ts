@@ -5,7 +5,12 @@ vi.mock('@/features/agent-tools/server/data/dividends', () => ({
     fetchDividendSource: m.source,
 }));
 vi.mock('@/entities/ticker/server/resolveAssetInfo', () => ({
-    resolveAssetInfoOrNull: m.assetOf,
+    // 거절된 조회는 실패(`lookupFailed`), null로 끝난 조회는 "모르는 심볼"이다.
+    resolveAssetLookup: (symbol: string) =>
+        m.assetOf(symbol).then(
+            (found: unknown) => ({ asset: found, lookupFailed: false }),
+            () => ({ asset: null, lookupFailed: true })
+        ),
 }));
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -113,15 +118,46 @@ describe('buildDividendsBlock', () => {
         });
     });
 
-    it('자산 조회가 null이어도 블록을 만들고 통화는 기본 시장(USD)으로 내려간다', async () => {
+    it('자산 조회를 기다리지 않고 이력을 함께 읽는다', async () => {
+        const lookup = Promise.withResolvers<ReturnType<typeof asset>>();
+        m.assetOf.mockReturnValue(lookup.promise);
+        m.source.mockResolvedValue({
+            kind: 'fmp',
+            rows: [ev('2026-04-01', 0.52)],
+        });
+        const pending = buildDividendsBlock('KO', env);
+        expect(m.source).toHaveBeenCalledWith('KO', false);
+        lookup.resolve(asset('us-equity'));
+        await expect(pending).resolves.toHaveProperty('block');
+    });
+
+    it('자산 조회가 실패한 코인 모양 심볼은 이력이 있어도 버리고 읽지 못했다고 답한다', async () => {
+        m.assetOf.mockRejectedValue(new Error('db down'));
+        m.source.mockResolvedValue({
+            kind: 'fmp',
+            rows: [ev('2026-04-01', 0.52)],
+        });
+        expect(await buildDividendsBlock('BTCUSD', env)).toEqual({
+            error: 'no_data',
+            reason: 'load_failed',
+        });
+    });
+
+    it('자산 조회가 모른다고 답한 심볼: 배당이 있으면 읽지 못한 것, 없으면 무배당이다', async () => {
         m.assetOf.mockResolvedValue(null);
         m.source.mockResolvedValue({
             kind: 'fmp',
             rows: [ev('2026-04-01', 0.52)],
         });
-        const out = await buildDividendsBlock('ZZZZ', env);
-        if ('error' in out) throw new Error(out.reason);
-        expect(out.block).toMatchObject({ kind: 'dividends', currency: 'USD' });
+        expect(await buildDividendsBlock('ZZZZ', env)).toEqual({
+            error: 'no_data',
+            reason: 'load_failed',
+        });
+        m.source.mockResolvedValue({ kind: 'fmp', rows: [] });
+        expect(await buildDividendsBlock('ZZZZ', env)).toEqual({
+            error: 'no_data',
+            reason: 'no_dividends_paid',
+        });
     });
 
     it('한국: Yahoo 이력(원 단위)으로 만든다', async () => {

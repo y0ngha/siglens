@@ -45,16 +45,13 @@ vi.mock(
     '@/entities/market-expectations/api/resolveAnalysisMarketContext',
     () => ({ resolveAnalysisMarketContext: mocks.marketContext })
 );
-vi.mock(
-    '@/features/agent-tools/server/freshAnalysis/freshAnalysisInputs',
-    () => ({
-        loadOverallHistoryInputs: async () => ({
-            technicalPriorAnalyses: ['technical'],
-            overallPriorAnalyses: ['overall'],
-            marketEvents: [],
-        }),
-    })
-);
+vi.mock('@/entities/analysis/server/overallPromptInputs', () => ({
+    loadOverallPromptInputs: async () => ({
+        technicalPriorAnalyses: ['technical'],
+        overallPriorAnalyses: ['overall'],
+        marketEvents: [],
+    }),
+}));
 vi.mock('@/shared/api/market/getCachedMarketDataProvider', () => ({
     getCachedMarketDataProvider: () => mocks.provider,
 }));

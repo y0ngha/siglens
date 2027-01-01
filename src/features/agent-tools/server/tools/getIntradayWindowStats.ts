@@ -1,5 +1,9 @@
 import 'server-only';
-import type { Bar, MarketSessionSpec } from '@y0ngha/siglens-core';
+import {
+    resolveAgentTimeZone,
+    type Bar,
+    type MarketSessionSpec,
+} from '@y0ngha/siglens-core';
 import { staleKrListingDate } from '@/entities/ticker/lib/freshness';
 import {
     type AssetLookup,
@@ -16,7 +20,6 @@ import {
     type WindowTimeframe,
     type WindowView,
 } from '@/features/agent-tools/lib/intradayWindow';
-import { resolveUserTimeZone } from '@/features/agent-tools/lib/userTimeZone';
 import type { ToolExecutor } from '@/features/agent-tools/model';
 import { boundedStep } from '@/features/agent-tools/server/boundedStep';
 import { toolMarketOf } from '@/features/agent-tools/server/toolMarket';
@@ -129,7 +132,7 @@ export const getIntradayWindowStatsTool: ToolExecutor = async (
     const timeZone =
         request.zone === 'exchange'
             ? exchangeZone
-            : resolveUserTimeZone(runtime.userTimeZone, ctx.locale);
+            : resolveAgentTimeZone(runtime.userTimeZone, ctx.locale);
 
     const providerSymbol = asset?.fmpSymbol ?? symbol;
     const requestedFrom = lookbackStart(request, session, now);
@@ -156,6 +159,7 @@ export const getIntradayWindowStatsTool: ToolExecutor = async (
                 BARS_CACHE_LAG_MS
         ),
         delayMinutes: quoteDelayMinutes,
+        isKrEquity: profile === 'kr-equity',
     };
     const fine = buildWindowView(bars, request, {
         ...context,

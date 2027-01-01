@@ -27,11 +27,13 @@ import { NEWS_ANALYSIS_LOOKBACK_MS } from '@/entities/news-article/lib/newsLookb
 import { resolveHoldingPositionBucket } from '@/entities/portfolio/server/resolveHoldingPositionBucket';
 import { newsInstrumentKindFor } from '@/entities/ticker/lib/assetClassification';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
+import { getAssetInfo } from '@/entities/ticker/server/getAssetInfo';
 import { loadInstrumentProfile } from '@/entities/ticker/server/loadInstrumentProfile';
 import { resolveKrxTickTable } from '@/entities/ticker/server/resolveKrxTickTable';
 import { getFundamentalDataProvider } from '@/shared/api/fmp/getFundamentalDataProvider';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
+import { benchmarkFor } from '@/shared/config/marketProfile/benchmark';
 import { getDescriptor } from '@/shared/config/marketProfile/registry';
 import { getDatabaseClient } from '@/shared/db/client';
 import type { Locale } from '@/shared/i18n/locales';
@@ -193,6 +195,12 @@ export async function executeOverallAnalysis({
     // 시장 프로필은 아래에서도 쓴다 — 수급 점수표가 미국 주식에만 붙으므로 먼저 시작해 다른 fetch와 겹친다.
     const marketProfilePromise = resolveMarketProfile(symbol);
     const krxTickTablePromise = resolveKrxTickTable(symbol);
+    // 봉과 시세를 읽을 공급자 심볼(`VIX` → `^VIX`). core의 technical 캐시 키에는 없어서, 단독 기술적 분석과 다르면 다른 종목의
+    // 봉으로 만든 분석이 차트 탭의 캐시 자리에 들어간다. 그래서 조회가 실패하면 심볼로 대신하지 않고 분석을 실패시킨다.
+    const fmpSymbolPromise = getAssetInfo(symbol).then(
+        asset => asset?.fmpSymbol
+    );
+    void fmpSymbolPromise.catch(() => undefined);
     // 일찍 시작해 아래 `Promise.all` 뒤에 기다린다 — 그사이 거부되면 처리기가 없어
     // unhandled rejection이 된다. 처리기를 먼저 달아 두고, 아래 `await`가 원래 오류를 그대로 전한다.
     void krxTickTablePromise.catch(() => undefined);
@@ -252,9 +260,10 @@ export async function executeOverallAnalysis({
     // `sessionSpecFor` 호출 시 assetClass→profileId로 되돌리며 정보가 손실되는 왕복을
     // 피한다. assetClass 덕에 core는 암호화폐(technical + news 2축)에서 펀더멘털·옵션·
     // 실적이 없는 것을 주식 데이터 누락이 아니라 의도로 취급한다.
-    const [marketProfile, krxTickTable] = await Promise.all([
+    const [marketProfile, krxTickTable, fmpSymbol] = await Promise.all([
         marketProfilePromise,
         krxTickTablePromise,
+        fmpSymbolPromise,
     ]);
     const descriptor = getDescriptor(marketProfile);
     const { assetClass } = descriptor;
@@ -269,6 +278,7 @@ export async function executeOverallAnalysis({
             userId,
             tier: caller.tier,
             symbol,
+            quoteSymbol: fmpSymbol,
             marketDataProvider,
             logTag: '[runOverallAnalysisAction] position bucket resolution failed, degrading to no-bucket:',
         }),
@@ -301,9 +311,13 @@ export async function executeOverallAnalysis({
         macroCalendar,
         technical: {
             tierContext: { userId, tier: caller.tier },
+            ...(fmpSymbol !== undefined && { fmpSymbol }),
             // provider와 같은 세션 — technical 축 캐시 만료를 해당 시장의 다음
             // 마감에 맞춘다(생략 시 KST 05:00 경계).
             session,
+            // 차트 탭과 같은 비교 지수 — 캐시 키(`:bm=`)에 접혀, 빠지면 이 축이 차트 분석을 재사용하지 못하고 시장 배경 블록
+            // 없는 분석을 하나 더 만든다. 봉도 차트 탭과 같은 정규장 봉이라, 그쪽처럼 `includesExtendedHours`는 생략한다.
+            benchmark: benchmarkFor(marketProfile, symbol),
             // technical 탭과 캐시 키를 맞춘다 — 위 `technicalPriorAnalyses`
             // JSDoc 참고. overall 축 전용인 `options.priorAnalyses`와는
             // 다른 값이다.

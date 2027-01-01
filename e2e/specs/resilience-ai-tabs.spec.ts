@@ -116,13 +116,12 @@ test.describe('congress AI trend — error boundary recovery', () => {
 /**
  * ISR cold-gen 단언 — cache-busted 요청이 500이 아닌 200을 반환한다.
  *
- * /MSFT는 E2E seed에 없으므로(AAPL만 seed됨) 외부 API call 없이
+ * /AMZN은 E2E seed(`e2e/setup/seed.ts`의 `asset_translations`)에 없으므로 외부 API call 없이
  * getAssetInfoResilient가 degraded fallback을 반환한다 (PR #549 F2 fix).
  * ISR cold-gen이 500을 반환하면 DYNAMIC_SERVER_USAGE throw가 원인이다.
  *
- * 이 테스트는 symbol-seo.spec.ts의 "unseeded ticker degrades to 200 + noindex"
- * 와 동일한 URL을 사용하지만 목적이 다르다 — 저쪽은 robots 메타 + h1을 검증하고,
- * 이쪽은 HTTP 200 자체가 ISR cold-gen 안전성을 보증한다는 점을 명시적으로 단언한다.
+ * symbol-seo.spec.ts의 /ZZZZ 테스트는 색인 대상이 아닌 티커를 본다. 이쪽은 평소 색인되는 인기 종목이 degraded로 그려져도
+ * 200과 noindex를 유지하는지 본다. 시드에 넣은 종목으로 바꾸면 degraded 경로를 타지 않는다.
  *
  * provider-outage degrade journey:
  * E2E 환경에서는 fake provider가 항상 주입돼 실제 FMP/LLM outage를 시뮬레이션하는
@@ -131,9 +130,9 @@ test.describe('congress AI trend — error boundary recovery', () => {
  */
 test.describe('ISR cold-gen safety', () => {
     test('unseeded symbol cold-gen stays 200, not 500', async ({ page }) => {
-        // /MSFT: E2E seed 없음 + FMP key 없음 → getAssetInfoResilient가 degraded
+        // /AMZN: E2E seed 없음 + FMP key 없음 → getAssetInfoResilient가 degraded
         // fallback을 반환. ISR cold-gen이 200을 유지해야 한다 (500이면 DYNAMIC_SERVER_USAGE).
-        const response = await page.request.get('/MSFT');
+        const response = await page.request.get('/AMZN');
         expect(response.status()).toBe(200);
 
         // degraded 상태에서도 noindex가 설정돼 크롤러에 불완전한 콘텐츠가 색인되지 않는다.

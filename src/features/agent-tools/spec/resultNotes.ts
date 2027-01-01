@@ -1,4 +1,7 @@
-import type { InstrumentNotice } from '@y0ngha/siglens-core';
+import type {
+    AgentBarsTimeframe,
+    InstrumentNotice,
+} from '@y0ngha/siglens-core';
 
 /**
  * 도구 결과의 `notes` 문구.
@@ -84,6 +87,29 @@ export const FUNDAMENTALS_RESULT_NOTES = {
     /** `balanceSheet` is null (no latest quarterly balance-sheet row could be read). */
     balanceSheetUnknown:
         'balanceSheet is null in this result: SIGLENS has no balance-sheet figures for this stock here. For a question about cash on hand, debt or net cash, search and cite the publisher, the date and the period end when web_search is available, otherwise say it could not be confirmed; never answer from memory and never derive it from other fields.',
+} as const;
+
+/**
+ * Korean bar timeframes measured to end at 15:00 KST while the regular session ends at 15:30.
+ *
+ * Measured on 2027-01-01 on the provider's chart endpoint: the last bar of each session starts at 14:55 (5-minute), 14:45
+ * (15-minute) and 14:00 (60-minute). To re-measure, request a Korean symbol from that endpoint at each interval over a few
+ * finished sessions and read the KST start of each session's last bar.
+ *
+ * `30Min` is left out: `YahooMarketProvider` requests its own 30-minute interval, which was not measured. `4Hour` is left
+ * out because that provider has no such interval and returns no bars for it. Add a timeframe only after measuring it.
+ */
+export const KR_BARS_ENDING_EARLY: ReadonlySet<AgentBarsTimeframe> =
+    new Set<AgentBarsTimeframe>(['5Min', '15Min', '1Hour']);
+
+/**
+ * What this source's intraday bars leave out. Attached by every tool whose result is built from them
+ * (`get_bars_indicators` on a `KR_BARS_ENDING_EARLY` timeframe, `get_intraday_window_stats`, which reads 5- and 15-minute bars).
+ */
+export const INTRADAY_COVERAGE_NOTES = {
+    /** A Korean symbol on bars of a `KR_BARS_ENDING_EARLY` timeframe. */
+    krClosingHalfHourMissing:
+        "Korean intraday bars here end at 15:00 KST: trading from 15:00 to the 15:30 close, including the closing auction, is not in them. A volume summed from these bars is therefore smaller than the day's volume: say so when you quote one.",
 } as const;
 
 /**

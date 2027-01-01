@@ -411,7 +411,7 @@ describe('renderCycleReading', () => {
         expect(lines?.[2]).toBe(expected);
     });
 
-    it('이전 단계가 없으면 그렇게 말하고, 구간 처음부터면 지속 봉 수 대신 그렇게 말한다', () => {
+    it('전환 봉 수가 없는 옛 카드: 이전 단계가 없으면 그렇게 말하고, 구간 처음부터면 지속 봉 수 대신 그렇게 말한다', () => {
         const lines = renderCycleReading(
             cycle({
                 previousStage: null,
@@ -427,6 +427,73 @@ describe('renderCycleReading', () => {
         expect(lines?.[3]).toBe(
             `최근 ${CYCLE_LOOKBACK_BARS}봉 내내 이 단계가 이어지고 있어요`
         );
+    });
+
+    it('지속 봉 수는 단계가 시작된 봉부터 센다: 전환 뒤 봉 수에 그 봉을 더한다', () => {
+        const lines = renderCycleReading(
+            // 단계를 읽지 못한 봉이 하나 섞여 `barsInStage`(12)보다 길다.
+            cycle({ barsInStage: 12, barsSinceStageChange: 12 }),
+            readingContextFor('ko')
+        );
+        expect(lines?.slice(2, 5)).toEqual([
+            '3단계에서 순서대로 넘어왔어요',
+            '이 단계가 13봉째 이어지고 있어요',
+            `최근 ${CYCLE_LOOKBACK_BARS}봉 동안 단계가 2번 바뀌었어요`,
+        ]);
+    });
+
+    it.each([
+        ['ko', '이 단계는 마지막 봉에서 시작됐어요'],
+        ['en', 'This stage began on the last bar'],
+        ['ja', 'この段階は最後の足で始まりました'],
+        ['zh', '该阶段从最后一根K线开始'],
+    ] as const)(
+        '%s: 전환 뒤 봉 수가 0이면 마지막 봉에서 시작됐다고 말한다',
+        (locale, expected) => {
+            const lines = renderCycleReading(
+                cycle({ barsInStage: 1, barsSinceStageChange: 0 }),
+                readingContextFor(locale)
+            );
+            expect(lines?.[3]).toBe(expected);
+        }
+    );
+
+    it.each([
+        ['ko', '최근 120봉 동안 단계가 바뀌지 않았어요'],
+        ['en', 'The stage has not changed in the last 120 bars'],
+        ['ja', '直近120本の足では段階が変わっていません'],
+        ['zh', '最近120根K线内阶段没有变化'],
+    ] as const)(
+        '%s: 조회 창 안에 전환이 없으면 이력은 그 한 줄뿐이다',
+        (locale, expected) => {
+            expect(CYCLE_LOOKBACK_BARS).toBe(120);
+            const lines = renderCycleReading(
+                cycle({
+                    previousStage: null,
+                    progression: null,
+                    barsInStage: null,
+                    barsSinceStageChange: null,
+                    stageChanges: 0,
+                }),
+                readingContextFor(locale)
+            );
+            expect(lines).toHaveLength(4);
+            expect(lines?.[2]).toBe(expected);
+        }
+    );
+
+    it('평균이 창 중간에서 시작했으면 단계를 읽은 봉 수만큼만 바뀌지 않았다고 말한다', () => {
+        const lines = renderCycleReading(
+            cycle({
+                previousStage: null,
+                progression: null,
+                barsInStage: 40,
+                barsSinceStageChange: null,
+                stageChanges: 0,
+            }),
+            readingContextFor('ko')
+        );
+        expect(lines?.[2]).toBe('최근 40봉 동안 단계가 바뀌지 않았어요');
     });
 
     it('선 방향을 하나도 모르면 그 줄을 생략한다', () => {

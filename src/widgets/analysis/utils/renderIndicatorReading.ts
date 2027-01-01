@@ -248,6 +248,8 @@ export const CYCLE_HISTORY_KEYS = {
     previousNone: 'cycle.previous.none',
     durationBars: 'cycle.duration.bars',
     durationSinceStart: 'cycle.duration.sinceStart',
+    durationStartedNow: 'cycle.duration.startedNow',
+    unchanged: 'cycle.duration.unchanged',
     changes: 'cycle.changes',
 } as const;
 
@@ -313,6 +315,46 @@ export function renderIndicatorReading(
     return t(key, values);
 }
 
+/**
+ * 단계 이력 줄들. `barsSinceStageChange`는 단계가 시작된 봉부터 마지막 봉까지의 봉 수(0 = 마지막 봉에서 시작)라, 이어진 봉 수는
+ * 거기에 1을 더한 값이다. `null`이면 조회 창 안에 전환이 없어 언제 시작했는지 모르므로 바뀌지 않았다는 한 줄만 낸다. 이 필드가 없는
+ * 옛 캐시 카드는 `barsInStage`로 적던 문장을 그대로 쓴다.
+ */
+function historyLines(
+    cycle: CycleReading,
+    t: ReadingRenderContext['t']
+): string[] {
+    const { barsInStage, barsSinceStageChange: since } = cycle;
+    if (cycle.previousStage === null && since === null)
+        return [
+            t(CYCLE_HISTORY_KEYS.unchanged, {
+                // `barsInStage`는 평균이 아직 만들어지지 않은 봉이 창 앞에 있을 때만 숫자이고, 그때는 그만큼만 확인했다.
+                count: barsInStage ?? CYCLE_LOOKBACK_BARS,
+            }),
+        ];
+    const duration = (): string => {
+        if (since === 0) return t(CYCLE_HISTORY_KEYS.durationStartedNow);
+        const bars =
+            since === undefined || since === null ? barsInStage : since + 1;
+        return bars === null
+            ? t(CYCLE_HISTORY_KEYS.durationSinceStart, {
+                  lookback: CYCLE_LOOKBACK_BARS,
+              })
+            : t(CYCLE_HISTORY_KEYS.durationBars, { bars });
+    };
+    return [
+        t(previousStageKey(cycle), {
+            previousStage: cycle.previousStage ?? 0,
+            lookback: CYCLE_LOOKBACK_BARS,
+        }),
+        duration(),
+        t(CYCLE_HISTORY_KEYS.changes, {
+            count: cycle.stageChanges,
+            lookback: CYCLE_LOOKBACK_BARS,
+        }),
+    ];
+}
+
 /** 대순환 카드의 한 줄들 — 첫 줄이 제목, 나머지는 사실 한 줄씩이다. */
 export function renderCycleReading(
     cycle: CycleReading,
@@ -349,8 +391,6 @@ export function renderCycleReading(
     );
     const hasSlope = Object.values(cycle.slopes).some(slope => slope !== null);
 
-    const previousKey = previousStageKey(cycle);
-
     return [
         t(keys.headline, {
             stage: cycle.stage,
@@ -362,19 +402,7 @@ export function renderCycleReading(
                 .map(role => `MA${MA_CYCLE_PERIODS[role]}`)
                 .join(' > '),
         }),
-        t(previousKey, {
-            previousStage: cycle.previousStage ?? 0,
-            lookback: CYCLE_LOOKBACK_BARS,
-        }),
-        cycle.barsInStage === null
-            ? t(CYCLE_HISTORY_KEYS.durationSinceStart, {
-                  lookback: CYCLE_LOOKBACK_BARS,
-              })
-            : t(CYCLE_HISTORY_KEYS.durationBars, { bars: cycle.barsInStage }),
-        t(CYCLE_HISTORY_KEYS.changes, {
-            count: cycle.stageChanges,
-            lookback: CYCLE_LOOKBACK_BARS,
-        }),
+        ...historyLines(cycle, t),
         ...(hasSlope ? [t(keys.slopes, slopeLabels)] : []),
     ];
 }

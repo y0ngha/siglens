@@ -14,6 +14,7 @@ import {
     loadFinancialsScorecardOrUndefined,
     loadOptionsSnapshotOrNull,
 } from '@/entities/analysis/server/overallAxisInputs';
+import { loadOverallPromptInputs } from '@/entities/analysis/server/overallPromptInputs';
 import { getOverallInvestorFlowsScorecard } from '@/entities/investor-flows/server/getOverallInvestorFlowsScorecard';
 import { AGENT_MODEL } from '@/entities/llm-provider/api/agent/router';
 import { resolveAnalysisMarketContext } from '@/entities/market-expectations/api/resolveAnalysisMarketContext';
@@ -28,7 +29,6 @@ import {
 } from '@/entities/siglens-api-key/server/clientAnalysisStore';
 import { isFundKind } from '@/entities/ticker/lib/fundKind';
 import { loadInstrumentProfile } from '@/entities/ticker/server/loadInstrumentProfile';
-import { loadOverallHistoryInputs } from '@/features/agent-tools/server/freshAnalysis/freshAnalysisInputs';
 import { peekTechnicalCacheHit } from '@/features/agent-tools/server/tools/getCachedAnalysis';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
@@ -294,7 +294,7 @@ export async function prepareOverall(request: ClientAnalysisRequest): Promise<
         investorFlowsScorecard,
         optionsSnapshot,
     ] = await Promise.all([
-        loadOverallHistoryInputs({ symbol, timeframe, profile }),
+        loadOverallPromptInputs({ symbol, timeframe, session }),
         resolveAnalysisMarketContext({ assetClass, symbol, now }),
         loadFinancialsScorecardOrUndefined(symbol, LOG_TAG),
         getOverallInvestorFlowsScorecard(symbol, profile),

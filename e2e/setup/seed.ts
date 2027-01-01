@@ -26,7 +26,7 @@ import {
 import { buildMarketDailySeedRow } from '../support/marketDailySeed';
 
 /**
- * Minimal E2E seed: inserts a single AAPL row into `asset_translations`, plus
+ * Minimal E2E seed: inserts the AAPL and MSFT rows into `asset_translations`, plus
  * one active row each for the `privacy` and `tos` legal documents into `terms`.
  *
  * AAPL / asset_translations
@@ -110,6 +110,16 @@ async function seed(): Promise<void> {
                 name: 'Apple Inc.',
                 koreanName: '애플',
                 fmpSymbol: 'AAPL',
+            },
+            {
+                // agent-chat.spec.ts draws an AAPL/MSFT comparison chart. The chart
+                // leaves out a symbol whose asset lookup fails (it never guesses the
+                // market), and without this row getAssetInfo falls through to FMP,
+                // which has no key under E2E, so only one line would be left.
+                symbol: 'MSFT',
+                name: 'Microsoft Corporation',
+                koreanName: '마이크로소프트',
+                fmpSymbol: 'MSFT',
             },
             {
                 // E2E sentinel symbol for congress sparse-trades spec:

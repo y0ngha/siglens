@@ -270,6 +270,7 @@ import { getCongressTradesProvider } from '@/shared/api/fmp/getCongressTradesPro
 import { getFinancialStatementsProvider } from '@/shared/api/fmp/getFinancialStatementsProvider';
 import { getFundamentalDataProvider } from '@/shared/api/fmp/getFundamentalDataProvider';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
+import { benchmarkFor } from '@/shared/config/marketProfile/benchmark';
 import { MS_PER_DAY } from '@/shared/config/time';
 import { isOpenInterestSnapshotStale } from '@/shared/lib/options/openInterestStale';
 import {
@@ -976,7 +977,7 @@ describe('prewarmOverall', () => {
         });
 
         it('맥락이 없으면 어느 축에도 옵션을 싣지 않는다', async () => {
-            await prewarmOverall('AAPL', 'Apple', false);
+            await prewarmOverall('AAPL', 'Apple', undefined, false);
 
             expect(mockRunOverallAnalysis).toHaveBeenCalledWith(
                 expect.not.objectContaining({
@@ -991,7 +992,7 @@ describe('prewarmOverall', () => {
         it('방문자 경로(executeOverallAnalysis)와 같이 종합·technical·뉴스 축에 싣는다', async () => {
             mockMarketContext.mockResolvedValue(context);
 
-            await prewarmOverall('AAPL', 'Apple', false);
+            await prewarmOverall('AAPL', 'Apple', undefined, false);
 
             expect(mockRunOverallAnalysis).toHaveBeenCalledWith(
                 expect.objectContaining({
@@ -1024,7 +1025,7 @@ describe('prewarmOverall', () => {
         const dates = ['2026-07-30', '2026-10-29'];
         vi.mocked(listEarningsDates).mockResolvedValue(dates);
 
-        await prewarmOverall('AAPL', 'Apple', false);
+        await prewarmOverall('AAPL', 'Apple', undefined, false);
 
         expect(mockGetNextEarningsReport).toHaveBeenCalledTimes(1);
         expect(listEarningsDates).toHaveBeenCalledWith(
@@ -1038,7 +1039,7 @@ describe('prewarmOverall', () => {
     });
 
     it('뉴스 축에 넘길 instrumentKind를 방문자 경로와 같은 분류기로 정한다', async () => {
-        await prewarmOverall('SPY', 'SPDR S&P 500 ETF Trust', false);
+        await prewarmOverall('SPY', 'SPDR S&P 500 ETF Trust', undefined, false);
         const call = mockRunOverallAnalysis.mock.calls.find(
             c => c[0].symbol === 'SPY'
         );
@@ -1056,7 +1057,7 @@ describe('prewarmOverall', () => {
         vi.mocked(listEarningsDates).mockResolvedValueOnce(['2026-07-30']);
         mockResolveKrxTickTable.mockResolvedValueOnce('etp');
 
-        await prewarmOverall('122630.KS', 'KODEX 레버리지', false);
+        await prewarmOverall('122630.KS', 'KODEX 레버리지', undefined, false);
 
         expect(mockLoadInstrument).toHaveBeenCalledWith('122630.KS', 'etp');
         const technical = mockRunOverallAnalysis.mock.calls.find(
@@ -1069,7 +1070,7 @@ describe('prewarmOverall', () => {
     it('실적 발표일을 못 구하면(undefined) 종합 분석은 그대로 진행되고 technical 축 earningsDates는 비어 있다', async () => {
         vi.mocked(listEarningsDates).mockResolvedValue(undefined);
 
-        await prewarmOverall('AAPL', 'Apple', false);
+        await prewarmOverall('AAPL', 'Apple', undefined, false);
 
         expect(mockRunOverallAnalysis).toHaveBeenCalledTimes(1);
         expect(
@@ -1086,7 +1087,7 @@ describe('prewarmOverall', () => {
         async (profile, symbol, expectedSession) => {
             mockResolveMarketProfile.mockResolvedValue(profile);
 
-            await prewarmOverall(symbol, 'Name', false);
+            await prewarmOverall(symbol, 'Name', undefined, false);
 
             const call = mockRunOverallAnalysis.mock.calls.find(
                 c => c[0].symbol === symbol
@@ -1109,7 +1110,7 @@ describe('prewarmOverall', () => {
         const wrapped = { label: 'dart-aware provider' };
         withKrValuation.mockReturnValueOnce(wrapped);
 
-        await prewarmOverall('005930.KS', 'Samsung', false);
+        await prewarmOverall('005930.KS', 'Samsung', undefined, false);
 
         expect(mockRunOverallAnalysis).toHaveBeenCalledWith(
             expect.objectContaining({ fundamentalProvider: wrapped })
@@ -1125,7 +1126,7 @@ describe('prewarmOverall', () => {
     it('kr-equity → 이벤트 창을 core에 넘기는 것과 같은 KR 세션으로 계산한다', async () => {
         mockResolveMarketProfile.mockResolvedValue('kr-equity');
 
-        await prewarmOverall('005930.KS', 'Samsung', false);
+        await prewarmOverall('005930.KS', 'Samsung', undefined, false);
 
         expect(vi.mocked(marketEventsLookback)).toHaveBeenCalledWith(
             '1Day',
@@ -1133,7 +1134,7 @@ describe('prewarmOverall', () => {
         );
     });
     it('calls runOverallAnalysis with the anonymous-free branch shape', async () => {
-        await prewarmOverall('AAPL', 'Apple Inc.', false);
+        await prewarmOverall('AAPL', 'Apple Inc.', undefined, false);
 
         expect(mockRunOverallAnalysis).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -1152,6 +1153,7 @@ describe('prewarmOverall', () => {
                     marketEvents: [],
                     freshMarketEvents: [],
                     session: MOCK_EQUITY_SESSION,
+                    benchmark: benchmarkFor('us-equity', 'AAPL'),
                 },
                 tier: 'free',
                 reasoning: false,
@@ -1165,7 +1167,7 @@ describe('prewarmOverall', () => {
     it('forwards the resolved KRX tick table (same table as the technical axis)', async () => {
         mockResolveKrxTickTable.mockResolvedValueOnce('etp');
 
-        await prewarmOverall('360750.KS', 'TIGER 미국S&P500', false);
+        await prewarmOverall('360750.KS', 'TIGER 미국S&P500', undefined, false);
 
         expect(mockRunOverallAnalysis).toHaveBeenCalledWith(
             expect.objectContaining({ krxTickTable: 'etp' })
@@ -1178,7 +1180,7 @@ describe('prewarmOverall', () => {
         mockResolveKrxTickTable.mockRejectedValueOnce(new Error('yahoo down'));
 
         await expect(
-            prewarmOverall('360750.KS', 'TIGER 미국S&P500', false)
+            prewarmOverall('360750.KS', 'TIGER 미국S&P500', undefined, false)
         ).rejects.toThrow('yahoo down');
         expect(mockRunOverallAnalysis).not.toHaveBeenCalled();
     });
@@ -1186,7 +1188,7 @@ describe('prewarmOverall', () => {
     it('forwards currency: "KRW" when resolveMarketProfile resolves to kr-equity', async () => {
         mockResolveMarketProfile.mockResolvedValueOnce('kr-equity');
 
-        await prewarmOverall('005930.KS', '삼성전자', false);
+        await prewarmOverall('005930.KS', '삼성전자', undefined, false);
 
         expect(mockRunOverallAnalysis).toHaveBeenCalledWith(
             expect.objectContaining({ currency: 'KRW' })
@@ -1194,7 +1196,7 @@ describe('prewarmOverall', () => {
     });
 
     it('threads force:true when requested', async () => {
-        await prewarmOverall('AAPL', 'Apple Inc.', true);
+        await prewarmOverall('AAPL', 'Apple Inc.', undefined, true);
 
         expect(mockRunOverallAnalysis).toHaveBeenCalledWith(
             expect.objectContaining({ force: true })
@@ -1202,7 +1204,7 @@ describe('prewarmOverall', () => {
     });
 
     it('omits force when not requested', async () => {
-        await prewarmOverall('AAPL', 'Apple Inc.', false);
+        await prewarmOverall('AAPL', 'Apple Inc.', undefined, false);
 
         const callArg = mockRunOverallAnalysis.mock.calls[0]?.[0];
         expect(callArg).not.toHaveProperty('force');
@@ -1211,7 +1213,7 @@ describe('prewarmOverall', () => {
     it('fetches options snapshot even though skipEnqueueIfMiss is false (unlike the bot-gated action)', async () => {
         mockFetchOptionsSnapshot.mockResolvedValueOnce(makeSnapshot());
 
-        await prewarmOverall('AAPL', 'Apple Inc.', false);
+        await prewarmOverall('AAPL', 'Apple Inc.', undefined, false);
 
         expect(mockFetchOptionsSnapshot).toHaveBeenCalledWith('AAPL');
         expect(mockRunOverallAnalysis).toHaveBeenCalledWith(
@@ -1222,7 +1224,7 @@ describe('prewarmOverall', () => {
     it('passes optionsSnapshot=undefined when fetchOptionsSnapshot returns null', async () => {
         mockFetchOptionsSnapshot.mockResolvedValueOnce(null);
 
-        await prewarmOverall('AAPL', 'Apple Inc.', false);
+        await prewarmOverall('AAPL', 'Apple Inc.', undefined, false);
 
         expect(mockRunOverallAnalysis).toHaveBeenCalledWith(
             expect.objectContaining({ optionsSnapshot: undefined })
@@ -1238,7 +1240,7 @@ describe('prewarmOverall', () => {
         );
         mockComputeFinancialsScorecard.mockReturnValueOnce(scorecard);
 
-        await prewarmOverall('AAPL', 'Apple Inc.', false);
+        await prewarmOverall('AAPL', 'Apple Inc.', undefined, false);
 
         expect(mockGetFinancialsSnapshot).toHaveBeenCalledWith('AAPL');
         expect(mockRunOverallAnalysis).toHaveBeenCalledWith(
@@ -1250,7 +1252,7 @@ describe('prewarmOverall', () => {
         const scorecard = { composite: { score: 7 } };
         mockOverallFlows.mockResolvedValueOnce(scorecard);
 
-        await prewarmOverall('AAPL', 'Apple Inc.', false);
+        await prewarmOverall('AAPL', 'Apple Inc.', undefined, false);
 
         expect(mockOverallFlows).toHaveBeenCalledWith(
             'AAPL',
@@ -1273,7 +1275,7 @@ describe('prewarmOverall', () => {
         };
         mockGetNextEarningsReport.mockResolvedValueOnce(next as never);
 
-        await prewarmOverall('AAPL', 'Apple Inc.', false);
+        await prewarmOverall('AAPL', 'Apple Inc.', undefined, false);
 
         expect(mockRunOverallAnalysis).toHaveBeenCalledWith(
             expect.objectContaining({ upcomingCalendar: [next] })
@@ -1281,7 +1283,7 @@ describe('prewarmOverall', () => {
     });
 
     it('passes the macro calendar helper result as macroCalendar', async () => {
-        await prewarmOverall('AAPL', 'Apple Inc.', false);
+        await prewarmOverall('AAPL', 'Apple Inc.', undefined, false);
 
         expect(mockRunOverallAnalysis).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -1300,9 +1302,9 @@ describe('prewarmOverall', () => {
             new Error('options fetch boom')
         );
 
-        await expect(prewarmOverall('AAPL', 'Apple Inc.', false)).resolves.toBe(
-            SUBMITTED_RESULT
-        );
+        await expect(
+            prewarmOverall('AAPL', 'Apple Inc.', undefined, false)
+        ).resolves.toBe(SUBMITTED_RESULT);
 
         expect(mockRunOverallAnalysis).toHaveBeenCalledWith(
             expect.objectContaining({ optionsSnapshot: undefined })
@@ -1320,9 +1322,9 @@ describe('prewarmOverall', () => {
             new Error('financials snapshot boom')
         );
 
-        await expect(prewarmOverall('AAPL', 'Apple Inc.', false)).resolves.toBe(
-            SUBMITTED_RESULT
-        );
+        await expect(
+            prewarmOverall('AAPL', 'Apple Inc.', undefined, false)
+        ).resolves.toBe(SUBMITTED_RESULT);
 
         expect(mockRunOverallAnalysis).toHaveBeenCalledWith(
             expect.objectContaining({ financialsScorecard: undefined })
@@ -1343,9 +1345,9 @@ describe('prewarmOverall', () => {
             throw new Error('scorecard compute boom');
         });
 
-        await expect(prewarmOverall('AAPL', 'Apple Inc.', false)).resolves.toBe(
-            SUBMITTED_RESULT
-        );
+        await expect(
+            prewarmOverall('AAPL', 'Apple Inc.', undefined, false)
+        ).resolves.toBe(SUBMITTED_RESULT);
 
         expect(mockRunOverallAnalysis).toHaveBeenCalledWith(
             expect.objectContaining({ financialsScorecard: undefined })
@@ -1371,7 +1373,7 @@ describe('prewarmOverall', () => {
             // 첫 호출이 technical 축(axis 인자 없음, 기본값)이다.
             mockFindRecentForPrompt.mockResolvedValueOnce(history as never);
 
-            await prewarmOverall('AAPL', 'Apple Inc.', false);
+            await prewarmOverall('AAPL', 'Apple Inc.', undefined, false);
 
             // `OverallAnalysisResponse`에는 `PriorAnalysis`가 요구하는
             // trend/riskLevel이 없어 overall 결과로는 이력을 만들 수 없다.
@@ -1415,7 +1417,7 @@ describe('prewarmOverall', () => {
                     )
             );
 
-            await prewarmOverall('AAPL', 'Apple Inc.', false);
+            await prewarmOverall('AAPL', 'Apple Inc.', undefined, false);
 
             expect(mockFindRecentForPrompt).toHaveBeenCalledWith({
                 symbol: 'AAPL',
@@ -1445,7 +1447,7 @@ describe('prewarmOverall', () => {
             mockFindRecentForPrompt.mockResolvedValue(history as never);
 
             await prewarmTechnical('AAPL', 'Apple Inc.', undefined, false);
-            await prewarmOverall('AAPL', 'Apple Inc.', false);
+            await prewarmOverall('AAPL', 'Apple Inc.', undefined, false);
 
             const technicalOptions = mockRunAnalysis.mock.calls.at(-1)?.[5];
             const overallTechnical =
@@ -1459,6 +1461,87 @@ describe('prewarmOverall', () => {
             );
         });
 
+        it.each([
+            ['AAPL', 'us-equity', undefined],
+            ['VIX', 'us-equity', '^VIX'],
+            ['005930.KS', 'kr-equity', undefined],
+            ['BTCUSD', 'crypto', undefined],
+        ] as const)(
+            '%s(%s): technical 축이 prewarmTechnical과 같은 옵션을 모두 받는다',
+            async (symbol, profile, fmpSymbol) => {
+                mockResolveMarketProfile.mockResolvedValue(profile);
+                mockFindRecentForPrompt.mockImplementation(
+                    async ({ axis }: { axis?: string }) => [
+                        { trend: axis === 'overall' ? 'bearish' : 'bullish' },
+                    ]
+                );
+                mockEvents.mockResolvedValue({
+                    marketEvents: ['keyed'],
+                    freshMarketEvents: ['fresh'],
+                });
+                mockLoadInstrument.mockResolvedValue({ kind: 'stock' });
+                mockMarketContext.mockResolvedValue({ events: [] });
+                vi.mocked(resolveEarningsDates).mockResolvedValue([
+                    '2026-10-29',
+                ]);
+                vi.mocked(listEarningsDates).mockResolvedValue(['2026-10-29']);
+                try {
+                    await prewarmTechnical(symbol, symbol, fmpSymbol, false);
+                    await prewarmOverall(symbol, symbol, fmpSymbol, false);
+                } finally {
+                    mockEvents.mockResolvedValue({
+                        marketEvents: [],
+                        freshMarketEvents: [],
+                    });
+                    mockLoadInstrument.mockResolvedValue(undefined);
+                    vi.mocked(resolveEarningsDates).mockResolvedValue(
+                        undefined
+                    );
+                }
+
+                // `onPromptAssembled`는 단독 분석만 이력을 저장하려고 붙인 콜백이라 분석의 입력이 아니다.
+                const call = mockRunAnalysis.mock.calls.find(
+                    ([called]) => called === symbol
+                );
+                const { onPromptAssembled: _capture, ...options } =
+                    call?.[5] ?? {};
+                // 단독 경로는 `fmpSymbol`을 옵션이 아니라 `runAnalysis`의 다섯째 인자로 넘긴다.
+                const standalone = {
+                    ...options,
+                    ...(call?.[4] !== undefined && { fmpSymbol: call[4] }),
+                };
+                const input = mockRunOverallAnalysis.mock.calls.find(
+                    ([called]) => called.symbol === symbol
+                )?.[0];
+                const technical: Record<string, unknown> = {
+                    ...input?.technical,
+                };
+                const top: Record<string, unknown> = { ...input };
+                // core는 technical 축의 값을 먼저 쓰고, 그 타입에 없는 필드는 최상위에서 가져간다.
+                const handed = Object.fromEntries(
+                    [
+                        ...new Set([
+                            ...Object.keys(standalone),
+                            ...Object.keys(technical),
+                        ]),
+                    ].map(key => [
+                        key,
+                        key in technical ? technical[key] : top[key],
+                    ])
+                );
+                expect(handed).toEqual(standalone);
+                expect(handed.fmpSymbol).toBe(fmpSymbol);
+                expect(handed).toMatchObject({
+                    priorAnalyses: [{ trend: 'bullish' }],
+                    marketEvents: ['keyed'],
+                    earningsDates: ['2026-10-29'],
+                });
+                expect(technical.benchmark).toEqual(
+                    benchmarkFor(profile, symbol)
+                );
+            }
+        );
+
         it("status: 'done'이어도 overall 결과는 저장하지 않는다", async () => {
             // 저장해 봐야 `toPriorAnalysis`가 전부 버리는 모양이라 90일짜리
             // 사문(死文) 행과 프롬프트 블롭만 남는다.
@@ -1467,7 +1550,7 @@ describe('prewarmOverall', () => {
                 result: { summary: 'ok' },
             } as never);
 
-            await prewarmOverall('AAPL', 'Apple Inc.', false);
+            await prewarmOverall('AAPL', 'Apple Inc.', undefined, false);
 
             expect(mockSaveAnalysisHistory).not.toHaveBeenCalled();
         });
@@ -1478,7 +1561,7 @@ describe('prewarmOverall', () => {
                 result: { summary: 'cached' },
             } as never);
 
-            await prewarmOverall('AAPL', 'Apple Inc.', false);
+            await prewarmOverall('AAPL', 'Apple Inc.', undefined, false);
 
             expect(mockSaveAnalysisHistory).not.toHaveBeenCalled();
         });
@@ -1488,7 +1571,7 @@ describe('prewarmOverall', () => {
                 status: 'miss_no_trigger',
             } as never);
 
-            await prewarmOverall('AAPL', 'Apple Inc.', false);
+            await prewarmOverall('AAPL', 'Apple Inc.', undefined, false);
 
             expect(mockSaveAnalysisHistory).not.toHaveBeenCalled();
         });
@@ -1503,7 +1586,7 @@ describe('prewarmOverall', () => {
 
             try {
                 await expect(
-                    prewarmOverall('AAPL', 'Apple Inc.', false)
+                    prewarmOverall('AAPL', 'Apple Inc.', undefined, false)
                 ).resolves.toEqual(expect.objectContaining({ status: 'done' }));
             } finally {
                 errorSpy.mockRestore();

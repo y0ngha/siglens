@@ -22,6 +22,14 @@ describe('narrowCycleReading', () => {
         expect(narrowCycleReading(CYCLE)).toEqual(CYCLE);
     });
 
+    it.each([0, 12, null])(
+        'accepts and keeps a stage change %s bars ago',
+        barsSinceStageChange => {
+            const cycle = { ...CYCLE, barsSinceStageChange };
+            expect(narrowCycleReading(cycle)).toEqual(cycle);
+        }
+    );
+
     it('accepts a macd cycle without an order', () => {
         const { order: _order, ...macd } = CYCLE;
         expect(
@@ -39,6 +47,8 @@ describe('narrowCycleReading', () => {
         ['previous stage out of range', { ...CYCLE, previousStage: 9 }],
         ['previous stage missing', { ...CYCLE, previousStage: undefined }],
         ['negative duration', { ...CYCLE, barsInStage: -1 }],
+        ['negative change age', { ...CYCLE, barsSinceStageChange: -1 }],
+        ['non-numeric change age', { ...CYCLE, barsSinceStageChange: '3' }],
         ['unknown progression', { ...CYCLE, progression: 'sideways' }],
         ['non-numeric stage changes', { ...CYCLE, stageChanges: '3' }],
         ['non-numeric value', { ...CYCLE, values: { ma5: '10.5' } }],

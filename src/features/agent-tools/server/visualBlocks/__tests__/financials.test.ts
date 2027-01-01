@@ -10,7 +10,12 @@ vi.mock('@/entities/ticker/api', () => ({
     isTabAllowedForSymbol: m.tabAllowed,
 }));
 vi.mock('@/entities/ticker/server/resolveAssetInfo', () => ({
-    resolveAssetInfoOrNull: m.assetOf,
+    // 거절된 조회는 실패(`lookupFailed`), null로 끝난 조회는 "모르는 심볼"이다.
+    resolveAssetLookup: (symbol: string) =>
+        m.assetOf(symbol).then(
+            (found: unknown) => ({ asset: found, lookupFailed: false }),
+            () => ({ asset: null, lookupFailed: true })
+        ),
 }));
 vi.mock('@/shared/api/fmp/getFinancialStatementsProvider', () => ({
     getFinancialStatementsProvider: () => ({
@@ -165,14 +170,38 @@ describe('buildFinancialsBlock', () => {
         });
     });
 
-    it('자산 조회가 null이어도 블록을 만들고 통화는 기본 시장(USD)으로 내려간다', async () => {
+    it('자산 조회를 기다리지 않고 재무제표를 함께 읽는다', async () => {
+        const lookup = Promise.withResolvers<ReturnType<typeof asset>>();
+        m.assetOf.mockReturnValue(lookup.promise);
+        m.incomeStatements.mockResolvedValue([row('2026-06-30', '2026', 'Q2')]);
+        const pending = buildFinancialsBlock('AAPL', env);
+        await vi.waitFor(() =>
+            expect(m.incomeStatements).toHaveBeenCalledTimes(1)
+        );
+        lookup.resolve(asset('us-equity'));
+        await expect(pending).resolves.toHaveProperty('block');
+    });
+
+    it('자산 조회가 실패한 코인 모양 심볼은 분기 행이 있어도 버리고 읽지 못했다고 답한다', async () => {
+        m.assetOf.mockRejectedValue(new Error('db down'));
+        m.incomeStatements.mockResolvedValue([row('2026-06-30', '2026', 'Q2')]);
+        expect(await buildFinancialsBlock('BTCUSD', env)).toEqual({
+            error: 'no_data',
+            reason: 'load_failed',
+        });
+    });
+
+    it('자산 조회가 모른다고 답한 심볼: 분기 행이 있으면 읽지 못한 것, 없으면 재무제표가 없는 것이다', async () => {
         m.assetOf.mockResolvedValue(null);
         m.incomeStatements.mockResolvedValue([row('2026-06-30', '2026', 'Q2')]);
-        const out = await buildFinancialsBlock('ZZZZ', env);
-        if ('error' in out) throw new Error(out.reason);
-        expect(out.block).toMatchObject({
-            kind: 'financials',
-            currency: 'USD',
+        expect(await buildFinancialsBlock('ZZZZ', env)).toEqual({
+            error: 'no_data',
+            reason: 'load_failed',
+        });
+        m.incomeStatements.mockResolvedValue([]);
+        expect(await buildFinancialsBlock('ZZZZ', env)).toEqual({
+            error: 'no_data',
+            reason: 'no_quarterly_statements',
         });
     });
 

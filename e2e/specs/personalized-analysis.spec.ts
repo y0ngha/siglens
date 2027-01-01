@@ -62,8 +62,8 @@ import { test, expect } from '../support/fixtures';
  * `portfolio-position.spec.ts` / `portfolio-holdings.spec.ts`.
  *
  * Isolation — like the sibling portfolio specs, this spec also owns this
- * user's AAPL holding row (the only DB-seeded ticker, so all three specs must
- * share it). `yarn e2e`'s `CI=1` → `workers: 1` serializes the `authed`
+ * user's AAPL holding row (the DB-seeded ticker all three specs
+ * share). `yarn e2e`'s `CI=1` → `workers: 1` serializes the `authed`
  * project against the persisted e2e Postgres, so the add/delete races never
  * collide. `beforeEach` normalizes the row away first, exactly like the
  * sibling specs.

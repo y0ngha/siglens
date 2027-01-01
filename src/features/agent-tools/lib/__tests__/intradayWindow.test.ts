@@ -68,6 +68,7 @@ function outcome(
         now: at,
         dataAsOf: new Date(at.getTime() - MS_PER_MINUTE),
         delayMinutes: 0,
+        isKrEquity: false,
         ...over,
     });
 }
@@ -438,6 +439,33 @@ describe('buildWindowView: 고른 날짜', () => {
             volumeVsPrevious: 1.33,
             sessionsCompared: 2,
         });
+    });
+
+    it('최근 10개 구간보다 앞선 날도 봉이 닿아 있으면 집계한다', () => {
+        // 2026-12-14(월)부터 01-08(금)까지의 거래일. 첫 날은 최신부터 18번째다.
+        const holidays = ['2026-12-25', '2027-01-01'];
+        const days = Array.from(
+            { length: 26 },
+            (_, i) => new Date(Date.UTC(2026, 11, 14 + i))
+        )
+            .filter(day => ![0, 6].includes(day.getUTCDay()))
+            .map(day => day.toISOString().slice(0, 10))
+            .filter(date => !holidays.includes(date));
+        expect(days).toHaveLength(18);
+        const result = outcome(
+            days.flatMap((date, i) => sessionBars(date, (i + 1) * 100)),
+            { ...FIRST_HALF_HOUR, dates: ['2026-12-14', '2026-12-15'] },
+            FRIDAY_AFTER_CLOSE
+        );
+        expect(volumes(result.view)).toEqual([
+            ['2026-12-14', 600],
+            ['2026-12-15', 1200],
+        ]);
+        expect(result.view.comparison).toMatchObject({
+            volumeVsPrevious: 2,
+            previousDate: '2026-12-14',
+        });
+        expect(result.missing).toEqual([]);
     });
 
     it('하루만 고르면 비교가 없고, 없는 날짜는 이름을 알린다', () => {

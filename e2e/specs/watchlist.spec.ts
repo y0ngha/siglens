@@ -7,8 +7,7 @@ import { test, expect } from '../support/fixtures';
 /**
  * 관심종목: 비회원이 홈 인기 종목 알약의 ★로 2개 담고, 헤더 ★·`/watchlist`에서 보는 흐름과,
  * 그 상태로 가입하면 랜딩(홈 `/`)에서 병합 토스트가 뜨고 로컬이 비며 `/watchlist`가 서버 목록을
- * 그리는 흐름. AAPL만 asset_translations에 시드돼 있지만 병합은 getAssetInfo를 부르지 않으므로
- * MSFT도 그대로 들어간다.
+ * 그리는 흐름. 병합은 getAssetInfo를 부르지 않으므로 종목이 asset_translations에 시드돼 있지 않아도 된다.
  */
 const SETTLE_TIMEOUT_MS = 15_000;
 

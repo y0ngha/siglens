@@ -31,9 +31,7 @@ import { resolveAnalysisMarketContext } from '@/entities/market-expectations/api
 import { narrowToNewsContext } from '@/entities/market-expectations/lib/deriveAnalysisMarketContext';
 import { DrizzleNewsRepository } from '@/entities/news-article/api';
 import { buildAnalysisNewsItems } from '@/entities/news-article/lib/buildAnalysisNewsItems';
-import { cacheKeyedMarketEventsInput } from '@/entities/news-article/lib/marketEventsLookback';
 import { NEWS_ANALYSIS_LOOKBACK_MS } from '@/entities/news-article/lib/newsLookback';
-import { findPromptMarketEvents } from '@/entities/news-article/marketEventsRepository';
 import { newsInstrumentKindFor } from '@/entities/ticker/lib/assetClassification';
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
 import {
@@ -68,6 +66,7 @@ import {
     loadFinancialsScorecardOrUndefined,
     loadOptionsSnapshotOrNull,
 } from './server/overallAxisInputs';
+import { loadOverallPromptInputs } from './server/overallPromptInputs';
 import { loadTechnicalPromptInputs } from './server/technicalPromptInputs';
 
 /**
@@ -341,6 +340,7 @@ export async function prewarmCongress(
 export async function prewarmOverall(
     symbol: string,
     companyName: string,
+    fmpSymbol: string | undefined,
     force: boolean
 ): Promise<RunOverallAnalysisResult> {
     const { db } = getDatabaseClient();
@@ -424,44 +424,23 @@ export async function prewarmOverall(
     const marketDataProvider = getCachedMarketDataProvider(session);
     const timeframe = '1Day';
 
-    // `prewarmTechnical`과 같은 캐시 키 정합 근거다(그 함수의 읽기 호출 주석 참고).
-    //
-    // 두 벌을 따로 읽는다 — technical 탭과 overall의 technical 축은 recency
-    // 윈도우가 다르다(`ANALYSIS_CACHE_TTL[timeframe]` vs
-    // `OVERALL_CACHE_TTL_SECONDS`). 스트림 경로
-    // (`app/api/analysis/stream/_lib/overallDispatch.ts`)와 같은 이유로, 하나의
-    // 배열을 양쪽에 동시에 흘려보내면 한쪽이 틀린 창으로 읽은 이력을 갖게 된다.
-    const historyRepo = new DrizzleAnalysisHistoryRepository(db);
-    const now = new Date();
+    // `prewarmTechnical`과 같은 캐시 키 정합 근거다(그 함수의 읽기 호출 주석 참고). 방문자 경로와 같은 로더라 이력 두 벌의
+    // 윈도우도 같다.
     const [
-        technicalPriorAnalyses,
-        overallPriorAnalyses,
-        { marketEvents, freshMarketEvents },
+        {
+            technicalPriorAnalyses,
+            overallPriorAnalyses,
+            marketEvents,
+            freshMarketEvents,
+        },
         macroCalendar,
     ] = await Promise.all([
-        historyRepo.findRecentForPrompt({
+        loadOverallPromptInputs({
             symbol,
             timeframe,
-            // overall도 technical 이력을 읽는다 — 근거는 스트림 경로의 같은 호출부
-            // 주석 참고(`OverallAnalysisResponse`에는 `PriorAnalysis`가 요구하는
-            // trend/riskLevel이 없다). 스트림과 **같은 tab**을 읽어야 core가 캐시 키에
-            // 접는 history fingerprint가 갈리지 않는다.
-            tab: 'technical',
             // `technical.session`으로 core에 넘기는 것과 같은 세션.
             session,
         }),
-        historyRepo.findRecentForPrompt({
-            symbol,
-            timeframe,
-            tab: 'technical',
-            axis: 'overall',
-            session,
-        }),
-        findPromptMarketEvents(
-            db,
-            cacheKeyedMarketEventsInput(symbol, timeframe, session, now),
-            now
-        ),
         loadNewsMacroCalendar(),
     ]);
 
@@ -483,25 +462,25 @@ export async function prewarmOverall(
         // `/news`·prewarmNews와 같은 헬퍼 — 뉴스 축 캐시 키 일치 불변식.
         macroCalendar,
         /*
-         * technical 축에도 `prewarmTechnical`과 **같은** 이력·이벤트를 넘긴다.
-         * 두 값은 technical 캐시 키의 `:hist=`·`:evt=` 구간으로 접히므로, 빠지면
-         * 이 축이 바로 앞 technical 탭이 채운 캐시를 못 맞히고 같은 분석을 한 번 더
-         * 생성한다(2026-09 실측: 심볼당 1Day 호출 2회, 프리웜 DeepSeek 지출의
-         * ~25%). core 1.13.1이 이 필드를 열었다 — 양쪽 다 넘기거나 양쪽 다 생략해야
-         * 하고, 한쪽만 넘기면 타입도 테스트도 잡지 못한다.
+         * technical 축에 `prewarmTechnical`과 **같은** 입력을 넘긴다. 이력(`:hist=`), 이벤트(`:evt=`), 비교 지수(`:bm=`)가
+         * technical 캐시 키에 접히므로, 하나라도 다르면 이 축이 바로 앞 technical 탭이 채운 캐시를 못 맞히고 같은 분석을 한 번 더
+         * 생성한다. 이력이 빠졌을 때 실제로 그랬고(2026-09 실측: 심볼당 1Day 호출 2회, 프리웜 DeepSeek 지출의 ~25%),
+         * 비교 지수는 core 3.29.0이 이 자리를 연 뒤에야 넘길 수 있었다. 두 경로의 필드가 모두 같은지는 `api.test.ts`가
+         * 지킨다. 봉도 그쪽과 같은 정규장 봉이라 `includesExtendedHours`는 둘 다 생략한다.
          *
-         * core 2.8.1부터는 키가 어긋나도 overall이 peek 포인터로 최신 technical을
-         * 재사용한다(technical 탭과 overall 사이에 뉴스 탭이 새 기사를 분류하면
-         * 이벤트 지문만 바뀌고 프롬프트는 같았다). 그래도 이 불변식은 지킨다 —
-         * 정확 키 적중이 먼저이고, peek 키에는 스킬 지문이 없다.
+         * 이력과 이벤트만 어긋나면 core가 peek 포인터로 최신 technical을 재사용한다(technical 탭과 overall 사이에 뉴스 탭이
+         * 새 기사를 분류하면 이벤트 지문만 바뀌고 프롬프트는 같았다). 비교 지수는 그 포인터에도 접혀 있어 이 안전망이 없다.
          */
         technical: {
             tierContext: { userId: null, tier: 'free' },
+            // 캐시 키에 없는데 읽을 봉을 정한다 — 다르면 다른 종목의 봉으로 만든 분석이 차트 탭의 캐시 자리에 들어간다.
+            ...(fmpSymbol !== undefined && { fmpSymbol }),
             priorAnalyses: technicalPriorAnalyses,
             marketEvents,
             freshMarketEvents,
             instrument,
             earningsDates,
+            benchmark: benchmarkFor(marketProfile, symbol),
             // provider와 같은 세션 — technical 축 캐시 만료를 해당 시장의 다음 마감에 맞춘다.
             session,
             ...(marketContext !== undefined ? { marketContext } : {}),

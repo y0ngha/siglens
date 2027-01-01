@@ -21,7 +21,7 @@ const MAX_SESSIONS = SESSION_WINDOW_SESSIONS.max;
  */
 export const GET_INTRADAY_WINDOW_STATS_SPEC: AgentToolDefinition = {
     name: GET_INTRADAY_WINDOW_STATS_TOOL,
-    description: `Volume, open, high, low and close of one symbol between two clock times, on each of its latest trading dates, and the newest window's volume against the earlier ones. Returns {asOf, symbol, currency, timeframe, window {from, to, timeZone}, latestSessionDate, dataThrough, sessions [{date, sessionDate, volume, open, high, highAt, low, lowAt, close, bars, expectedBars, complete}] oldest first, comparison {volumeVsAverage, volumeVsPrevious, sessionsCompared, previousDate}, notes}. A comparison of 1.5 means 50% more volume. \`complete\` false: the window is still running and its figures are totals so far. \`sessionDate\` is the exchange's trading date and appears only when it differs from \`date\`. Only regular-session trades are counted. Follow \`notes\`: they say when a window was rounded, when nothing is comparable and when data is short. Quote the figures as given; never add up bars or work out a ratio yourself. found false: no intraday data for the symbol; with error stale_listing (and lastTradeDate) the listing has not traded recently: say so and give no figures. available false with reason provider_failed: say it could not be read. Error invalid_args names the argument to fix.`,
+    description: `Volume, open, high, low and close of one symbol between two clock times, on each of its latest trading dates, and the newest window's volume against the earlier ones. Returns {asOf, symbol, currency, timeframe, window {from, to, timeZone}, latestSessionDate, dataThrough, sessions [{date, sessionDate, volume, open, high, highAt, low, lowAt, close, bars, expectedBars, complete}] oldest first, comparison {volumeVsAverage, volumeVsPrevious, sessionsCompared, previousDate}, notes}. A comparison of 1.5 means 50% more volume. \`complete\` false: still running, totals so far. \`sessionDate\`: the exchange's trading date, only when it differs from \`date\`. Follow \`notes\`: they say when a window was rounded, when nothing is comparable and when data is short. Quote the figures as given; never add up bars or work out a ratio yourself. found false: no intraday data for the symbol; with error stale_listing (and lastTradeDate) the listing has not traded recently: say so and give no figures. available false with reason provider_failed: say it could not be read. Error invalid_args names the argument to fix.`,
     costClass: 'cached',
     inputSchema: {
         type: 'object',
@@ -48,7 +48,7 @@ export const GET_INTRADAY_WINDOW_STATS_SPEC: AgentToolDefinition = {
             dates: {
                 type: 'array',
                 items: { type: 'string' },
-                description: `Only these trading dates at the exchange (YYYY-MM-DD, within the latest ${MAX_SESSIONS}); to compare with today, include today's. Replaces \`sessions\``,
+                description: `Only these trading dates at the exchange (YYYY-MM-DD, at most ${MAX_SESSIONS}, answered as far back as the intraday data reaches); to compare with today, include today's. Replaces \`sessions\``,
             },
         },
         required: ['symbol', 'from', 'to'],

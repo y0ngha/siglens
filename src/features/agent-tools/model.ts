@@ -50,7 +50,7 @@ export interface ToolRuntime {
      */
     barsResultMaxChars?: number;
     /**
-     * 브라우저가 보낸 사용자의 IANA 시간대. 믿을 수 없는 값이라 읽는 쪽이 `resolveUserTimeZone`으로 검증한다. 생략하면
+     * 브라우저가 보낸 사용자의 IANA 시간대. 믿을 수 없는 값이라 읽는 쪽이 core `resolveAgentTimeZone`으로 검증한다. 생략하면
      * 로케일의 기본 시간대를 쓴다(공개 API·시간대 헤더가 없는 요청).
      */
     userTimeZone?: string;

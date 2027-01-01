@@ -148,6 +148,7 @@ import {
 import {
     BARS_FUND_NOTES,
     BARS_RESULT_NOTES,
+    INTRADAY_COVERAGE_NOTES,
 } from '@/features/agent-tools/spec/resultNotes';
 
 /**
@@ -3247,17 +3248,19 @@ describe('getBarsIndicatorsTool', () => {
                 symbol = 'AAPL',
                 signals = [],
                 withFlow = false,
+                marketProfile = 'us-equity',
             }: {
                 now?: string;
                 count?: number;
                 symbol?: string;
                 signals?: unknown[];
                 withFlow?: boolean;
+                marketProfile?: string;
             } = {}
         ): Promise<RelationResult> => {
             vi.useFakeTimers({ toFake: ['Date'] });
             vi.setSystemTime(new Date(now));
-            profile.mockResolvedValue('us-equity');
+            profile.mockResolvedValue(marketProfile);
             classify.mockReturnValue('uptrend');
             detect.mockReturnValue(signals);
             getCachedBars.mockResolvedValue({
@@ -3380,6 +3383,9 @@ describe('getBarsIndicatorsTool', () => {
                 order: ['MA5', 'MA20', 'MA60'],
                 alignment: 'bullish',
                 stage: 1,
+                // 불러온 봉에서 단계가 바뀐 적이 없다: 언제 시작했는지 모른다.
+                prevStage: null,
+                barsSinceChange: null,
             });
             expect(
                 (await run(dailyBars(rising.toReversed()), '1Day')).derived
@@ -3388,6 +3394,19 @@ describe('getBarsIndicatorsTool', () => {
                 order: ['MA60', 'MA20', 'MA5'],
                 alignment: 'bearish',
                 stage: 4,
+                prevStage: null,
+                barsSinceChange: null,
+            });
+            // 오르던 종목이 마지막 봉에서 크게 내려 MA5가 MA20 아래로 갔다.
+            const turned = [...rising.slice(0, -1), 120];
+            expect(
+                (await run(dailyBars(turned), '1Day')).derived.maAlignment
+            ).toEqual({
+                order: ['MA20', 'MA5', 'MA60'],
+                alignment: 'mixed',
+                stage: 2,
+                prevStage: 1,
+                barsSinceChange: 0,
             });
             expect(
                 (await run(dailyBars(rising.slice(0, 59)), '1Day')).derived
@@ -3915,7 +3934,7 @@ describe('getBarsIndicatorsTool', () => {
         }));
 
         it.each([
-            ['1Day', DAY, 7_900],
+            ['1Day', DAY, 7_950],
             ['1Hour', 3_600, 8_700],
             ['5Min', 300, 8_700],
         ])(
@@ -3957,56 +3976,159 @@ describe('getBarsIndicatorsTool', () => {
             }
         );
 
-        it('크기: 급락 판독과 뉴스 단서, 공포·탐욕까지 실린 장중 1Day 최악도 30봉이 다 실린다', async () => {
-            forming.mockReturnValue(true);
-            assetInfo.mockResolvedValue({
-                symbol: 'SOXL',
-                name: 'Direxion Daily Semiconductor Bull 3X Shares',
-            });
-            const today = at('2026-12-30');
-            // 긴 상승 추세 끝의 사흘 급락. 200일 평균보다는 위다.
-            const washout = Array.from({ length: 1_250 }, (_, i) => {
-                const drop = Math.max(0, i - 1_246) * 11.37;
-                const close =
-                    Math.round(
-                        (120 + i * 0.27 + Math.sin(i / 25 + 2) * 35 - drop) *
-                            100
-                    ) / 100;
-                return {
-                    time: today - (1_249 - i) * DAY,
-                    open: Math.round((close + 1.37) * 100) / 100,
-                    high: Math.round((close + 3.21) * 100) / 100,
-                    low: Math.round((close - 1.08) * 100) / 100,
-                    close,
-                    volume: 31_000_000 + ((i * 7_919) % 2_345_678),
-                };
-            });
-            findEvents.mockResolvedValue([
-                {
-                    publishedAt: new Date((today - DAY + 72_000) * 1_000),
-                    category: 'guidance',
-                    sentiment: 'bearish',
-                    impact: 'high',
-                },
-            ]);
-            const r = (await run(
-                withSwings(washout, { bullish: true, bearish: true }),
-                '1Day',
-                { symbol: 'SOXL', signals: SIGNALS, withFlow: true }
-            )) as RelationResult & {
-                pullback: { reading: string; caveat: string | null } | null;
-                fearGreed: unknown;
-            };
-            expect(r.divergences).toHaveLength(2);
-            expect(r.pullback?.reading).toBe('washoutInUptrend');
-            expect(r.pullback?.caveat).toEqual(expect.any(String));
-            expect(r.fearGreed).not.toBeNull();
-            expect(r.barsReturned).toBe(30);
-            expect(r.barsTrimmed).toBe(0);
-            expect(JSON.stringify(r).length).toBeLessThan(9_050);
-            expect(9_050).toBeLessThan(
-                BARS_RESULT_MAX_CHARS - BARS_ANNOTATE_HEADROOM_CHARS
+        describe('한국 분봉이 마감 전에 끝난다는 안내', () => {
+            /** 2026-12-30(수) 11:10 KST, 한국 정규장 중. */
+            const KR_OPEN_NOW = '2026-12-30T02:10:00Z';
+            const note = INTRADAY_COVERAGE_NOTES.krClosingHalfHourMissing;
+            const barsOf = (step: number) =>
+                Array.from({ length: 500 }, (_, i) => {
+                    const close = cents(420 + Math.sin(i / 25) * 35 + i * 0.09);
+                    return {
+                        time: at(KR_OPEN_NOW) - (499 - i) * step,
+                        open: cents(close - 1.37),
+                        high: cents(close + 3.21),
+                        low: cents(close - 4.08),
+                        close,
+                        volume: 31_000_000 + ((i * 7_919) % 2_345_678),
+                    };
+                });
+
+            it.each([
+                ['5Min', 300, 'kr-equity', true],
+                ['15Min', 900, 'kr-equity', true],
+                ['1Hour', 3_600, 'kr-equity', true],
+                // 30분봉은 재지 않았고, 4시간봉은 이 공급자에 없다.
+                ['30Min', 1_800, 'kr-equity', false],
+                ['4Hour', 14_400, 'kr-equity', false],
+                ['1Day', DAY, 'kr-equity', false],
+                ['1Week', DAY, 'kr-equity', false],
+                ['5Min', 300, 'us-equity', false],
+                ['5Min', 300, 'crypto', false],
+            ])(
+                '%s(봉 간격 %d초) %s: %s',
+                async (timeframe, step, marketProfile, isNoted) => {
+                    const r = await run(barsOf(step), timeframe, {
+                        now: KR_OPEN_NOW,
+                        marketProfile,
+                    });
+                    expect((r.notes ?? []).includes(note)).toBe(isNoted);
+                }
             );
+
+            it('크기: 안내가 붙은 한국 레버리지 펀드의 장중 5Min도 30봉이 다 실린다', async () => {
+                forming.mockReturnValue(true);
+                assetInfo.mockResolvedValue({
+                    symbol: '122630.KS',
+                    name: 'Samsung KODEX Leverage Exchange Traded Fund',
+                });
+                const r = await run(
+                    withSwings(barsOf(300), { bullish: true, bearish: true }),
+                    '5Min',
+                    {
+                        now: KR_OPEN_NOW,
+                        symbol: '122630.KS',
+                        signals: SIGNALS,
+                        marketProfile: 'kr-equity',
+                    }
+                );
+                expect(r.divergences).toHaveLength(2);
+                expect(r.notes).toContain(note);
+                expect(r.barsReturned).toBe(30);
+                expect(r.barsTrimmed).toBe(0);
+                expect(JSON.stringify(r).length).toBeLessThan(
+                    BARS_RESULT_MAX_CHARS - BARS_ANNOTATE_HEADROOM_CHARS
+                );
+            });
         });
+
+        const LEVERAGED_FUND_NAME =
+            'Direxion Daily Homebuilders & Supplies Bull 3X Shares';
+        const LEVERAGED_ETN_NAME =
+            'ETRACS Monthly Pay 1.5X Leveraged Closed-End Fund Index ETN';
+
+        it.each([
+            ['53자인 레버리지 펀드 이름', LEVERAGED_FUND_NAME],
+            ['59자인 ETN 이름', LEVERAGED_ETN_NAME],
+            // 두 값이 null이면 58자부터 가장 오래된 봉이 빠진다(`BARS_RESULT_MAX_CHARS`).
+            [
+                '57자로 늘린 레버리지 펀드 이름',
+                LEVERAGED_FUND_NAME.padEnd(57, 'x'),
+            ],
+        ])(
+            '크기: 급락 판독과 뉴스 단서, 공포·탐욕까지 실린 장중 1Day 최악도 30봉이 다 실린다 (%s)',
+            async (_, name) => {
+                forming.mockReturnValue(true);
+                assetInfo.mockResolvedValue({
+                    symbol: 'SOXL',
+                    name,
+                });
+                const today = at('2026-12-30');
+                // 긴 상승 추세 끝의 사흘 급락. 200일 평균보다는 위다.
+                const washout = Array.from({ length: 1_250 }, (_, i) => {
+                    const drop = Math.max(0, i - 1_246) * 11.37;
+                    const close =
+                        Math.round(
+                            (120 +
+                                i * 0.27 +
+                                Math.sin(i / 25 + 2) * 35 -
+                                drop) *
+                                100
+                        ) / 100;
+                    return {
+                        time: today - (1_249 - i) * DAY,
+                        open: Math.round((close + 1.37) * 100) / 100,
+                        high: Math.round((close + 3.21) * 100) / 100,
+                        low: Math.round((close - 1.08) * 100) / 100,
+                        close,
+                        volume: 31_000_000 + ((i * 7_919) % 2_345_678),
+                    };
+                });
+                findEvents.mockResolvedValue([
+                    {
+                        publishedAt: new Date((today - DAY + 72_000) * 1_000),
+                        category: 'guidance',
+                        sentiment: 'bearish',
+                        impact: 'high',
+                    },
+                ]);
+                const r = (await run(
+                    withSwings(washout, { bullish: true, bearish: true }),
+                    '1Day',
+                    { symbol: 'SOXL', signals: SIGNALS, withFlow: true }
+                )) as RelationResult & {
+                    pullback: { reading: string; caveat: string | null } | null;
+                    fearGreed: unknown;
+                };
+                expect(r.divergences).toHaveLength(2);
+                expect(r.pullback?.reading).toBe('washoutInUptrend');
+                expect(r.pullback?.caveat).toEqual(expect.any(String));
+                expect(r.fearGreed).not.toBeNull();
+                expect(r.barsReturned).toBe(30);
+                expect(r.barsTrimmed).toBe(0);
+                const fitTarget =
+                    BARS_RESULT_MAX_CHARS - BARS_ANNOTATE_HEADROOM_CHARS;
+                expect(JSON.stringify(r).length).toBeLessThanOrEqual(fitTarget);
+                // 이 봉에서는 두 값이 한 자리 수다. 가장 긴 모양은 둘 다 null일 때다.
+                const { maAlignment } = r.derived;
+                expect(maAlignment).toMatchObject({
+                    prevStage: 1,
+                    barsSinceChange: 1,
+                });
+                const bothNull = {
+                    ...r,
+                    derived: {
+                        ...r.derived,
+                        maAlignment: {
+                            ...(maAlignment as object),
+                            prevStage: null,
+                            barsSinceChange: null,
+                        },
+                    },
+                };
+                expect(JSON.stringify(bothNull).length).toBeLessThanOrEqual(
+                    fitTarget
+                );
+            }
+        );
     });
 });

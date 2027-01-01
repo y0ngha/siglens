@@ -115,11 +115,14 @@ import type { ToolExecutor } from '@/features/agent-tools/model';
 import {
     BARS_FUND_NOTES,
     BARS_RESULT_NOTES,
+    INTRADAY_COVERAGE_NOTES,
+    KR_BARS_ENDING_EARLY,
 } from '@/features/agent-tools/spec/resultNotes';
 import { utcMidnightSeconds } from '@/shared/api/market/barsWindow';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { sessionSpecFor } from '@/shared/api/market/sessionSpecFor';
 import { getDescriptor } from '@/shared/config/marketProfile/registry';
+import type { MarketProfileId } from '@/shared/config/marketProfile/types';
 import { MS_PER_SECOND, SECONDS_PER_DAY } from '@/shared/config/time';
 import { getDatabaseClient } from '@/shared/db/client';
 import type { Locale } from '@/shared/i18n/locales';
@@ -809,6 +812,15 @@ interface CloseStreakView {
     truncated: boolean;
 }
 
+/** MA5·MA20·MA60의 배열. `prevStage`·`barsSinceChange`는 core의 `previousStage`·`barsSinceStageChange`다. */
+interface MaAlignmentView extends Pick<
+    MaAlignmentReading,
+    'order' | 'alignment' | 'stage'
+> {
+    prevStage: MaAlignmentReading['previousStage'];
+    barsSinceChange: MaAlignmentReading['barsSinceStageChange'];
+}
+
 interface DerivedView {
     lastClose: number | null;
     changePct: {
@@ -846,11 +858,11 @@ interface DerivedView {
     /** `priceVsMa`의 단순 이동평균 거리를 위·아래로 옮긴 것. */
     maPosition: MaPositionView;
     maStack: MaStackDirection | null;
-    /** MA5·MA20·MA60의 배열과 대순환 단계(core `readMaAlignment`). 60봉 미만이거나 두 평균이 같으면 `null`이다. */
-    maAlignment: Pick<
-        MaAlignmentReading,
-        'order' | 'alignment' | 'stage'
-    > | null;
+    /**
+     * MA5·MA20·MA60의 배열과 대순환 단계, 그 단계가 시작된 때(core `readMaAlignment`). 60봉 미만이거나 두 평균이 같으면
+     * `null`이다.
+     */
+    maAlignment: MaAlignmentView | null;
     /**
      * 50/200-bar SMA crossings over the last year of daily bars
      * (dev-2026-10-22 A5), oldest first — `[]` when the whole window was
@@ -1001,12 +1013,22 @@ function completedVolumeFields(
     };
 }
 
-/** core의 배열 읽기에서 모델에 줄 세 값만. */
+/**
+ * core의 배열 읽기에서 도구 설명에 적힌 값만(core가 필드를 더해도 결과 크기가 따라 늘지 않는다). 두 필드의 이름을 줄인 것은 결과
+ * 크기 때문이다(`BARS_RESULT_MAX_CHARS`의 여유가 몇 자뿐이다).
+ */
 function maAlignmentView(bars: readonly Bar[]): DerivedView['maAlignment'] {
     const reading = readMaAlignment(bars);
     if (reading === null) return null;
-    const { order, alignment, stage } = reading;
-    return { order, alignment, stage };
+    const { order, alignment, stage, previousStage, barsSinceStageChange } =
+        reading;
+    return {
+        order,
+        alignment,
+        stage,
+        prevStage: previousStage,
+        barsSinceChange: barsSinceStageChange,
+    };
 }
 
 /**
@@ -1120,6 +1142,8 @@ function computeDerived(
  *   252-session scan is incomplete, `fearGreed`). The two scan and ranking
  *   notes do not name a cause: a short history and a failed computation print
  *   the same text, because the executor cannot tell them apart.
+ * - A Korean symbol on an interval measured to stop before the close
+ *   (`INTRADAY_COVERAGE_NOTES`).
  * - Any timeframe, last: the last bar is still filling (`partialVolume`), and
  *   the symbol is a fund (`fund`).
  *
@@ -1129,7 +1153,8 @@ function barsResultNotes(
     timeframe: AgentBarsTimeframe,
     derived: DerivedView,
     fearGreed: SymbolFearGreedView | null,
-    instrument: AnalysisInstrument | undefined
+    instrument: AnalysisInstrument | undefined,
+    profile: MarketProfileId
 ): string[] {
     const notice = instrumentNoticeOf(instrument);
     const anyTimeframe = [
@@ -1139,7 +1164,13 @@ function barsResultNotes(
         ...(notice === null ? [] : [BARS_FUND_NOTES[notice]]),
     ];
     if (timeframe !== '1Day')
-        return [BARS_RESULT_NOTES.dailyOnlyFields(timeframe), ...anyTimeframe];
+        return [
+            BARS_RESULT_NOTES.dailyOnlyFields(timeframe),
+            ...(profile === 'kr-equity' && KR_BARS_ENDING_EARLY.has(timeframe)
+                ? [INTRADAY_COVERAGE_NOTES.krClosingHalfHourMissing]
+                : []),
+            ...anyTimeframe,
+        ];
     return [
         ...(derived.closeStreak === null
             ? [BARS_RESULT_NOTES.closeStreakUnavailable]
@@ -1677,7 +1708,13 @@ export const getBarsIndicatorsTool: ToolExecutor = async (
             ? (longDailyBars.findLast(hasUsablePrices)?.time ?? latestBar.time)
             : latestBar.time;
     const asOf = isoTimestamp(asOfTime, timeframe);
-    const notes = barsResultNotes(timeframe, derived, fearGreed, instrument);
+    const notes = barsResultNotes(
+        timeframe,
+        derived,
+        fearGreed,
+        instrument,
+        profile
+    );
     const sessions = hasSessionTotals(timeframe)
         ? sessionTotals(bars, timeframe, clock, now)
         : null;

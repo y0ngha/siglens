@@ -86,7 +86,7 @@
                             "status": "after_last_close"
                         }
                     ],
-                    "summary": "GLDNX 2023-11-17 → 2026-11-17 (751 sessions): close 162.65 → 246.77, +51.72% (annual rate +14.9%); highest close 268.55 (2026-09-22), -8.11% from it; max drawdown -23.14% from 2026-03-24 to 2026-06-25, recovered 2026-09-08 | GLDNX closes: 2024-08-05 170.72; 2025-04-08 204.47; 2025-12-24 184.27; 2026-03-15 → 2026-03-13 (no session that day) 237.47; 2026-11-18 (not in the data yet) no close",
+                    "summary": "GLDNX 2023-11-17 → 2026-11-17 (751 sessions): close 162.65 → 246.77, +51.72% (annual rate +14.9%); highest close 268.55 (2026-09-22), -8.11% from it; max drawdown -23.14% from 2026-03-24 to 2026-06-25, recovered 2026-09-08 | GLDNX closes: 2024-08-05 170.72; 2025-04-08 204.47; 2025-12-24 184.27; 2026-03-15 → 2026-03-13 (no session that day) 237.47; 2026-11-18 (not in the data) no close",
                     "currency": "USD",
                     "resolvedName": "Goldenrod Systems Inc."
                 },
@@ -151,7 +151,7 @@
                             "status": "after_last_close"
                         }
                     ],
-                    "summary": "VLMR 2023-11-17 → 2026-11-17 (751 sessions): close 13.12 → 10.54, -19.66% (annual rate -7.04%); highest close 15.08 (2024-03-19), -30.11% from it; max drawdown -35.81% from 2024-03-19 to 2026-06-16, not recovered by 2026-11-17 | VLMR closes: 2024-08-05 13.38; 2025-04-08 12.32; 2025-12-24 10.26; 2026-03-15 → 2026-03-13 (no session that day) 12.92; 2026-11-18 (not in the data yet) no close",
+                    "summary": "VLMR 2023-11-17 → 2026-11-17 (751 sessions): close 13.12 → 10.54, -19.66% (annual rate -7.04%); highest close 15.08 (2024-03-19), -30.11% from it; max drawdown -35.81% from 2024-03-19 to 2026-06-16, not recovered by 2026-11-17 | VLMR closes: 2024-08-05 13.38; 2025-04-08 12.32; 2025-12-24 10.26; 2026-03-15 → 2026-03-13 (no session that day) 12.92; 2026-11-18 (not in the data) no close",
                     "currency": "USD",
                     "resolvedName": "Velmora Therapeutics"
                 },
@@ -216,7 +216,7 @@
                             "status": "after_last_close"
                         }
                     ],
-                    "summary": "sp500 2023-11-17 → 2026-11-17 (751 sessions): close 5392.64 → 7528.25, +39.6% (annual rate +11.76%); highest close 7757.46 (2026-11-10), -2.95% from it; max drawdown -21.39% from 2026-05-12 to 2026-08-10, recovered 2026-10-28 | sp500 closes: 2024-08-05 4728.05; 2025-04-08 5506.25; 2025-12-24 6668.77; 2026-03-15 → 2026-03-13 (no session that day) 6215.03; 2026-11-18 (not in the data yet) no close",
+                    "summary": "sp500 2023-11-17 → 2026-11-17 (751 sessions): close 5392.64 → 7528.25, +39.6% (annual rate +11.76%); highest close 7757.46 (2026-11-10), -2.95% from it; max drawdown -21.39% from 2026-05-12 to 2026-08-10, recovered 2026-10-28 | sp500 closes: 2024-08-05 4728.05; 2025-04-08 5506.25; 2025-12-24 6668.77; 2026-03-15 → 2026-03-13 (no session that day) 6215.03; 2026-11-18 (not in the data) no close",
                     "name": "S&P 500",
                     "currency": null
                 }
@@ -269,12 +269,12 @@
                 }
             ],
             "notes": [
-                "GLDNX: closes with status previous_session (2026-03-15 → 2026-03-13): the requested date had no session, so the close is from the last session before it. Name both dates.",
-                "GLDNX: the data has no close for 2026-11-18 yet (status after_last_close); the latest close is from 2026-11-17. Say the data has no close for that date yet and name 2026-11-17; never say there was no session, and never use a live price as a close.",
-                "VLMR: closes with status previous_session (2026-03-15 → 2026-03-13): the requested date had no session, so the close is from the last session before it. Name both dates.",
-                "VLMR: the data has no close for 2026-11-18 yet (status after_last_close); the latest close is from 2026-11-17. Say the data has no close for that date yet and name 2026-11-17; never say there was no session, and never use a live price as a close.",
-                "sp500: closes with status previous_session (2026-03-15 → 2026-03-13): the requested date had no session, so the close is from the last session before it. Name both dates.",
-                "sp500: the data has no close for 2026-11-18 yet (status after_last_close); the latest close is from 2026-11-17. Say the data has no close for that date yet and name 2026-11-17; never say there was no session, and never use a live price as a close."
+                "GLDNX: closes with status previous_session (2026-03-15 → 2026-03-13): the requested date had no session, so the close is the latest one in the data before it. Name both dates.",
+                "GLDNX: the data has no close for 2026-11-18 (status after_last_close); the latest close is from 2026-11-17. Say the data has no close for that date and name 2026-11-17; never say there was no session, and never use a live price as a close.",
+                "VLMR: closes with status previous_session (2026-03-15 → 2026-03-13): the requested date had no session, so the close is the latest one in the data before it. Name both dates.",
+                "VLMR: the data has no close for 2026-11-18 (status after_last_close); the latest close is from 2026-11-17. Say the data has no close for that date and name 2026-11-17; never say there was no session, and never use a live price as a close.",
+                "sp500: closes with status previous_session (2026-03-15 → 2026-03-13): the requested date had no session, so the close is the latest one in the data before it. Name both dates.",
+                "sp500: the data has no close for 2026-11-18 (status after_last_close); the latest close is from 2026-11-17. Say the data has no close for that date and name 2026-11-17; never say there was no session, and never use a live price as a close."
             ],
             "ranking": {
                 "byReturnPct": ["GLDNX", "sp500", "VLMR"],
@@ -354,7 +354,7 @@
                             "status": "after_last_close"
                         }
                     ],
-                    "summary": "GLDNX 2023-11-17 → 2026-11-17 (751 sessions): close 162.65 → 246.77, +51.72% (annual rate +14.9%); highest close 268.55 (2026-09-22), -8.11% from it; max drawdown -23.14% from 2026-03-24 to 2026-06-25, recovered 2026-09-08 | GLDNX closes: 2024-08-05 170.72; 2025-04-08 204.47; 2025-12-24 184.27; 2026-03-15 → 2026-03-13 (no session that day) 237.47; 2026-11-18 (not in the data yet) no close",
+                    "summary": "GLDNX 2023-11-17 → 2026-11-17 (751 sessions): close 162.65 → 246.77, +51.72% (annual rate +14.9%); highest close 268.55 (2026-09-22), -8.11% from it; max drawdown -23.14% from 2026-03-24 to 2026-06-25, recovered 2026-09-08 | GLDNX closes: 2024-08-05 170.72; 2025-04-08 204.47; 2025-12-24 184.27; 2026-03-15 → 2026-03-13 (no session that day) 237.47; 2026-11-18 (not in the data) no close",
                     "currency": "USD",
                     "resolvedName": "Goldenrod Systems Inc."
                 },
@@ -419,7 +419,7 @@
                             "status": "after_last_close"
                         }
                     ],
-                    "summary": "VLMR 2023-11-17 → 2026-11-17 (751 sessions): close 13.12 → 10.54, -19.66% (annual rate -7.04%); highest close 15.08 (2024-03-19), -30.11% from it; max drawdown -35.81% from 2024-03-19 to 2026-06-16, not recovered by 2026-11-17 | VLMR closes: 2024-08-05 13.38; 2025-04-08 12.32; 2025-12-24 10.26; 2026-03-15 → 2026-03-13 (no session that day) 12.92; 2026-11-18 (not in the data yet) no close",
+                    "summary": "VLMR 2023-11-17 → 2026-11-17 (751 sessions): close 13.12 → 10.54, -19.66% (annual rate -7.04%); highest close 15.08 (2024-03-19), -30.11% from it; max drawdown -35.81% from 2024-03-19 to 2026-06-16, not recovered by 2026-11-17 | VLMR closes: 2024-08-05 13.38; 2025-04-08 12.32; 2025-12-24 10.26; 2026-03-15 → 2026-03-13 (no session that day) 12.92; 2026-11-18 (not in the data) no close",
                     "currency": "USD",
                     "resolvedName": "Velmora Therapeutics"
                 },
@@ -484,7 +484,7 @@
                             "status": "after_last_close"
                         }
                     ],
-                    "summary": "sp500 2023-11-17 → 2026-11-17 (751 sessions): close 5392.64 → 7528.25, +39.6% (annual rate +11.76%); highest close 7757.46 (2026-11-10), -2.95% from it; max drawdown -21.39% from 2026-05-12 to 2026-08-10, recovered 2026-10-28 | sp500 closes: 2024-08-05 4728.05; 2025-04-08 5506.25; 2025-12-24 6668.77; 2026-03-15 → 2026-03-13 (no session that day) 6215.03; 2026-11-18 (not in the data yet) no close",
+                    "summary": "sp500 2023-11-17 → 2026-11-17 (751 sessions): close 5392.64 → 7528.25, +39.6% (annual rate +11.76%); highest close 7757.46 (2026-11-10), -2.95% from it; max drawdown -21.39% from 2026-05-12 to 2026-08-10, recovered 2026-10-28 | sp500 closes: 2024-08-05 4728.05; 2025-04-08 5506.25; 2025-12-24 6668.77; 2026-03-15 → 2026-03-13 (no session that day) 6215.03; 2026-11-18 (not in the data) no close",
                     "name": "S&P 500",
                     "currency": null
                 }
@@ -537,12 +537,12 @@
                 }
             ],
             "notes": [
-                "GLDNX: closes with status previous_session (2026-03-15 → 2026-03-13): the requested date had no session, so the close is from the last session before it. Name both dates.",
-                "GLDNX: the data has no close for 2026-11-18 yet (status after_last_close); the latest close is from 2026-11-17. Say the data has no close for that date yet and name 2026-11-17; never say there was no session, and never use a live price as a close.",
-                "VLMR: closes with status previous_session (2026-03-15 → 2026-03-13): the requested date had no session, so the close is from the last session before it. Name both dates.",
-                "VLMR: the data has no close for 2026-11-18 yet (status after_last_close); the latest close is from 2026-11-17. Say the data has no close for that date yet and name 2026-11-17; never say there was no session, and never use a live price as a close.",
-                "sp500: closes with status previous_session (2026-03-15 → 2026-03-13): the requested date had no session, so the close is from the last session before it. Name both dates.",
-                "sp500: the data has no close for 2026-11-18 yet (status after_last_close); the latest close is from 2026-11-17. Say the data has no close for that date yet and name 2026-11-17; never say there was no session, and never use a live price as a close."
+                "GLDNX: closes with status previous_session (2026-03-15 → 2026-03-13): the requested date had no session, so the close is the latest one in the data before it. Name both dates.",
+                "GLDNX: the data has no close for 2026-11-18 (status after_last_close); the latest close is from 2026-11-17. Say the data has no close for that date and name 2026-11-17; never say there was no session, and never use a live price as a close.",
+                "VLMR: closes with status previous_session (2026-03-15 → 2026-03-13): the requested date had no session, so the close is the latest one in the data before it. Name both dates.",
+                "VLMR: the data has no close for 2026-11-18 (status after_last_close); the latest close is from 2026-11-17. Say the data has no close for that date and name 2026-11-17; never say there was no session, and never use a live price as a close.",
+                "sp500: closes with status previous_session (2026-03-15 → 2026-03-13): the requested date had no session, so the close is the latest one in the data before it. Name both dates.",
+                "sp500: the data has no close for 2026-11-18 (status after_last_close); the latest close is from 2026-11-17. Say the data has no close for that date and name 2026-11-17; never say there was no session, and never use a live price as a close."
             ],
             "ranking": {
                 "byReturnPct": ["GLDNX", "sp500", "VLMR"],

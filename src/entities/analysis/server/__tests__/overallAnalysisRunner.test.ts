@@ -59,10 +59,16 @@ vi.mock(
     })
 );
 const { mockPositionBucket } = vi.hoisted(() => ({
-    mockPositionBucket: vi.fn(async () => undefined),
+    mockPositionBucket: vi.fn(async (_input: unknown) => undefined),
 }));
 vi.mock('@/entities/portfolio/server/resolveHoldingPositionBucket', () => ({
     resolveHoldingPositionBucket: mockPositionBucket,
+}));
+const { mockAssetInfo } = vi.hoisted(() => ({
+    mockAssetInfo: vi.fn(async (_symbol: string): Promise<unknown> => null),
+}));
+vi.mock('@/entities/ticker/server/getAssetInfo', () => ({
+    getAssetInfo: mockAssetInfo,
 }));
 vi.mock('@/entities/ticker/lib/resolveMarketProfile', () => ({
     resolveMarketProfile: vi.fn().mockResolvedValue('us-equity'),
@@ -138,6 +144,42 @@ beforeEach(() => {
     mockFlowsScorecard.mockResolvedValue(undefined);
     vi.mocked(listEarningsDates).mockResolvedValue(undefined);
     mockMarketContext.mockResolvedValue(undefined);
+});
+
+describe('executeOverallAnalysis — 공급자 심볼(fmpSymbol)', () => {
+    const runFor = (symbol: string) =>
+        executeOverallAnalysis({
+            ...base,
+            symbol,
+            caller: byokCaller,
+            modelId: BYOK_MODEL,
+        });
+
+    it('종목의 공급자 심볼로 technical 축의 봉과 보유 버킷의 시세를 읽게 한다', async () => {
+        mockAssetInfo.mockResolvedValueOnce({
+            symbol: 'VIX',
+            fmpSymbol: '^VIX',
+        });
+        await runFor('VIX');
+        expect(mockAssetInfo).toHaveBeenCalledWith('VIX');
+        expect(callFor(BYOK_MODEL)?.technical.fmpSymbol).toBe('^VIX');
+        expect(mockPositionBucket).toHaveBeenCalledWith(
+            expect.objectContaining({ symbol: 'VIX', quoteSymbol: '^VIX' })
+        );
+    });
+
+    it('공급자 심볼이 없으면 옵션을 싣지 않는다', async () => {
+        mockAssetInfo.mockResolvedValueOnce({ symbol: 'AAPL' });
+        await runFor('AAPL');
+        expect(callFor(BYOK_MODEL)?.technical).not.toHaveProperty('fmpSymbol');
+    });
+
+    it('조회가 실패하면 틀린 봉으로 분석하지 않고 실패한다', async () => {
+        const failure = new Error('db down');
+        mockAssetInfo.mockRejectedValueOnce(failure);
+        await expect(runFor('VIX')).rejects.toBe(failure);
+        expect(mockRun).not.toHaveBeenCalled();
+    });
 });
 
 describe('executeOverallAnalysis — 뉴스 축 instrumentKind', () => {

@@ -290,6 +290,15 @@ import { AGENT_TOOL_SPECS, buildAgentSystemPrompt } from './toolSetHarness';
  *   indicator "families" are "groups", the word the analysis prompt uses. Measured: ko guest
  *   68,455 -> 68,453, en guest 68,834 -> 68,832; tool specs 100,448 -> 100,444 chars of JSON;
  *   longest description `get_bars_indicators` 7,699 -> 7,695. All budgets are unchanged.
+ * - 2027-01-01 (toolset 2027-01-01.2): `maAlignment` of `get_bars_indicators` also gives the
+ *   previous stage and the bars since the change, paid for by dropping the bar counts of the
+ *   weekly and monthly series and the restated cause of an unfinished week; `get_price_stats`
+ *   says what `previous_session` and `after_last_close` mean with the exchange calendar known;
+ *   `dates` of `get_intraday_window_stats` names its real reach, paid for by the regular-session
+ *   sentence its notes repeat; `show_chart` and `get_my_watchlist` tell a failed read from missing
+ *   data. Measured: ko guest 68,453 and en guest 68,832 (unchanged); tool specs 100,444 -> 100,497
+ *   chars of JSON; longest description `get_bars_indicators` 7,695 -> 7,699. All budgets are
+ *   unchanged.
  */
 const SYSTEM_PROMPT_CHAR_BUDGET = 68_500;
 const TOOL_SPECS_JSON_CHAR_BUDGET = 100_500;

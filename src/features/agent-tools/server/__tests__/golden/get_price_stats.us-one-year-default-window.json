@@ -51,7 +51,7 @@
                 }
             ],
             "notes": [
-                "GLDNX: a session is in progress and is excluded; the last completed close is 2026-11-17. The live price is a quote, not a close of this window."
+                "GLDNX: a session is in progress and is excluded; the latest close in the data is 2026-11-17. The live price is a quote, not a close of this window."
             ]
         },
         "charts": [],
@@ -101,7 +101,7 @@
                 }
             ],
             "notes": [
-                "GLDNX: a session is in progress and is excluded; the last completed close is 2026-11-17. The live price is a quote, not a close of this window."
+                "GLDNX: a session is in progress and is excluded; the latest close in the data is 2026-11-17. The live price is a quote, not a close of this window."
             ]
         },
         "charts": [],

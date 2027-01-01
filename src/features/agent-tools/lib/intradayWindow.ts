@@ -13,6 +13,7 @@ import {
     WINDOW_SESSIONS_DEFAULT,
     WINDOW_TIME_ZONES,
 } from '@/features/agent-tools/spec/getIntradayWindowStats';
+import { INTRADAY_COVERAGE_NOTES } from '@/features/agent-tools/spec/resultNotes';
 import {
     MINUTES_PER_HOUR,
     MS_PER_DAY,
@@ -166,6 +167,8 @@ export interface WindowContext {
     /** 이 시각까지의 거래가 봉에 들어왔다고 본다(공급자 지연과 봉 캐시 수명을 뺀 시각). */
     dataAsOf: Date;
     delayMinutes: number;
+    /** 시세 출처의 분봉이 마감 전에 끝나는 한국 종목인가. */
+    isKrEquity: boolean;
 }
 
 /** 한 날짜의 구간 집계. */
@@ -203,7 +206,7 @@ type MissingReason =
     | 'outsideHours'
     /** 거래일이 아니다. */
     | 'notTradingDate'
-    /** 봉이나 최근 10개 구간이 그날까지 닿지 않는다. */
+    /** 불러온 봉이 그날 구간의 처음까지 닿지 않는다. */
     | 'tooFarBack';
 
 /** 구간을 내지 못한 날짜. */
@@ -276,13 +279,6 @@ const missingNotes = (missing: readonly MissingDate[]): string[] =>
         )
     );
 
-const NO_COMPARISON: SessionWindowComparison = {
-    volumeVsAverage: null,
-    volumeVsPrevious: null,
-    sessionsCompared: 0,
-    previousDate: null,
-};
-
 const trimNoise = (value: number | null): number | null =>
     value === null ? null : Number(value.toPrecision(SIGNIFICANT_DIGITS));
 
@@ -324,57 +320,6 @@ function windowEnd(
     );
 }
 
-/** 봉이 고른 구간들 중 하나에 들어 있는가. */
-const isInside = (bar: Bar, days: readonly SessionWindowDay[]): boolean =>
-    days.some(
-        day =>
-            day.firstBarAt !== null &&
-            day.lastBarAt !== null &&
-            day.firstBarAt <= bar.time &&
-            bar.time <= day.lastBarAt
-    );
-
-/**
- * 고른 날짜들만의 비교. 비교 규칙(같은 길이와 같은 위치의 구간끼리만, 끝난 구간만)은 core가 갖고 있으므로, 고른 구간의
- * 봉만 남겨 core에 다시 맡긴다. 봉이 없는 날은 core가 비교에서 뺀다.
- *
- * `all`은 고르기 전의 최신 구간들이고 `selected`는 그 부분집합이다(둘 다 오래된 순). 고른 마지막 날이 최신이 아니면 그
- * 구간이 끝난 시각을 지금으로 삼아, core가 그 뒤의 날을 최신으로 보지 않게 한다. core `computeSessionWindowStats`가 고른
- * 날짜를 직접 받게 되면 이 함수를 지운다.
- */
-function compareSelected(
-    bars: readonly Bar[],
-    all: readonly SessionWindowDay[],
-    selected: readonly SessionWindowDay[],
-    request: WindowRequest,
-    options: SessionWindowOptions
-): SessionWindowComparison {
-    const newest = selected.at(-1);
-    // 봉이 없는 날은 견줄 것이 없다. 가장 오래된 날이 그런 날이어도 뒤의 날들끼리는 비교한다.
-    const oldest = selected.find(day => day.bars > 0);
-    if (oldest === undefined || newest === undefined || oldest === newest)
-        return NO_COMPARISON;
-    const now =
-        newest === all.at(-1)
-            ? options.now
-            : windowEnd(newest.date, request, options.timeZone);
-    const oldestStart = oldest.firstBarAt ?? Number.NEGATIVE_INFINITY;
-    // core는 첫 봉보다 먼저 시작한 구간을 뺀다. 첫 봉이 늦은 날도 남도록 그 앞의 봉 하나를 함께 넘긴다.
-    const anchorIndex = bars.findLastIndex(bar => bar.time < oldestStart);
-    const kept = bars.filter(
-        (bar, index) => index === anchorIndex || isInside(bar, selected)
-    );
-    const stats = computeSessionWindowStats(kept, {
-        ...options,
-        now,
-        sessions: all.indexOf(newest) - all.indexOf(oldest) + 1,
-    });
-    // 앞에 남긴 봉이 든 구간까지 거슬러 올라갔으면 비교 대상이 달라진 것이라 쓰지 않는다.
-    return stats?.sessions.at(0)?.date === oldest.date
-        ? stats.comparison
-        : NO_COMPARISON;
-}
-
 /** 구간의 마지막 봉이 속한 거래소 날짜(봉이 없으면 그 구간의 거래일). 24시간 시장은 `null`이다. */
 function tradingDateOf(
     day: SessionWindowDay,
@@ -398,7 +343,7 @@ function notesFor(
     }
 ): string[] {
     const { days, rows, comparison, latestSessionDate } = view;
-    const { session, timeframe, delayMinutes } = context;
+    const { session, timeframe, delayMinutes, isKrEquity } = context;
     const newest = days.at(-1);
     const newestDate =
         newest === undefined ? null : tradingDateOf(newest, session);
@@ -407,6 +352,7 @@ function notesFor(
         session.kind === 'always-open'
             ? INTRADAY_WINDOW_NOTES.alwaysOpen
             : INTRADAY_WINDOW_NOTES.regularSessionOnly,
+        isKrEquity && INTRADAY_COVERAGE_NOTES.krClosingHalfHourMissing,
         delayMinutes > 0 && INTRADAY_WINDOW_NOTES.delayed(delayMinutes),
         request.rounded &&
             INTRADAY_WINDOW_NOTES.rounded(
@@ -441,8 +387,8 @@ function notesFor(
 }
 
 /**
- * 봉에서 구간 통계를 만든다. 합계와 비교는 core `computeSessionWindowStats`가 하고, 여기서는 날짜를 고르고 모델이 읽는
- * 모양과 주의 문구를 붙인다. `bars`는 오래된 순이고 비어 있지 않아야 한다.
+ * 봉에서 구간 통계를 만든다. 날짜 고르기, 합계, 비교는 core `computeSessionWindowStats`가 하고, 여기서는 모델이 읽는 모양과
+ * 주의 문구를 붙인다. `bars`는 오래된 순이고 비어 있지 않아야 한다.
  */
 export function buildWindowView(
     bars: readonly Bar[],
@@ -454,10 +400,9 @@ export function buildWindowView(
         timeZone,
         from: request.from,
         to: request.to,
-        sessions:
-            request.dates === null
-                ? request.sessions
-                : SESSION_WINDOW_SESSIONS.max,
+        // `dates`를 주면 core는 이 값을 읽지 않는다.
+        sessions: request.sessions,
+        ...(request.dates !== null && { dates: request.dates }),
         now,
         dataAsOf,
         sessionSpec: session,
@@ -466,24 +411,16 @@ export function buildWindowView(
     // `parseWindowArgs`가 core와 같은 조건으로 거른 요청이라 `null`은 두 검증이 어긋났다는 뜻이다.
     if (stats === null)
         throw new Error('intradayWindow: core rejected a parsed window');
-    const { dates } = request;
-    const days =
-        dates === null
-            ? stats.sessions
-            : stats.sessions.filter(day => dates.includes(day.sessionDate));
-    const comparison =
-        dates === null
-            ? stats.comparison
-            : compareSelected(bars, stats.sessions, days, request, options);
+    const { sessions: days, comparison, latestSessionDate } = stats;
     const rows = days.map(day => toRow(day, timeframe));
-    const missing = (dates ?? [])
+    const missing = (request.dates ?? [])
         .filter(date => !days.some(day => day.sessionDate === date))
         .map(date => ({ date, reason: missingReason(date, request, context) }));
     const lastBarEnd =
         (bars.at(-1)?.time ?? 0) * MS_PER_SECOND +
         TIMEFRAME_MINUTES[timeframe] * MS_PER_MINUTE;
     const view: WindowView = {
-        latestSessionDate: stats.latestSessionDate,
+        latestSessionDate,
         dataThrough: new Date(
             Math.min(dataAsOf.getTime(), lastBarEnd)
         ).toISOString(),
@@ -493,7 +430,7 @@ export function buildWindowView(
             days,
             rows,
             comparison,
-            latestSessionDate: stats.latestSessionDate,
+            latestSessionDate,
             missing,
         }),
     };

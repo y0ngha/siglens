@@ -11,7 +11,12 @@ vi.mock('@/shared/api/market/getCachedMarketDataProvider', () => ({
     getCachedMarketDataProvider: () => ({}),
 }));
 vi.mock('@/entities/ticker/server/resolveAssetInfo', () => ({
-    resolveAssetInfoOrNull: assetOf,
+    // 거절된 조회는 실패(`lookupFailed`), null로 끝난 조회는 "모르는 심볼"이다.
+    resolveAssetLookup: (symbol: string) =>
+        assetOf(symbol).then(
+            (found: unknown) => ({ asset: found, lookupFailed: false }),
+            () => ({ asset: null, lookupFailed: true })
+        ),
 }));
 
 import type { Bar } from '@y0ngha/siglens-core';
@@ -280,18 +285,35 @@ describe('buildCompareBlock', () => {
         expect(out.summary.missing).toEqual(['BAD']);
     });
 
-    it('자산 조회가 null인 종목도 기본 시장 프로필로 선을 남긴다', async () => {
-        assetOf.mockImplementation(async (s: string) =>
-            s === 'MSFT' ? null : asset('us-equity')
-        );
-        barsOf.mockResolvedValue({ bars: bars(3, i => 100 + i) });
-        const out = await buildCompareBlock(['AAPL', 'MSFT'], '6M', env);
-        if ('error' in out) throw new Error(out.reason);
-        expect(
-            out.block.kind === 'compare' && out.block.series.map(s => s.symbol)
-        ).toEqual(['AAPL', 'MSFT']);
-        expect(out.summary.missing).toEqual([]);
-    });
+    it.each([
+        ['자산 조회가 실패한', 'reject'],
+        ['자산 조회가 모른다고 답한', 'null'],
+    ])(
+        '%s 코인 모양 심볼은 미국 장으로 짐작해 읽지 않고 missing에 싣는다',
+        async (_, lookup) => {
+            assetOf.mockImplementation(async (s: string) => {
+                if (s !== 'BTCUSD') return asset('us-equity');
+                if (lookup === 'reject') throw new Error('db down');
+                return null;
+            });
+            barsOf.mockResolvedValue({ bars: bars(3, i => 100 + i) });
+            const out = await buildCompareBlock(
+                ['AAPL', 'BTCUSD', 'MSFT'],
+                '6M',
+                env
+            );
+            if ('error' in out) throw new Error(out.reason);
+            expect(
+                out.block.kind === 'compare' &&
+                    out.block.series.map(s => s.symbol)
+            ).toEqual(['AAPL', 'MSFT']);
+            expect(out.summary.missing).toEqual(['BTCUSD']);
+            expect(barsOf.mock.calls.map(([, symbol]) => symbol)).toEqual([
+                'AAPL',
+                'MSFT',
+            ]);
+        }
+    );
 
     it('남은 종목이 둘 미만이면 no_data', async () => {
         barsOf.mockImplementation(async (_p: unknown, symbol: string) =>

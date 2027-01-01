@@ -122,6 +122,9 @@ vi.mock('@/entities/portfolio/server/resolveHoldingPositionBucket', () => ({
 vi.mock('@/entities/ticker/server/resolveKrxTickTable', () => ({
     resolveKrxTickTable: vi.fn().mockResolvedValue('share'),
 }));
+vi.mock('@/entities/ticker/server/getAssetInfo', () => ({
+    getAssetInfo: vi.fn(async () => null),
+}));
 vi.mock('@/entities/ticker/lib/resolveMarketProfile', () => ({
     resolveMarketProfile: vi.fn().mockResolvedValue('us-equity'),
 }));
@@ -163,6 +166,7 @@ import { fetchOptionsSnapshot } from '@/entities/options-chain/server/optionsDat
 import { resolveMarketProfile } from '@/entities/ticker/lib/resolveMarketProfile';
 import { getCachedMarketDataProvider } from '@/shared/api/market/getCachedMarketDataProvider';
 import { KR_EQUITY_SESSION } from '@/shared/api/market/sessionSpecFor';
+import { benchmarkFor } from '@/shared/config/marketProfile/benchmark';
 import { resolveTierAndByok } from '@/shared/lib/byokGate';
 import { isOpenInterestSnapshotStale } from '@/shared/lib/options/openInterestStale';
 import type { AnalysisGateError } from '@/shared/lib/types';
@@ -561,6 +565,7 @@ describe('runOverallAnalysisAction 함수는', () => {
             priorAnalyses: technicalPriorAnalyses,
             marketEvents,
             session: US_EQUITY_SESSION,
+            benchmark: benchmarkFor('us-equity', 'AAPL'),
         });
         // 최상위 priorAnalyses(overall 프롬프트용)는 technical 축과 다른 값을
         // 그대로 유지한다 — 둘이 같은 배열로 뭉개지면 안 된다.

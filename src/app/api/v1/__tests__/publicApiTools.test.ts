@@ -62,7 +62,7 @@ vi.mock('@/features/agent-tools/server/tools/getCompanyFilings', () => ({
     getCompanyFilingsTool: vi.fn(),
 }));
 
-import { selectToolSetSpecs } from '@y0ngha/siglens-core';
+import { CYCLE_LOOKBACK_BARS, selectToolSetSpecs } from '@y0ngha/siglens-core';
 import {
     findPublicApiToolSpec,
     isPublicApiOnlyTool,
@@ -297,6 +297,14 @@ describe('publicApiToolSpecs', () => {
             findPublicApiToolSpec('get_bars_indicators')?.inputSchema.properties
                 .timeframe?.enum
         ).toEqual(agent?.inputSchema.properties.timeframe?.enum);
+    });
+});
+
+describe('get_bars_indicators의 공개 설명', () => {
+    it('단계 전환이 없다는 말은 단계를 읽은 봉까지만 한다', () => {
+        expect(PUBLIC_TOOL_TEXTS.get_bars_indicators?.description).toContain(
+            `the stage before it (\`prevStage\`) and the bars since the change (\`barsSinceChange\`). Both are null when no change is found among the bars that have a stage, looking back at most ${CYCLE_LOOKBACK_BARS} bars.`
+        );
     });
 });
 

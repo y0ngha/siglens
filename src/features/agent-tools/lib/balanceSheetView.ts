@@ -1,4 +1,8 @@
-import type { BalanceSheetRow } from '@y0ngha/siglens-core';
+import {
+    readNetDebt,
+    type BalanceSheetRow,
+    type NetDebtReading,
+} from '@y0ngha/siglens-core';
 
 /**
  * 잔고 행 몇 개를 provider에 요청하는가. provider는 한 캐시 목록(`financials:balance:<SYM>:quarter`, 재무 탭과
@@ -71,8 +75,8 @@ interface NetPosition {
  * `get_fundamentals`의 `netCash`: "순현금이야 순부채야?"의 답. `position`이 답이고 `counts`가 무엇을 세었는지 말한다. 통화와
  * 기준일을 함께 싣는다: 보고 통화는 상장 통화와 다를 수 있어(TSM은 TWD) 금액만으로는 달러로 읽힌다.
  *
- * 답은 같은 결과의 `totalDebt`와 `cashAndShortTermInvestments`로 센다. 미국 종목의 공급자 `netDebt`는 단기 투자를 빼고 세어,
- * 현금 대부분을 단기 채권으로 갖는 대형 기술주가 순부채로 읽히기 때문이다. 그 값은 쪽이 달라질 때만 `cashOnly`에 싣는다.
+ * 재무 점수표와 같은 기준(core `readNetDebt`)이라 단기 투자도 현금으로 센다. 미국 종목의 공급자 `netDebt`는 단기 투자를 세지 않아
+ * 현금 대부분을 단기 채권으로 갖는 대형 기술주가 순부채로 읽힌다. 그 값은 쪽이 달라질 때만 `cashOnly`에 싣는다.
  */
 export interface NetCashView extends NetPosition {
     counts: 'cash and short-term investments' | 'provider net debt';
@@ -80,6 +84,11 @@ export interface NetCashView extends NetPosition {
     periodEnd: string;
     cashOnly?: NetPosition;
 }
+
+const COUNTS_LABEL: Record<NetDebtReading['basis'], NetCashView['counts']> = {
+    cash_and_short_term_investments: 'cash and short-term investments',
+    provider: 'provider net debt',
+};
 
 function netPosition(netDebt: number): NetPosition {
     if (netDebt === 0) return { amount: 0, position: null };
@@ -90,36 +99,23 @@ function netPosition(netDebt: number): NetPosition {
 }
 
 /**
- * 현금이나 총부채를 모르면 공급자의 `netDebt`로 답하고, 그것도 모르면 `null`이다. 한쪽이 정확히 0(`position: null`)이고 다른 쪽이
- * 아닐 때도 쪽이 다른 것으로 보아 `cashOnly`를 싣는다.
- *
- * 불변식: `netDebt`는 총부채에서 현금(미국은 현금성 자산까지, 한국은 단기 투자까지)을 뺀 값이므로 `totalDebt - netDebt`는 0 이상
- * `cashAndShortTermInvestments` 이하다. 벗어나면 0으로 채워졌거나 서로 어긋난 행이라, 두 칸으로 세지 않고 공급자의 값으로 답한다.
+ * core의 순부채 판독(`readNetDebt`: 현금과 단기 투자를 세고, 두 칸을 믿을 수 없으면 공급자의 값)을 답의 모양으로 옮긴다. 읽을 수
+ * 없으면 `null`이다. 한쪽이 정확히 0(`position: null`)이고 다른 쪽이 아닐 때도 쪽이 다른 것으로 보아 `cashOnly`를 싣는다.
  */
 export function netCashView(
     balanceSheet: BalanceSheetView | null
 ): NetCashView | null {
-    if (balanceSheet === null) return null;
-    const { netDebt, cashAndShortTermInvestments, totalDebt } = balanceSheet;
-    const { currency, periodEnd } = balanceSheet;
-    const provider = netDebt === null ? null : netPosition(netDebt);
-    const isCountable =
-        cashAndShortTermInvestments !== null &&
-        totalDebt !== null &&
-        (netDebt === null ||
-            (totalDebt - netDebt >= 0 &&
-                totalDebt - netDebt <= cashAndShortTermInvestments));
-    if (!isCountable)
-        return provider === null
-            ? null
-            : { ...provider, counts: 'provider net debt', currency, periodEnd };
-    const own: NetCashView = {
-        ...netPosition(totalDebt - cashAndShortTermInvestments),
-        counts: 'cash and short-term investments',
+    const reading = readNetDebt(balanceSheet ?? undefined);
+    if (balanceSheet === null || reading === null) return null;
+    const { netDebt, currency, periodEnd } = balanceSheet;
+    const view: NetCashView = {
+        ...netPosition(reading.value),
+        counts: COUNTS_LABEL[reading.basis],
         currency,
         periodEnd,
     };
-    return provider === null || provider.position === own.position
-        ? own
-        : { ...own, cashOnly: provider };
+    const provider = netDebt === null ? null : netPosition(netDebt);
+    return provider === null || provider.position === view.position
+        ? view
+        : { ...view, cashOnly: provider };
 }

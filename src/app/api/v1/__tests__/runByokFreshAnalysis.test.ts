@@ -263,6 +263,7 @@ vi.mock('@/entities/portfolio/server/resolveHoldingPositionBucket', () => ({
 import * as Anthropic from '@anthropic-ai/sdk';
 import { UserApiKeyMissingError, type ModelId } from '@y0ngha/siglens-core';
 import * as OpenAI from 'openai';
+import { analysisSuccess } from '@/app/api/v1/freshAnalysisOutcomes';
 import { prepareRunner } from '@/app/api/v1/freshAnalysisRunner';
 import { isPublicToolStream } from '@/app/api/v1/publicToolOutcome';
 import { runByokFreshAnalysis } from '@/app/api/v1/runByokFreshAnalysis';
@@ -642,6 +643,21 @@ describe('기술적 분석과 현재가의 비교(sinceAnalysis, notes)', () => 
         expect(result).toMatchObject({ ok: true, data: { tab: 'news' } });
         expect(JSON.stringify(result)).not.toContain('sinceAnalysis');
         expect(sinceAnalysis.load).not.toHaveBeenCalled();
+    });
+
+    it('결과 없이 끝난 기술적 분석이면 읽지 않고 두 필드도 싣지 않는다', async () => {
+        const result = await analysisSuccess(
+            'technical',
+            '1Day',
+            { status: 'error', code: 'analysis_failed' },
+            { source: 'fresh', model: BYOK_MODEL },
+            { symbol: 'AAPL', fmpSymbol: 'AAPL' }
+        );
+        expect(sinceAnalysis.load).not.toHaveBeenCalled();
+        expect(result).toMatchObject({ ok: true });
+        const text = JSON.stringify(result);
+        expect(text).not.toContain('sinceAnalysis');
+        expect(text).not.toContain('notes');
     });
 
     it('비교를 읽지 못해도 분석은 돌려준다', async () => {
