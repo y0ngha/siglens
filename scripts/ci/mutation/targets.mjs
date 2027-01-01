@@ -52,6 +52,16 @@ export function readsTargetSource(testSource, targetRel) {
 }
 
 /**
+ * 저장소 가드 테스트인가. 가드는 뮤테이션 테스트 후보로 쓰지 않는다.
+ *
+ * `src/__tests__/guards/`의 테스트는 실제 작업 트리 전체를 검사한다(일부는 `git ls-files`로 파일을 나열한다).
+ * Stryker sandbox는 git 밖에 있는 일부 파일만의 계측된 사본이라, 가드가 파일을 하나도 못 찾거나 계측 코드를
+ * 읽어 변형과 무관하게 초기 실행부터 실패할 수 있다.
+ */
+export const isRepositoryGuard = test =>
+    test.startsWith('src/__tests__/guards/');
+
+/**
  * 대상별 관련 테스트에서 실행 계획을 만든다. 대상 소스를 문자열로 읽는 테스트를 빼고, 테스트가 남지 않은
  * 대상은 `untested`로 돌린다.
  *

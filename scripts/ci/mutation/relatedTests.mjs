@@ -8,9 +8,13 @@
  * 공용 모듈(`cn.ts` 같은 것)은 수천 개 테스트의 closure에 들어 있다. 그걸 전부 돌리면 Stryker 초기 실행
  * 하나가 한 시간을 넘기므로, 대상마다 대상에서 import 거리가 가까운 테스트부터 `MAX_TESTS_PER_TARGET`개만
  * 쓴다. 가까운 테스트일수록 그 파일의 동작을 직접 검증하는 것이어서, 먼 테스트가 변형을 잡는 일은 드물다.
+ *
+ * 저장소 가드(`isRepositoryGuard`)는 여기서 후보에서 뺀다. 상한을 적용하기 전에 빼야 가드가 자리를 차지해
+ * 실제 테스트를 밀어내지 않고, 범위 판단(reviewScope.mjs)과 실행 계획(targets.mjs)이 같은 목록을 쓴다.
  */
 import path from 'node:path';
 import { createClosureIndex } from '../../lib/moduleClosure.mjs';
+import { isRepositoryGuard } from './targets.mjs';
 
 export const MAX_TESTS_PER_TARGET = 30;
 
@@ -54,7 +58,7 @@ function reverseDistances(importersOf, start) {
 }
 
 /**
- * 테스트 파일 전체의 closure를 만들어 뒤집은 조회기를 돌려준다.
+ * 저장소 가드를 뺀 테스트 파일의 closure를 만들어 뒤집은 조회기를 돌려준다.
  * `index`를 넘기면 같은 실행에서 파일 내용·스캔을 공유한다.
  */
 export function createRelatedTestFinder({
@@ -64,7 +68,7 @@ export function createRelatedTestFinder({
     limit = MAX_TESTS_PER_TARGET,
 }) {
     const testsByFile = new Map();
-    for (const test of testFiles) {
+    for (const test of testFiles.filter(file => !isRepositoryGuard(file))) {
         for (const file of index.closure(test).files) {
             if (!testsByFile.has(file)) testsByFile.set(file, new Set());
             testsByFile.get(file).add(test);

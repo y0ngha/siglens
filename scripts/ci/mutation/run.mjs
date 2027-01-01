@@ -33,7 +33,13 @@ import { resolveScope } from './reviewScope.mjs';
 import { selectSurvivors } from './selectSurvivors.mjs';
 import { buildStrykerConfig } from './strykerConfig.mjs';
 import { IGNORER_MODULE_PATH, IGNORER_PLUGIN_NAME } from './strykerIgnorer.mjs';
-import { escapeGlob, isMutationTarget, planMutationRun } from './targets.mjs';
+import { initialRunFailures } from './strykerOutput.mjs';
+import {
+    escapeGlob,
+    isMutationTarget,
+    isRepositoryGuard,
+    planMutationRun,
+} from './targets.mjs';
 
 const ROOT = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
@@ -113,11 +119,100 @@ const readJson = file => {
 
 const FORWARDED_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 
+/** 자식이 끝난 뒤 남은 출력을 기다리는 상한. */
+export const OUTPUT_DRAIN_MS = 5_000;
+
+/** 종료 전에 콘솔로 나갈 출력이 비워지기를 기다리는 상한. */
+export const FLUSH_MS = 5_000;
+
+/** promise가 끝나거나 `ms`가 지날 때까지 기다린다. */
+const waitUpTo = (promise, ms) =>
+    new Promise(resolve => {
+        const timer = setTimeout(resolve, ms);
+        promise.then(() => {
+            clearTimeout(timer);
+            resolve();
+        });
+    });
+
 /**
- * Stryker를 자식 프로세스로 돌리고 종료 코드를 돌려준다. 신호는 자식에게 넘기고 부모는 살아남는다.
- * 신호로 끝나면 Stryker가 sandbox를 지우지 않으므로 부모가 그 뒤에 지운다.
+ * 콘솔에 쓴 출력이 모두 나갈 때까지 기다린다. 파이프 쓰기는 대기열에 남을 수 있어 바로 `process.exit`하면 로그
+ * 끝이 잘린다. 막힌 출력이 잡을 붙들지 않게 상한을 둔다.
+ *
+ * @param {{ write(chunk: string, done: () => void): unknown }[]} [sinks]
  */
-async function runStryker(configPath, env) {
+export function flushOutput(sinks = [process.stdout, process.stderr]) {
+    return waitUpTo(
+        Promise.all(
+            sinks.map(sink => new Promise(resolve => sink.write('', resolve)))
+        ),
+        FLUSH_MS
+    );
+}
+
+/** 자식의 출력 스트림을 콘솔에 그대로 흘리면서 모은다. 돌려주는 함수는 지금까지 모은 글을 준다. */
+function teeOutput(stream, sink) {
+    // spawn이 바로 실패하면 스트림이 없을 수 있다. 원래 오류는 error 이벤트가 알린다.
+    if (!stream) return () => '';
+    const chunks = [];
+    // 여러 바이트 글자가 청크 경계에서 깨지지 않게 스트림이 디코딩한다.
+    stream.setEncoding('utf8');
+    stream.on('data', chunk => {
+        chunks.push(chunk);
+        sink.write(chunk);
+    });
+    return () => chunks.join('');
+}
+
+/**
+ * node 자식 프로세스를 돌리고 종료 코드와 출력을 돌려준다. 출력은 그대로 콘솔에도 보인다.
+ * 신호는 자식에게 넘기고 부모는 살아남는다. 신호로 끝나면 Stryker가 sandbox를 지우지 않으므로 부모가 그 뒤에 지운다.
+ *
+ * @param {string[]} args
+ * @param {Record<string, string>} [env]
+ * @param {{
+ *   sinks?: {
+ *     stdout: { write(chunk: string): unknown },
+ *     stderr: { write(chunk: string): unknown },
+ *   },
+ *   spawnChild?: (...args: any[]) => any,
+ * }} [deps]
+ */
+export async function runNode(
+    args,
+    env = {},
+    { sinks = process, spawnChild = spawn } = {}
+) {
+    const child = spawnChild(process.execPath, args, {
+        cwd: ROOT,
+        stdio: ['inherit', 'pipe', 'pipe'],
+        env: { ...process.env, ...env },
+    });
+    // spawn 실패는 error 이벤트로 온다. 다른 일을 하기 전에 리스너부터 붙인다.
+    const exited = new Promise((resolve, reject) => {
+        child.once('error', reject);
+        child.once('exit', (c, s) => resolve({ code: c, signal: s }));
+    });
+    const stdout = teeOutput(child.stdout, sinks.stdout);
+    const stderr = teeOutput(child.stderr, sinks.stderr);
+    const closed = new Promise(resolve => child.once('close', resolve));
+    const forward = signal => child.kill(signal);
+    FORWARDED_SIGNALS.forEach(signal => process.on(signal, forward));
+    try {
+        const { code, signal } = await exited;
+        // 신호로 끝난 Stryker의 작업 프로세스가 파이프를 쥐고 있으면 close가 오지 않는다. 그래서 상한을 둔다.
+        await waitUpTo(closed, OUTPUT_DRAIN_MS);
+        return {
+            code: code ?? 128 + (constants.signals[signal] ?? 0),
+            output: `${stdout()}\n${stderr()}`,
+        };
+    } finally {
+        FORWARDED_SIGNALS.forEach(signal => process.off(signal, forward));
+    }
+}
+
+/** Stryker를 자식 프로세스로 돌린다. */
+function runStryker(configPath, env) {
     const bin = path.join(
         path.dirname(
             createRequire(import.meta.url).resolve(
@@ -126,22 +221,16 @@ async function runStryker(configPath, env) {
         ),
         'bin/stryker.js'
     );
-    const child = spawn(process.execPath, [bin, 'run', configPath], {
-        cwd: ROOT,
-        stdio: 'inherit',
-        env: { ...process.env, ...env },
-    });
-    const forward = signal => child.kill(signal);
-    FORWARDED_SIGNALS.forEach(signal => process.on(signal, forward));
-    try {
-        const { code, signal } = await new Promise((resolve, reject) => {
-            child.once('error', reject);
-            child.once('exit', (c, s) => resolve({ code: c, signal: s }));
-        });
-        return code ?? 128 + (constants.signals[signal] ?? 0);
-    } finally {
-        FORWARDED_SIGNALS.forEach(signal => process.off(signal, forward));
-    }
+    return runNode([bin, 'run', configPath], env);
+}
+
+/** Stryker가 실패로 끝난 실행의 payload extras. 초기 테스트 실행이 실패했으면 그 테스트 이름을 함께 싣는다. */
+export function strykerFailure({ code, output }) {
+    const failedTests = initialRunFailures(output);
+    return {
+        error: `stryker exit ${code}`,
+        ...(failedTests.length > 0 && { failedTests }),
+    };
 }
 
 function listTests() {
@@ -183,11 +272,17 @@ export function domForksFiles(tests, configSource) {
     return files;
 }
 
-export async function runReview(options) {
+/**
+ * 리뷰 한 번을 돌려 payload를 만든다. 둘째 인자는 밖과 닿는 단계(git, 테스트 목록, Stryker)이고 테스트에서만 바꾼다.
+ */
+export async function runReview(
+    options,
+    { runGit = git, list = listTests, stryker = runStryker } = {}
+) {
     const startedAt = Date.now();
     const seconds = () => Math.round((Date.now() - startedAt) / 1000);
     const state = options.stateFile ? readJson(options.stateFile) : undefined;
-    const rangesByFile = collectChangedRanges(options);
+    const rangesByFile = collectChangedRanges(options, runGit);
     const targets = [...rangesByFile.keys()]
         .filter(file => existsSync(path.join(ROOT, file)))
         .sort();
@@ -195,7 +290,7 @@ export async function runReview(options) {
         return emptyPayload({ skippedReason: 'no-targets' }, null, seconds());
 
     const index = createClosureIndex(ROOT);
-    const tests = listTests();
+    const tests = list();
     const finder = createRelatedTestFinder({
         root: ROOT,
         testFiles: tests.map(t => t.file),
@@ -207,7 +302,7 @@ export async function runReview(options) {
         head: options.head,
         state,
         deps: {
-            runGit: git,
+            runGit,
             readFile: rel => readFileSync(path.join(ROOT, rel), 'utf8'),
             exists: rel => existsSync(path.join(ROOT, rel)),
             relatedTests,
@@ -229,6 +324,11 @@ export async function runReview(options) {
     if (plan.sourceReadingTests.length > 0)
         console.log(
             `소스를 문자열로 읽는 테스트 ${plan.sourceReadingTests.length}개는 뺐다.`
+        );
+    const guardCount = tests.filter(t => isRepositoryGuard(t.file)).length;
+    if (guardCount > 0)
+        console.log(
+            `저장소 가드 테스트 ${guardCount}개는 후보에서 뺐다(실제 작업 트리를 검사해 sandbox에서는 맞지 않는다).`
         );
 
     if (plan.mutate.length > options.maxFiles)
@@ -279,13 +379,13 @@ export async function runReview(options) {
         writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`);
         // Stryker 러너는 vm 풀을 검증하지 않았다. dom 프로젝트도 vmForks 대신 forks로 돈다.
         // @parcel/watcher 네이티브 애드온은 Stryker 러너에서 두 번 로드되면 Linux에서 죽는다(vitest.config.ts 참고).
-        const code = await runStryker(configPath, {
+        const result = await stryker(configPath, {
             SIGLENS_VITEST_DOM_POOL: 'forks',
             SIGLENS_VITEST_STUB_PARCEL_WATCHER: '1',
         });
-        if (code !== 0)
+        if (result.code !== 0)
             return emptyPayload(
-                { error: `stryker exit ${code}`, ...untested },
+                { ...strykerFailure(result), ...untested },
                 scope,
                 seconds()
             );
@@ -348,5 +448,8 @@ if (
 ) {
     main()
         .catch(error => console.error(error))
-        .finally(() => process.exit(0));
+        .finally(async () => {
+            await flushOutput();
+            process.exit(0);
+        });
 }

@@ -1,10 +1,21 @@
-import { describe, expect, it } from 'vitest';
+import { EventEmitter } from 'node:events';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { PassThrough } from 'node:stream';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     collectChangedRanges,
     DEFAULT_MAX_FILES,
     domForksFiles,
+    FLUSH_MS,
+    flushOutput,
+    OUTPUT_DRAIN_MS,
     parseArgs,
     renderDryRun,
+    runNode,
+    runReview,
+    strykerFailure,
 } from '../run.mjs';
 
 describe('parseArgs', () => {
@@ -159,6 +170,252 @@ describe('renderDryRun', () => {
         expect(rendered.comments[0].body).toContain('a <= b');
         expect(rendered.summary).toContain('mutation-review-summary');
         expect(rendered.payload).toBe(payload);
+    });
+});
+
+describe('runNode', () => {
+    const collect = () => {
+        const written: string[] = [];
+        return {
+            sink: { write: (chunk: string) => written.push(chunk) },
+            text: () => written.join(''),
+        };
+    };
+
+    it('종료 코드와 stdout, stderr를 돌려주고 콘솔에도 그대로 흘린다', async () => {
+        const out = collect();
+        const err = collect();
+        const result = await runNode(
+            [
+                '-e',
+                "process.stdout.write('표준 ' + process.env.MUTATION_TEST); process.stderr.write('오류'); process.exitCode = 3;",
+            ],
+            { MUTATION_TEST: '값' },
+            { sinks: { stdout: out.sink, stderr: err.sink } }
+        );
+        expect(result).toEqual({ code: 3, output: '표준 값\n오류' });
+        expect(out.text()).toBe('표준 값');
+        expect(err.text()).toBe('오류');
+    });
+
+    it('신호로 끝나면 128에 신호 번호를 더한 코드다', async () => {
+        const { sink } = collect();
+        const { code } = await runNode(
+            [
+                '-e',
+                "process.kill(process.pid, 'SIGKILL'); setInterval(() => {}, 1000);",
+            ],
+            {},
+            { sinks: { stdout: sink, stderr: sink } }
+        );
+        expect(code).toBe(137);
+    });
+
+    const fakeChild = () =>
+        Object.assign(new EventEmitter(), {
+            stdout: new PassThrough(),
+            stderr: new PassThrough(),
+            kill: vi.fn(),
+        });
+
+    it('청크 경계에서 갈린 여러 바이트 글자를 온전히 모으고 흘린다', async () => {
+        const out = collect();
+        const child = fakeChild();
+        const running = runNode(
+            [],
+            {},
+            {
+                sinks: { stdout: out.sink, stderr: collect().sink },
+                spawnChild: () => child,
+            }
+        );
+        const bytes = Buffer.from('가나');
+        child.stdout.write(bytes.subarray(0, 4));
+        child.stdout.end(bytes.subarray(4));
+        child.stdout.once('end', () => {
+            child.emit('exit', 0, null);
+            child.emit('close', 0, null);
+        });
+        expect(await running).toEqual({ code: 0, output: '가나\n' });
+        expect(out.text()).toBe('가나');
+    });
+
+    it('spawn 실패는 스트림이 없어도 원래 오류로 거부한다', async () => {
+        const child = new EventEmitter();
+        const { sink } = collect();
+        const running = runNode(
+            [],
+            {},
+            {
+                sinks: { stdout: sink, stderr: sink },
+                spawnChild: () => child,
+            }
+        );
+        child.emit('error', new Error('spawn EMFILE'));
+        await expect(running).rejects.toThrow('spawn EMFILE');
+    });
+
+    describe('자식이 끝났는데 파이프가 닫히지 않을 때', () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('상한까지만 기다리고 그때까지의 출력을 돌려준다', async () => {
+            const child = fakeChild();
+            const { sink } = collect();
+            const settled = vi.fn();
+            const running = runNode(
+                [],
+                {},
+                {
+                    sinks: { stdout: sink, stderr: sink },
+                    spawnChild: () => child,
+                }
+            ).then(result => {
+                settled();
+                return result;
+            });
+            child.stdout.write('마지막 줄');
+            child.emit('exit', 1, null);
+            await vi.advanceTimersByTimeAsync(OUTPUT_DRAIN_MS - 1);
+            expect(settled).not.toHaveBeenCalled();
+            await vi.advanceTimersByTimeAsync(1);
+            expect(settled).toHaveBeenCalledTimes(1);
+            expect(await running).toEqual({ code: 1, output: '마지막 줄\n' });
+        });
+    });
+});
+
+describe('flushOutput', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('두 출력이 모두 비워진 뒤에 끝난다', async () => {
+        const callbacks: (() => void)[] = [];
+        const sink = {
+            write: (_chunk: string, done: () => void) => callbacks.push(done),
+        };
+        const settled = vi.fn();
+        const flushing = flushOutput([sink, sink]).then(settled);
+        expect(callbacks).toHaveLength(2);
+        callbacks[0]();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(settled).not.toHaveBeenCalled();
+        callbacks[1]();
+        await flushing;
+        expect(settled).toHaveBeenCalledTimes(1);
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('비워지지 않는 출력은 상한까지만 기다린다', async () => {
+        const settled = vi.fn();
+        void flushOutput([{ write: () => true }]).then(settled);
+        await vi.advanceTimersByTimeAsync(FLUSH_MS - 1);
+        expect(settled).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+        expect(settled).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('runReview', () => {
+    let outDir: string;
+
+    beforeEach(() => {
+        outDir = mkdtempSync(path.join(tmpdir(), 'mutation-run-'));
+    });
+
+    afterEach(() => {
+        rmSync(outDir, { recursive: true, force: true });
+        vi.restoreAllMocks();
+    });
+
+    /** 대상 2개, 가드 2개로 돌리고 Stryker는 초기 실행 실패로 끝난 것으로 둔다. */
+    const runWithFailedInitialRun = async () => {
+        const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+        const targets = ['src/shared/config/time.ts', 'src/shared/lib/cn.ts'];
+        const payload = await runReview(
+            parseArgs(['--base', 'B', '--head', 'H', '--out-dir', outDir]),
+            {
+                runGit: () =>
+                    targets
+                        .map(
+                            f =>
+                                `diff --git a/${f} b/${f}\n+++ b/${f}\n@@ -1 +1,2 @@`
+                        )
+                        .join('\n'),
+                list: () => [
+                    {
+                        file: 'src/__tests__/guards/codeRules.test.ts',
+                        project: 'node',
+                    },
+                    {
+                        file: 'src/__tests__/guards/importCycles.test.ts',
+                        project: 'node',
+                    },
+                    {
+                        file: 'src/shared/config/__tests__/time.test.ts',
+                        project: 'node',
+                    },
+                    {
+                        file: 'src/shared/lib/__tests__/cn.test.ts',
+                        project: 'dom-forks',
+                    },
+                ],
+                stryker: async () => ({
+                    code: 1,
+                    output: '19:40:32 (1) ERROR DryRunExecutor One or more tests failed in the initial test run:\n\ta > b\n\t\tboom\n',
+                }),
+            }
+        );
+        return {
+            payload,
+            lines: log.mock.calls.map(([line]) => String(line)),
+        };
+    };
+
+    it('초기 실행에서 실패한 테스트 이름을 payload에 싣는다', async () => {
+        const { payload } = await runWithFailedInitialRun();
+        expect(payload.extras).toMatchObject({
+            error: 'stryker exit 1',
+            failedTests: ['a > b'],
+        });
+        expect(payload.counts).toBeNull();
+    });
+
+    it('대상이 여럿이어도 뺀 가드 수를 한 번만 알린다', async () => {
+        const { lines } = await runWithFailedInitialRun();
+        expect(lines[0]).toBe(
+            'mutation review full: 대상 2개, 테스트 2개, 테스트 없음 0개'
+        );
+        expect(lines.filter(line => line.includes('가드'))).toEqual([
+            '저장소 가드 테스트 2개는 후보에서 뺐다(실제 작업 트리를 검사해 sandbox에서는 맞지 않는다).',
+        ]);
+    });
+});
+
+describe('strykerFailure', () => {
+    it('초기 테스트 실행이 실패했으면 테스트 이름을 함께 싣는다', () => {
+        expect(
+            strykerFailure({
+                code: 1,
+                output: '19:40:32 (1) ERROR DryRunExecutor One or more tests failed in the initial test run:\n\ta > b\n\t\tboom\n',
+            })
+        ).toEqual({ error: 'stryker exit 1', failedTests: ['a > b'] });
+    });
+
+    it('다른 이유로 끝났으면 종료 코드만 남긴다', () => {
+        expect(strykerFailure({ code: 2, output: 'boom' })).toEqual({
+            error: 'stryker exit 2',
+        });
     });
 });
 
