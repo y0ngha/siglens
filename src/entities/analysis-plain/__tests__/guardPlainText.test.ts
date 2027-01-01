@@ -184,6 +184,29 @@ describe('salvageByRemovingSentences', () => {
         expect(out).toContain('가'.repeat(300));
     });
 
+    /**
+     * 도려낸 글을 다시 검사하는 까닭. 이어 쓴 금액(`1조 2,000억`)의 앞자리가 든 문장이 빠지면 남은 `2,000억`은 홀로 선
+     * 금액이 되고, 원문이 `2,000`을 조로만 적었으니 단위가 틀린 금액이다. 그런 글은 살리지 않는다.
+     */
+    it('도려내면서 이어 쓴 금액이 갈라져 틀린 금액이 남으면 null', () => {
+        const sources = ['매출은 2,000조 원, 이익은 1,451억 달러예요.'];
+        const figures = readSourceFigures([], sources);
+        const numbers = buildAllowedNumbers([], sources);
+        const text = '이익은 145억 달러이고 매출은 1조\n\n2,000억 원입니다.';
+        // 남는 문단은 홀로 보면 걸리는 금액이고, 같은 원문에서 보통의 도려내기는 된다.
+        expect(
+            salvageByRemovingSentences('2,000억 원입니다.', numbers, figures)
+        ).toBeNull();
+        expect(
+            salvageByRemovingSentences(
+                '이익은 145억 달러입니다.\n\n매출은 2,000조 원입니다.',
+                numbers,
+                figures
+            )
+        ).toBe('매출은 2,000조 원입니다.');
+        expect(salvageByRemovingSentences(text, numbers, figures)).toBeNull();
+    });
+
     /** 모든 문장이 위반을 안고 있으면 도려낸 결과가 비어 그때는 버린다. */
     it('모든 문장에 지원되지 않는 숫자가 있으면 null', () => {
         expect(

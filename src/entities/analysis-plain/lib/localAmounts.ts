@@ -65,7 +65,7 @@ const LENIENT_AMOUNT = new RegExp(
 );
 
 /** 본문에 적힌 만 단위 금액 하나. */
-export interface LocalAmount {
+interface LocalAmount {
     /** 적힌 그대로(`2,855억`). */
     readonly text: string;
     /** 단위 앞의 숫자 표기(`2,855`). */
@@ -93,7 +93,7 @@ function readAmounts(text: string, pattern: RegExp): LocalAmount[] {
 }
 
 /** 본문의 만 단위 금액을 나온 순서대로 돌려준다. 단위인지 확실한 것만 읽는다. */
-export const listLocalAmounts = (text: string): LocalAmount[] =>
+const listLocalAmounts = (text: string): LocalAmount[] =>
     readAmounts(text, AMOUNT);
 
 /** `1조 2,000억`처럼 작은 단위가 바로 이어지는 금액끼리 묶는다. */

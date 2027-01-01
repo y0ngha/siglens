@@ -25,15 +25,20 @@ export function IntradayCoverageLine({ reading }: IntradayCoverageLineProps) {
         sessions,
         finishedSessions,
     } = reading;
-    const every = closesDiffer
-        ? t('everyCloseVaries', { end })
-        : t('every', { end, close });
-    const most = closesDiffer
-        ? t('mostCloseVaries', { end })
-        : t('most', { end, close });
+    // 쓰는 문장 하나만 만든다. 키는 추출기가 읽도록 호출 자리에 리터럴로 둔다(I18N.md#I18-16).
+    const sentence = (): string => {
+        if (sessions < finishedSessions) {
+            return closesDiffer
+                ? t('mostCloseVaries', { end })
+                : t('most', { end, close });
+        }
+        return closesDiffer
+            ? t('everyCloseVaries', { end })
+            : t('every', { end, close });
+    };
     return (
         <p data-intraday-coverage={end} className={ANALYSIS_NOTICE_LINE}>
-            {sessions < finishedSessions ? most : every}
+            {sentence()}
         </p>
     );
 }
