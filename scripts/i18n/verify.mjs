@@ -4,7 +4,7 @@
  *
  *   node scripts/i18n/verify.mjs
  *
- * 게이트 1~6·9는 **결정적**이다(모델 호출 없음). 역번역 채점(게이트 7)은
+ * 게이트 1~6·8~10은 **결정적**이다(모델 호출 없음). 역번역 채점(게이트 7)은
  * `translate.mjs --review`가 만든 `messages/_meta/review/{locale}.json`을 읽어
  * 미해결 항목만 확인한다 — 검증이 LLM을 부르면 CI가 비결정적이 된다.
  */
@@ -486,6 +486,22 @@ for (const locale of TARGETS) {
                 `해당 키의 값을 sha1(String(ko)).slice(0, 12)로 messages/_meta/hashes.json에 다시 계산해 넣는다 ` +
                 `(scripts/i18n/lib/hashOf.mjs). 키: ${problems.slice(0, 10).join(' | ')}${problems.length > 10 ? ` … 외 ${problems.length - 10}건` : ''}`
         );
+    }
+}
+
+// ── 게이트 10: 레이아웃 공백 ──────────────────────────────────────────────
+//
+// 여러 줄로 감싼 JSX 문장의 "줄바꿈 + 들여쓰기"가 값에 섞이면, 띄어쓰기가 없는
+// ja/zh 화면에서 문장 가운데에 빈칸이 보인다(I18N.md#I18-15). 원문에 섞인 공백은
+// 번역으로 옮겨 가므로 ko를 포함한 모든 로케일을 검사한다.
+for (const locale of LOCALES) {
+    for (const [key, raw] of Object.entries(catalogs[locale])) {
+        if (/\n\s/.test(String(raw))) {
+            fail(
+                '10-레이아웃공백',
+                `${locale} ${key}: 값에 줄바꿈과 들여쓰기가 있다 — 소스는 그대로 두고 messages/${locale}.json의 값을 한 줄로 쓴다`
+            );
+        }
     }
 }
 
