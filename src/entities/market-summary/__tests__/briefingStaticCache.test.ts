@@ -60,14 +60,17 @@ const sampleSummary: MarketSummaryData = {
     sectors: [],
 };
 
-const sampleBriefing = {
-    briefing: {
-        overallSentiment: 'bullish',
-        summary: 'Markets are looking positive',
-        sectors: [],
-        volatility: { level: 'low', vixLevel: 15, interpretation: 'calm' },
+const sampleBriefing: MarketBriefingResponse = {
+    summary: 'Markets are looking positive',
+    dominantThemes: [],
+    sectorAnalysis: {
+        leadingSectors: [],
+        laggingSectors: [],
+        performanceDescription: '',
     },
-} as unknown as MarketBriefingResponse;
+    volatilityAnalysis: { vixLevel: 15, description: 'calm' },
+    riskSentiment: '',
+};
 
 describe('peekBriefingStatic', () => {
     beforeEach(() => {
@@ -75,6 +78,9 @@ describe('peekBriefingStatic', () => {
         delete (globalThis as Record<string, unknown>).__lastUnstableCacheOpts;
         mockReadHubSsrSeed.mockResolvedValue(null);
         mockResolveContext.mockResolvedValue({});
+    });
+    afterEach(() => {
+        vi.restoreAllMocks();
     });
 
     it('(Happy) peekBriefingCache를 summary와 함께 호출하고 결과를 반환한다', async () => {
@@ -224,6 +230,39 @@ describe('peekBriefingStatic', () => {
         );
     });
 
+    it('(Worst) 캐시의 요약이 비었으면 없는 것으로 보고 seed로 물러난다', async () => {
+        mockPeekBriefingCache.mockResolvedValue({
+            ...sampleBriefing,
+            summary: '',
+        });
+        mockReadHubSsrSeed.mockResolvedValue(sampleBriefing);
+
+        await expect(
+            peekBriefingStatic(
+                sampleSummary,
+                '2026-06-04T10',
+                US_DASHBOARD_SCOPE
+            )
+        ).resolves.toBe(sampleBriefing);
+    });
+
+    it('(Worst) seed의 요약도 비었으면 null이고 SSR miss를 표시한다', async () => {
+        mockPeekBriefingCache.mockResolvedValue(null);
+        mockReadHubSsrSeed.mockResolvedValue({
+            ...sampleBriefing,
+            summary: '',
+        });
+
+        await expect(
+            peekBriefingStatic(
+                sampleSummary,
+                '2026-06-04T10',
+                US_DASHBOARD_SCOPE
+            )
+        ).resolves.toBeNull();
+        expect(mockMarkSsrMiss).toHaveBeenCalledWith('market:briefing:us');
+    });
+
     it('(Happy) core peek이 hit면 seed를 읽지 않는다', async () => {
         mockPeekBriefingCache.mockResolvedValue(sampleBriefing);
 
@@ -255,7 +294,6 @@ describe('peekBriefingStatic', () => {
             expect.any(Error)
         );
         expect(mockMarkSsrMiss).toHaveBeenCalledWith('market:briefing:us');
-        errorSpy.mockRestore();
     });
 
     it('(Happy) 값이 있으면 SSR miss를 표시하지 않는다', async () => {

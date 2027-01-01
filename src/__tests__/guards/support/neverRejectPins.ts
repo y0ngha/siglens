@@ -105,11 +105,11 @@ export const LISTED_PINS: readonly PinEntry[] = [
             calls: [
                 'await',
                 'cacheNonNull',
+                'hasBriefingSummary',
                 'marketBriefingCacheTag',
                 'marketBriefingContextOf',
-                'marketBriefingSeedSurface',
                 'peekBriefingCache',
-                'readHubSsrSeed',
+                'readMarketBriefingSeed',
                 'resolveBriefingMarketContext',
             ],
             members: ['scope.id'],
@@ -129,11 +129,12 @@ export const LISTED_PINS: readonly PinEntry[] = [
             calls: [
                 'await',
                 'cacheNonNull',
+                'hasBriefingSummary',
                 'peekMacroBriefingCacheEntry',
                 'readMacroBriefingSeed',
                 'resolveMarketContext',
             ],
-            members: [],
+            members: ['cached.briefing'],
         },
     },
     {
@@ -145,7 +146,7 @@ export const LISTED_PINS: readonly PinEntry[] = [
             // 콜백 밖에서는 reject하지 않는 두 함수(`cacheNonNull`·`markSsrMiss`)와 태그 빌더만 부른다.
             shape: {
                 kind: 'plain',
-                statements: 4,
+                statements: 5,
                 eagerCalls: [
                     'await',
                     'cacheNonNull',

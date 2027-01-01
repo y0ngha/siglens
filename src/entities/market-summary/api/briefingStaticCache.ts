@@ -7,6 +7,7 @@ import {
 import { resolveBriefingMarketContext } from '@/entities/market-expectations/api/resolveBriefingMarketContext';
 import { cacheNonNull } from '@/shared/cache/cacheNonNull';
 import { readHubSsrSeed } from '@/shared/cache/hubSsrSeed';
+import { hasBriefingSummary } from '@/shared/cache/usableBriefing';
 import type { DashboardScope } from '@/shared/config/dashboardScope';
 import { SECONDS_PER_HOUR } from '@/shared/config/time';
 import { marketBriefingContextOf } from '../lib/marketBriefingContext';
@@ -28,6 +29,16 @@ export function marketBriefingCacheTag(scope: DashboardScope): string {
     return `market:briefing:${scope.id}`;
 }
 
+/** 프리웜·방문자 생성이 남긴 SSR seed. 요약이 빈 브리핑은 없는 것으로 본다. */
+export async function readMarketBriefingSeed(
+    scope: DashboardScope
+): Promise<MarketBriefingResponse | null> {
+    const seed = await readHubSsrSeed<MarketBriefingResponse>(
+        marketBriefingSeedSurface(scope)
+    );
+    return hasBriefingSummary(seed) ? seed : null;
+}
+
 /**
  * ISR static-safe peek of the cached briefing. core peekBriefingCache(읽기전용)를 Next
  * data cache로 감싼다. 키는 date-hour(매시 자연 무효화)로 충분 — 같은 시간대면 같은
@@ -45,19 +56,20 @@ export function peekBriefingStatic(
     // `cacheNonNull` — miss(`null`)는 캐시하지 않고 SSR miss로 표시한다(허브 프리웜이
     // 값이 생긴 걸 확인하면 태그를 턴다). `macroBriefingStaticCache`와 같은 처방.
     return cacheNonNull(
-        async () =>
+        async () => {
             // core 캐시 키는 시세에서 파생돼 갱신마다 바뀐다. 프리웜이 쓴 값을 여기서
             // 같은 키로 다시 읽을 보장이 없어(실측: 15분 뒤 miss) SSR seed로 물러난다.
             // 시장 기대 옵션은 쓰기 경로(액션·프리웜)와 같은 값이어야 같은 키를 읽는다. 이 콜백은 캐시 안이라 읽기가 ISR을 동적으로 만들지 않는다.
-            (await peekBriefingCache(
+            const cached = await peekBriefingCache(
                 summary,
                 context,
                 undefined,
                 await resolveBriefingMarketContext()
-            )) ??
-            (await readHubSsrSeed<MarketBriefingResponse>(
-                marketBriefingSeedSurface(scope)
-            )),
+            );
+            // 요약이 빈 브리핑은 없는 것으로 본다.
+            if (cached !== null && hasBriefingSummary(cached)) return cached;
+            return readMarketBriefingSeed(scope);
+        },
         // `scope`가 키에 **반드시** 있어야 한다. 예전 키는 `dateHour` 하나뿐이라
         // 미국·한국이 같은 시간대에 같은 엔트리를 공유했다 — 먼저 렌더된 쪽의
         // 브리핑이 다른 시장 페이지에 그대로 나간다.

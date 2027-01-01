@@ -1,6 +1,7 @@
 import 'server-only';
 import type { MarketBriefingResponse } from '@y0ngha/siglens-core';
 import { readHubSsrSeed, writeHubSsrSeed } from '@/shared/cache/hubSsrSeed';
+import { hasBriefingSummary } from '@/shared/cache/usableBriefing';
 import type { DashboardScope } from '@/shared/config/dashboardScope';
 
 /** 마지막으로 **실제 생성된** 브리핑과 그 생성 시각. */
@@ -21,13 +22,14 @@ function latestMarketBriefingSurface(scope: DashboardScope): string {
     return `market-briefing-latest:${scope.id}`;
 }
 
-/** 없거나 Redis를 쓸 수 없으면 `null`(`readHubSsrSeed`). */
-export function readLatestMarketBriefing(
+/** 없거나 요약이 비었거나 Redis를 쓸 수 없으면 `null`(`readHubSsrSeed`). */
+export async function readLatestMarketBriefing(
     scope: DashboardScope
 ): Promise<LatestMarketBriefing | null> {
-    return readHubSsrSeed<LatestMarketBriefing>(
+    const latest = await readHubSsrSeed<LatestMarketBriefing>(
         latestMarketBriefingSurface(scope)
     );
+    return hasBriefingSummary(latest?.briefing) ? latest : null;
 }
 
 /** 실패는 삼킨다 — 부가 저장이 생성 결과 반환을 막으면 안 된다(`writeHubSsrSeed`). */

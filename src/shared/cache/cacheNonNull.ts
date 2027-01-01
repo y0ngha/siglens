@@ -10,6 +10,11 @@ interface CacheNonNullOptions {
     readonly revalidate: number;
     /** `unstable_cache` 태그. 첫 번째 태그가 SSR miss 표시의 키가 된다. */
     readonly tags: readonly [string, ...string[]];
+    /**
+     * miss를 SSR miss로 표시할지(기본 true). 허브 프리웜이 채우지 않는 값이면 false로 둔다 — 표시해도 고칠 수 없고,
+     * 프리웜이 그 태그를 헛되이 턴다.
+     */
+    readonly markMiss?: boolean;
 }
 
 /**
@@ -24,12 +29,12 @@ interface CacheNonNullOptions {
  * 알려 주는 게 `markSsrMiss`다 — 허브 프리웜이 값이 있음을 확인하면 소비하고 턴다.
  *
  * fetcher의 다른 예외도 `null`로 degrade하고 같은 표시를 남긴다 — 그 렌더도 결국
- * 플레이스홀더다.
+ * 플레이스홀더다. `markMiss: false`면 어느 쪽도 표시하지 않는다.
  */
 export async function cacheNonNull<T>(
     fetcher: () => Promise<T | null>,
     keyParts: readonly string[],
-    { revalidate, tags }: CacheNonNullOptions
+    { revalidate, tags, markMiss }: CacheNonNullOptions
 ): Promise<T | null> {
     try {
         return await unstable_cache(
@@ -48,7 +53,7 @@ export async function cacheNonNull<T>(
                 redactDbErrorForLog(error)
             );
         }
-        await markSsrMiss(tags[0]);
+        if (markMiss !== false) await markSsrMiss(tags[0]);
         return null;
     }
 }
