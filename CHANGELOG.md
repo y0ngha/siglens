@@ -1,5 +1,37 @@
 # Changelog
 
+# [0.142.0](https://github.com/y0ngha/siglens/compare/v0.141.11...v0.142.0) (2027-01-01)
+
+### Bug Fixes
+
+* 가이드 글의 시그렌즈 동작 설명을 정비된 스킬과 엔진에 맞춘다 ([#1741](https://github.com/y0ngha/siglens/issues/1741)) ([a8ffb0e](https://github.com/y0ngha/siglens/commit/a8ffb0eeb8009bd39a5afa9578cc2c1ccefd7a55))
+* 분석 본문에 프롬프트 용어가 새지 않게 스킬 문구를 고친다 ([#1749](https://github.com/y0ngha/siglens/issues/1749)) ([a5e415c](https://github.com/y0ngha/siglens/commit/a5e415cbebaf0163816bd35672a4e048abf6207c))
+* 스킬 문구를 siglens-core 3.29.0이 찍는 줄과 캔들 판정에 맞춘다 ([#1771](https://github.com/y0ngha/siglens/issues/1771)) ([d3b3b91](https://github.com/y0ngha/siglens/commit/d3b3b910577a148d3e7b9a2a0c09658311845e99)), closes [#1759](https://github.com/y0ngha/siglens/issues/1759)
+* 야후의 CME 선물 응답 변경에 맞춰 연방기금 선물 수집과 선물 등락률을 되살린다 ([#1762](https://github.com/y0ngha/siglens/issues/1762)) ([eb8b737](https://github.com/y0ngha/siglens/commit/eb8b7378ac0fff453ff07b435b21b651f33a8a6e))
+* 에이전트 도구의 시장 판정, 진행 중인 봉 표시, 공개 API 분석 필드와 평가 스크립트를 보완한다 ([#1763](https://github.com/y0ngha/siglens/issues/1763)) ([fce75eb](https://github.com/y0ngha/siglens/commit/fce75ebb79304edc18ed69fa18e3be492e43b7b1)), closes [#1756](https://github.com/y0ngha/siglens/issues/1756)
+* 에이전트가 순현금 기업을 순부채라고 답하지 않게 한다 ([#1751](https://github.com/y0ngha/siglens/issues/1751)) ([df6e114](https://github.com/y0ngha/siglens/commit/df6e114e15974140e329c05fc4ee275b91f45ffe))
+* 에이전트가 여섯 종목 이상을 한 번에 비교하게 하고 siglens-core 3.28.1을 반영한다 ([#1752](https://github.com/y0ngha/siglens/issues/1752)) ([8d22e46](https://github.com/y0ngha/siglens/commit/8d22e461cf0620411a6cd79b6e2196c5595f1a4e))
+* 옵션 도움말의 한쪽 해석과 재무제표의 발생액 비율 라벨을 고친다 ([#1760](https://github.com/y0ngha/siglens/issues/1760)) ([c153401](https://github.com/y0ngha/siglens/commit/c153401f3e92ff079bce36fbb04f81a32bfe8535))
+* 옵션·재무 도움말의 사실 오류를 고치고 siglens-core 3.28.0을 반영한다 ([#1747](https://github.com/y0ngha/siglens/issues/1747)) ([8fffda9](https://github.com/y0ngha/siglens/commit/8fffda9b951b5c959a12618be8765d396e21828f))
+* 테스트 검증 리뷰가 저장소 가드 때문에 결과를 내지 못하던 문제를 고친다 ([#1766](https://github.com/y0ngha/siglens/issues/1766)) ([72f1061](https://github.com/y0ngha/siglens/commit/72f10619e665720d74614226fa18ad30733add04)), closes [#1720](https://github.com/y0ngha/siglens/issues/1720)
+* 한국 마감 직후 캐시 수명, 쓸 수 없는 모델 응답의 재시도, 빈 렌더 표식을 바로잡는다 ([#1765](https://github.com/y0ngha/siglens/issues/1765)) ([016897f](https://github.com/y0ngha/siglens/commit/016897f18f8b0031ba5354b75302ec5a4dedd4f5)), closes [#1757](https://github.com/y0ngha/siglens/issues/1757)
+
+### Features
+
+* 보탬이 되지 않는 AI 호출을 줄인다 ([#1733](https://github.com/y0ngha/siglens/issues/1733)) ([57d6064](https://github.com/y0ngha/siglens/commit/57d6064864cc27baf93e34dc7c9269208b73e826))
+* 에이전트 도구 결과에 계산된 관계 값을 싣는다 ([#1743](https://github.com/y0ngha/siglens/issues/1743)) ([e33145e](https://github.com/y0ngha/siglens/commit/e33145ee58448f035b03efe19bee51adbde3be8f))
+* 에이전트 도구 문구 정리, 가이드·뉴스 조회 개선 ([#1740](https://github.com/y0ngha/siglens/issues/1740)) ([00d1dea](https://github.com/y0ngha/siglens/commit/00d1dea081d849ce70195a306e038f914f6c79c6))
+* 에이전트에 ETF 프로필·급등락·일정·시간 구간·계산기 도구를 더한다 ([#1745](https://github.com/y0ngha/siglens/issues/1745)) ([dcee773](https://github.com/y0ngha/siglens/commit/dcee77319b44ada6e58a3d3c06e5edc04ca0c26b))
+* 전략·펀더멘털·뉴스 스킬 정비와 새 스킬 8개 ([#1738](https://github.com/y0ngha/siglens/issues/1738)) ([5f6d6c4](https://github.com/y0ngha/siglens/commit/5f6d6c41b8b9daaed9276d6f2d94f6218d59dc00))
+* 지표 스킬을 엔진 출력에 맞게 정비 ([#1735](https://github.com/y0ngha/siglens/issues/1735)) ([fa23e5e](https://github.com/y0ngha/siglens/commit/fa23e5e5c488748fc2152613a37d3fbf7eb1050d))
+* 차트 분석에 뉴스 제목·최신 뉴스·상품 종류를 전달하고 ETF 안내를 보여 준다 ([#1739](https://github.com/y0ngha/siglens/issues/1739)) ([8ae4fe4](https://github.com/y0ngha/siglens/commit/8ae4fe4c84ad05a66f9a8d3f44b75cee824240ec))
+* 패턴·캔들 스킬을 엔진 판정에 맞게 정비 ([#1737](https://github.com/y0ngha/siglens/issues/1737)) ([b88e633](https://github.com/y0ngha/siglens/commit/b88e6334aac60df6fdca7dbb87036a4d46574500))
+* ETF와 ETN의 펀더멘털 탭을 펀드 화면으로 바꾸고 회사용 분석을 펀드에서 돌리지 않는다 ([#1768](https://github.com/y0ngha/siglens/issues/1768)) ([b595134](https://github.com/y0ngha/siglens/commit/b595134d4c00a966586030e2ff8daeeff74590b5)), closes [#1754](https://github.com/y0ngha/siglens/issues/1754)
+* siglens-core 3.27.0 반영과 공통 준비 ([#1734](https://github.com/y0ngha/siglens/issues/1734)) ([8ffeb82](https://github.com/y0ngha/siglens/commit/8ffeb8272c9cf8714a44b3753e4770f3ec66ded8))
+* siglens-core 3.29.0을 적용하고 에이전트 도구, 순부채 줄, 종합 분석 입력을 맞춘다 ([#1769](https://github.com/y0ngha/siglens/issues/1769)) ([7375ba5](https://github.com/y0ngha/siglens/commit/7375ba55775e598615ea5b344378173924f140e4)), closes [#1758](https://github.com/y0ngha/siglens/issues/1758)
+* siglens-core 3.30.0을 적용하고 펀드의 종합 분석에서 회사용 펀더멘털 축을 뺀다 ([#1774](https://github.com/y0ngha/siglens/issues/1774)) ([8bb2b6d](https://github.com/y0ngha/siglens/commit/8bb2b6da5b56191309b9ba9747c4c15081e93795)), closes [#1764](https://github.com/y0ngha/siglens/issues/1764)
+* siglens-core 3.31.0을 적용하고 분봉이 마감 전에 끝나는 종목을 화면과 에이전트 결과에 알린다 ([#1779](https://github.com/y0ngha/siglens/issues/1779)) ([95c988c](https://github.com/y0ngha/siglens/commit/95c988c936dbf4cc22479660a16d1794f7ad2d5a)), closes [#1777](https://github.com/y0ngha/siglens/issues/1777)
+
 ## [0.141.11](https://github.com/y0ngha/siglens/compare/v0.141.10...v0.141.11) (2026-12-30)
 
 ### Bug Fixes
