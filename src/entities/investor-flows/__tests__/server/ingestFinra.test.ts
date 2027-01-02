@@ -547,6 +547,33 @@ describe('runFinraIngest', () => {
             );
         });
 
+        it('leaves a request that arrived during the run untouched (that run read the old universe)', async () => {
+            const flowsState = requested();
+            const newer = initialFinraRebackfillValue(
+                new Date('2027-01-02T03:00:00Z')
+            );
+            const { deps } = build(
+                {
+                    finra: {
+                        fetchCnmsShortVolumeText: async () => {
+                            flowsState.set(
+                                INVESTOR_FLOWS_STATE_FINRA_REBACKFILL,
+                                newer
+                            );
+                            return null;
+                        },
+                        fetchShortInterestText: async () => null,
+                    },
+                },
+                { ...caughtUp, flowsState }
+            );
+            const result = await runFinraIngest(deps);
+            expect(result.rebackfill.status).toBe('in_progress');
+            expect(flowsState.get(INVESTOR_FLOWS_STATE_FINRA_REBACKFILL)).toBe(
+                newer
+            );
+        });
+
         it('keeps the request and its progress when the deadline stops the run', async () => {
             let fetches = 0;
             const flowsState = requested();

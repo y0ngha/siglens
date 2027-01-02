@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+    type CurrentTickers,
     findContestedMappings,
+    findTickerRenames,
+    hasSharedCusip,
     resolveCusipMapConflicts,
 } from '../../lib/cusipMapConflicts';
 
@@ -14,11 +17,16 @@ const row = (
 const SHARED = '084670702';
 const NONE = new Map<string, string>();
 
+const NO_TICKERS: CurrentTickers = new Map();
+/** SEC list where every ticker is its own company. */
+const listed = (...tickers: string[]): CurrentTickers =>
+    new Map(tickers.map((ticker, i) => [ticker, i + 1]));
+
 describe('resolveCusipMapConflicts', () => {
     describe('when every CUSIP has one symbol', () => {
         it('returns the rows unchanged with no conflicts', () => {
             const rows = [row('037833100', 'AAPL'), row('594918104', 'MSFT')];
-            expect(resolveCusipMapConflicts(rows, NONE)).toEqual({
+            expect(resolveCusipMapConflicts(rows, NONE, NO_TICKERS)).toEqual({
                 rows,
                 conflicts: [],
             });
@@ -31,7 +39,8 @@ describe('resolveCusipMapConflicts', () => {
                         row(SHARED, 'BRK-B', 'fmp'),
                         row(SHARED, 'BRK-B', 'openfigi'),
                     ],
-                    NONE
+                    NONE,
+                    NO_TICKERS
                 )
             ).toEqual({
                 rows: [row(SHARED, 'BRK-B', 'openfigi')],
@@ -44,7 +53,8 @@ describe('resolveCusipMapConflicts', () => {
         it('keeps the lexicographically smallest symbol', () => {
             const { rows } = resolveCusipMapConflicts(
                 [row(SHARED, 'XYZW'), row(SHARED, 'XYZ'), row(SHARED, 'XYZU')],
-                NONE
+                NONE,
+                NO_TICKERS
             );
             expect(rows).toEqual([row(SHARED, 'XYZ')]);
         });
@@ -52,7 +62,8 @@ describe('resolveCusipMapConflicts', () => {
         it('reports the kept symbol and the dropped ones in sorted order', () => {
             const { conflicts } = resolveCusipMapConflicts(
                 [row(SHARED, 'XYZW'), row(SHARED, 'XYZ'), row(SHARED, 'XYZU')],
-                NONE
+                NONE,
+                NO_TICKERS
             );
             expect(conflicts).toEqual([
                 { cusip: SHARED, kept: 'XYZ', dropped: ['XYZU', 'XYZW'] },
@@ -62,11 +73,13 @@ describe('resolveCusipMapConflicts', () => {
         it('gives the same answer whatever the input order', () => {
             const forward = resolveCusipMapConflicts(
                 [row(SHARED, 'BRKB'), row(SHARED, 'BRK-B')],
-                NONE
+                NONE,
+                NO_TICKERS
             );
             const backward = resolveCusipMapConflicts(
                 [row(SHARED, 'BRK-B'), row(SHARED, 'BRKB')],
-                NONE
+                NONE,
+                NO_TICKERS
             );
             expect(backward).toEqual(forward);
         });
@@ -78,7 +91,8 @@ describe('resolveCusipMapConflicts', () => {
                     row(SHARED, 'BRKB'),
                     row(SHARED, 'BRK-B'),
                 ],
-                NONE
+                NONE,
+                NO_TICKERS
             );
             expect(rows).toEqual([
                 row('037833100', 'AAPL'),
@@ -93,7 +107,8 @@ describe('resolveCusipMapConflicts', () => {
         it('keeps the mapped symbol even if it is not the smallest', () => {
             const result = resolveCusipMapConflicts(
                 [row(SHARED, 'BRK-B'), row(SHARED, 'BRKB')],
-                existing
+                existing,
+                NO_TICKERS
             );
             expect(result).toEqual({
                 rows: [row(SHARED, 'BRKB')],
@@ -106,7 +121,8 @@ describe('resolveCusipMapConflicts', () => {
         it('writes nothing for the CUSIP when the input lacks the mapped symbol', () => {
             const result = resolveCusipMapConflicts(
                 [row(SHARED, 'BRK-B')],
-                existing
+                existing,
+                NO_TICKERS
             );
             expect(result).toEqual({
                 rows: [],
@@ -118,7 +134,11 @@ describe('resolveCusipMapConflicts', () => {
 
         it('reports no conflict when the input carries only the mapped symbol', () => {
             expect(
-                resolveCusipMapConflicts([row(SHARED, 'BRKB')], existing)
+                resolveCusipMapConflicts(
+                    [row(SHARED, 'BRKB')],
+                    existing,
+                    NO_TICKERS
+                )
             ).toEqual({ rows: [row(SHARED, 'BRKB')], conflicts: [] });
         });
     });
@@ -187,5 +207,182 @@ describe('findContestedMappings', () => {
             mapped('B00000002', 'BBB'),
             mapped('C00000003', 'CCX'),
         ]);
+    });
+});
+
+describe('resolveCusipMapConflicts with the current SEC tickers', () => {
+    const CUSIP = '852234103';
+    const held = new Map([[CUSIP, 'SQ']]);
+
+    it('gives the CUSIP to the current ticker when the live mapped one is no longer current (SQ to XYZ)', () => {
+        expect(
+            resolveCusipMapConflicts([row(CUSIP, 'XYZ')], held, listed('XYZ'))
+        ).toEqual({ rows: [row(CUSIP, 'XYZ')], conflicts: [] });
+    });
+
+    it('prefers the current common ticker for a CUSIP the map does not have yet', () => {
+        expect(
+            resolveCusipMapConflicts(
+                [row(CUSIP, 'SQ'), row(CUSIP, 'XYZ')],
+                NONE,
+                listed('XYZ')
+            )
+        ).toEqual({
+            rows: [row(CUSIP, 'XYZ')],
+            conflicts: [{ cusip: CUSIP, kept: 'XYZ', dropped: ['SQ'] }],
+        });
+    });
+
+    it('prefers the current ticker over an earlier symbol that is not one', () => {
+        expect(
+            resolveCusipMapConflicts(
+                [row(CUSIP, 'ABC'), row(CUSIP, 'XYZ')],
+                held,
+                listed('XYZ')
+            )
+        ).toEqual({
+            rows: [row(CUSIP, 'XYZ')],
+            conflicts: [{ cusip: CUSIP, kept: 'XYZ', dropped: ['ABC'] }],
+        });
+    });
+
+    it.each([
+        ['the mapped ticker is still current', listed('SQ', 'XYZ')],
+        ['neither ticker is current', listed('AAPL')],
+        ['the list could not be read', NO_TICKERS],
+    ])('keeps the mapped symbol when %s', (_label, current) => {
+        expect(
+            resolveCusipMapConflicts([row(CUSIP, 'XYZ')], held, current)
+        ).toEqual({
+            rows: [],
+            conflicts: [{ cusip: CUSIP, kept: 'SQ', dropped: ['XYZ'] }],
+        });
+    });
+
+    it('treats the two spellings of a class share as the same ticker', () => {
+        expect(
+            resolveCusipMapConflicts(
+                [row(SHARED, 'BRK.B')],
+                new Map([[SHARED, 'BRK-B']]),
+                listed('BRK-B')
+            ).rows
+        ).toEqual([]);
+    });
+});
+
+describe('findTickerRenames', () => {
+    const mapped = [{ cusip: '1', symbol: 'SQ' }];
+
+    it('reports a mapped ticker replaced by a current one', () => {
+        expect(
+            findTickerRenames(
+                [{ cusip: '1', symbol: 'XYZ' }],
+                mapped,
+                listed('XYZ')
+            )
+        ).toEqual([{ from: 'SQ', to: 'XYZ' }]);
+    });
+
+    it.each([
+        ['a new CUSIP', { cusip: '2', symbol: 'XYZ' }, ['XYZ']],
+        ['the same symbol', { cusip: '1', symbol: 'SQ' }, []],
+        ['a newcomer that is not current', { cusip: '1', symbol: 'SQW' }, []],
+        [
+            'a mapped ticker that is current',
+            { cusip: '1', symbol: 'XYZ' },
+            ['SQ', 'XYZ'],
+        ],
+    ])('ignores %s', (_label, written, current) => {
+        expect(
+            findTickerRenames([written], mapped, listed(...current))
+        ).toEqual([]);
+    });
+});
+
+describe('derivative listings are never a ticker change', () => {
+    const CUSIP = '852234103';
+    const held = new Map([[CUSIP, 'SQ']]);
+
+    it.each(['XYZ-PA', 'XYZ-A', 'XYZW'])(
+        'refuses %s, a listing of the same company as the shorter current ticker',
+        derivative => {
+            const tickers = new Map([
+                ['XYZ', 7],
+                [derivative, 7],
+            ]);
+            expect(
+                resolveCusipMapConflicts(
+                    [row(CUSIP, derivative)],
+                    held,
+                    tickers
+                ).rows
+            ).toEqual([]);
+            expect(
+                findTickerRenames(
+                    [{ cusip: CUSIP, symbol: derivative }],
+                    [{ cusip: CUSIP, symbol: 'SQ' }],
+                    tickers
+                )
+            ).toEqual([]);
+        }
+    );
+
+    it('accepts a ticker that only shares its first letters with another company (TEAD next to TE)', () => {
+        expect(
+            resolveCusipMapConflicts(
+                [row(CUSIP, 'TEAD')],
+                held,
+                listed('TE', 'TEAD')
+            ).rows
+        ).toEqual([row(CUSIP, 'TEAD')]);
+    });
+
+    it.each(['ACME-PA', 'ACMEW'])(
+        'refuses %s when the old common ticker itself is missing from the list',
+        derivative => {
+            expect(
+                resolveCusipMapConflicts(
+                    [row(CUSIP, derivative)],
+                    new Map([[CUSIP, 'ACME']]),
+                    listed(derivative)
+                ).rows
+            ).toEqual([]);
+        }
+    );
+
+    it.each([
+        ['CRA', 'CRAI'],
+        ['FI', 'FISV'],
+        ['ABC', 'ABCDE'],
+        ['ACME', 'ACMEXY'],
+        ['ACME', 'BCMEW'],
+    ])('accepts %s to %s as a ticker change', (from, to) => {
+        expect(
+            resolveCusipMapConflicts(
+                [row(CUSIP, to)],
+                new Map([[CUSIP, from]]),
+                listed(to)
+            ).rows
+        ).toEqual([row(CUSIP, to)]);
+    });
+});
+
+describe('a claimant outside the SEC list', () => {
+    it('is never a rename target, one-letter tickers included', () => {
+        expect(
+            findTickerRenames(
+                [{ cusip: '1', symbol: 'Z' }],
+                [{ cusip: '1', symbol: 'SQ' }],
+                listed('AAPL')
+            )
+        ).toEqual([]);
+    });
+});
+
+describe('hasSharedCusip', () => {
+    it('is true only when two symbols claim one CUSIP', () => {
+        expect(hasSharedCusip([row('1', 'SQ'), row('1', 'XYZ')])).toBe(true);
+        expect(hasSharedCusip([row('1', 'SQ'), row('1', 'SQ')])).toBe(false);
+        expect(hasSharedCusip([row('1', 'SQ'), row('2', 'XYZ')])).toBe(false);
     });
 });

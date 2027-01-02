@@ -3,6 +3,7 @@ import type { CusipMissStore } from '../api/cusipMissStore';
 import type {
     CusipMapRow,
     CusipMapUpsertResult,
+    LoadCurrentTickers,
     RecheckCandidate,
 } from '../api/investorFlowsUniverseRepository';
 import type { CallPacer } from '../lib/callPacer';
@@ -18,7 +19,8 @@ export interface SyncCusipMapDeps {
         ): Promise<string[]>;
         /** CUSIP당 한 행만 쓴다 — 쓴 행과 버린 중복(`conflicts`)을 돌려준다. */
         upsertCusipMap(
-            rows: readonly CusipMapRow[]
+            rows: readonly CusipMapRow[],
+            loadCurrentTickers: LoadCurrentTickers
         ): Promise<CusipMapUpsertResult>;
         listRecheckCandidates(limit: number): Promise<RecheckCandidate[]>;
         markChecked(ids: readonly number[]): Promise<void>;
@@ -37,6 +39,8 @@ export interface SyncCusipMapDeps {
         cusips: readonly string[],
         shouldStop: () => boolean
     ) => Promise<Map<string, string[]>>;
+    /** SEC의 현재 티커. 던지지 않는다(읽지 못하면 로그를 남기고 빈 맵). */
+    loadCurrentTickers: LoadCurrentTickers;
     isRateLimitError: (error: unknown) => boolean;
     /** FMP 일시 오류(5xx·네트워크·timeout — `isFmpTransientError`)인가. 장애 조기 종료(`CUSIP_MAP_TRANSIENT_OUTAGE_CHUNKS`)에 쓴다. */
     isTransientError: (error: unknown) => boolean;
@@ -65,6 +69,8 @@ export interface SyncCusipMapResult {
     cusipChanged: number;
     /** 한 CUSIP을 여러 심볼이 주장해 하나만 남긴 CUSIP 수(`resolveCusipMapConflicts`). */
     duplicateCusips: number;
+    /** 티커가 바뀐 회사로 보고 맵과 쌓인 수급 행을 새 티커로 옮긴 수. */
+    renamed: number;
     /** 이번 실행에서 연속 실패 임계에 닿아 `persistentError` miss가 걸린 심볼 수. */
     failuresMarked: number;
     /** 시도의 거의 전부가 실패해(전면 장애) 이번 실행의 실패를 세지 않았는가. */

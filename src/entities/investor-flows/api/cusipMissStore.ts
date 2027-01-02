@@ -23,7 +23,7 @@ export const MISS_TTL_SECONDS = {
     /**
      * 이 심볼의 CUSIP을 다른 심볼이 맵에서 쥐고 있다(같은 증권의 표기 변형, 또는 FMP가 파생 상장에 보통주 CUSIP을 돌려줌 —
      * `resolveCusipMapConflicts`). 후보에 남겨 두면 매 실행 다시 조회되고 전수 한 바퀴가 끝나지 않는다. 맵 쪽이 상장 폐지되면
-     * 그 뒤 다시 시도해 이 심볼이 CUSIP을 넘겨받는다.
+     * 그 뒤 다시 시도해 이 심볼이 CUSIP을 넘겨받는다. 맵의 심볼이 SEC의 현재 티커가 아니게 됐을 때(티커 변경)도 같다.
      */
     duplicateCusip: 30 * SECONDS_PER_DAY,
     /**

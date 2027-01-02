@@ -111,10 +111,10 @@ const emptyResult = (
  * ⚠️ 비상업 라이선스 — `deps.isEnabled()`가 false면 **아무 요청도 보내지 않고** 끝낸다
  * (`shared/api/finra/finraShortDataEnabled.ts`, 비상업 라이선스). 재수집 요청도 그대로 남아 켜진 뒤에 돈다.
  *
- * **1회 재수집**: cusip-map이 전수 한 바퀴를 처음 끝내면 `INVESTOR_FLOWS_STATE_FINRA_REBACKFILL`을 남긴다. 그 요청이 있으면 빠진
- * 날을 받은 뒤 **남은 실행당 상한** 안에서 이미 저장된 파일(거래량 창 전체, 잔고 1년치)을 최근 것부터 다시 읽어 지금의 전체
- * 유니버스로 upsert한다(멱등). 진행은 요청 값에 커서로 남겨 여러 실행에 걸쳐 잇고, 둘 다 끝나면 요청을 지운다. 상한을 나눠 쓰므로
- * 실행 하나의 최악 시간은 그대로다(`finra-short/route.ts`).
+ * **1회 재수집**: cusip-map이 전수 한 바퀴를 처음 끝내거나 바뀐 티커를 옮기면 `INVESTOR_FLOWS_STATE_FINRA_REBACKFILL`을 남긴다. 그 요청이 있으면 빠진
+ * 날을 받은 뒤 **남은 실행당 상한** 안에서 이미 저장된 파일(거래량 창 전체, 잔고 1년치)을 최근 것부터 다시 읽어 지금의 전체 유니버스로
+ * upsert한다(멱등). 진행은 요청 값에 커서로 남겨 여러 실행에 걸쳐 잇고, 둘 다 끝나면 요청을 지운다. 상한을 나눠 쓰므로 실행 하나의 최악 시간은
+ * 그대로다(`finra-short/route.ts`).
  */
 export async function runFinraIngest(
     deps: IngestFinraDeps
@@ -283,11 +283,16 @@ export async function runFinraIngest(
         }
     }
 
-    const rebackfillStatus = await settleRebackfill(deps, rebackfill, {
-        volumeBefore,
-        interestBefore,
-        done: volumeRebackfillDone && interestRebackfillDone,
-    });
+    const rebackfillStatus = await settleRebackfill(
+        deps,
+        rebackfillValue,
+        rebackfill,
+        {
+            volumeBefore,
+            interestBefore,
+            done: volumeRebackfillDone && interestRebackfillDone,
+        }
+    );
 
     const toInvalidate = [...changedSymbols]
         .sort()
@@ -329,6 +334,7 @@ export async function runFinraIngest(
 /** 재수집 요청을 끝났으면 지우고, 남았으면 커서를 남긴다. 요청이 없었으면 아무것도 하지 않는다. */
 async function settleRebackfill(
     deps: IngestFinraDeps,
+    startedFrom: string | null,
     progress: FinraRebackfillProgress | null,
     next: {
         volumeBefore: string | null;
@@ -337,6 +343,12 @@ async function settleRebackfill(
     }
 ): Promise<IngestFinraResult['rebackfill']['status']> {
     if (progress === null) return 'none';
+    // 실행 중에 새 요청이 들어왔으면(티커 변경) 이 실행은 옛 유니버스로 읽었다. 그 요청을 지우거나 덮지 않는다.
+    // 이 확인과 아래 쓰기 사이는 원자적이지 않다. 두 cron의 시각이 몇 시간 떨어져 있고 겹치려면 수동 실행이 필요해 감수한다.
+    const pending = await deps.state.getState(
+        INVESTOR_FLOWS_STATE_FINRA_REBACKFILL
+    );
+    if (pending !== startedFrom) return 'in_progress';
     if (next.done) {
         await deps.state.deleteState(INVESTOR_FLOWS_STATE_FINRA_REBACKFILL);
         await deps.onRebackfillCompleted?.();

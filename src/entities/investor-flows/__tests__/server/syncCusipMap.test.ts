@@ -5,7 +5,10 @@ import type {
     CusipMapRow,
     RecheckCandidate,
 } from '../../api/investorFlowsUniverseRepository';
-import { resolveCusipMapConflicts } from '../../lib/cusipMapConflicts';
+import {
+    resolveCusipMapConflicts,
+    type TickerRename,
+} from '../../lib/cusipMapConflicts';
 import {
     CUSIP_MAP_FMP_CALLS_PER_MINUTE,
     CUSIP_MAP_TRANSIENT_OUTAGE_CHUNKS,
@@ -43,6 +46,8 @@ function newShared() {
         countedDays: new Set<string>(),
         /** mapped symbols that are no longer live listings (the repo then lets another symbol take their CUSIP). */
         delisted: new Set<string>(),
+        /** renames the next upsert reports (the real repo derives them from the map). */
+        renames: [] as TickerRename[],
         /** days since 2026-10-16 — each test bumps it to simulate the next daily run. */
         day: 0,
     };
@@ -75,17 +80,22 @@ function build(
                     .slice(0, limit),
             // Mirrors the real repository: the map's current symbol per CUSIP (last write wins) guards its CUSIP while it is
             // still listed; the pure resolver is the real one.
-            upsertCusipMap: async rows => {
+            upsertCusipMap: async (rows, loadCurrentTickers) => {
                 const live = new Map(
                     written
                         .filter(w => !shared.delisted.has(w.symbol))
                         .map(w => [w.cusip, w.symbol])
                 );
-                const resolved = resolveCusipMapConflicts(rows, live);
+                const resolved = resolveCusipMapConflicts(
+                    rows,
+                    live,
+                    await loadCurrentTickers()
+                );
                 written.push(...resolved.rows);
                 return {
                     written: resolved.rows,
                     conflicts: resolved.conflicts,
+                    renames: shared.renames.splice(0),
                 };
             },
             listRecheckCandidates: async () => recheck.candidates,
@@ -132,6 +142,8 @@ function build(
         },
         mapCusipsToTickers: async cusips =>
             new Map(cusips.map(c => [c, figi[c] ?? []])),
+        // readable, but names none of the test symbols
+        loadCurrentTickers: async () => new Map([['ZZZZ', 1]]),
         isRateLimitError: error =>
             error instanceof Error && error.message === '429',
         isTransientError: error =>
@@ -741,6 +753,18 @@ describe('runCusipMapSync', () => {
             });
         });
 
+        it('marks no miss when the SEC ticker list could not be read, so the next run looks again', async () => {
+            const { deps, missRecords } = build(
+                {
+                    'BRK-B': profile({ cusip: '084670702' }),
+                    BRKB: profile({ cusip: '084670702' }),
+                },
+                { loadCurrentTickers: async () => new Map() }
+            );
+            expect((await runCusipMapSync(deps)).duplicateCusips).toBe(1);
+            expect(missRecords).toEqual([]);
+        });
+
         it('marks the dropped symbol as a duplicateCusip miss so it leaves the candidate list', async () => {
             const { deps, missRecords } = build({
                 BRKB: profile({ cusip: SHARED }),
@@ -1042,6 +1066,53 @@ describe('runCusipMapSync', () => {
             expect(written).toEqual([]);
             expect(result).toMatchObject({ rechecked: 1, cusipChanged: 0 });
             expect(recheck.checked).toEqual([7]);
+        });
+
+        it('counts and logs the tickers the repository reports as renamed', async () => {
+            const shared = newShared();
+            shared.renames.push({ from: 'SQ', to: 'XYZ' });
+            const log = vi.fn();
+            const { deps } = build(
+                { XYZ: profile({ cusip: '852234103' }) },
+                { log },
+                {},
+                [],
+                shared
+            );
+            expect((await runCusipMapSync(deps)).renamed).toBe(1);
+            expect(log).toHaveBeenCalledWith(
+                '[cusip-map] ticker renamed, rows moved:',
+                [{ from: 'SQ', to: 'XYZ' }]
+            );
+        });
+
+        it('counts a rename found while re-checking', async () => {
+            const shared = newShared();
+            shared.renames.push({ from: 'SQ', to: 'XYZ' });
+            const { deps, recheck } = build({}, {}, {}, [], shared);
+            recheck.candidates = [candidate(7, 'XYZ', '037833100')];
+            deps.fetchProfile = async () => profile({ cusip: '852234103' });
+            expect((await runCusipMapSync(deps)).renamed).toBe(1);
+        });
+
+        it('neither logs a rename nor reads the SEC list itself when nothing was dropped or renamed', async () => {
+            const log = vi.fn();
+            const loadCurrentTickers = vi.fn(async () => new Map());
+            const { deps } = build(
+                { XYZ: profile({ cusip: '852234103' }) },
+                { log, loadCurrentTickers }
+            );
+            deps.repo.upsertCusipMap = async rows => ({
+                written: [...rows],
+                conflicts: [],
+                renames: [],
+            });
+            expect((await runCusipMapSync(deps)).renamed).toBe(0);
+            expect(loadCurrentTickers).not.toHaveBeenCalled();
+            expect(log).not.toHaveBeenCalledWith(
+                '[cusip-map] ticker renamed, rows moved:',
+                expect.anything()
+            );
         });
 
         it('does not create a duplicate when the new CUSIP is already mapped (old/new pair re-checked)', async () => {

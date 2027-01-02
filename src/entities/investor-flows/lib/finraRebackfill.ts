@@ -16,7 +16,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isoDateOrNull = (value: unknown): string | null =>
     typeof value === 'string' && ISO_DATE.test(value) ? value : null;
 
-/** cusip-map이 전수 한 바퀴 표식과 함께 남기는 첫 값 — 아직 아무것도 다시 읽지 않았다. */
+/** cusip-map이 전수 한 바퀴 표식이나 티커 변경과 함께 남기는 첫 값. 아직 아무것도 다시 읽지 않았다. */
 export function initialFinraRebackfillValue(now: Date): string {
     return serializeFinraRebackfillProgress({
         requestedAt: now.toISOString(),

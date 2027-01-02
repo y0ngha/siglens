@@ -24,7 +24,9 @@ import type {
  *    티커→CUSIP은 못 푼다 — 그래서 "발견"이 아니라 "검증" 역할이다.)
  * 3. ETF·펀드·식별자 없음·프로필 없음은 Redis에 "최근 실패"로 표식해 다음 실행이 건너뛴다.
  * 4. 한 CUSIP을 여러 심볼이 주장하면(표기 변형·파생 상장) 하나만 쓴다(`upsertCusipMap` → `resolveCusipMapConflicts`). 버린
- *    심볼은 `duplicateCusip` miss로 표식해 후보에서 빼고, 실행 끝에 한 번 로그로 남긴다.
+ *    심볼은 `duplicateCusip` miss로 표식해 후보에서 빼고, 실행 끝에 한 번 로그로 남긴다. 맵의 심볼이 SEC의 현재 티커가 아니고
+ *    새 심볼이 현재 티커면 티커 변경으로 보고 맵과 쌓인 행을 새 심볼로 옮긴다. SEC 목록을 읽지 못한 실행은 버린
+ *    심볼을 표식하지 않아 다음 실행이 다시 본다.
  *
  * FMP 호출은 `PROFILE_CONCURRENCY`씩 청크로 보내고(청크 시작은 분당 `CUSIP_MAP_FMP_CALLS_PER_MINUTE`건으로 벌린다 — 재대조와
  * 합산) 청크마다 DB에 쓴다. 속도 제한(429)이면 실행을 접는다.
@@ -51,6 +53,7 @@ export async function runCusipMapSync(
         rechecked: 0,
         cusipChanged: 0,
         duplicateCusips: 0,
+        renamed: 0,
         failuresMarked: 0,
         blanketOutage: false,
         universeCompleted: false,
