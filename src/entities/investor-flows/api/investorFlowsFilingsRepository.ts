@@ -96,14 +96,23 @@ export class DrizzleSecFilingsRepository {
     /**
      * 심볼의 SEC CIK(`sec_cik_symbol_map`). 맵에 없으면(유니버스 밖·비SEC 종목) `null`. 한 심볼에 CIK가 여럿일 일은 없지만
      * (한 티커 = 한 발행인) 결정적이도록 가장 작은 CIK를 고른다.
+     *
+     * 클래스 주식의 구분자 `.`와 `-`는 같은 것으로 본다: 사이트 주소는 `BRK.B`인데 맵에는 유니버스 표기 `BRK-B`가 있다.
      */
     async findCikBySymbol(symbol: string): Promise<number | null> {
+        const spellings = [
+            ...new Set([
+                symbol,
+                symbol.replaceAll('.', '-'),
+                symbol.replaceAll('-', '.'),
+            ]),
+        ];
         const [row] = await withRetry(
             () =>
                 this.db
                     .select({ cik: secCikSymbolMap.cik })
                     .from(secCikSymbolMap)
-                    .where(eq(secCikSymbolMap.symbol, symbol))
+                    .where(inArray(secCikSymbolMap.symbol, spellings))
                     .orderBy(secCikSymbolMap.cik)
                     .limit(1),
             DB_TRANSIENT_RETRY

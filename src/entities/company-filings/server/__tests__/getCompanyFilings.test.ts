@@ -24,6 +24,7 @@ const cache = vi.hoisted(() => ({
 const e2e = vi.hoisted(() => ({ fake: false }));
 const profile = vi.hoisted(() => ({ resolve: vi.fn() }));
 const fund = vi.hoisted(() => ({ isFundSymbol: vi.fn() }));
+const listed = vi.hoisted(() => ({ findListedCik: vi.fn() }));
 const HEAD_CAP = vi.hoisted(() => 262_144);
 
 vi.mock('@/shared/api/sec/secClient', () => ({
@@ -52,6 +53,9 @@ vi.mock('@/entities/ticker/lib/resolveMarketProfile', () => ({
 }));
 vi.mock('@/entities/ticker/server/loadInstrumentProfile', () => ({
     isFundSymbol: fund.isFundSymbol,
+}));
+vi.mock('@/entities/company-filings/server/findListedCik', () => ({
+    findListedCik: listed.findListedCik,
 }));
 vi.mock('@/shared/config/investorFlows', () => ({
     SEC_FILING_HEAD_MAX_BYTES: HEAD_CAP,
@@ -169,6 +173,7 @@ beforeEach(() => {
     sec.fetchFilingDocumentHead.mockReset().mockImplementation(reject);
     profile.resolve.mockReset().mockResolvedValue('us-equity');
     db.findCikBySymbol.mockReset().mockImplementation(reject);
+    listed.findListedCik.mockReset().mockImplementation(reject);
     db.getDatabaseClient.mockReset().mockImplementation(() => {
         throw new Error('unexpected db');
     });
@@ -239,6 +244,41 @@ describe('심볼 → SEC 제출자 판정', () => {
             fund.isFundSymbol.mockReset().mockResolvedValue(false);
             db.getDatabaseClient.mockReturnValue({ db: {} });
             db.findCikBySymbol.mockResolvedValue(null);
+            listed.findListedCik.mockResolvedValue(null);
+        });
+
+        it('SEC의 현재 티커 목록에 있으면(티커가 바뀐 회사) 그 CIK의 공시를 로그 없이 돌려준다', async () => {
+            happyPath();
+            db.findCikBySymbol.mockResolvedValue(null);
+            listed.findListedCik.mockResolvedValue(1512673);
+            const result = await listCompanyFilings('XYZ');
+            if (result.status !== 'ok') throw new Error('expected ok');
+            expect(result.filings[0]?.accession).toBe(accessionOf(0));
+            expect(listed.findListedCik.mock.calls).toEqual([['XYZ']]);
+            expect(sec.fetchSubmissionsJson.mock.calls).toEqual([
+                ['CIK0001512673.json'],
+            ]);
+            expect(console.warn).not.toHaveBeenCalled();
+        });
+
+        it('티커 목록을 읽지 못하면 failed이고 사유를 같은 한 줄에 남긴다(메시지는 빼고)', async () => {
+            listed.findListedCik.mockRejectedValue(
+                new TypeError('secret detail')
+            );
+            expect(await listCompanyFilings('NEWCO')).toEqual({
+                status: 'failed',
+            });
+            expect(vi.mocked(console.warn).mock.calls).toEqual([
+                [
+                    ...CIK_MISSING_LOG,
+                    {
+                        secTickerList: 'failed',
+                        errorName: 'TypeError',
+                        code: undefined,
+                    },
+                ],
+            ]);
+            expect(console.error).not.toHaveBeenCalled();
         });
 
         it('펀드면 fund_not_covered이고 아무 로그도 남기지 않는다', async () => {
@@ -250,6 +290,7 @@ describe('심볼 → SEC 제출자 판정', () => {
                 status: 'fund_not_covered',
             });
             expect(fund.isFundSymbol.mock.calls).toEqual([['SPY'], ['SPY']]);
+            expect(listed.findListedCik).not.toHaveBeenCalled();
             expect(console.warn).not.toHaveBeenCalled();
             expect(console.error).not.toHaveBeenCalled();
             expect(secCallCount()).toBe(0);
@@ -289,6 +330,7 @@ describe('심볼 → SEC 제출자 판정', () => {
                     },
                 ],
             ]);
+            expect(listed.findListedCik).not.toHaveBeenCalled();
             expect(console.error).not.toHaveBeenCalled();
         });
 

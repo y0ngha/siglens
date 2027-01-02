@@ -11,13 +11,13 @@ import {
     mapCusipsToTickers,
     OpenFigiRateLimitedError,
 } from '@/shared/api/openfigi/openFigiClient';
-import { fetchSecFile, isSecBlockedError } from '@/shared/api/sec/secClient';
+import {
+    fetchCompanyTickersJson,
+    isSecBlockedError,
+} from '@/shared/api/sec/secClient';
 import { tryGetDatabaseClient } from '@/shared/db/client';
 import { sleep } from '@/shared/lib/sleep';
 import { warnWithDetail } from '@/shared/lib/warnWithDetail';
-
-/** SEC CIK ↔ 티커 목록(`www.sec.gov/files/company_tickers.json`, ≈0.8MB). */
-export const COMPANY_TICKERS_PATH = '/files/company_tickers.json';
 
 const HTTP_TOO_MANY_REQUESTS = 429;
 
@@ -47,14 +47,6 @@ export function createCusipMapDeps(
     };
 }
 
-/** `company_tickers.json`을 받아 JSON으로 읽는다. 없으면 null(깨진 JSON은 던진다 — `runCikSymbolMapSync`가 `failed`로 받는다). */
-async function fetchCompanyTickers(): Promise<unknown | null> {
-    const bytes = await fetchSecFile(COMPANY_TICKERS_PATH);
-    if (bytes === null) return null;
-    const parsed: unknown = JSON.parse(new TextDecoder('utf-8').decode(bytes));
-    return parsed;
-}
-
 /** `sec_cik_symbol_map` 주간 갱신의 의존(EN-1). DB가 없으면 던진다. */
 export function createCikSymbolMapDeps(): SyncCikSymbolMapDeps {
     const client = tryGetDatabaseClient();
@@ -62,7 +54,7 @@ export function createCikSymbolMapDeps(): SyncCikSymbolMapDeps {
     const universeRepo = new DrizzleInvestorFlowsUniverseRepository(client.db);
     const log = warnWithDetail;
     return {
-        fetchCompanyTickers,
+        fetchCompanyTickers: () => fetchCompanyTickersJson(),
         repo: new DrizzleSecFilingsRepository(client.db, log),
         loadUniverseSymbols: async () =>
             (await universeRepo.loadUniverse()).symbols,

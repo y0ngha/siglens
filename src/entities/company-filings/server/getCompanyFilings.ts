@@ -47,6 +47,7 @@ import type {
     FilingMeta,
     SubmissionFiling,
 } from '../model';
+import { findListedCik } from './findListedCik';
 
 /** 제출 목록: 새 공시가 하루에도 몇 건 생기므로 짧게. 실패는 캐시하지 않는다(fetcher가 던져 쓰기를 건너뛴다). */
 const FILINGS_LIST_CACHE_TTL_SECONDS = 30 * SECONDS_PER_MINUTE;
@@ -228,14 +229,32 @@ async function checkFund(symbol: string): Promise<FundCheck> {
     }
 }
 
+/** SEC 티커 목록 조회의 결과. `detail`은 목록을 읽지 못했을 때만 있고 CIK 누락 로그 한 줄에 함께 싣는다. */
+interface ListedCikLookup {
+    cik: number | null;
+    detail?: { secTickerList: 'failed' } & ReturnType<typeof safeErrorFields>;
+}
+
+/** 맵에 없는 회사를 SEC의 현재 티커 목록에서 찾는다. 던지지 않는다. */
+async function lookupListedCik(symbol: string): Promise<ListedCikLookup> {
+    try {
+        return { cik: await findListedCik(symbol) };
+    } catch (error) {
+        return {
+            cik: null,
+            detail: { secTickerList: 'failed', ...safeErrorFields(error) },
+        };
+    }
+}
+
 /**
  * 심볼 → CIK. SEC 제출자가 아닌 한국 주식은 심볼 모양만으로, 크립토는 시장 프로필로 가려 `no_sec_filer`를 돌려준다
  * (CIK 조회 없음). 그 밖에는 CIK 맵을 먼저 읽고, 행이 있으면 무엇이든 그 CIK의 공시를 돌려준다.
  *
  * 맵은 보통주 유니버스(`cusip_symbol_map`)로 거른 것이고 그 유니버스는 ETF·펀드 프로필을 뺀다(`classifyProfile`). 그래서 펀드는
- * 보통 행이 없다. 행이 없는 심볼 가운데 `isFundSymbol`이 펀드라고 하는 것(ETF, ETN)은 `fund_not_covered`다. 나머지는 "공시 없는
- * 회사"가 아니라 **조회의 구멍**(맵 갱신 지연, 유니버스 밖 상장사, `isFundSymbol`이 알아보지 못하는 일부 폐쇄형 펀드)이므로
- * `failed`다 — 모델에게 "이 회사는 공시가 없다"고 말하게 하지 않는다.
+ * 보통 행이 없다. 행이 없는 심볼 가운데 `isFundSymbol`이 펀드라고 하는 것(ETF, ETN)은 `fund_not_covered`다. 펀드가 아니라고
+ * 판정되면 SEC의 현재 티커 목록에서 한 번 더 찾는다(티커가 바뀐 회사, `findListedCik`). 거기에도 없거나 목록을 읽지 못하면 "공시
+ * 없는 회사"가 아니라 **조회의 구멍**(SEC 목록에 없는 해외 종목, 등록을 해지한 회사, 판정 실패)이므로 `failed`다 — 모델에게 "이 회사는 공시가 없다"고 말하게 하지 않는다.
  * E2E fake 모드는 DB도 SEC도 건드리지 않는다.
  */
 async function lookupCik(symbol: string): Promise<FilerLookup> {
@@ -251,11 +270,18 @@ async function lookupCik(symbol: string): Promise<FilerLookup> {
         if (cik === null) {
             const check = await checkFund(symbol);
             if (check.verdict === 'fund') return { status: 'fund_not_covered' };
+            const listed =
+                check.verdict === 'not_a_fund'
+                    ? await lookupListedCik(symbol)
+                    : { cik: null };
+            if (listed.cik !== null)
+                return { status: 'ok', cik: String(listed.cik) };
             // 여기서는 조회당 한 줄만 남긴다. ETF 여부를 읽지 못하면 `loadInstrumentProfile`이 제 로그를 한 줄 더 남길 수 있다.
             console.warn(
                 '[companyFilings] symbol missing from CIK map',
                 symbol,
-                ...(check.verdict === 'unknown' ? [check.detail] : [])
+                ...(check.verdict === 'unknown' ? [check.detail] : []),
+                ...(listed.detail === undefined ? [] : [listed.detail])
             );
             return { status: 'failed' };
         }

@@ -23,8 +23,10 @@ function isCompanyTickerEntry(entry: unknown): entry is CompanyTickerEntry {
     );
 }
 
-/** 클래스 구분자 `.`와 `-`를 같은 것으로 본다(SEC는 `BRK-B`, 유니버스 일부는 `BF.B`). 다른 별칭은 쓰지 않는다. */
-const classKey = (symbol: string): string =>
+/**
+ * 클래스 구분자 `.`와 `-`를 같은 것으로 본다(SEC는 `BRK-B`, 유니버스 일부는 `BF.B`). 다른 별칭은 쓰지 않는다.
+ */
+export const classKey = (symbol: string): string =>
     symbol.trim().toUpperCase().replaceAll('.', '-');
 
 /**
@@ -52,4 +54,18 @@ export function parseCompanyTickers(
         seen.add(key);
         return [{ cik: entry.cik_str, symbol }];
     });
+}
+
+/**
+ * 같은 파일 전체를 {@link classKey} → CIK 조회표로 만든다(유니버스로 거르지 않는다). 같은 티커가 두 번 나오면 앞 행이 이긴다.
+ */
+export function indexListedCiks(json: unknown): Record<string, number> {
+    if (typeof json !== 'object' || json === null) return {};
+    const entries: unknown[] = Object.values(json);
+    return Object.fromEntries(
+        entries
+            .filter(isCompanyTickerEntry)
+            .toReversed()
+            .map(entry => [classKey(entry.ticker), entry.cik_str])
+    );
 }

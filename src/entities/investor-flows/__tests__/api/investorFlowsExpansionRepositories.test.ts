@@ -79,6 +79,23 @@ describe('DrizzleSecFilingsRepository', () => {
         expect(renderSql(where).params).toEqual(['TPR']);
     });
 
+    it.each(['BRK.B', 'BRK-B'])(
+        'finds a class share written as %s under either separator',
+        async symbol => {
+            const { db, ops } = createFakeDb([[{ cik: 1067983 }]]);
+            expect(
+                await new DrizzleSecFilingsRepository(db).findCikBySymbol(
+                    symbol
+                )
+            ).toBe(1067983);
+            const [[where]] = callsOf(ops[0] as never, 'where') as [[never]];
+            expect(renderSql(where).params.toSorted()).toEqual([
+                'BRK-B',
+                'BRK.B',
+            ]);
+        }
+    );
+
     it('replaces the CIK map: upserts every pair then deletes the rows not refreshed in this transaction', async () => {
         const { db, ops } = createFakeDb([[], withCount(4)]);
         const result = await new DrizzleSecFilingsRepository(

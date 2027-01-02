@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseCompanyTickers } from '../../lib/companyTickers';
+import { indexListedCiks, parseCompanyTickers } from '../../lib/companyTickers';
 import { COMPANY_TICKERS_EXCERPT } from '../fixtures/investorFlowsExpansionSamples';
 
 describe('parseCompanyTickers', () => {
@@ -45,4 +45,32 @@ describe('parseCompanyTickers', () => {
         ).toEqual([]);
         expect(parseCompanyTickers(null, ['AAPL'])).toEqual([]);
     });
+});
+
+describe('indexListedCiks', () => {
+    it('indexes every ticker by its dash form without a universe', () => {
+        expect(
+            indexListedCiks({
+                0: { cik_str: 1512673, ticker: 'XYZ' },
+                1: { cik_str: 1067983, ticker: 'BRK.B' },
+            })
+        ).toEqual({ XYZ: 1512673, 'BRK-B': 1067983 });
+    });
+
+    it('keeps the first row of a repeated ticker and drops malformed rows', () => {
+        expect(
+            indexListedCiks({
+                0: { cik_str: 1, ticker: 'AAA' },
+                1: { cik_str: 2, ticker: 'AAA' },
+                2: { cik_str: '3', ticker: 'BBB' },
+            })
+        ).toEqual({ AAA: 1 });
+    });
+
+    it.each([null, 'html', undefined])(
+        'returns an empty index for %s',
+        json => {
+            expect(indexListedCiks(json)).toEqual({});
+        }
+    );
 });

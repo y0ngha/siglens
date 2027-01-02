@@ -521,7 +521,10 @@ async function readBodyHead(res: Response, maxBytes: number): Promise<string> {
  * `www.sec.gov/files/...`의 정적 데이터 파일(FTD zip, `company_tickers.json`) 바이트. `path`는 `/files/`로 시작해야 한다
  * (다른 경로를 이 함수로 받지 않는다). 없으면 `null`, 403·429는 차단(`isSecBlockedError`). 크기 상한 `SEC_MAX_FILE_BYTES`.
  */
-export async function fetchSecFile(path: string): Promise<Uint8Array | null> {
+export async function fetchSecFile(
+    path: string,
+    options: SecRequestOptions = {}
+): Promise<Uint8Array | null> {
     // async라 잘못된 경로도 동기 throw가 아니라 거부된 promise다 — 호출부의 await/catch 하나로 다룬다(SA-10).
     if (!path.startsWith(SEC_FILES_PREFIX)) {
         throw new Error(`fetchSecFile only serves ${SEC_FILES_PREFIX} paths`);
@@ -529,8 +532,21 @@ export async function fetchSecFile(path: string): Promise<Uint8Array | null> {
     return secGetDocument(
         `${SEC_WWW_BASE}${path}`,
         res => readBodyCapped(res, SEC_MAX_FILE_BYTES),
-        WWW_DOCUMENT_OPTIONS
+        { ...WWW_DOCUMENT_OPTIONS, ...options }
     );
+}
+
+/** SEC CIK ↔ 티커 목록(`www.sec.gov/files/company_tickers.json`, ≈0.8MB). */
+const COMPANY_TICKERS_PATH = '/files/company_tickers.json';
+
+/** `company_tickers.json`을 받아 JSON으로 읽는다. 없으면 null, 깨진 JSON은 던진다. 요청 경로는 `options`로 마감을 준다. */
+export async function fetchCompanyTickersJson(
+    options: SecRequestOptions = {}
+): Promise<unknown | null> {
+    const bytes = await fetchSecFile(COMPANY_TICKERS_PATH, options);
+    if (bytes === null) return null;
+    const parsed: unknown = JSON.parse(new TextDecoder('utf-8').decode(bytes));
+    return parsed;
 }
 
 /** FTD 목록 페이지 HTML(`SEC_FTD_LISTING_PATH`). 없으면 `null`, 403·429는 차단. */

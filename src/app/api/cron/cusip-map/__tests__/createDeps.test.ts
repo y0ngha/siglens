@@ -7,11 +7,7 @@ import { FmpHttpError } from '@/shared/api/fmp/FmpHttpError';
 import { isFmpTransientError } from '@/shared/api/fmp/fmpRetry';
 import { OpenFigiRateLimitedError } from '@/shared/api/openfigi/openFigiClient';
 import { isSecBlockedError } from '@/shared/api/sec/secClient';
-import {
-    COMPANY_TICKERS_PATH,
-    createCikSymbolMapDeps,
-    createCusipMapDeps,
-} from '../createDeps';
+import { createCikSymbolMapDeps, createCusipMapDeps } from '../createDeps';
 
 describe('createCusipMapDeps', () => {
     beforeEach(() => {
@@ -107,7 +103,7 @@ describe('createCikSymbolMapDeps', () => {
                 0: { cik_str: 320193, ticker: 'AAPL' },
             });
             expect(fetchSpy).toHaveBeenCalledWith(
-                `https://www.sec.gov${COMPANY_TICKERS_PATH}`,
+                'https://www.sec.gov/files/company_tickers.json',
                 expect.anything()
             );
         } finally {
