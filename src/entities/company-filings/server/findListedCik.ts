@@ -17,7 +17,7 @@ const LISTED_CIKS_CACHE_KEY = 'sec:listed-ciks:v1';
 const MEMORY_TTL_MS = MS_PER_HOUR;
 /**
  * 요청 경로라 재시도하지 않고, 슬롯 대기까지 합쳐 이 안에 끝낸다(SERVER.md#SA-14). 펀드 판정 3초와 제출 목록, 색인, 문서 앞부분
- * 8초씩을 더해도 에이전트 도구의 제한 시간 30초를 넘지 않는 값이다(SERVER.md#CC-7).
+ * 8초씩을 더하면 에이전트 도구의 제한 시간 30초와 같다(SERVER.md#CC-7). 앞의 DB 조회는 이 합에 들어 있지 않다.
  */
 const FETCH_BUDGET_MS = 3 * MS_PER_SECOND;
 /** 이보다 적으면 형식이 바뀐 것으로 보고 쓰지 않는다. 실제 파일은 이보다 훨씬 많다. */
@@ -31,9 +31,9 @@ interface ListedCiks {
     readonly loadedAt: number;
 }
 
-const memory: { entry: ListedCiks | null; failedAt: number | null } = {
+const memory: { entry: ListedCiks | null; failedAt: number } = {
     entry: null,
-    failedAt: null,
+    failedAt: Number.NEGATIVE_INFINITY,
 };
 
 /** 목록을 받아 조회표로 만든다. 없는 파일이나 형식이 바뀐 파일을 "아무도 없음"으로 캐시하지 않도록 던진다. */
@@ -55,7 +55,7 @@ async function loadListedCiks(): Promise<Record<string, number>> {
     const { entry: held, failedAt } = memory;
     const now = Date.now();
     if (held !== null && now - held.loadedAt < MEMORY_TTL_MS) return held.ciks;
-    if (failedAt !== null && now - failedAt < RETRY_COOLDOWN_MS) {
+    if (now - failedAt < RETRY_COOLDOWN_MS) {
         if (held !== null) return held.ciks;
         throw new Error('company tickers cooling down');
     }
@@ -87,5 +87,5 @@ export async function findListedCik(symbol: string): Promise<number | null> {
 /** 테스트 사이에 메모리의 표를 비운다. */
 export function __resetListedCiksForTests(): void {
     memory.entry = null;
-    memory.failedAt = null;
+    memory.failedAt = Number.NEGATIVE_INFINITY;
 }

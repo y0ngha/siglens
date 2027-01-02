@@ -23,11 +23,15 @@ function isCompanyTickerEntry(entry: unknown): entry is CompanyTickerEntry {
     );
 }
 
-/**
- * 클래스 구분자 `.`와 `-`를 같은 것으로 본다(SEC는 `BRK-B`, 유니버스 일부는 `BF.B`). 다른 별칭은 쓰지 않는다.
- */
+/** 클래스 구분자 `.`와 `-`를 같은 것으로 본다(SEC는 `BRK-B`, 유니버스 일부는 `BF.B`). 다른 별칭은 쓰지 않는다. */
 export const classKey = (symbol: string): string =>
     symbol.trim().toUpperCase().replaceAll('.', '-');
+
+/** {@link classKey}가 같은 두 표기(`BRK-B`, `BRK.B`). 구분자가 없으면 하나다. */
+export function classSpellings(symbol: string): string[] {
+    const key = classKey(symbol);
+    return [...new Set([key, key.replaceAll('-', '.')])];
+}
 
 /**
  * `www.sec.gov/files/company_tickers.json`(`{"0": {cik_str, ticker, title}, …}`, 2026-10-16 실측 10,444행) → 유니버스에 있는

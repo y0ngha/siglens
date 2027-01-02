@@ -12,7 +12,7 @@ import { warnWithDetail } from '@/shared/lib/warnWithDetail';
 import { withRetry } from '@/shared/lib/withRetry';
 import { chunked } from '../lib/chunked';
 import { cikToInt, cikToString } from '../lib/cik';
-import type { CikSymbolPair } from '../lib/companyTickers';
+import { classSpellings, type CikSymbolPair } from '../lib/companyTickers';
 import { compositeKey } from '../lib/dedupeByKey';
 import { INVESTOR_FLOWS_UPSERT_CHUNK_SIZE } from '../lib/investorFlowsPolicy';
 import { isOfferingKind, secFilingIndexUrl } from '../lib/offeringIndex';
@@ -100,19 +100,14 @@ export class DrizzleSecFilingsRepository {
      * 클래스 주식의 구분자 `.`와 `-`는 같은 것으로 본다: 사이트 주소는 `BRK.B`인데 맵에는 유니버스 표기 `BRK-B`가 있다.
      */
     async findCikBySymbol(symbol: string): Promise<number | null> {
-        const spellings = [
-            ...new Set([
-                symbol,
-                symbol.replaceAll('.', '-'),
-                symbol.replaceAll('-', '.'),
-            ]),
-        ];
         const [row] = await withRetry(
             () =>
                 this.db
                     .select({ cik: secCikSymbolMap.cik })
                     .from(secCikSymbolMap)
-                    .where(inArray(secCikSymbolMap.symbol, spellings))
+                    .where(
+                        inArray(secCikSymbolMap.symbol, classSpellings(symbol))
+                    )
                     .orderBy(secCikSymbolMap.cik)
                     .limit(1),
             DB_TRANSIENT_RETRY
