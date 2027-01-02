@@ -353,6 +353,7 @@ describe('derivative listings are never a ticker change', () => {
     it.each([
         ['CRA', 'CRAI'],
         ['FI', 'FISV'],
+        ['ABC', 'ABCDE'],
         ['ACME', 'ACMEXY'],
         ['ACME', 'BCMEW'],
     ])('accepts %s to %s as a ticker change', (from, to) => {
