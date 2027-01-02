@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.142.3](https://github.com/y0ngha/siglens/compare/v0.142.2...v0.142.3) (2027-01-02)
+
+### Bug Fixes
+
+* 티커가 바뀐 회사의 수급 데이터를 새 티커로 옮긴다 ([#1785](https://github.com/y0ngha/siglens/issues/1785)) ([c97b101](https://github.com/y0ngha/siglens/commit/c97b1014beb1c6681109f3d75ab39aabd7104ba0))
+
 ## [0.142.2](https://github.com/y0ngha/siglens/compare/v0.142.1...v0.142.2) (2027-01-02)
 
 ### Bug Fixes
