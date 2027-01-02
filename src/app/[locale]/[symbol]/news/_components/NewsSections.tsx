@@ -330,7 +330,7 @@ const COMPANY_FILINGS_BUDGET_MS = 4_000;
 /**
  * 공시 목록 로더(`staticSymbolCache` 안). SEC·DB 실패는 던져 캐시에 남기지 않는다 — 일시 장애의 "공시 없음"이
  * 굳으면 안 된다. SEC에 공시하지 않는 종목(한국·크립토·E2E)과 펀드로 판정된 종목(ETF·ETN, 이 목록이 다루지 않는다)은 정상적인
- * 빈 목록이다. CIK 맵에 없고 펀드로도 알아보지 못한 종목은 다른 실패처럼 던진다.
+ * 빈 목록이다. CIK 맵과 SEC의 현재 티커 목록 어디에도 없고 펀드도 아닌 종목은 다른 실패처럼 던진다.
  */
 async function loadCompanyFilings(symbol: string): Promise<CompanyFiling[]> {
     const result = await listCompanyFilings(symbol);

@@ -61,7 +61,8 @@ function fundResult(symbol: string): FundFilingsResult {
  *
  * `accession`이 없거나 문자열이 아니거나 공백이면 목록, 있으면 본문이다. 본문 읽기 횟수(턴당 상한)는 core가 센다 — 여기서 세지
  * 않는다. 한국 종목·크립토는 `no_sec_filer`, CIK 맵에 없는 펀드는 거기에 note를 더한 것(`fundResult`), SEC·DB 실패와 펀드가
- * 아닌 미국 종목이 CIK 맵에 없는 경우는 `provider_failed`이며 예외 메시지는 결과에 싣지 않는다(엔티티가 이름·코드만 로그로 남긴다).
+ * 아닌 미국 종목이 CIK 맵과 SEC의 현재 티커 목록 어디에도 없는 경우는 `provider_failed`이며 예외 메시지는 결과에 싣지 않는다(엔티티가
+ * 이름·코드만 로그로 남긴다).
  */
 export const getCompanyFilingsTool: ToolExecutor = async args => {
     const symbol = String(args.symbol).toUpperCase();
