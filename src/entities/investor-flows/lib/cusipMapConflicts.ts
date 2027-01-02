@@ -106,10 +106,18 @@ function isCommonTicker(
     );
 }
 
-/** 옛 심볼에 구분자나 한 글자만 덧붙인 티커. SEC 목록에 보통주가 없고 그 파생 상장만 남았을 때를 거른다(`ACME` → `ACME-PA`·`ACMEW`). */
+/** 나스닥은 워런트·유닛·우선주를 네 글자 티커에 다섯 번째 글자를 붙여 적는다(`ACME` → `ACMEW`). */
+const NASDAQ_ROOT_LENGTH = 4;
+
+/**
+ * 옛 심볼의 파생 상장 표기인가. SEC 목록에 보통주가 없고 그 파생 상장만 남았을 때를 거른다. 더 짧은 티커에 한 글자를 붙인 것은
+ * 실제 티커 변경이다(`CRA` → `CRAI`, `JBT` → `JBTM`).
+ */
 const isSuffixOf = (from: string, to: string): boolean =>
     to.startsWith(`${from}-`) ||
-    (to.startsWith(from) && to.length === from.length + 1);
+    (to.startsWith(from) &&
+        from.length === NASDAQ_ROOT_LENGTH &&
+        to.length === NASDAQ_ROOT_LENGTH + 1);
 
 /** 옛 심볼 `from`이 더는 현재 티커가 아니고 `to`가 현재 보통주 티커인가(= 티커 변경). */
 function isRename(

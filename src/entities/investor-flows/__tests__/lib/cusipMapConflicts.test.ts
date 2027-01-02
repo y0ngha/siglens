@@ -337,27 +337,32 @@ describe('derivative listings are never a ticker change', () => {
         ).toEqual([row(CUSIP, 'TEAD')]);
     });
 
-    it.each(['SQ-PA', 'SQW'])(
+    it.each(['ACME-PA', 'ACMEW'])(
         'refuses %s when the old common ticker itself is missing from the list',
         derivative => {
             expect(
                 resolveCusipMapConflicts(
                     [row(CUSIP, derivative)],
-                    held,
+                    new Map([[CUSIP, 'ACME']]),
                     listed(derivative)
                 ).rows
             ).toEqual([]);
         }
     );
 
-    it('accepts a new ticker that extends the old one by more than a letter (FI to FISV)', () => {
+    it.each([
+        ['CRA', 'CRAI'],
+        ['FI', 'FISV'],
+        ['ACME', 'ACMEXY'],
+        ['ACME', 'BCMEW'],
+    ])('accepts %s to %s as a ticker change', (from, to) => {
         expect(
             resolveCusipMapConflicts(
-                [row(CUSIP, 'FISV')],
-                new Map([[CUSIP, 'FI']]),
-                listed('FISV')
+                [row(CUSIP, to)],
+                new Map([[CUSIP, from]]),
+                listed(to)
             ).rows
-        ).toEqual([row(CUSIP, 'FISV')]);
+        ).toEqual([row(CUSIP, to)]);
     });
 });
 
