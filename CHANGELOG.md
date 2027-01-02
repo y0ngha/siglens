@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.142.2](https://github.com/y0ngha/siglens/compare/v0.142.1...v0.142.2) (2027-01-02)
+
+### Bug Fixes
+
+* 티커가 바뀐 회사와 클래스 주식의 SEC 공시를 찾는다 ([#1784](https://github.com/y0ngha/siglens/issues/1784)) ([91d2a44](https://github.com/y0ngha/siglens/commit/91d2a446184f71d68675ae792e3b4629b71cb172))
+
 ## [0.142.1](https://github.com/y0ngha/siglens/compare/v0.142.0...v0.142.1) (2027-01-02)
 
 ### Bug Fixes
