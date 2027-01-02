@@ -1,4 +1,7 @@
+import { is } from 'drizzle-orm';
+import { getTableConfig, PgTable } from 'drizzle-orm/pg-core';
 import { describe, expect, it, vi } from 'vitest';
+import * as schema from '@/shared/db/schema';
 import {
     cusipSymbolMap,
     finraShortInterest,
@@ -19,6 +22,31 @@ vi.mock('server-only', () => ({}));
 
 /** SEC의 현재 티커를 읽지 못한 경우(빈 맵): 티커 변경을 판정하지 않는다. */
 const noTickers = async (): Promise<ReadonlyMap<string, number>> => new Map();
+
+/** 심볼 열이 있지만 티커 변경 때 옮기지 않는 테이블. CIK 맵은 다시 만들고, 나머지는 수급 데이터가 아니다. */
+const NOT_MOVED_ON_RENAME: string[] = [
+    'analysis_history',
+    'analysis_outcomes',
+    'asset_translations',
+    'crypto_assets',
+    'earnings_reports',
+    'email_report_excluded_symbols',
+    'email_report_symbol_prefs',
+    'feedback',
+    'korean_tickers',
+    'market_news',
+    'news',
+    'portfolio_holdings',
+    'price_alerts',
+    'profile_description_translations',
+    'sec_cik_symbol_map',
+    'seo_analysis_snapshots',
+    'shared_analyses',
+    'signal_events',
+    'signal_scan_cursors',
+    'symbol_views_daily',
+    'watchlist_items',
+];
 
 describe('DrizzleInvestorFlowsUniverseRepository', () => {
     it('loadUniverse returns a CUSIP → {id, symbol} map and distinct symbols', async () => {
@@ -167,6 +195,7 @@ describe('DrizzleInvestorFlowsUniverseRepository', () => {
                 [{ cusip: SHARED, symbol: 'BRK-B' }],
                 [{ symbol: 'BRK-B' }],
             ]);
+            const transaction = vi.spyOn(db, 'transaction');
             const result = await new DrizzleInvestorFlowsUniverseRepository(
                 db
             ).upsertCusipMap(
@@ -174,6 +203,7 @@ describe('DrizzleInvestorFlowsUniverseRepository', () => {
                 noTickers
             );
             expect(ops.map(op => op.kind)).toEqual(['select', 'select']);
+            expect(transaction).not.toHaveBeenCalled();
             expect(result).toEqual({
                 written: [],
                 conflicts: [
@@ -258,6 +288,18 @@ describe('DrizzleInvestorFlowsUniverseRepository', () => {
                 'UPDATE "reg_sho_threshold" t SET symbol = $1 WHERE t.symbol = $2 AND NOT EXISTS (SELECT 1 FROM "reg_sho_threshold" k WHERE k.symbol = $3 AND k."trade_date" = t."trade_date" AND k."market" = t."market")',
                 'UPDATE "sec_offering_filings" t SET symbol = $1 WHERE t.symbol = $2 AND NOT EXISTS (SELECT 1 FROM "sec_offering_filings" k WHERE k.symbol = $3 AND k."accession" = t."accession")',
             ]);
+            // a new table keyed by symbol must be moved too, or be listed here as not flow data
+            const moved = moves.map(
+                move => /^UPDATE "(\w+)"/.exec(move.text)?.[1]
+            );
+            const keyedBySymbol = Object.values(schema)
+                .filter(value => is(value, PgTable))
+                .map(table => getTableConfig(table))
+                .filter(({ columns }) => columns.some(c => c.name === 'symbol'))
+                .map(table => table.name);
+            expect(
+                keyedBySymbol.filter(name => !moved.includes(name)).toSorted()
+            ).toEqual(NOT_MOVED_ON_RENAME.toSorted());
             for (const { params } of moves)
                 expect(params.slice(0, 2)).toEqual(['XYZ', 'SQ']);
         });

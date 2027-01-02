@@ -1086,6 +1086,35 @@ describe('runCusipMapSync', () => {
             );
         });
 
+        it('counts a rename found while re-checking', async () => {
+            const shared = newShared();
+            shared.renames.push({ from: 'SQ', to: 'XYZ' });
+            const { deps, recheck } = build({}, {}, {}, [], shared);
+            recheck.candidates = [candidate(7, 'XYZ', '037833100')];
+            deps.fetchProfile = async () => profile({ cusip: '852234103' });
+            expect((await runCusipMapSync(deps)).renamed).toBe(1);
+        });
+
+        it('neither logs a rename nor reads the SEC list itself when nothing was dropped or renamed', async () => {
+            const log = vi.fn();
+            const loadCurrentTickers = vi.fn(async () => new Map());
+            const { deps } = build(
+                { XYZ: profile({ cusip: '852234103' }) },
+                { log, loadCurrentTickers }
+            );
+            deps.repo.upsertCusipMap = async rows => ({
+                written: [...rows],
+                conflicts: [],
+                renames: [],
+            });
+            expect((await runCusipMapSync(deps)).renamed).toBe(0);
+            expect(loadCurrentTickers).not.toHaveBeenCalled();
+            expect(log).not.toHaveBeenCalledWith(
+                '[cusip-map] ticker renamed, rows moved:',
+                expect.anything()
+            );
+        });
+
         it('does not create a duplicate when the new CUSIP is already mapped (old/new pair re-checked)', async () => {
             const { deps, written, recheck } = build({});
             recheck.candidates = [candidate(7, 'AAPL', '037833100')];

@@ -303,7 +303,7 @@ describe('derivative listings are never a ticker change', () => {
     const CUSIP = '852234103';
     const held = new Map([[CUSIP, 'SQ']]);
 
-    it.each(['XYZ-PA', 'XYZW'])(
+    it.each(['XYZ-PA', 'XYZ-A', 'XYZW'])(
         'refuses %s, a listing of the same company as the shorter current ticker',
         derivative => {
             const tickers = new Map([
@@ -358,6 +358,18 @@ describe('derivative listings are never a ticker change', () => {
                 listed('FISV')
             ).rows
         ).toEqual([row(CUSIP, 'FISV')]);
+    });
+});
+
+describe('a claimant outside the SEC list', () => {
+    it('is never a rename target, one-letter tickers included', () => {
+        expect(
+            findTickerRenames(
+                [{ cusip: '1', symbol: 'Z' }],
+                [{ cusip: '1', symbol: 'SQ' }],
+                listed('AAPL')
+            )
+        ).toEqual([]);
     });
 });
 
