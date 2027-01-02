@@ -47,7 +47,7 @@ const result = (
 
 /**
  * SEC CIK → 유니버스 심볼 맵(`sec_cik_symbol_map`)을 **주 1회** 갱신한다 — cusip-map cron(매일) 뒤에 붙어 돌고, 마지막 갱신에서
- * `INVESTOR_FLOWS_CIK_MAP_REFRESH_DAYS`(7일)이 지나지 않았으면 요청 없이 끝난다(`fresh`). Form 144·증자 공시 index 줄의 사전
+ * `INVESTOR_FLOWS_CIK_MAP_REFRESH_DAYS`(7일)이 지나지 않았으면 요청 없이 끝난다(`fresh`). 티커 변경을 옮긴 실행은 갱신일을 지워 바로 다시 만든다. Form 144·증자 공시 index 줄의 사전
  * 필터라, 유니버스가 전수 한 바퀴를 끝내기 전(덜 찬 유니버스로 만든 맵이 7일 동안 굳는 것)에는 만들지 않는다.
  *
  * 결과가 `INVESTOR_FLOWS_CIK_MAP_MIN_PAIRS`보다 적으면 맵을 바꾸지 않는다(형식 변경·빈 유니버스로 맵이 비는 것을 막는다).

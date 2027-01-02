@@ -12,7 +12,7 @@ import {
     mappingKey,
 } from '../lib/cusipMapPlan';
 import { INVESTOR_FLOWS_CUSIP_RECHECK_BATCH } from '../lib/investorFlowsPolicy';
-import { logTransientOutage } from './cusipMapLog';
+import { logRenames, logTransientOutage } from './cusipMapLog';
 import type { SyncCusipMapDeps, SyncCusipMapResult } from './syncCusipMapTypes';
 
 /**
@@ -78,7 +78,11 @@ export async function recheckExistingMappings(
         if (created.length > 0) {
             // 두 심볼이 같은 새 CUSIP으로 바뀌었으면 하나만 쓴다 — 버린 쪽은 옛 매핑을 그대로 지닌다(miss 대상이 아니다).
             // react-doctor-disable-next-line react-doctor/async-await-in-loop
-            const upserted = await deps.repo.upsertCusipMap(created);
+            const upserted = await deps.repo.upsertCusipMap(
+                created,
+                deps.loadCurrentTickers
+            );
+            logRenames(deps, result, upserted.renames);
             conflicts.push(...upserted.conflicts);
             result.cusipChanged += upserted.written.length;
             if (upserted.written.length > 0) {

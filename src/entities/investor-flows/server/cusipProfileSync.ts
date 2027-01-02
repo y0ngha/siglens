@@ -7,7 +7,7 @@ import {
     isTransientOutageChunk,
     mappingKey,
 } from '../lib/cusipMapPlan';
-import { logTransientOutage } from './cusipMapLog';
+import { logRenames, logTransientOutage } from './cusipMapLog';
 import type { SyncRun } from './syncCusipMapTypes';
 
 /**
@@ -18,8 +18,16 @@ export async function upsertCandidates(
     run: SyncRun,
     rows: readonly CusipMapRow[]
 ): Promise<CusipMapRow[]> {
-    const upserted = await run.deps.repo.upsertCusipMap(rows);
+    const upserted = await run.deps.repo.upsertCusipMap(
+        rows,
+        run.deps.loadCurrentTickers
+    );
     run.conflicts.push(...upserted.conflicts);
+    logRenames(run.deps, run.result, upserted.renames);
+    if (upserted.conflicts.length === 0) return upserted.written;
+    // SEC 목록을 모르면 버린 심볼이 새 티커인지 판정하지 못했다. 30일을 막지 않고 다음 실행에 다시 본다.
+    if ((await run.deps.loadCurrentTickers()).size === 0)
+        return upserted.written;
     run.newMisses.push(
         ...upserted.conflicts.flatMap(conflict =>
             conflict.dropped.map(symbol => ({

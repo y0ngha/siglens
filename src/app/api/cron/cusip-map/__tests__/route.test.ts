@@ -69,15 +69,16 @@ describe('PATCH /api/cron/cusip-map', () => {
         const fmpCall = FMP_FETCH_TIMEOUT_MS;
         const figiBatch = OPENFIGI_TIMEOUT_MS + LIMITS.anonymous.minIntervalMs;
         // the weekly CIK map refresh runs after the CUSIP sync: one SEC request + the map-replace transaction
-        const cikMapRefresh =
-            2 * SEC_REQUEST_TIMEOUT_MS +
-            SEC_RETRY_BACKOFF_BUDGET_MS +
-            DB_ALLOWANCE_MS;
+        const secListRequest =
+            2 * SEC_REQUEST_TIMEOUT_MS + SEC_RETRY_BACKOFF_BUDGET_MS;
+        const cikMapRefresh = secListRequest + DB_ALLOWANCE_MS;
         // a paced FMP chunk may first wait one chunk spacing after passing the deadline check
         const fmpUnit = PROFILE_CHUNK_SPACING_MS + fmpCall;
         const worstCaseMs =
             options.deadlineMs +
             Math.max(fmpUnit, figiBatch) +
+            // the same SEC list, read at most once per run when a CUSIP is contested (ticker renames)
+            secListRequest +
             DB_ALLOWANCE_MS +
             cikMapRefresh;
         expect(options.leaseTtlSeconds * 1000).toBeGreaterThan(worstCaseMs);

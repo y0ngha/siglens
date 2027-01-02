@@ -8,10 +8,17 @@ import {
 import { DrizzleInvestorFlowsShortRepository } from '../../api/investorFlowsShortRepository';
 import { DrizzleInvestorFlowsSnapshotRepository } from '../../api/investorFlowsSnapshotRepository';
 import { DrizzleInvestorFlowsUniverseRepository } from '../../api/investorFlowsUniverseRepository';
-import { INVESTOR_FLOWS_US_EXCHANGES } from '../../lib/investorFlowsPolicy';
+import {
+    INVESTOR_FLOWS_STATE_CIK_MAP_SYNCED,
+    INVESTOR_FLOWS_STATE_FINRA_REBACKFILL,
+    INVESTOR_FLOWS_US_EXCHANGES,
+} from '../../lib/investorFlowsPolicy';
 import { callsOf, createFakeDb, renderSql } from '../fixtures/fakeDb';
 
 vi.mock('server-only', () => ({}));
+
+/** SEC의 현재 티커를 읽지 못한 경우(빈 맵): 티커 변경을 판정하지 않는다. */
+const noTickers = async (): Promise<ReadonlyMap<string, number>> => new Map();
 
 describe('DrizzleInvestorFlowsUniverseRepository', () => {
     it('loadUniverse returns a CUSIP → {id, symbol} map and distinct symbols', async () => {
@@ -116,7 +123,8 @@ describe('DrizzleInvestorFlowsUniverseRepository', () => {
         }));
         const { db, ops } = createFakeDb();
         await new DrizzleInvestorFlowsUniverseRepository(db).upsertCusipMap(
-            rows
+            rows,
+            noTickers
         );
         // one lookup of the existing mappings, then two insert chunks (no ticker lookup: nothing is contested)
         expect(ops.map(op => op.kind)).toEqual(['select', 'insert', 'insert']);
@@ -139,10 +147,13 @@ describe('DrizzleInvestorFlowsUniverseRepository', () => {
             const { db, ops } = createFakeDb();
             const result = await new DrizzleInvestorFlowsUniverseRepository(
                 db
-            ).upsertCusipMap([
-                { cusip: SHARED, symbol: 'BRKB', source: 'fmp' },
-                { cusip: SHARED, symbol: 'BRK-B', source: 'fmp' },
-            ]);
+            ).upsertCusipMap(
+                [
+                    { cusip: SHARED, symbol: 'BRKB', source: 'fmp' },
+                    { cusip: SHARED, symbol: 'BRK-B', source: 'fmp' },
+                ],
+                noTickers
+            );
             expect(valuesOf(ops[1])).toEqual([
                 { cusip: SHARED, symbol: 'BRK-B', source: 'fmp' },
             ]);
@@ -158,15 +169,17 @@ describe('DrizzleInvestorFlowsUniverseRepository', () => {
             ]);
             const result = await new DrizzleInvestorFlowsUniverseRepository(
                 db
-            ).upsertCusipMap([
-                { cusip: SHARED, symbol: 'BRKB', source: 'fmp' },
-            ]);
+            ).upsertCusipMap(
+                [{ cusip: SHARED, symbol: 'BRKB', source: 'fmp' }],
+                noTickers
+            );
             expect(ops.map(op => op.kind)).toEqual(['select', 'select']);
             expect(result).toEqual({
                 written: [],
                 conflicts: [
                     { cusip: SHARED, kept: 'BRK-B', dropped: ['BRKB'] },
                 ],
+                renames: [],
             });
         });
 
@@ -177,9 +190,10 @@ describe('DrizzleInvestorFlowsUniverseRepository', () => {
             ]);
             const result = await new DrizzleInvestorFlowsUniverseRepository(
                 db
-            ).upsertCusipMap([
-                { cusip: '30303M102', symbol: 'META', source: 'fmp' },
-            ]);
+            ).upsertCusipMap(
+                [{ cusip: '30303M102', symbol: 'META', source: 'fmp' }],
+                noTickers
+            );
             expect(valuesOf(ops[2])).toEqual([
                 { cusip: '30303M102', symbol: 'META', source: 'fmp' },
             ]);
@@ -192,7 +206,8 @@ describe('DrizzleInvestorFlowsUniverseRepository', () => {
                 [],
             ]);
             await new DrizzleInvestorFlowsUniverseRepository(db).upsertCusipMap(
-                [{ cusip: '30303M102', symbol: 'META', source: 'fmp' }]
+                [{ cusip: '30303M102', symbol: 'META', source: 'fmp' }],
+                noTickers
             );
             const [[where]] = callsOf(ops[1] as never, 'where') as [[never]];
             const { text, params } = renderSql(where);
@@ -202,13 +217,82 @@ describe('DrizzleInvestorFlowsUniverseRepository', () => {
             expect(params).toEqual(['FB', ...INVESTOR_FLOWS_US_EXCHANGES]);
         });
 
+        it('moves the rows of a renamed ticker in the same transaction as the map', async () => {
+            const { db, ops } = createFakeDb([
+                [{ cusip: '852234103', symbol: 'SQ' }],
+                [{ symbol: 'SQ' }],
+            ]);
+            const transaction = vi.spyOn(db, 'transaction');
+            const result = await new DrizzleInvestorFlowsUniverseRepository(
+                db
+            ).upsertCusipMap(
+                [{ cusip: '852234103', symbol: 'XYZ', source: 'fmp' }],
+                async () => new Map([['XYZ', 1]])
+            );
+            expect(result.renames).toEqual([{ from: 'SQ', to: 'XYZ' }]);
+            expect(transaction).toHaveBeenCalledTimes(1);
+            const statements = ops
+                .slice(3)
+                .map(op => renderSql(op.target as never));
+            const moves = statements.slice(0, -2);
+            // what a later run could no longer find out: re-read FINRA files, rebuild the CIK map
+            expect(statements.slice(-2)).toEqual([
+                {
+                    text: 'INSERT INTO investor_flows_state (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()',
+                    params: [
+                        INVESTOR_FLOWS_STATE_FINRA_REBACKFILL,
+                        expect.stringContaining('"volumeBefore":null'),
+                    ],
+                },
+                {
+                    text: 'DELETE FROM investor_flows_state WHERE key = $1',
+                    params: [INVESTOR_FLOWS_STATE_CIK_MAP_SYNCED],
+                },
+            ]);
+            expect(moves.map(move => move.text)).toEqual([
+                'UPDATE "cusip_symbol_map" SET symbol = $1 WHERE symbol = $2',
+                'UPDATE "sec_ftd" SET symbol = $1 WHERE symbol = $2',
+                'UPDATE "sec_form144" SET symbol = $1 WHERE symbol = $2',
+                'UPDATE "finra_short_interest" t SET symbol = $1 WHERE t.symbol = $2 AND NOT EXISTS (SELECT 1 FROM "finra_short_interest" k WHERE k.symbol = $3 AND k."settlement_date" = t."settlement_date")',
+                'UPDATE "finra_short_volume" t SET symbol = $1 WHERE t.symbol = $2 AND NOT EXISTS (SELECT 1 FROM "finra_short_volume" k WHERE k.symbol = $3 AND k."trade_date" = t."trade_date")',
+                'UPDATE "reg_sho_threshold" t SET symbol = $1 WHERE t.symbol = $2 AND NOT EXISTS (SELECT 1 FROM "reg_sho_threshold" k WHERE k.symbol = $3 AND k."trade_date" = t."trade_date" AND k."market" = t."market")',
+                'UPDATE "sec_offering_filings" t SET symbol = $1 WHERE t.symbol = $2 AND NOT EXISTS (SELECT 1 FROM "sec_offering_filings" k WHERE k.symbol = $3 AND k."accession" = t."accession")',
+            ]);
+            for (const { params } of moves)
+                expect(params.slice(0, 2)).toEqual(['XYZ', 'SQ']);
+        });
+
+        it('reads the current tickers only when a CUSIP is contested', async () => {
+            const loadCurrentTickers = vi.fn(
+                async () => new Map<string, number>()
+            );
+            const repo = (results: unknown[]) =>
+                new DrizzleInvestorFlowsUniverseRepository(
+                    createFakeDb(results).db
+                );
+            const row = { cusip: '1', symbol: 'XYZ', source: 'fmp' as const };
+            await repo([[]]).upsertCusipMap([row], loadCurrentTickers);
+            expect(loadCurrentTickers).not.toHaveBeenCalled();
+            await repo([[{ cusip: '1', symbol: 'SQ' }]]).upsertCusipMap(
+                [row],
+                loadCurrentTickers
+            );
+            expect(loadCurrentTickers).toHaveBeenCalledTimes(1);
+            // two claimants in one batch, nothing mapped yet
+            await repo([[]]).upsertCusipMap(
+                [row, { ...row, symbol: 'SQ' }],
+                loadCurrentTickers
+            );
+            expect(loadCurrentTickers).toHaveBeenCalledTimes(2);
+        });
+
         it('does nothing for an empty input', async () => {
             const { db, ops } = createFakeDb();
             expect(
                 await new DrizzleInvestorFlowsUniverseRepository(
                     db
-                ).upsertCusipMap([])
-            ).toEqual({ written: [], conflicts: [] });
+                ).upsertCusipMap([], noTickers)
+            ).toEqual({ written: [], conflicts: [], renames: [] });
             expect(ops).toEqual([]);
         });
     });

@@ -22,7 +22,11 @@ import { DrizzleInvestorFlowsFtdRepository } from '../../api/investorFlowsFtdRep
 import { DrizzleInvestorFlowsRegShoRepository } from '../../api/investorFlowsRegShoRepository';
 import { DrizzleInvestorFlowsShortRepository } from '../../api/investorFlowsShortRepository';
 import { DrizzleInvestorFlowsUniverseRepository } from '../../api/investorFlowsUniverseRepository';
-import { INVESTOR_FLOWS_US_EXCHANGES } from '../../lib/investorFlowsPolicy';
+import {
+    INVESTOR_FLOWS_STATE_CIK_MAP_SYNCED,
+    INVESTOR_FLOWS_STATE_FINRA_REBACKFILL,
+    INVESTOR_FLOWS_US_EXCHANGES,
+} from '../../lib/investorFlowsPolicy';
 import type {
     DartInsiderReportRow,
     DartMajorHoldingRow,
@@ -138,6 +142,9 @@ const form144 = (over: Partial<Form144Row> = {}): Form144Row => ({
     ...over,
 });
 
+/** SEC의 현재 티커를 읽지 못한 경우(빈 맵): 티커 변경을 판정하지 않는다. */
+const noTickers = async (): Promise<ReadonlyMap<string, number>> => new Map();
+
 describe.skipIf(!URL)(
     'investor flows batch upserts with duplicate conflict keys on a real Postgres',
     () => {
@@ -221,11 +228,14 @@ describe.skipIf(!URL)(
             });
 
             it('stores a batch holding one CUSIP under two symbols as one row (smallest symbol)', async () => {
-                const result = await universe().upsertCusipMap([
-                    { cusip: SHARED, symbol: 'BRKB', source: 'fmp' },
-                    { cusip: '037833100', symbol: 'AAPL', source: 'fmp' },
-                    { cusip: SHARED, symbol: 'BRK-B', source: 'fmp' },
-                ]);
+                const result = await universe().upsertCusipMap(
+                    [
+                        { cusip: SHARED, symbol: 'BRKB', source: 'fmp' },
+                        { cusip: '037833100', symbol: 'AAPL', source: 'fmp' },
+                        { cusip: SHARED, symbol: 'BRK-B', source: 'fmp' },
+                    ],
+                    noTickers
+                );
                 expect(await mapped()).toEqual([
                     { cusip: '037833100', symbol: 'AAPL' },
                     { cusip: SHARED, symbol: 'BRK-B' },
@@ -237,12 +247,14 @@ describe.skipIf(!URL)(
 
             it('keeps the mapped symbol against a later claimant while it is still listed', async () => {
                 await listTicker('BRK-B', null);
-                await universe().upsertCusipMap([
-                    { cusip: SHARED, symbol: 'BRK-B', source: 'fmp' },
-                ]);
-                const result = await universe().upsertCusipMap([
-                    { cusip: SHARED, symbol: 'BRKB', source: 'fmp' },
-                ]);
+                await universe().upsertCusipMap(
+                    [{ cusip: SHARED, symbol: 'BRK-B', source: 'fmp' }],
+                    noTickers
+                );
+                const result = await universe().upsertCusipMap(
+                    [{ cusip: SHARED, symbol: 'BRKB', source: 'fmp' }],
+                    noTickers
+                );
                 expect(await mapped()).toEqual([
                     { cusip: SHARED, symbol: 'BRK-B' },
                 ]);
@@ -251,15 +263,101 @@ describe.skipIf(!URL)(
 
             it('hands the CUSIP to the new symbol once the mapped one is delisted (ticker change)', async () => {
                 await listTicker('FB', new Date('2022-06-09T00:00:00Z'));
-                await universe().upsertCusipMap([
-                    { cusip: '30303M102', symbol: 'FB', source: 'fmp' },
-                ]);
-                await universe().upsertCusipMap([
-                    { cusip: '30303M102', symbol: 'META', source: 'fmp' },
-                ]);
+                await universe().upsertCusipMap(
+                    [{ cusip: '30303M102', symbol: 'FB', source: 'fmp' }],
+                    noTickers
+                );
+                await universe().upsertCusipMap(
+                    [{ cusip: '30303M102', symbol: 'META', source: 'fmp' }],
+                    noTickers
+                );
                 expect(await mapped()).toEqual([
                     { cusip: '30303M102', symbol: 'META' },
                 ]);
+            });
+
+            it('moves every stored row of a renamed ticker, keeping rows the new symbol already has', async () => {
+                const CUSIP = '852234103';
+                const keyed = [
+                    'finra_short_volume',
+                    'finra_short_interest',
+                    'reg_sho_threshold',
+                    'sec_offering_filings',
+                ];
+                await clear(
+                    ...keyed,
+                    'sec_ftd',
+                    'sec_form144',
+                    'investor_flows_state'
+                );
+                // 티커 DB에는 옛 티커가 아직 상장으로 남아 있다.
+                await listTicker('SQ', null);
+                await universe().upsertCusipMap(
+                    [{ cusip: CUSIP, symbol: 'SQ', source: 'fmp' }],
+                    noTickers
+                );
+                // 키 a는 옛 심볼에만, 키 b는 두 심볼에 모두 있다.
+                for (const statement of [
+                    `INSERT INTO finra_short_volume (symbol, trade_date, short_volume, total_volume) VALUES ('SQ','2026-10-14',1,9), ('SQ','2026-10-15',1,9), ('XYZ','2026-10-15',1,9), ('AAPL','2026-10-14',1,9)`,
+                    `INSERT INTO finra_short_interest (symbol, settlement_date, short_qty) VALUES ('SQ','2026-10-14',1), ('SQ','2026-10-15',1), ('XYZ','2026-10-15',1), ('AAPL','2026-10-14',1)`,
+                    `INSERT INTO reg_sho_threshold (symbol, trade_date, market) VALUES ('SQ','2026-10-15','nyse'), ('SQ','2026-10-15','nasdaq'), ('XYZ','2026-10-15','nasdaq'), ('AAPL','2026-10-15','nyse')`,
+                    `INSERT INTO sec_offering_filings (accession, symbol, issuer_cik, form_type, filing_date, kind, url) VALUES ('a','SQ',1,'S-3','2026-10-14','shelf','u'), ('b','SQ',1,'S-3','2026-10-14','shelf','u'), ('b','XYZ',1,'S-3','2026-10-14','shelf','u'), ('a','AAPL',2,'S-3','2026-10-14','shelf','u')`,
+                    `INSERT INTO sec_ftd (cusip, settlement_date, symbol, fails_qty) VALUES ('${CUSIP}','2026-10-14','SQ',1), ('037833100','2026-10-14','AAPL',1)`,
+                    `INSERT INTO sec_form144 (accession, issuer_cik, symbol, filer_name, relationships, security_class, shares, value_usd, form_type, filing_date) VALUES ('a',1,'SQ','F','{}','Common',1,1,'144','2026-10-14'), ('b',2,'AAPL','F','{}','Common',1,1,'144','2026-10-14')`,
+                    `INSERT INTO investor_flows_state (key, value) VALUES ('${INVESTOR_FLOWS_STATE_CIK_MAP_SYNCED}','2026-10-14'), ('${INVESTOR_FLOWS_STATE_FINRA_REBACKFILL}','old')`,
+                ]) {
+                    await db.execute(sql.raw(statement));
+                }
+
+                const rename = () =>
+                    universe().upsertCusipMap(
+                        [{ cusip: CUSIP, symbol: 'XYZ', source: 'fmp' }],
+                        async () =>
+                            new Map([
+                                ['XYZ', 1],
+                                ['AAPL', 2],
+                            ])
+                    );
+                expect((await rename()).renames).toEqual([
+                    { from: 'SQ', to: 'XYZ' },
+                ]);
+
+                const symbolsIn = async (table: string): Promise<string[]> =>
+                    (
+                        await rows<{ symbol: string }>(
+                            sql.raw(
+                                `SELECT symbol FROM ${table} ORDER BY symbol`
+                            )
+                        )
+                    ).map(row => row.symbol);
+                expect(await mapped()).toEqual([
+                    { cusip: CUSIP, symbol: 'XYZ' },
+                ]);
+                for (const table of keyed) {
+                    expect(await symbolsIn(table), table).toEqual([
+                        'AAPL',
+                        'SQ',
+                        'XYZ',
+                        'XYZ',
+                    ]);
+                }
+                for (const table of ['sec_ftd', 'sec_form144']) {
+                    expect(await symbolsIn(table), table).toEqual([
+                        'AAPL',
+                        'XYZ',
+                    ]);
+                }
+                const state = await rows<{ key: string; value: string }>(
+                    sql`SELECT key, value FROM investor_flows_state`
+                );
+                expect(state).toEqual([
+                    {
+                        key: INVESTOR_FLOWS_STATE_FINRA_REBACKFILL,
+                        value: expect.stringContaining('"volumeBefore":null'),
+                    },
+                ]);
+                // 다시 돌려도 옮길 것이 없다.
+                expect((await rename()).renames).toEqual([]);
             });
         });
 

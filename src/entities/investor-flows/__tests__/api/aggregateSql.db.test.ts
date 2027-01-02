@@ -46,6 +46,9 @@ const C = '999999999';
 /** A fixed snapshot stamp for tests that do not care about the baseline rule. */
 const STAMP = '2026-01-01 00:00:00+00';
 
+/** SEC의 현재 티커를 읽지 못한 경우(빈 맵): 티커 변경을 판정하지 않는다. */
+const noTickers = async (): Promise<ReadonlyMap<string, number>> => new Map();
+
 describe.skipIf(!URL)('investor flows SQL on a real Postgres', () => {
     let admin: postgres.Sql;
     let client: postgres.Sql;
@@ -105,7 +108,10 @@ describe.skipIf(!URL)('investor flows SQL on a real Postgres', () => {
     async function mapCusip(): Promise<void> {
         await new DrizzleInvestorFlowsUniverseRepository(
             db as never
-        ).upsertCusipMap([{ cusip: C, symbol: 'TEST', source: 'fmp' }]);
+        ).upsertCusipMap(
+            [{ cusip: C, symbol: 'TEST', source: 'fmp' }],
+            noTickers
+        );
         const rows = (await db.execute(
             sql`SELECT id FROM cusip_symbol_map WHERE cusip = ${C}`
         )) as unknown as { id: number }[];
@@ -336,9 +342,10 @@ describe.skipIf(!URL)('investor flows SQL on a real Postgres', () => {
             await reset();
             // keep the universe non-empty so a snapshot exists, but without C
             await db.execute(sql`DELETE FROM cusip_symbol_map`);
-            await universeRepo().upsertCusipMap([
-                { cusip: '999999998', symbol: 'OTHER', source: 'fmp' },
-            ]);
+            await universeRepo().upsertCusipMap(
+                [{ cusip: '999999998', symbol: 'OTHER', source: 'fmp' }],
+                noTickers
+            );
             const snapshot = await universeRepo().loadUniverse(); // the ingester loads the universe ...
             await mapCusip(); // ... and cusip-map maps C while the (long) download is still running ...
             await ingest(1, PREV, null, { universeStamp: snapshot.loadedAt }); // ... then the filing is applied with the OLD snapshot
@@ -372,9 +379,10 @@ describe.skipIf(!URL)('investor flows SQL on a real Postgres', () => {
         it('loadUniverse stamps the snapshot with the DB clock: a CUSIP mapped after it has created_at greater than the stamp', async () => {
             await reset();
             const snapshot = await universeRepo().loadUniverse();
-            await universeRepo().upsertCusipMap([
-                { cusip: '999999997', symbol: 'LATER', source: 'fmp' },
-            ]);
+            await universeRepo().upsertCusipMap(
+                [{ cusip: '999999997', symbol: 'LATER', source: 'fmp' }],
+                noTickers
+            );
             const [row] = (await db.execute(
                 sql`SELECT (created_at > ${snapshot.loadedAt}::timestamptz) AS after FROM cusip_symbol_map WHERE cusip = '999999997'`
             )) as unknown as { after: boolean }[];

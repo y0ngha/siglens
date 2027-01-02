@@ -2,7 +2,8 @@ const { mockClient } = vi.hoisted(() => ({ mockClient: vi.fn() }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/shared/db/client', () => ({ tryGetDatabaseClient: mockClient }));
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { INVESTOR_FLOWS_CURRENT_TICKERS_MIN } from '@/entities/investor-flows/lib/investorFlowsPolicy';
 import { FmpHttpError } from '@/shared/api/fmp/FmpHttpError';
 import { isFmpTransientError } from '@/shared/api/fmp/fmpRetry';
 import { OpenFigiRateLimitedError } from '@/shared/api/openfigi/openFigiClient';
@@ -68,6 +69,74 @@ describe('createCusipMapDeps', () => {
         expect(createCusipMapDeps(isDeadlineReached).isDeadlineReached).toBe(
             isDeadlineReached
         );
+    });
+});
+
+describe('createCusipMapDeps loadCurrentTickers', () => {
+    const listOf = (count: number): string =>
+        JSON.stringify(
+            Object.fromEntries(
+                Array.from({ length: count }, (_, i) => [
+                    i,
+                    { cik_str: i + 1, ticker: i === 0 ? 'BRK-B' : `T${i}` },
+                ])
+            )
+        );
+    const warn = vi.spyOn(console, 'warn');
+
+    beforeEach(() => {
+        mockClient.mockReset();
+        mockClient.mockReturnValue({ db: {} });
+        warn.mockReset();
+        warn.mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('reads the SEC list once per run and shares it between calls', async () => {
+        const fetchSpy = vi.fn(
+            async () => new Response(listOf(INVESTOR_FLOWS_CURRENT_TICKERS_MIN))
+        );
+        vi.stubGlobal('fetch', fetchSpy);
+        const { loadCurrentTickers } = createCusipMapDeps(() => false);
+        const [first, second] = await Promise.all([
+            loadCurrentTickers(),
+            loadCurrentTickers(),
+        ]);
+        expect(first.has('BRK-B')).toBe(true);
+        expect(first.size).toBe(INVESTOR_FLOWS_CURRENT_TICKERS_MIN);
+        expect(second).toBe(first);
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('returns an empty map and logs when the list is too short to trust', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(
+                async () =>
+                    new Response(listOf(INVESTOR_FLOWS_CURRENT_TICKERS_MIN - 1))
+            )
+        );
+        const tickers = await createCusipMapDeps(
+            () => false
+        ).loadCurrentTickers();
+        expect(tickers.size).toBe(0);
+        expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('returns an empty map and logs when SEC refuses the request', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => new Response('', { status: 403 }))
+        );
+        const tickers = await createCusipMapDeps(
+            () => false
+        ).loadCurrentTickers();
+        expect(tickers.size).toBe(0);
+        expect(warn).toHaveBeenCalled();
     });
 });
 
