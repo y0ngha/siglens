@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.142.1](https://github.com/y0ngha/siglens/compare/v0.142.0...v0.142.1) (2027-01-02)
+
+### Bug Fixes
+
+* ETF 뉴스 탭이 렌더마다 공시 조회 실패를 기록하지 않게 한다 ([#1781](https://github.com/y0ngha/siglens/issues/1781)) ([3a66aa7](https://github.com/y0ngha/siglens/commit/3a66aa7b3e443b3bb209dcf02a09b826ab7fa9bf)), closes [#1780](https://github.com/y0ngha/siglens/issues/1780)
+
 # [0.142.0](https://github.com/y0ngha/siglens/compare/v0.141.11...v0.142.0) (2027-01-01)
 
 ### Bug Fixes
